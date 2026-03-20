@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useParams, useSearchParams, Link, useNavigate } from "react-router-dom";
-import { getProduct, trackArView } from "../lib/api";
+import { getProduct, getProducts, trackArView } from "../lib/api";
 import { useSession } from "../hooks/useSession";
 import { DiscountBadge } from "../components/DiscountBadge";
 import { QuotaBanner } from "../components/QuotaBanner";
@@ -26,6 +26,8 @@ export function ModelPage() {
   const [showPaywall, setShowPaywall] = useState(false);
   const [arStarted, setArStarted] = useState(false);
   const [arStatus, setArStatus] = useState<ArStatus>("idle");
+  const [similarProducts, setSimilarProducts] = useState<Product[]>([]);
+  const [showSwap, setShowSwap] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -38,6 +40,14 @@ export function ModelPage() {
       })
       .catch(() => navigate("/", { replace: true }));
   }, [id, ref, navigate]);
+
+  // Load same-category products for in-AR replacement
+  useEffect(() => {
+    if (!product) return;
+    getProducts(product.category)
+      .then(all => setSimilarProducts(all.filter(p => p.id !== product.id)))
+      .catch(() => {});
+  }, [product?.id, product?.category]);
 
   // Listen to model-viewer ar-status events for IKEA Place style UX
   useEffect(() => {
@@ -174,11 +184,41 @@ export function ModelPage() {
       )}
 
       {/* Minimal floating bar when door is placed — IKEA Place style */}
-      {arStatus === "placed" && (
+      {arStatus === "placed" && !showSwap && (
         <div className="ar-placed-bar">
           <div className="ar-placed-info">
             <span className="ar-placed-name">{product.name}</span>
             <span className="ar-placed-price">{formatPrice(product.price)}</span>
+          </div>
+          {similarProducts.length > 0 && (
+            <button className="ar-swap-btn" onClick={() => setShowSwap(true)}>
+              Заменить
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Product swap sheet — slides up from bottom; IKEA Place "replace" pattern */}
+      {arStatus === "placed" && showSwap && (
+        <div className="ar-swap-sheet">
+          <div className="ar-swap-header">
+            <span className="ar-swap-title">Похожие двери</span>
+            <button className="ar-swap-close" onClick={() => setShowSwap(false)} aria-label="Закрыть">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+          <div className="ar-swap-list">
+            {similarProducts.map(p => (
+              <Link key={p.id} to={`/model/${p.id}?ar=1`} className="ar-swap-item">
+                {p.thumbnail_url
+                  ? <img className="ar-swap-thumb" src={p.thumbnail_url} alt={p.name} />
+                  : <div className="ar-swap-thumb ar-swap-thumb-placeholder" />}
+                <span className="ar-swap-item-name">{p.name}</span>
+                <span className="ar-swap-item-price">{formatPrice(p.price)}</span>
+              </Link>
+            ))}
           </div>
         </div>
       )}

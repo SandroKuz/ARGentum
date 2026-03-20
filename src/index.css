@@ -563,7 +563,7 @@ button { font: inherit; cursor: pointer; }
   align-items: center;
   justify-content: space-between;
   animation: slideUp .26s cubic-bezier(.32,0,.67,0);
-  pointer-events: none;
+  pointer-events: auto;
 }
 .ar-placed-info {
   display: flex;
@@ -579,6 +579,108 @@ button { font: inherit; cursor: pointer; }
 .ar-placed-price {
   font-size: 13px;
   color: rgba(255,255,255,.65);
+}
+
+/* Replace / swap button inside placed bar */
+.ar-swap-btn {
+  flex-shrink: 0;
+  background: rgba(255,255,255,.15);
+  border: 1px solid rgba(255,255,255,.22);
+  border-radius: 10px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 7px 14px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background .15s;
+}
+.ar-swap-btn:active { background: rgba(255,255,255,.25); }
+
+/* Swap sheet — slides up from bottom over AR viewport */
+.ar-swap-sheet {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  background: rgba(22,22,24,.95);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border-radius: 22px 22px 0 0;
+  padding: 0 0 max(20px, env(safe-area-inset-bottom));
+  animation: slideUp .28s cubic-bezier(.32,0,.67,0);
+  pointer-events: auto;
+}
+.ar-swap-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px 12px;
+}
+.ar-swap-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: -.2px;
+}
+.ar-swap-close {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(255,255,255,.1);
+  border: none;
+  color: rgba(255,255,255,.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.ar-swap-close:active { background: rgba(255,255,255,.2); }
+
+/* Horizontal scroll list of similar products */
+.ar-swap-list {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding: 0 20px 4px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.ar-swap-list::-webkit-scrollbar { display: none; }
+
+.ar-swap-item {
+  flex-shrink: 0;
+  width: 110px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  text-decoration: none;
+}
+.ar-swap-thumb {
+  width: 110px;
+  height: 110px;
+  object-fit: cover;
+  border-radius: 12px;
+  background: #2a2a2e;
+}
+.ar-swap-thumb-placeholder {
+  background: #2a2a2e;
+}
+.ar-swap-item-name {
+  font-size: 12px;
+  font-weight: 500;
+  color: #fff;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.ar-swap-item-price {
+  font-size: 12px;
+  color: rgba(255,255,255,.55);
 }
 
 /* ═══════════════════════════════════════════════════════════════════
