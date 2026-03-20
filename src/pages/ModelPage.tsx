@@ -9,6 +9,8 @@ import { ScreenshotBtn } from "../components/ScreenshotBtn";
 import type { Product, Discount } from "../types";
 import "@google/model-viewer";
 
+type ArStatus = "idle" | "scanning" | "placed";
+
 export function ModelPage() {
   const { id } = useParams<{ id: string }>();
   const [searchParams] = useSearchParams();
@@ -23,6 +25,7 @@ export function ModelPage() {
   const [loading, setLoading] = useState(true);
   const [showPaywall, setShowPaywall] = useState(false);
   const [arStarted, setArStarted] = useState(false);
+  const [arStatus, setArStatus] = useState<ArStatus>("idle");
 
   useEffect(() => {
     if (!id) return;
@@ -35,6 +38,22 @@ export function ModelPage() {
       })
       .catch(() => navigate("/", { replace: true }));
   }, [id, ref, navigate]);
+
+  // Listen to model-viewer ar-status events for IKEA Place style UX
+  useEffect(() => {
+    const viewer = viewerRef.current;
+    if (!viewer) return;
+
+    const onArStatus = (e: any) => {
+      const status: string = e.detail?.status ?? "";
+      if (status === "session-started") setArStatus("scanning");
+      else if (status === "object-placed") setArStatus("placed");
+      else if (status === "not-presenting") setArStatus("idle");
+    };
+
+    viewer.addEventListener("ar-status", onArStatus);
+    return () => viewer.removeEventListener("ar-status", onArStatus);
+  }, [product]); // re-attach after product loads and viewer renders
 
   // Auto-start AR if ?ar=1 (coming from catalog card direct-AR button)
   useEffect(() => {
@@ -53,7 +72,6 @@ export function ModelPage() {
       return;
     }
     setArStarted(true);
-    // Let model-viewer activate its built-in AR session
     requestAnimationFrame(() => {
       try {
         viewerRef.current?.activateAR();
@@ -70,21 +88,22 @@ export function ModelPage() {
   }
 
   const formatPrice = (p: number) => p.toLocaleString("ru-RU") + " BYN";
-  const backUrl = product.manufacturer_slug
-    ? `/doors/${product.category}`
-    : `/doors/${product.category}`;
+  const backUrl = `/doors/${product.category}`;
+  const inAr = arStatus === "scanning" || arStatus === "placed";
 
   return (
     <div className="page model-page">
-      {/* Minimal header */}
-      <header className="model-header">
-        <Link to={backUrl} className="back-btn" aria-label="Назад">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M15 18l-6-6 6-6" />
-          </svg>
-        </Link>
-        <ScreenshotBtn />
-      </header>
+      {/* Floating header — hidden inside AR session */}
+      {!inAr && (
+        <header className="model-header">
+          <Link to={backUrl} className="back-btn" aria-label="Назад">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M15 18l-6-6 6-6" />
+            </svg>
+          </Link>
+          <ScreenshotBtn />
+        </header>
+      )}
 
       {/* Full-height 3D viewer — IKEA Place style */}
       <div className="model-viewer-fill">
@@ -113,36 +132,56 @@ export function ModelPage() {
             Поставить в комнату
           </button>
         </model-viewer>
-      </div>
 
-      {/* Bottom sheet — anchored to bottom */}
-      <div className="model-sheet">
-        {discount && <DiscountBadge percent={discount.percent} />}
-
-        <div className="model-sheet-row">
-          <div className="model-sheet-info">
-            <p className="model-sheet-name">{product.name}</p>
-            <p className="model-sheet-sub">
-              {product.manufacturer_name && `${product.manufacturer_name} · `}
-              {product.width_mm}&nbsp;×&nbsp;{product.height_mm}&nbsp;мм
-            </p>
+        {/* Floor-detection overlay — visible only when scanning */}
+        {arStatus === "scanning" && (
+          <div className="ar-scan-overlay">
+            <div className="ar-scan-ring" />
+            <p className="ar-scan-hint">Наведите камеру на пол</p>
           </div>
-          <p className="model-sheet-price">{formatPrice(product.price)}</p>
-        </div>
-
-        {!arStarted && (
-          <button className="ar-cta-btn" onClick={handleArStart}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M3 7V5a2 2 0 0 1 2-2h2" /><path d="M17 3h2a2 2 0 0 1 2 2v2" />
-              <path d="M21 17v2a2 2 0 0 1-2 2h-2" /><path d="M7 21H5a2 2 0 0 1-2-2v-2" />
-              <circle cx="12" cy="12" r="3" />
-            </svg>
-            Примерить в комнате
-          </button>
         )}
-
-        <QuotaBanner />
       </div>
+
+      {/* Bottom sheet — hidden during active AR session */}
+      {!inAr && (
+        <div className="model-sheet">
+          {discount && <DiscountBadge percent={discount.percent} />}
+
+          <div className="model-sheet-row">
+            <div className="model-sheet-info">
+              <p className="model-sheet-name">{product.name}</p>
+              <p className="model-sheet-sub">
+                {product.manufacturer_name && `${product.manufacturer_name} · `}
+                {product.width_mm}&nbsp;×&nbsp;{product.height_mm}&nbsp;мм
+              </p>
+            </div>
+            <p className="model-sheet-price">{formatPrice(product.price)}</p>
+          </div>
+
+          {!arStarted && (
+            <button className="ar-cta-btn" onClick={handleArStart}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M3 7V5a2 2 0 0 1 2-2h2" /><path d="M17 3h2a2 2 0 0 1 2 2v2" />
+                <path d="M21 17v2a2 2 0 0 1-2 2h-2" /><path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+              Примерить в комнате
+            </button>
+          )}
+
+          <QuotaBanner />
+        </div>
+      )}
+
+      {/* Minimal floating bar when door is placed — IKEA Place style */}
+      {arStatus === "placed" && (
+        <div className="ar-placed-bar">
+          <div className="ar-placed-info">
+            <span className="ar-placed-name">{product.name}</span>
+            <span className="ar-placed-price">{formatPrice(product.price)}</span>
+          </div>
+        </div>
+      )}
 
       {showPaywall && <PaywallModal onClose={() => setShowPaywall(false)} />}
     </div>

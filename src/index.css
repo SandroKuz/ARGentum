@@ -508,6 +508,80 @@ button { font: inherit; cursor: pointer; }
 .ar-cta-btn:active { transform: scale(.98); background: #333; }
 
 /* ═══════════════════════════════════════════════════════════════════
+   AR SESSION OVERLAYS — IKEA Place style
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* Floor-detection overlay: shown while WebXR scans for floor plane */
+.ar-scan-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 10;
+}
+
+/* Pulsing concentric ring — IKEA Place yellow dots simplified to a ring */
+.ar-scan-ring {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  border: 3px solid rgba(255,255,255,.9);
+  box-shadow: 0 0 0 6px rgba(255,255,255,.15), 0 0 0 12px rgba(255,255,255,.06);
+  animation: ar-pulse 1.6s ease-in-out infinite;
+}
+@keyframes ar-pulse {
+  0%   { transform: scale(.85); opacity: .6; }
+  50%  { transform: scale(1.1);  opacity: 1; }
+  100% { transform: scale(.85); opacity: .6; }
+}
+
+.ar-scan-hint {
+  margin-top: 20px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+  text-shadow: 0 1px 8px rgba(0,0,0,.5);
+  letter-spacing: -.2px;
+}
+
+/* Placed bar — shown when door is placed in room; IKEA Place floating shelf */
+.ar-placed-bar {
+  position: absolute;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  left: 16px;
+  right: 16px;
+  z-index: 20;
+  background: rgba(29,29,31,.88);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-radius: 18px;
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  animation: slideUp .26s cubic-bezier(.32,0,.67,0);
+  pointer-events: none;
+}
+.ar-placed-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ar-placed-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+  letter-spacing: -.2px;
+}
+.ar-placed-price {
+  font-size: 13px;
+  color: rgba(255,255,255,.65);
+}
+
+/* ═══════════════════════════════════════════════════════════════════
    DISCOUNT BADGE
    ═══════════════════════════════════════════════════════════════════ */
 .discount-badge {
