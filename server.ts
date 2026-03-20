@@ -92,32 +92,64 @@ if (productCount === 0) {
   const seller = db.prepare("INSERT INTO users (email, password_hash, role, plan) VALUES (?, ?, ?, ?)").run("seller@doorhan.by", sellerHash, "seller", "pro");
   const sellerId = seller.lastInsertRowid;
 
-  db.prepare("INSERT INTO manufacturers (name, slug) VALUES (?, ?)").run("Дорхан", "doorhan");
-  db.prepare("INSERT INTO manufacturers (name, slug) VALUES (?, ?)").run("Белдорс", "beldoors");
-  db.prepare("INSERT INTO manufacturers (name, slug) VALUES (?, ?)").run("Эстет", "estet");
+  // А–Й: 10 производителей
+  const mfrs = db.prepare("INSERT INTO manufacturers (name, slug) VALUES (?, ?) RETURNING id");
+  const mA = (mfrs.get("А — Армада",    "armada")    as any).id;
+  const mB = (mfrs.get("Б — Бастион",   "bastion")   as any).id;
+  const mV = (mfrs.get("В — Викинг",    "viking")    as any).id;
+  const mG = (mfrs.get("Г — Гранит",    "granit")    as any).id;
+  const mD = (mfrs.get("Д — Дорхан",    "doorhan")   as any).id;
+  const mE = (mfrs.get("Е — Элит",      "elit")      as any).id;
+  const mZh= (mfrs.get("Ж — Железный Мир","zhmetal") as any).id;
+  const mZ = (mfrs.get("З — Зевс",      "zeus")      as any).id;
+  const mI = (mfrs.get("И — Империя",   "imperiya")  as any).id;
+  const mJ = (mfrs.get("Й — Классик",   "klassik")   as any).id;
 
-  db.prepare(`INSERT INTO products (name, description, model_url, thumbnail_url, price, category, manufacturer_id, seller_id, width_mm, height_mm) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
-    "Страж 3К", "Входная стальная дверь с тройным контуром уплотнения", "/models/box-door.glb", null, 890, "entrance", 1, sellerId, 960, 2050
-  );
-  db.prepare(`INSERT INTO products (name, description, model_url, thumbnail_url, price, category, manufacturer_id, seller_id, width_mm, height_mm) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
-    "Классик Дуб", "Межкомнатная дверь из массива дуба", "/models/box-door.glb", null, 450, "interior", 1, sellerId, 800, 2000
-  );
-  db.prepare(`INSERT INTO products (name, description, model_url, thumbnail_url, price, category, manufacturer_id, seller_id, width_mm, height_mm) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
-    "Арт Ясень", "Межкомнатная дверь из ясеня с современным дизайном", "/models/box-door.glb", null, 520, "interior", 2, sellerId, 800, 2000
-  );
-  db.prepare(`INSERT INTO products (name, description, model_url, thumbnail_url, price, category, manufacturer_id, seller_id, width_mm, height_mm) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
-    "Премиум Венге", "Входная дверь премиум-класса, отделка венге", "/models/box-door.glb", null, 1250, "entrance", 2, sellerId, 960, 2050
-  );
-  db.prepare(`INSERT INTO products (name, description, model_url, thumbnail_url, price, category, manufacturer_id, seller_id, width_mm, height_mm) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
-    "Модерн Белый", "Межкомнатная дверь в стиле модерн", "/models/box-door.glb", null, 380, "interior", 3, sellerId, 800, 2000
-  );
-  db.prepare(`INSERT INTO products (name, description, model_url, thumbnail_url, price, category, manufacturer_id, seller_id, width_mm, height_mm) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
-    "Форте Металл", "Усиленная входная дверь с бронепластиной", "/models/box-door.glb", null, 1450, "entrance", 3, sellerId, 960, 2050
-  );
+  type P = [string, string, number, "entrance"|"interior", number, number, number];
+  const products: P[] = [
+    // Армада
+    ["Армада Форт",    "Стальная входная дверь с антивандальным покрытием",        890,  "entrance", mA, 960, 2050],
+    ["Армада Уют",     "Утеплённая межкомнатная дверь, отделка экошпон",            320,  "interior", mA, 800, 2000],
+    // Бастион
+    ["Бастион 3К",     "Тройной контур уплотнения, внутреннее утепление",           950,  "entrance", mB, 960, 2050],
+    ["Бастион Лайт",   "Бюджетная межкомнатная дверь из МДФ",                       240,  "interior", mB, 800, 2000],
+    // Викинг
+    ["Викинг Норд",    "Скандинавский дизайн, массив сосны",                         580,  "interior", mV, 800, 2000],
+    ["Викинг Страж",   "Входная дверь с усиленной рамой",                           1100,  "entrance", mV, 960, 2050],
+    // Гранит
+    ["Гранит Титан",   "Бронированная входная дверь 4-го класса защиты",            2100,  "entrance", mG, 960, 2050],
+    ["Гранит Модерн",  "Межкомнатная дверь в стиле лофт, стекло+МДФ",               490,  "interior", mG, 800, 2000],
+    // Дорхан
+    ["Дорхан Страж 3К","Входная стальная с тройным контуром уплотнения",             870,  "entrance", mD, 960, 2050],
+    ["Дорхан Классик", "Межкомнатная дверь из массива дуба",                         450,  "interior", mD, 800, 2000],
+    // Элит
+    ["Элит Венге",     "Входная дверь премиум, отделка натуральный венге",           1350,  "entrance", mE, 960, 2050],
+    ["Элит Ясень",     "Межкомнатная из ясеня, покрытие лак",                         620,  "interior", mE, 800, 2000],
+    // Железный Мир
+    ["ЖМ Форте",       "Усиленная входная дверь с бронепластиной",                  1480,  "entrance", mZh,960, 2050],
+    ["ЖМ Эконом",      "Бюджетная межкомнатная дверь",                               190,  "interior", mZh,800, 2000],
+    // Зевс
+    ["Зевс Олимп",     "Представительская входная дверь с зеркалом",                1750,  "entrance", mZ, 960, 2050],
+    ["Зевс Белый",     "Межкомнатная дверь эмаль белая, стекло",                     410,  "interior", mZ, 800, 2000],
+    // Империя
+    ["Империя Граф",   "Входная с резным декором и коваными элементами",             2300,  "entrance", mI, 960, 2050],
+    ["Империя Люкс",   "Межкомнатная дверь шпон дуба, петли скрытые",                780,  "interior", mI, 800, 2000],
+    // Классик
+    ["Классик Стандарт","Доступная входная дверь для типовой квартиры",               690,  "entrance", mJ, 960, 2050],
+    ["Классик Модерн",  "Межкомнатная в стиле модерн, матовое стекло",                350,  "interior", mJ, 800, 2000],
+  ];
 
-  // Referral link for seller
-  db.prepare("INSERT INTO referral_links (seller_id, model_id, slug, discount_percent) VALUES (?, ?, ?, ?)").run(sellerId, 1, "doorhan_strazh", 10);
-  db.prepare("INSERT INTO referral_links (seller_id, model_id, slug, discount_percent) VALUES (?, ?, ?, ?)").run(sellerId, 4, "beldoors_vip", 15);
+  const insProduct = db.prepare(
+    `INSERT INTO products (name, description, model_url, price, category, manufacturer_id, seller_id, width_mm, height_mm)
+     VALUES (?, ?, '/models/box-door.glb', ?, ?, ?, ?, ?, ?)`
+  );
+  for (const [name, desc, price, cat, mid, w, h] of products) {
+    insProduct.run(name, desc, price, cat, mid, sellerId, w, h);
+  }
+
+  // Referral links
+  db.prepare("INSERT INTO referral_links (seller_id, model_id, slug, discount_percent) VALUES (?, ?, ?, ?)").run(sellerId, 9,  "doorhan_strazh", 10);
+  db.prepare("INSERT INTO referral_links (seller_id, model_id, slug, discount_percent) VALUES (?, ?, ?, ?)").run(sellerId, 11, "elit_vip",        15);
 }
 
 // ─── Prepared Statements ───────────────────────────────────────────

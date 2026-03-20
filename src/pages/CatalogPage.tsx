@@ -1,64 +1,140 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
-import { getProducts } from "../lib/api";
-import type { Product } from "../types";
+import { getProducts, getManufacturers } from "../lib/api";
+import type { Product, Manufacturer } from "../types";
+
+const CATEGORY_LABELS: Record<string, string> = {
+  entrance: "Входные двери",
+  interior: "Межкомнатные двери",
+};
+
+// Door silhouette SVG placeholder (no heavy 3D model per card)
+function DoorThumb({ category }: { category: string }) {
+  return (
+    <div className="door-thumb">
+      <svg
+        viewBox="0 0 80 120"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        className="door-thumb-svg"
+      >
+        {/* Frame */}
+        <rect x="4" y="2" width="72" height="116" rx="3" fill="#e8e8ed" />
+        {/* Panel */}
+        <rect x="10" y="8" width="60" height="104" rx="2" fill="#d1d1d6" />
+        {/* Upper panel */}
+        <rect x="16" y="14" width="48" height="36" rx="1.5" fill="#c7c7cc" />
+        {/* Lower panel */}
+        <rect x="16" y="58" width="48" height="46" rx="1.5" fill="#c7c7cc" />
+        {/* Handle */}
+        {category === "entrance" ? (
+          <rect x="60" y="58" width="4" height="14" rx="2" fill="#aeaeb2" />
+        ) : (
+          <rect x="62" y="62" width="3" height="10" rx="1.5" fill="#aeaeb2" />
+        )}
+      </svg>
+    </div>
+  );
+}
 
 export function CatalogPage() {
-  const { category, manufacturer } = useParams<{ category: string; manufacturer: string }>();
+  const { category } = useParams<{ category: string }>();
   const navigate = useNavigate();
+
   const [products, setProducts] = useState<Product[]>([]);
+  const [manufacturers, setManufacturers] = useState<Manufacturer[]>([]);
+  const [selectedMfr, setSelectedMfr] = useState<string>("all");
   const [loading, setLoading] = useState(true);
+  const selectRef = useRef<HTMLSelectElement>(null);
 
   useEffect(() => {
-    if (!category || !manufacturer) {
+    if (category !== "entrance" && category !== "interior") {
       navigate("/", { replace: true });
-      return;
     }
+  }, [category, navigate]);
+
+  // Load manufacturers for dropdown
+  useEffect(() => {
+    if (!category) return;
+    getManufacturers(category).then(setManufacturers);
+  }, [category]);
+
+  // Load products (re-run on manufacturer filter change)
+  useEffect(() => {
+    if (!category) return;
     setLoading(true);
-    getProducts(category, manufacturer).then(p => {
+    const mfr = selectedMfr === "all" ? undefined : selectedMfr;
+    getProducts(category, mfr).then(p => {
       setProducts(p);
       setLoading(false);
     });
-  }, [category, manufacturer, navigate]);
+  }, [category, selectedMfr]);
 
+  const title = CATEGORY_LABELS[category || ""] || "Двери";
   const formatPrice = (p: number) => p.toLocaleString("ru-RU") + " BYN";
 
   return (
     <div className="page catalog-page">
+      {/* Header */}
       <header className="page-header">
-        <Link to={`/doors/${category}`} className="back-btn" aria-label="Назад">
+        <Link to="/" className="back-btn" aria-label="Назад">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
             <path d="M15 18l-6-6 6-6" />
           </svg>
         </Link>
-        <h1 className="page-title">{manufacturer}</h1>
+        <h1 className="page-title">{title}</h1>
         <div style={{ width: 40 }} />
       </header>
 
-      <main className="page-body">
+      {/* Manufacturer dropdown — 1 step instead of separate page */}
+      <div className="mfr-filter">
+        <div className="select-wrap">
+          <select
+            ref={selectRef}
+            className="mfr-select"
+            value={selectedMfr}
+            onChange={e => setSelectedMfr(e.target.value)}
+          >
+            <option value="all">Все производители</option>
+            {manufacturers.map(m => (
+              <option key={m.id} value={m.slug}>{m.name}</option>
+            ))}
+          </select>
+          <svg className="select-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M6 9l6 6 6-6" />
+          </svg>
+        </div>
+      </div>
+
+      {/* Product grid */}
+      <main className="page-body catalog-body">
         {loading ? (
           <div className="loading-spinner" />
         ) : products.length === 0 ? (
-          <p className="empty-state">Модели скоро появятся</p>
+          <p className="empty-state">Нет моделей по выбранному фильтру</p>
         ) : (
           <div className="product-grid">
             {products.map(p => (
-              <Link key={p.id} to={`/model/${p.id}`} className="product-card">
-                <div className="product-thumb">
-                  {/* @ts-ignore */}
-                  <model-viewer
-                    src={p.model_url}
-                    auto-rotate
-                    camera-controls
-                    interaction-prompt="none"
-                    style={{ width: "100%", height: "100%", backgroundColor: "transparent" }}
-                  />
-                </div>
-                <div className="product-info">
-                  <span className="product-name">{p.name}</span>
-                  <span className="product-price">{formatPrice(p.price)}</span>
-                </div>
-              </Link>
+              <div key={p.id} className="product-card">
+                {/* Tap card → model detail */}
+                <Link to={`/model/${p.id}`} className="product-card-link">
+                  <DoorThumb category={p.category} />
+                  <div className="product-info">
+                    <span className="product-name">{p.name}</span>
+                    <span className="product-price">{formatPrice(p.price)}</span>
+                  </div>
+                </Link>
+
+                {/* Direct AR — 1 tap to AR */}
+                <Link to={`/model/${p.id}?ar=1`} className="product-ar-btn" aria-label="Примерить в AR">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M3 7V5a2 2 0 0 1 2-2h2" /><path d="M17 3h2a2 2 0 0 1 2 2v2" />
+                    <path d="M21 17v2a2 2 0 0 1-2 2h-2" /><path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                  AR
+                </Link>
+              </div>
             ))}
           </div>
         )}
