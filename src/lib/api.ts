@@ -1,0 +1,103 @@
+import type { Product, Manufacturer, User, Quota, Discount } from "../types";
+
+const TOKEN_KEY = "ardesign_token";
+
+function getToken(): string | null {
+  return localStorage.getItem(TOKEN_KEY);
+}
+
+export function setToken(token: string) {
+  localStorage.setItem(TOKEN_KEY, token);
+}
+
+export function clearToken() {
+  localStorage.removeItem(TOKEN_KEY);
+}
+
+async function request<T>(url: string, opts?: RequestInit): Promise<T> {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    ...(opts?.headers as Record<string, string>),
+  };
+  const token = getToken();
+  if (token) headers["Authorization"] = `Bearer ${token}`;
+
+  const res = await fetch(url, { ...opts, headers });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw Object.assign(new Error(body.error || res.statusText), { status: res.status, body });
+  }
+  return res.json();
+}
+
+// ─── Auth ──────────────────────────────────────────────────────
+export async function login(email: string, password: string) {
+  const data = await request<{ token: string; user: User }>("/api/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ email, password }),
+  });
+  setToken(data.token);
+  return data.user;
+}
+
+export async function register(email: string, password: string, role: string = "user") {
+  const data = await request<{ token: string; user: User }>("/api/auth/register", {
+    method: "POST",
+    body: JSON.stringify({ email, password, role }),
+  });
+  setToken(data.token);
+  return data.user;
+}
+
+export async function getMe(): Promise<User | null> {
+  if (!getToken()) return null;
+  try {
+    const data = await request<{ user: User }>("/api/auth/me");
+    return data.user;
+  } catch {
+    clearToken();
+    return null;
+  }
+}
+
+// ─── Manufacturers ─────────────────────────────────────────────
+export async function getManufacturers(category?: string): Promise<Manufacturer[]> {
+  const url = category ? `/api/manufacturers?category=${category}` : "/api/manufacturers";
+  return request(url);
+}
+
+// ─── Products ──────────────────────────────────────────────────
+export async function getProducts(category?: string, manufacturer?: string): Promise<Product[]> {
+  const params = new URLSearchParams();
+  if (category) params.set("category", category);
+  if (manufacturer) params.set("manufacturer", manufacturer);
+  const qs = params.toString();
+  return request(`/api/products${qs ? `?${qs}` : ""}`);
+}
+
+export async function getProduct(id: number | string, ref?: string): Promise<{ product: Product; discount: Discount | null }> {
+  const url = ref ? `/api/products/${id}?ref=${ref}` : `/api/products/${id}`;
+  return request(url);
+}
+
+// ─── Quota ─────────────────────────────────────────────────────
+export async function getQuota(): Promise<Quota> {
+  return request("/api/quota");
+}
+
+export async function trackArView(model_id: number): Promise<{ allowed: boolean; used?: number; remaining?: number; error?: string }> {
+  try {
+    return await request("/api/ar-view", {
+      method: "POST",
+      body: JSON.stringify({ model_id }),
+    });
+  } catch (e: any) {
+    if (e.status === 402) return { allowed: false, ...e.body };
+    throw e;
+  }
+}
+
+// ─── Payments (stub) ───────────────────────────────────────────
+export async function createPayment() {
+  return request("/api/payments/create", { method: "POST" });
+}

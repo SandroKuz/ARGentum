@@ -1,38 +1,32 @@
-import { useState } from 'react';
-import { HomeScreen } from './components/HomeScreen';
-import { ScanningScreen } from './components/ScanningScreen';
-import { ARScreen } from './components/ARScreen';
-import { Product } from './types';
-
-type Screen = 'home' | 'scanning' | 'ar';
+import { Routes, Route, Navigate } from "react-router-dom";
+import { SessionContext, useSessionProvider } from "./hooks/useSession";
+import { HomePage } from "./pages/HomePage";
+import { ManufacturerPage } from "./pages/ManufacturerPage";
+import { CatalogPage } from "./pages/CatalogPage";
+import { ModelPage } from "./pages/ModelPage";
+import { AuthPage } from "./pages/AuthPage";
+import { OfertaPage } from "./pages/legal/OfertaPage";
+import { PrivacyPage } from "./pages/legal/PrivacyPage";
+import { SellerAgreementPage } from "./pages/legal/SellerAgreementPage";
 
 export default function App() {
-  const [screen, setScreen] = useState<Screen>('home');
-  const [product, setProduct] = useState<Product | null>(null);
-
-  const handleScanReady = (p: Product) => {
-    setProduct(p);
-    setScreen('ar');
-  };
+  const session = useSessionProvider();
 
   return (
-    <div style={{ width: '100%', height: '100%' }}>
-      {screen === 'home' && (
-        <HomeScreen onScan={() => setScreen('scanning')} />
-      )}
-      {screen === 'scanning' && (
-        <ScanningScreen
-          onReady={handleScanReady}
-          onBack={() => setScreen('home')}
-        />
-      )}
-      {screen === 'ar' && product && (
-        <ARScreen
-          product={product}
-          onRefresh={() => setScreen('scanning')}
-          onBack={() => setScreen('home')}
-        />
-      )}
-    </div>
+    <SessionContext.Provider value={session}>
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/doors/:category" element={<ManufacturerPage />} />
+        <Route path="/doors/:category/:manufacturer" element={<CatalogPage />} />
+        <Route path="/model/:id" element={<ModelPage />} />
+        <Route path="/m/:id" element={<ModelPage />} />
+        <Route path="/login" element={<AuthPage />} />
+        <Route path="/register" element={<AuthPage />} />
+        <Route path="/legal/oferta" element={<OfertaPage />} />
+        <Route path="/legal/privacy" element={<PrivacyPage />} />
+        <Route path="/legal/seller-agreement" element={<SellerAgreementPage />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </SessionContext.Provider>
   );
 }

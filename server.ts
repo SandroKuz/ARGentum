@@ -6,172 +6,393 @@ import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import cookieParser from "cookie-parser";
+import { randomUUID } from "crypto";
 
-const JWT_SECRET = process.env.JWT_SECRET || "super-secret-key-for-cis-market";
+// ─── Config ────────────────────────────────────────────────────────
+const JWT_SECRET = process.env.JWT_SECRET || "ardesign-by-jwt-secret-change-me";
+const PORT = Number(process.env.PORT) || 3000;
+const SESSION_COOKIE = "sid";
+const FREE_AR_LIMIT = 3;
 
+// ─── DB ────────────────────────────────────────────────────────────
+const db = new Database("database.db");
+db.pragma("journal_mode = WAL");
+db.pragma("foreign_keys = ON");
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS users (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    email         TEXT UNIQUE NOT NULL,
+    password_hash TEXT NOT NULL,
+    role          TEXT CHECK(role IN ('user','seller','admin')) DEFAULT 'user',
+    plan          TEXT CHECK(plan IN ('free','pro')) DEFAULT 'free',
+    plan_ends_at  DATETIME,
+    created_at    DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+
+  CREATE TABLE IF NOT EXISTS manufacturers (
+    id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    name      TEXT NOT NULL,
+    slug      TEXT UNIQUE NOT NULL,
+    logo_url  TEXT,
+    is_active BOOLEAN DEFAULT 1
+  );
+
+  CREATE TABLE IF NOT EXISTS products (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    name            TEXT NOT NULL,
+    description     TEXT,
+    model_url       TEXT NOT NULL,
+    thumbnail_url   TEXT,
+    price           REAL,
+    category        TEXT CHECK(category IN ('entrance','interior')) NOT NULL,
+    manufacturer_id INTEGER REFERENCES manufacturers(id),
+    seller_id       INTEGER REFERENCES users(id),
+    width_mm        INTEGER DEFAULT 900,
+    height_mm       INTEGER DEFAULT 2050,
+    depth_mm        INTEGER DEFAULT 40,
+    is_active       BOOLEAN DEFAULT 1,
+    created_at      DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+
+  CREATE TABLE IF NOT EXISTS sessions (
+    id            TEXT PRIMARY KEY,
+    user_id       INTEGER REFERENCES users(id),
+    ref_seller_id INTEGER REFERENCES users(id),
+    created_at    DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+
+  CREATE TABLE IF NOT EXISTS ar_views (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id TEXT REFERENCES sessions(id),
+    user_id    INTEGER REFERENCES users(id),
+    model_id   INTEGER REFERENCES products(id),
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+
+  CREATE TABLE IF NOT EXISTS referral_links (
+    id               INTEGER PRIMARY KEY AUTOINCREMENT,
+    seller_id        INTEGER REFERENCES users(id),
+    model_id         INTEGER REFERENCES products(id),
+    slug             TEXT UNIQUE NOT NULL,
+    discount_percent INTEGER DEFAULT 0,
+    is_active        BOOLEAN DEFAULT 1,
+    created_at       DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+`);
+
+// ─── Seed Data ─────────────────────────────────────────────────────
+const productCount = (db.prepare("SELECT count(*) as c FROM products").get() as any).c;
+if (productCount === 0) {
+  const adminHash = bcrypt.hashSync("admin123", 10);
+  const sellerHash = bcrypt.hashSync("seller123", 10);
+
+  db.prepare("INSERT INTO users (email, password_hash, role, plan) VALUES (?, ?, ?, ?)").run("admin@ardesign.by", adminHash, "admin", "pro");
+  const seller = db.prepare("INSERT INTO users (email, password_hash, role, plan) VALUES (?, ?, ?, ?)").run("seller@doorhan.by", sellerHash, "seller", "pro");
+  const sellerId = seller.lastInsertRowid;
+
+  db.prepare("INSERT INTO manufacturers (name, slug) VALUES (?, ?)").run("Дорхан", "doorhan");
+  db.prepare("INSERT INTO manufacturers (name, slug) VALUES (?, ?)").run("Белдорс", "beldoors");
+  db.prepare("INSERT INTO manufacturers (name, slug) VALUES (?, ?)").run("Эстет", "estet");
+
+  db.prepare(`INSERT INTO products (name, description, model_url, thumbnail_url, price, category, manufacturer_id, seller_id, width_mm, height_mm) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+    "Страж 3К", "Входная стальная дверь с тройным контуром уплотнения", "/models/box-door.glb", null, 890, "entrance", 1, sellerId, 960, 2050
+  );
+  db.prepare(`INSERT INTO products (name, description, model_url, thumbnail_url, price, category, manufacturer_id, seller_id, width_mm, height_mm) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+    "Классик Дуб", "Межкомнатная дверь из массива дуба", "/models/box-door.glb", null, 450, "interior", 1, sellerId, 800, 2000
+  );
+  db.prepare(`INSERT INTO products (name, description, model_url, thumbnail_url, price, category, manufacturer_id, seller_id, width_mm, height_mm) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+    "Арт Ясень", "Межкомнатная дверь из ясеня с современным дизайном", "/models/box-door.glb", null, 520, "interior", 2, sellerId, 800, 2000
+  );
+  db.prepare(`INSERT INTO products (name, description, model_url, thumbnail_url, price, category, manufacturer_id, seller_id, width_mm, height_mm) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+    "Премиум Венге", "Входная дверь премиум-класса, отделка венге", "/models/box-door.glb", null, 1250, "entrance", 2, sellerId, 960, 2050
+  );
+  db.prepare(`INSERT INTO products (name, description, model_url, thumbnail_url, price, category, manufacturer_id, seller_id, width_mm, height_mm) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+    "Модерн Белый", "Межкомнатная дверь в стиле модерн", "/models/box-door.glb", null, 380, "interior", 3, sellerId, 800, 2000
+  );
+  db.prepare(`INSERT INTO products (name, description, model_url, thumbnail_url, price, category, manufacturer_id, seller_id, width_mm, height_mm) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+    "Форте Металл", "Усиленная входная дверь с бронепластиной", "/models/box-door.glb", null, 1450, "entrance", 3, sellerId, 960, 2050
+  );
+
+  // Referral link for seller
+  db.prepare("INSERT INTO referral_links (seller_id, model_id, slug, discount_percent) VALUES (?, ?, ?, ?)").run(sellerId, 1, "doorhan_strazh", 10);
+  db.prepare("INSERT INTO referral_links (seller_id, model_id, slug, discount_percent) VALUES (?, ?, ?, ?)").run(sellerId, 4, "beldoors_vip", 15);
+}
+
+// ─── Prepared Statements ───────────────────────────────────────────
+const stmts = {
+  getSession: db.prepare("SELECT * FROM sessions WHERE id = ?"),
+  createSession: db.prepare("INSERT INTO sessions (id, ref_seller_id) VALUES (?, ?)"),
+  linkSessionUser: db.prepare("UPDATE sessions SET user_id = ? WHERE id = ?"),
+
+  countArViews: db.prepare("SELECT count(*) as c FROM ar_views WHERE session_id = ?"),
+  countArViewsUser: db.prepare("SELECT count(*) as c FROM ar_views WHERE user_id = ?"),
+  insertArView: db.prepare("INSERT INTO ar_views (session_id, user_id, model_id) VALUES (?, ?, ?)"),
+
+  getManufacturers: db.prepare("SELECT * FROM manufacturers WHERE is_active = 1 ORDER BY name"),
+  getManufacturersByCategory: db.prepare(`
+    SELECT DISTINCT m.* FROM manufacturers m
+    JOIN products p ON p.manufacturer_id = m.id
+    WHERE p.category = ? AND p.is_active = 1 AND m.is_active = 1
+    ORDER BY m.name
+  `),
+  getManufacturerBySlug: db.prepare("SELECT * FROM manufacturers WHERE slug = ?"),
+
+  getProducts: db.prepare("SELECT * FROM products WHERE is_active = 1 ORDER BY name"),
+  getProductsByCategory: db.prepare("SELECT * FROM products WHERE category = ? AND is_active = 1 ORDER BY name"),
+  getProductsByCategoryAndManufacturer: db.prepare("SELECT * FROM products WHERE category = ? AND manufacturer_id = ? AND is_active = 1 ORDER BY name"),
+  getProductById: db.prepare(`
+    SELECT p.*, m.name as manufacturer_name, m.slug as manufacturer_slug
+    FROM products p
+    LEFT JOIN manufacturers m ON p.manufacturer_id = m.id
+    WHERE p.id = ?
+  `),
+
+  getReferralBySlug: db.prepare(`
+    SELECT rl.*, u.email as seller_email
+    FROM referral_links rl
+    JOIN users u ON rl.seller_id = u.id
+    WHERE rl.slug = ? AND rl.is_active = 1
+  `),
+  getReferralByModelAndSeller: db.prepare(`
+    SELECT * FROM referral_links WHERE model_id = ? AND seller_id = ? AND is_active = 1
+  `),
+
+  getUserByEmail: db.prepare("SELECT * FROM users WHERE email = ?"),
+  getUserById: db.prepare("SELECT id, email, role, plan, plan_ends_at FROM users WHERE id = ?"),
+  createUser: db.prepare("INSERT INTO users (email, password_hash, role) VALUES (?, ?, ?)"),
+};
+
+// ─── Express App ───────────────────────────────────────────────────
 async function startServer() {
   const app = express();
-  const PORT = 3000;
-  const db = new Database("database.db");
 
-  // Security Middleware
-  app.use(helmet({
-    contentSecurityPolicy: false, // Allow model-viewer and external assets
-  }));
-  
+  app.use(helmet({ contentSecurityPolicy: false }));
+  app.use(express.json());
+  app.use(cookieParser());
+
   const limiter = rateLimit({
-    windowMs: 15 * 60 * 1000, // 15 minutes
-    max: 100, // limit each IP to 100 requests per windowMs
-    message: "Too many requests from this IP, please try again later."
+    windowMs: 15 * 60 * 1000,
+    max: 200,
+    message: { error: "Too many requests" },
   });
   app.use("/api/", limiter);
 
-  // Initialize DB with Auth and Variants
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS users (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      email TEXT UNIQUE NOT NULL,
-      password TEXT NOT NULL,
-      role TEXT DEFAULT 'buyer'
-    );
+  // ─── Session Middleware ───────────────────────────────────────
+  app.use("/api/", (req: any, _res, next) => {
+    let sid = req.cookies[SESSION_COOKIE];
+    if (!sid || !stmts.getSession.get(sid)) {
+      sid = randomUUID();
+      stmts.createSession.run(sid, null);
+    }
+    req.sessionId = sid;
 
-    CREATE TABLE IF NOT EXISTS products (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      name TEXT NOT NULL,
-      description TEXT,
-      model_url TEXT NOT NULL,
-      thumbnail_url TEXT,
-      price REAL,
-      category TEXT DEFAULT 'doors',
-      seller_id INTEGER,
-      FOREIGN KEY(seller_id) REFERENCES users(id)
-    );
+    // Set/refresh cookie
+    _res.cookie(SESSION_COOKIE, sid, {
+      httpOnly: true,
+      sameSite: "lax",
+      maxAge: 365 * 24 * 60 * 60 * 1000, // 1 year
+    });
+    next();
+  });
 
-    CREATE TABLE IF NOT EXISTS variants (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      product_id INTEGER,
-      name TEXT NOT NULL,
-      color_hex TEXT,
-      texture_url TEXT,
-      FOREIGN KEY(product_id) REFERENCES products(id)
-    );
-
-    CREATE TABLE IF NOT EXISTS saved_items (
-      user_id INTEGER,
-      product_id INTEGER,
-      PRIMARY KEY(user_id, product_id),
-      FOREIGN KEY(user_id) REFERENCES users(id),
-      FOREIGN KEY(product_id) REFERENCES products(id)
-    );
-  `);
-
-  // Seed data if empty
-  const rowCount = db.prepare("SELECT count(*) as count FROM products").get() as { count: number };
-  if (rowCount.count === 0) {
-    const seller = db.prepare("INSERT INTO users (email, password, role) VALUES (?, ?, ?)").run("admin@ardesign.by", "$2a$10$6f.O.A.S.T.E.R.B.Y.S.E.C.U.R.E", "seller");
-    
-    const product = db.prepare("INSERT INTO products (name, description, model_url, thumbnail_url, price, seller_id) VALUES (?, ?, ?, ?, ?, ?)")
-      .run(
-        "Premium Oak Door", 
-        "Элитная дверь из массива дуба с итальянской фурнитурой.", 
-        "https://modelviewer.dev/shared-assets/models/Astronaut.glb", 
-        "https://picsum.photos/seed/door-premium/800/1200",
-        1250.00,
-        seller.lastInsertRowid
-      );
-
-    db.prepare("INSERT INTO variants (product_id, name, color_hex) VALUES (?, ?, ?), (?, ?, ?), (?, ?, ?)")
-      .run(product.lastInsertRowid, "Натуральный дуб", "#b58b5f", product.lastInsertRowid, "Белый ясень", "#f5f5f5", product.lastInsertRowid, "Венге", "#2d1b0f");
-  }
-  const authenticate = (req: any, res: any, next: any) => {
+  // ─── Auth Middleware (optional) ───────────────────────────────
+  function authenticate(req: any, res: any, next: any) {
     const token = req.headers.authorization?.split(" ")[1];
     if (!token) return res.status(401).json({ error: "Unauthorized" });
     try {
-      req.user = jwt.verify(token, JWT_SECRET);
+      const decoded = jwt.verify(token, JWT_SECRET) as any;
+      const user = stmts.getUserById.get(decoded.id);
+      if (!user) return res.status(401).json({ error: "User not found" });
+      req.user = user;
       next();
-    } catch (e) {
+    } catch {
       res.status(401).json({ error: "Invalid token" });
     }
-  };
+  }
 
-  // Auth Routes
-  app.get("/api/auth/me", authenticate, (req: any, res) => {
-    res.json({ user: req.user });
-  });
+  function optionalAuth(req: any, _res: any, next: any) {
+    const token = req.headers.authorization?.split(" ")[1];
+    if (token) {
+      try {
+        const decoded = jwt.verify(token, JWT_SECRET) as any;
+        req.user = stmts.getUserById.get(decoded.id) || null;
+      } catch { /* ignore */ }
+    }
+    next();
+  }
 
-  app.post("/api/auth/register", async (req, res) => {
+  // ─── Auth Routes ──────────────────────────────────────────────
+  app.post("/api/auth/register", async (req: any, res) => {
     const { email, password, role } = req.body;
-    const hashed = await bcrypt.hash(password, 10);
+    if (!email || !password) return res.status(400).json({ error: "Email and password required" });
+    if (password.length < 6) return res.status(400).json({ error: "Password must be at least 6 characters" });
+
+    const validRoles = ["user", "seller"];
+    const userRole = validRoles.includes(role) ? role : "user";
+    const hash = await bcrypt.hash(password, 10);
+
     try {
-      const result = db.prepare("INSERT INTO users (email, password, role) VALUES (?, ?, ?)").run(email, hashed, role || 'buyer');
-      const token = jwt.sign({ id: result.lastInsertRowid, email, role }, JWT_SECRET);
-      res.json({ token, user: { email, role } });
-    } catch (e) {
+      const result = stmts.createUser.run(email, hash, userRole);
+      const userId = result.lastInsertRowid;
+      // Link session to user
+      stmts.linkSessionUser.run(userId, req.sessionId);
+      const token = jwt.sign({ id: userId }, JWT_SECRET, { expiresIn: "30d" });
+      const user = stmts.getUserById.get(userId);
+      res.json({ token, user });
+    } catch {
       res.status(400).json({ error: "Email already exists" });
     }
   });
 
-  app.post("/api/auth/login", async (req, res) => {
+  app.post("/api/auth/login", async (req: any, res) => {
     const { email, password } = req.body;
-    const user = db.prepare("SELECT * FROM users WHERE email = ?").get(email) as any;
-    if (user && await bcrypt.compare(password, user.password)) {
-      const token = jwt.sign({ id: user.id, email, role: user.role }, JWT_SECRET);
-      res.json({ token, user: { email, role: user.role } });
+    if (!email || !password) return res.status(400).json({ error: "Email and password required" });
+
+    const user = stmts.getUserByEmail.get(email) as any;
+    if (!user || !(await bcrypt.compare(password, user.password_hash))) {
+      return res.status(401).json({ error: "Invalid credentials" });
+    }
+
+    stmts.linkSessionUser.run(user.id, req.sessionId);
+    const token = jwt.sign({ id: user.id }, JWT_SECRET, { expiresIn: "30d" });
+    const safeUser = stmts.getUserById.get(user.id);
+    res.json({ token, user: safeUser });
+  });
+
+  app.get("/api/auth/me", authenticate, (req: any, res) => {
+    res.json({ user: req.user });
+  });
+
+  // ─── Manufacturer Routes ──────────────────────────────────────
+  app.get("/api/manufacturers", (req, res) => {
+    const { category } = req.query;
+    if (category && (category === "entrance" || category === "interior")) {
+      res.json(stmts.getManufacturersByCategory.all(category));
     } else {
-      res.status(401).json({ error: "Invalid credentials" });
+      res.json(stmts.getManufacturers.all());
     }
   });
 
-  // Product Routes
+  // ─── Product Routes ───────────────────────────────────────────
   app.get("/api/products", (req, res) => {
-    const { sellerId, category } = req.query;
-    let query = `
-      SELECT p.*, GROUP_CONCAT(v.name || ':' || v.color_hex) as variants_list
-      FROM products p
-      LEFT JOIN variants v ON p.id = v.product_id
-    `;
-    const params: any[] = [];
-    const conditions: string[] = [];
-    
-    if (sellerId) {
-      conditions.push("p.seller_id = ?");
-      params.push(sellerId);
+    const { category, manufacturer } = req.query;
+    if (category && manufacturer) {
+      const mfr = stmts.getManufacturerBySlug.get(manufacturer) as any;
+      if (!mfr) return res.json([]);
+      res.json(stmts.getProductsByCategoryAndManufacturer.all(category, mfr.id));
+    } else if (category) {
+      res.json(stmts.getProductsByCategory.all(category));
+    } else {
+      res.json(stmts.getProducts.all());
     }
-
-    if (category && category !== 'all') {
-      conditions.push("p.category = ?");
-      params.push(category);
-    }
-    
-    if (conditions.length > 0) {
-      query += " WHERE " + conditions.join(" AND ");
-    }
-    
-    query += " GROUP BY p.id";
-    
-    const products = db.prepare(query).all(...params);
-    res.json(products);
   });
 
-  app.post("/api/products", authenticate, (req: any, res) => {
-    if (req.user.role !== 'seller') return res.status(403).json({ error: "Only sellers can upload" });
-    const { name, description, model_url, thumbnail_url, price, category } = req.body;
-    const result = db.prepare("INSERT INTO products (name, description, model_url, thumbnail_url, price, category, seller_id) VALUES (?, ?, ?, ?, ?, ?, ?)")
-      .run(name, description, model_url, thumbnail_url, price, category || 'doors', req.user.id);
-    res.json({ id: result.lastInsertRowid });
+  app.get("/api/products/:id", optionalAuth, (req: any, res) => {
+    const product = stmts.getProductById.get(req.params.id) as any;
+    if (!product) return res.status(404).json({ error: "Product not found" });
+
+    // Check for referral discount
+    const { ref } = req.query;
+    let discount = null;
+    if (ref) {
+      const refLink = stmts.getReferralBySlug.get(ref) as any;
+      if (refLink && refLink.model_id === product.id) {
+        discount = { percent: refLink.discount_percent, seller_email: refLink.seller_email };
+        // Save ref to session
+        db.prepare("UPDATE sessions SET ref_seller_id = ? WHERE id = ?").run(refLink.seller_id, req.sessionId);
+      }
+    }
+
+    res.json({ product, discount });
   });
 
-  // Favorites
-  app.post("/api/favorites/:id", authenticate, (req: any, res) => {
+  // ─── Quota / AR Views ─────────────────────────────────────────
+  app.get("/api/quota", optionalAuth, (req: any, res) => {
+    const user = req.user;
+    if (user?.plan === "pro") {
+      return res.json({ plan: "pro", used: 0, limit: null, remaining: null });
+    }
+
+    const count = user
+      ? (stmts.countArViewsUser.get(user.id) as any).c
+      : (stmts.countArViews.get(req.sessionId) as any).c;
+
+    res.json({
+      plan: user?.plan || "free",
+      used: count,
+      limit: FREE_AR_LIMIT,
+      remaining: Math.max(0, FREE_AR_LIMIT - count),
+    });
+  });
+
+  app.post("/api/ar-view", optionalAuth, (req: any, res) => {
+    const { model_id } = req.body;
+    if (!model_id) return res.status(400).json({ error: "model_id required" });
+
+    const user = req.user;
+
+    // Pro users bypass quota
+    if (user?.plan === "pro") {
+      stmts.insertArView.run(req.sessionId, user.id, model_id);
+      return res.json({ allowed: true, plan: "pro" });
+    }
+
+    const count = user
+      ? (stmts.countArViewsUser.get(user.id) as any).c
+      : (stmts.countArViews.get(req.sessionId) as any).c;
+
+    if (count >= FREE_AR_LIMIT) {
+      return res.status(402).json({
+        allowed: false,
+        error: "quota_exceeded",
+        used: count,
+        limit: FREE_AR_LIMIT,
+      });
+    }
+
+    stmts.insertArView.run(req.sessionId, user?.id || null, model_id);
+    res.json({
+      allowed: true,
+      plan: "free",
+      used: count + 1,
+      limit: FREE_AR_LIMIT,
+      remaining: FREE_AR_LIMIT - count - 1,
+    });
+  });
+
+  // ─── Referral Links (seller) ──────────────────────────────────
+  app.post("/api/referrals", authenticate, (req: any, res) => {
+    if (req.user.role !== "seller" && req.user.role !== "admin") {
+      return res.status(403).json({ error: "Only sellers can create referral links" });
+    }
+    const { model_id, discount_percent } = req.body;
+    if (!model_id) return res.status(400).json({ error: "model_id required" });
+
+    const slug = `ref_${req.user.id}_${model_id}_${Date.now().toString(36)}`;
+    const dp = Math.min(Math.max(Number(discount_percent) || 0, 0), 50);
+
     try {
-      db.prepare("INSERT INTO saved_items (user_id, product_id) VALUES (?, ?)").run(req.user.id, req.params.id);
-      res.json({ success: true });
-    } catch (e) {
-      res.status(400).json({ error: "Already saved" });
+      db.prepare("INSERT INTO referral_links (seller_id, model_id, slug, discount_percent) VALUES (?, ?, ?, ?)").run(req.user.id, model_id, slug, dp);
+      res.json({ slug, url: `/m/${model_id}?ref=${slug}` });
+    } catch (e: any) {
+      res.status(400).json({ error: e.message });
     }
   });
 
-  // Vite middleware for development
+  // ─── Payments (stub for Sprint 2) ─────────────────────────────
+  app.post("/api/payments/create", authenticate, (_req: any, res) => {
+    res.json({
+      stub: true,
+      message: "Оплата временно недоступна. Свяжитесь: pay@ardesign.by",
+      plans: {
+        pro: { price: 20, currency: "BYN", period: "month", description: "Безлимитный AR" },
+      },
+    });
+  });
+
+  // ─── Vite / Static ───────────────────────────────────────────
   if (process.env.NODE_ENV !== "production") {
     const vite = await createViteServer({
       server: { middlewareMode: true },
@@ -180,13 +401,13 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     app.use(express.static(path.join(process.cwd(), "dist")));
-    app.get("*", (req, res) => {
+    app.get("*", (_req, res) => {
       res.sendFile(path.join(process.cwd(), "dist/index.html"));
     });
   }
 
   app.listen(PORT, "0.0.0.0", () => {
-    console.log(`🚀 DesignAR Universal Server running at http://localhost:${PORT}`);
+    console.log(`DesignAR server running at http://localhost:${PORT}`);
   });
 }
 
