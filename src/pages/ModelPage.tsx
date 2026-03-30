@@ -6,8 +6,19 @@ import { DiscountBadge } from "../components/DiscountBadge";
 import { QuotaBanner } from "../components/QuotaBanner";
 import { PaywallModal } from "../components/PaywallModal";
 import { ScreenshotBtn } from "../components/ScreenshotBtn";
+import { incrementDemo, isDemoExhausted } from "../hooks/useDemoQuota";
 import type { Product, Discount } from "../types";
 import "@google/model-viewer";
+
+// Door color palettes (shown as swatches in placed bar)
+const DOOR_COLORS = [
+  { id: "natural", label: "Натуральный", hex: "#c9a97a" },
+  { id: "wenge",   label: "Венге",       hex: "#3b2314" },
+  { id: "white",   label: "Белый",       hex: "#f5f5f5" },
+  { id: "grey",    label: "Графит",      hex: "#4a4a4a" },
+  { id: "walnut",  label: "Орех",        hex: "#7b4f2e" },
+  { id: "oak",     label: "Дуб",         hex: "#d4a96a" },
+];
 
 type ArStatus = "idle" | "scanning" | "placed";
 type AiState = "idle" | "thinking" | "done";
@@ -38,6 +49,8 @@ export function ModelPage() {
   const [aiState, setAiState] = useState<AiState>("idle");
   const [aiRec, setAiRec] = useState<typeof AI_RECOMMENDATIONS[0] | null>(null);
   const [shared, setShared] = useState(false);
+  const [activeColor, setActiveColor] = useState(DOOR_COLORS[0].id);
+  const [showColors, setShowColors] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -85,11 +98,14 @@ export function ModelPage() {
 
   const handleArStart = async () => {
     if (!product || arStarted) return;
-    const result = await trackArView(product.id);
-    await refreshQuota();
-    if (!result.allowed) {
-      setShowPaywall(true);
-      return;
+    // Check demo quota for unauthenticated users
+    if (!quota) {
+      if (isDemoExhausted()) { setShowPaywall(true); return; }
+      incrementDemo();
+    } else {
+      const result = await trackArView(product.id);
+      await refreshQuota();
+      if (!result.allowed) { setShowPaywall(true); return; }
     }
     setArStarted(true);
     requestAnimationFrame(() => {
@@ -140,7 +156,7 @@ export function ModelPage() {
               <path d="M15 18l-6-6 6-6" />
             </svg>
           </Link>
-          <ScreenshotBtn />
+          <ScreenshotBtn productName={product.name} productPrice={formatPrice(product.price)} />
         </header>
       )}
 
@@ -214,35 +230,67 @@ export function ModelPage() {
 
       {/* Placed bar + action row */}
       {arStatus === "placed" && !showSwap && aiState !== "done" && (
-        <div className="ar-placed-bar">
-          <div className="ar-placed-info">
-            <span className="ar-placed-name">{product.name}</span>
-            <span className="ar-placed-price">{formatPrice(product.price)}</span>
-          </div>
-          <div className="ar-placed-actions">
-            {/* AI Designer */}
-            <button
-              className={`ar-action-btn ${aiState === "thinking" ? "ar-action-btn-loading" : ""}`}
-              onClick={handleAiDesigner}
-              disabled={aiState === "thinking"}
-              aria-label="AI Дизайнер"
-            >
-              {aiState === "thinking"
-                ? <span className="ar-action-spinner" />
-                : <span>✨</span>}
-            </button>
-            {/* Share */}
-            <button className="ar-action-btn" onClick={handleShare} aria-label="Поделиться">
-              {shared
-                ? <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#34c759" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
-                : <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" /><polyline points="16 6 12 2 8 6" /><line x1="12" y1="2" x2="12" y2="15" /></svg>}
-            </button>
-            {/* Replace */}
-            {similarProducts.length > 0 && (
-              <button className="ar-swap-btn" onClick={() => setShowSwap(true)}>
-                Заменить
+        <div className="ar-placed-bar-wrap">
+          {/* Color swatches row */}
+          {showColors && (
+            <div className="ar-color-row">
+              <p className="ar-color-label">Цвет</p>
+              <div className="ar-color-swatches">
+                {DOOR_COLORS.map(c => (
+                  <button
+                    key={c.id}
+                    className={`ar-color-swatch ${activeColor === c.id ? "active" : ""}`}
+                    style={{ background: c.hex }}
+                    onClick={() => setActiveColor(c.id)}
+                    title={c.label}
+                    aria-label={c.label}
+                  />
+                ))}
+              </div>
+              <p className="ar-color-name">
+                {DOOR_COLORS.find(c => c.id === activeColor)?.label}
+              </p>
+            </div>
+          )}
+
+          <div className="ar-placed-bar">
+            <div className="ar-placed-info">
+              <span className="ar-placed-name">{product.name}</span>
+              <span className="ar-placed-price">{formatPrice(product.price)}</span>
+            </div>
+            <div className="ar-placed-actions">
+              {/* Color toggle */}
+              <button
+                className={`ar-action-btn ${showColors ? "ar-action-btn-active" : ""}`}
+                onClick={() => setShowColors(v => !v)}
+                aria-label="Цвет"
+              >
+                <div className="ar-color-dot" style={{ background: DOOR_COLORS.find(c => c.id === activeColor)?.hex }} />
               </button>
-            )}
+              {/* AI Designer */}
+              <button
+                className={`ar-action-btn ${aiState === "thinking" ? "ar-action-btn-loading" : ""}`}
+                onClick={handleAiDesigner}
+                disabled={aiState === "thinking"}
+                aria-label="AI Дизайнер"
+              >
+                {aiState === "thinking"
+                  ? <span className="ar-action-spinner" />
+                  : <span>✨</span>}
+              </button>
+              {/* Share */}
+              <button className="ar-action-btn" onClick={handleShare} aria-label="Поделиться">
+                {shared
+                  ? <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#34c759" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
+                  : <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" /><polyline points="16 6 12 2 8 6" /><line x1="12" y1="2" x2="12" y2="15" /></svg>}
+              </button>
+              {/* Replace */}
+              {similarProducts.length > 0 && (
+                <button className="ar-swap-btn" onClick={() => setShowSwap(true)}>
+                  Заменить
+                </button>
+              )}
+            </div>
           </div>
         </div>
       )}

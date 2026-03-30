@@ -1,55 +1,64 @@
+import { lazy, Suspense } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import { SessionContext, useSessionProvider } from "./hooks/useSession";
-import { HomePage } from "./pages/HomePage";
+
+// Critical path — load immediately
+import { HomePage }    from "./pages/HomePage";
+import { ModelPage }   from "./pages/ModelPage";
+import { AuthPage }    from "./pages/AuthPage";
 import { CatalogPage } from "./pages/CatalogPage";
-import { ModelPage } from "./pages/ModelPage";
-import { AuthPage } from "./pages/AuthPage";
-import { DashboardPage } from "./pages/DashboardPage";
-import { AddProductPage } from "./pages/AddProductPage";
-import { AnalyticsPage } from "./pages/AnalyticsPage";
-import { BillingPage } from "./pages/BillingPage";
-import { SettingsPage } from "./pages/SettingsPage";
-import { OnboardingPage } from "./pages/OnboardingPage";
-import { OfertaPage } from "./pages/legal/OfertaPage";
-import { PrivacyPage } from "./pages/legal/PrivacyPage";
-import { SellerAgreementPage } from "./pages/legal/SellerAgreementPage";
+
+// Lazy-load seller/dashboard/settings screens
+const DashboardPage  = lazy(() => import("./pages/DashboardPage").then(m => ({ default: m.DashboardPage })));
+const AddProductPage = lazy(() => import("./pages/AddProductPage").then(m => ({ default: m.AddProductPage })));
+const AnalyticsPage  = lazy(() => import("./pages/AnalyticsPage").then(m => ({ default: m.AnalyticsPage })));
+const BillingPage    = lazy(() => import("./pages/BillingPage").then(m => ({ default: m.BillingPage })));
+const SettingsPage   = lazy(() => import("./pages/SettingsPage").then(m => ({ default: m.SettingsPage })));
+const OnboardingPage = lazy(() => import("./pages/OnboardingPage").then(m => ({ default: m.OnboardingPage })));
+const OfertaPage          = lazy(() => import("./pages/legal/OfertaPage").then(m => ({ default: m.OfertaPage })));
+const PrivacyPage         = lazy(() => import("./pages/legal/PrivacyPage").then(m => ({ default: m.PrivacyPage })));
+const SellerAgreementPage = lazy(() => import("./pages/legal/SellerAgreementPage").then(m => ({ default: m.SellerAgreementPage })));
+
+function PageLoader() {
+  return (
+    <div style={{ height: "100dvh", display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <div className="loading-spinner" />
+    </div>
+  );
+}
 
 export default function App() {
   const session = useSessionProvider();
 
   return (
     <SessionContext.Provider value={session}>
-      <Routes>
-        {/* ── Core ── */}
-        <Route path="/" element={<HomePage />} />
-        <Route path="/doors/:category" element={<CatalogPage />} />
-        <Route path="/doors/:category/:manufacturer" element={<CatalogPage />} />
+      <Suspense fallback={<PageLoader />}>
+        <Routes>
+          {/* ── Critical path ── */}
+          <Route path="/"                        element={<HomePage />} />
+          <Route path="/doors/:category"         element={<CatalogPage />} />
+          <Route path="/doors/:category/:manufacturer" element={<CatalogPage />} />
+          <Route path="/model/:id"               element={<ModelPage />} />
+          <Route path="/m/:id"                   element={<ModelPage />} />
+          <Route path="/login"                   element={<AuthPage />} />
+          <Route path="/register"                element={<AuthPage />} />
 
-        {/* ── Product / AR ── */}
-        <Route path="/model/:id" element={<ModelPage />} />
-        <Route path="/m/:id" element={<ModelPage />} />
+          {/* ── Lazy seller / dashboard ── */}
+          <Route path="/dashboard"               element={<DashboardPage />} />
+          <Route path="/add-product"             element={<AddProductPage />} />
+          <Route path="/analytics"               element={<AnalyticsPage />} />
+          <Route path="/billing"                 element={<BillingPage />} />
+          <Route path="/settings"                element={<SettingsPage />} />
+          <Route path="/onboarding"              element={<OnboardingPage />} />
 
-        {/* ── Auth ── */}
-        <Route path="/login" element={<AuthPage />} />
-        <Route path="/register" element={<AuthPage />} />
+          {/* ── Legal (lazy) ── */}
+          <Route path="/legal/oferta"            element={<OfertaPage />} />
+          <Route path="/legal/privacy"           element={<PrivacyPage />} />
+          <Route path="/legal/seller-agreement"  element={<SellerAgreementPage />} />
 
-        {/* ── Seller / Dashboard ── */}
-        <Route path="/dashboard" element={<DashboardPage />} />
-        <Route path="/add-product" element={<AddProductPage />} />
-        <Route path="/analytics" element={<AnalyticsPage />} />
-        <Route path="/billing" element={<BillingPage />} />
-        <Route path="/settings" element={<SettingsPage />} />
-
-        {/* ── Onboarding ── */}
-        <Route path="/onboarding" element={<OnboardingPage />} />
-
-        {/* ── Legal ── */}
-        <Route path="/legal/oferta" element={<OfertaPage />} />
-        <Route path="/legal/privacy" element={<PrivacyPage />} />
-        <Route path="/legal/seller-agreement" element={<SellerAgreementPage />} />
-
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Suspense>
     </SessionContext.Provider>
   );
 }

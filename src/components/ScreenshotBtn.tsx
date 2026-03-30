@@ -1,56 +1,123 @@
-export function ScreenshotBtn() {
-  const takeScreenshot = async () => {
+import { useState } from "react";
+
+interface Props {
+  productName?: string;
+  productPrice?: string;
+}
+
+export function ScreenshotBtn({ productName, productPrice }: Props = {}) {
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+
+  const capture = async () => {
     const viewer = document.getElementById("ar-viewer") as any;
-    if (!viewer?.toBlob) return;
-
+    if (!viewer?.toBlob || busy) return;
+    setBusy(true);
     try {
-      const blob = await viewer.toBlob({ idealAspect: true });
+      const blob: Blob = await new Promise(res => viewer.toBlob(res));
       const img = await createImageBitmap(blob);
+
       const canvas = document.createElement("canvas");
-      canvas.width = img.width;
-      canvas.height = img.height;
+      const scale = Math.min(1, 1080 / img.width);
+      canvas.width  = Math.round(img.width  * scale);
+      canvas.height = Math.round(img.height * scale);
       const ctx = canvas.getContext("2d")!;
-      ctx.drawImage(img, 0, 0);
 
-      // Watermark
-      const pad = 16;
-      const fontSize = Math.max(16, Math.round(img.width / 30));
-      ctx.font = `bold ${fontSize}px system-ui, sans-serif`;
-      const text = "DesignAR.by";
-      const metrics = ctx.measureText(text);
-      const boxW = metrics.width + pad * 2;
-      const boxH = fontSize + pad * 1.5;
-      const x = img.width - boxW - pad;
-      const y = img.height - boxH - pad;
+      // AR screenshot
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
-      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      // Bottom gradient overlay
+      const grad = ctx.createLinearGradient(0, canvas.height * 0.6, 0, canvas.height);
+      grad.addColorStop(0, "rgba(0,0,0,0)");
+      grad.addColorStop(1, "rgba(0,0,0,0.72)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const pad = canvas.width * 0.05;
+
+      // Product name
+      if (productName) {
+        ctx.fillStyle = "#ffffff";
+        ctx.font = `bold ${Math.round(canvas.width * 0.046)}px -apple-system,sans-serif`;
+        ctx.textBaseline = "alphabetic";
+        const nameY = canvas.height - (productPrice ? canvas.height * 0.12 : canvas.height * 0.07);
+        ctx.fillText(productName, pad, nameY);
+      }
+      // Price
+      if (productPrice) {
+        ctx.fillStyle = "rgba(255,255,255,0.72)";
+        ctx.font = `${Math.round(canvas.width * 0.036)}px -apple-system,sans-serif`;
+        ctx.fillText(productPrice, pad, canvas.height - canvas.height * 0.065);
+      }
+
+      // Brand pill — bottom-right
+      const pillH = canvas.height * 0.058;
+      const pillText = "DesignAR.by";
+      ctx.font = `600 ${Math.round(pillH * 0.5)}px -apple-system,sans-serif`;
+      const pillW = ctx.measureText(pillText).width + pillH * 1.2;
+      const pillX = canvas.width - pillW - pad;
+      const pillY = canvas.height - pillH - pad * 0.9;
+      const r = pillH / 2;
+
+      ctx.fillStyle = "rgba(0,113,227,0.93)";
       ctx.beginPath();
-      ctx.roundRect(x, y, boxW, boxH, 8);
+      ctx.moveTo(pillX + r, pillY);
+      ctx.lineTo(pillX + pillW - r, pillY);
+      ctx.arcTo(pillX + pillW, pillY, pillX + pillW, pillY + r, r);
+      ctx.lineTo(pillX + pillW, pillY + pillH - r);
+      ctx.arcTo(pillX + pillW, pillY + pillH, pillX + pillW - r, pillY + pillH, r);
+      ctx.lineTo(pillX + r, pillY + pillH);
+      ctx.arcTo(pillX, pillY + pillH, pillX, pillY + pillH - r, r);
+      ctx.lineTo(pillX, pillY + r);
+      ctx.arcTo(pillX, pillY, pillX + r, pillY, r);
+      ctx.closePath();
       ctx.fill();
 
-      ctx.fillStyle = "#0058a3";
-      ctx.fillText(text, x + pad, y + boxH - pad * 0.6);
+      ctx.fillStyle = "#ffffff";
+      ctx.textBaseline = "middle";
+      ctx.textAlign = "center";
+      ctx.fillText(pillText, pillX + pillW / 2, pillY + pillH / 2);
+      ctx.textAlign = "left";
 
-      canvas.toBlob(b => {
-        if (!b) return;
-        const url = URL.createObjectURL(b);
+      const shareBlob: Blob = await new Promise(res =>
+        canvas.toBlob(b => res(b!), "image/jpeg", 0.93)
+      );
+      const fname = `DesignAR-${(productName ?? "door").replace(/\s+/g, "-")}.jpg`;
+      const shareFile = new File([shareBlob], fname, { type: "image/jpeg" });
+
+      if (navigator.share && navigator.canShare?.({ files: [shareFile] })) {
+        await navigator.share({
+          title: productName ?? "DesignAR",
+          text: `Примерил дверь «${productName ?? ""}» у себя дома! DesignAR.by`,
+          files: [shareFile],
+        });
+      } else {
+        const url = URL.createObjectURL(shareBlob);
         const a = document.createElement("a");
-        a.href = url;
-        a.download = `DesignAR-screenshot.png`;
-        a.click();
+        a.href = url; a.download = fname; a.click();
         URL.revokeObjectURL(url);
-      }, "image/png");
-    } catch (e) {
-      console.error("Screenshot failed:", e);
-    }
+      }
+
+      setDone(true);
+      setTimeout(() => setDone(false), 2500);
+    } catch { /**/ }
+    finally { setBusy(false); }
   };
 
   return (
-    <button className="icon-btn" onClick={takeScreenshot} aria-label="Скриншот" title="Скриншот">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
-        <circle cx="12" cy="13" r="4" />
-      </svg>
+    <button className="icon-btn screenshot-btn" onClick={capture} disabled={busy} aria-label="Скриншот">
+      {busy ? (
+        <span className="screenshot-spinner" />
+      ) : done ? (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#34c759" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+          <polyline points="20 6 9 17 4 12" />
+        </svg>
+      ) : (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+          <circle cx="12" cy="13" r="4" />
+        </svg>
+      )}
     </button>
   );
 }

@@ -1984,3 +1984,65 @@ button { font: inherit; cursor: pointer; }
   text-decoration: none;
 }
 .quota-scarcity { font-size: 11px; color: #ff9500; margin-top: 6px; font-weight: 500; }
+
+/* ═══════════════════════════════════════════════════════════════════
+   PHASE 3 — AR Color swatches + Screenshot btn
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* Wrap placed bar + color row together */
+.ar-placed-bar-wrap {
+  position: absolute;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  left: 16px; right: 16px;
+  z-index: 20;
+  display: flex; flex-direction: column; gap: 8px;
+  pointer-events: auto;
+}
+
+/* Color row */
+.ar-color-row {
+  background: rgba(22,22,24,.92);
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  border-radius: 16px; padding: 12px 16px;
+  animation: slideUp .22s cubic-bezier(.32,0,.67,0);
+}
+.ar-color-label {
+  font-size: 11px; font-weight: 600; color: rgba(255,255,255,.5);
+  text-transform: uppercase; letter-spacing: .5px; margin-bottom: 10px;
+}
+.ar-color-swatches {
+  display: flex; gap: 8px; flex-wrap: wrap;
+}
+.ar-color-swatch {
+  width: 30px; height: 30px; border-radius: 50%;
+  border: 2.5px solid transparent;
+  transition: border-color .15s, transform .12s;
+  cursor: pointer;
+}
+.ar-color-swatch.active {
+  border-color: #fff;
+  transform: scale(1.15);
+}
+.ar-color-swatch:active { transform: scale(.92); }
+.ar-color-name {
+  font-size: 12px; font-weight: 600; color: rgba(255,255,255,.75);
+  margin-top: 8px;
+}
+
+/* Color dot in action button */
+.ar-color-dot {
+  width: 16px; height: 16px; border-radius: 50%;
+  border: 2px solid rgba(255,255,255,.4);
+}
+.ar-action-btn-active {
+  background: rgba(255,255,255,.25) !important;
+  border-color: rgba(255,255,255,.4) !important;
+}
+
+/* Screenshot button */
+.screenshot-btn { position: relative; }
+.screenshot-spinner {
+  width: 16px; height: 16px;
+  border: 2px solid rgba(0,0,0,.15); border-top-color: #1d1d1f;
+  border-radius: 50%; animation: spin .6s linear infinite;
+}

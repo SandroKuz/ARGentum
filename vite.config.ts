@@ -17,5 +17,15 @@ export default defineConfig(({ mode }) => {
     server: {
       hmr: process.env.DISABLE_HMR !== 'true',
     },
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks: {
+            "vendor-react":   ["react", "react-dom", "react-router-dom"],
+            "vendor-viewer":  ["@google/model-viewer"],
+          },
+        },
+      },
+    },
   };
 });
