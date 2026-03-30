@@ -1801,3 +1801,186 @@ button { font: inherit; cursor: pointer; }
   .home-v2 .seller-section,
   .home-v2 .home-footer-v2 { padding-left: max(22px, calc(50% - 360px)); padding-right: max(22px, calc(50% - 360px)); }
 }
+
+/* ═══════════════════════════════════════════════════════════════════
+   LANDING V2 — pain, reviews, how-it-works, FOMO
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* Hero accent word */
+.hero-title-accent { color: #0071e3; }
+
+/* Hero social proof */
+.hero-social-proof {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 28px;
+}
+.hero-avatars { display: flex; }
+.hero-avatar {
+  width: 28px; height: 28px; border-radius: 50%;
+  border: 2px solid #000;
+  font-size: 11px; font-weight: 700; color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  margin-right: -8px; flex-shrink: 0;
+}
+.hero-social-text { font-size: 13px; color: rgba(245,245,247,.75); padding-left: 14px; }
+.hero-social-text strong { color: #f5f5f7; }
+
+/* Pulsing CTA */
+@keyframes cta-pulse {
+  0%,100% { box-shadow: 0 0 0 0 rgba(0,113,227,.5); }
+  50%      { box-shadow: 0 0 0 10px rgba(0,113,227,0); }
+}
+.hero-cta-pulse { animation: cta-pulse 2.4s ease-in-out infinite; }
+.hero-btn-ghost { color: rgba(245,245,247,.8); border-color: rgba(245,245,247,.25); }
+.hero-btn-ghost:active { background: rgba(255,255,255,.08); }
+
+/* Demo hint */
+.hero-demo-hint {
+  margin-top: 14px; font-size: 12px;
+  color: rgba(245,245,247,.45); letter-spacing: .2px;
+}
+
+/* PAIN section */
+.pain-section { background: #fff; padding: 52px 22px; }
+.pain-header { margin-bottom: 28px; }
+.pain-eyebrow {
+  font-size: 12px; font-weight: 600; letter-spacing: 2px;
+  text-transform: uppercase; color: #ff3b30; margin-bottom: 10px;
+}
+.pain-cards { display: flex; flex-direction: column; gap: 12px; }
+.pain-card {
+  background: #f5f5f7; border-radius: 20px; padding: 20px;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.pain-emoji { font-size: 28px; }
+.pain-problem { font-size: 15px; font-weight: 700; color: #1d1d1f; }
+.pain-arrow { font-size: 18px; color: #aeaeb2; line-height: 1; }
+.pain-solution {
+  font-size: 14px; color: #34c759; font-weight: 600; line-height: 1.4;
+}
+
+/* HOW IT WORKS */
+.how-section { background: #f5f5f7; padding: 52px 22px; }
+.how-header { margin-bottom: 28px; }
+.how-steps { display: flex; flex-direction: column; gap: 10px; margin-bottom: 28px; }
+.how-step {
+  background: #fff; border-radius: 18px; padding: 18px;
+  display: flex; align-items: center; gap: 14px;
+}
+.how-step-num {
+  width: 32px; height: 32px; border-radius: 50%; background: #0071e3;
+  color: #fff; font-size: 15px; font-weight: 700; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+.how-step-icon { font-size: 24px; flex-shrink: 0; }
+.how-step-title { font-size: 15px; font-weight: 700; color: #1d1d1f; }
+.how-step-desc { font-size: 13px; color: #6e6e73; margin-top: 2px; line-height: 1.4; }
+.how-cta { width: 100%; justify-content: center; }
+
+/* REVIEWS */
+.reviews-section { background: #fff; padding: 52px 0; overflow: hidden; }
+.reviews-scroll {
+  display: flex; gap: 12px; overflow-x: auto; padding: 4px 22px 4px;
+  -webkit-overflow-scrolling: touch; scrollbar-width: none;
+}
+.reviews-scroll::-webkit-scrollbar { display: none; }
+.review-card {
+  flex-shrink: 0; width: 260px; background: #f5f5f7;
+  border-radius: 20px; padding: 18px;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.review-text { font-size: 14px; color: #1d1d1f; line-height: 1.55; flex: 1; }
+.review-author { font-size: 12px; color: #aeaeb2; font-weight: 600; }
+
+/* SELLER stats row */
+.seller-stats-row {
+  display: flex; gap: 0; margin: 18px 0;
+  background: rgba(255,255,255,.12); border-radius: 16px; overflow: hidden;
+}
+.seller-stat {
+  flex: 1; padding: 14px 10px; text-align: center;
+  border-right: 1px solid rgba(255,255,255,.15);
+}
+.seller-stat:last-child { border-right: none; }
+.seller-stat-num { font-size: 22px; font-weight: 700; color: #fff; }
+.seller-stat-lbl { font-size: 10px; color: rgba(255,255,255,.65); margin-top: 2px; }
+.seller-btn { background: #fff; color: #0071e3; }
+.seller-btn:active { background: rgba(255,255,255,.9); }
+
+/* ═══════════════════════════════════════════════════════════════════
+   AR VIEWER — AI Designer + action buttons
+   ═══════════════════════════════════════════════════════════════════ */
+.ar-placed-actions {
+  display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+}
+.ar-action-btn {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: rgba(255,255,255,.15); border: 1px solid rgba(255,255,255,.2);
+  color: #fff; font-size: 16px; display: flex; align-items: center; justify-content: center;
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: background .15s;
+}
+.ar-action-btn:active { background: rgba(255,255,255,.28); }
+.ar-action-btn-loading { opacity: .7; }
+.ar-action-spinner {
+  width: 14px; height: 14px; border: 2px solid rgba(255,255,255,.35);
+  border-top-color: #fff; border-radius: 50%;
+  animation: spin .6s linear infinite;
+}
+
+/* AI Designer result card */
+.ar-ai-card {
+  position: absolute;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  left: 16px; right: 16px; z-index: 25;
+  background: rgba(22,22,24,.96);
+  backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+  border-radius: 20px; padding: 18px 18px 16px;
+  animation: slideUp .28s cubic-bezier(.32,0,.67,0);
+  pointer-events: auto;
+}
+.ar-ai-close {
+  position: absolute; top: 14px; right: 14px;
+  width: 28px; height: 28px; border-radius: 50%;
+  background: rgba(255,255,255,.1); border: none; color: rgba(255,255,255,.7);
+  display: flex; align-items: center; justify-content: center;
+}
+.ar-ai-title {
+  font-size: 13px; font-weight: 700; color: rgba(255,255,255,.6);
+  text-transform: uppercase; letter-spacing: .5px; margin-bottom: 10px;
+}
+.ar-ai-style { font-size: 15px; color: #f5f5f7; margin-bottom: 10px; }
+.ar-ai-style strong { color: #fff; }
+.ar-ai-label { font-size: 12px; color: rgba(255,255,255,.55); margin-bottom: 8px; }
+.ar-ai-colors { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.ar-ai-color-chip {
+  background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2);
+  border-radius: 8px; padding: 6px 12px;
+  font-size: 13px; font-weight: 600; color: #f5f5f7;
+}
+.ar-ai-cta {
+  width: 100%; height: 44px; background: #0071e3; color: #fff; border: none;
+  border-radius: 100px; font-size: 14px; font-weight: 600;
+}
+.ar-ai-cta:active { background: #0051a2; }
+
+/* ═══════════════════════════════════════════════════════════════════
+   QUOTA BANNER v2 — scarcity psychology
+   ═══════════════════════════════════════════════════════════════════ */
+.quota-top-row {
+  display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;
+}
+.quota-upgrade-link {
+  font-size: 12px; font-weight: 700; color: #0071e3; text-decoration: none;
+}
+.quota-banner-low {
+  background: rgba(255,59,48,.06); border: 1px solid rgba(255,59,48,.15);
+}
+.quota-fill-low { background: #ff9500; }
+.quota-fill-empty { background: #ff3b30; }
+.quota-cta-btn {
+  display: block; width: 100%; height: 44px; margin-top: 10px;
+  background: #0071e3; color: #fff; border: none; border-radius: 100px;
+  font-size: 14px; font-weight: 600; text-align: center; line-height: 44px;
+  text-decoration: none;
+}
+.quota-scarcity { font-size: 11px; color: #ff9500; margin-top: 6px; font-weight: 500; }

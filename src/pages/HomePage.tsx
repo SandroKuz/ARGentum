@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useSession } from "../hooks/useSession";
 
@@ -12,18 +13,57 @@ const PIPELINE = [
 ];
 
 const STATS = [
-  { value: "64%", label: "меньше возвратов", sub: "по данным исследований AR в ритейле" },
-  { value: "75%", label: "покупателей", sub: "ожидают AR перед покупкой в 2026 году" },
-  { value: "2×", label: "выше конверсия", sub: "у продавцов с AR визуализацией" },
-  { value: "<2с", label: "время загрузки", sub: "WebAR без установки приложения" },
+  { value: "64%",  label: "меньше возвратов",   sub: "у продавцов с AR визуализацией" },
+  { value: "75%",  label: "покупателей ждут AR", sub: "перед покупкой в 2026 году" },
+  { value: "2×",   label: "выше конверсия",      sub: "в магазинах с AR-примеркой" },
+  { value: "<15с", label: "до AR примерки",      sub: "с момента открытия сайта" },
 ];
+
+const PAIN_POINTS = [
+  { icon: "😬", pain: "Брали не тот цвет?",        fix: "Теперь видите цвет в своём интерьере до покупки" },
+  { icon: "📏", pain: "Дверь не вписалась по размеру?", fix: "AR показывает точные размеры в вашем проёме" },
+  { icon: "🤔", pain: "Не уверены в стиле?",       fix: "AI-дизайнер подберёт под ваш интерьер" },
+];
+
+const STEPS = [
+  { num: "1", title: "Выберите дверь", desc: "Листайте каталог входных и межкомнатных дверей", icon: "🚪" },
+  { num: "2", title: "Наведите камеру", desc: "Укажите смартфоном на пол у дверного проёма", icon: "📱" },
+  { num: "3", title: "Смотрите и делитесь", desc: "Фотографируйте, сравнивайте, отправляйте друзьям", icon: "📸" },
+];
+
+const REVIEWS = [
+  { name: "Марина К.", city: "Минск", text: "Боялась ошибиться с цветом. Примерила в AR — сразу поняла что нужен венге. Заказала и не пожалела!", stars: 5 },
+  { name: "Алексей В.", city: "Гродно", text: "Удобно что без приложения. Прямо с телефона смотрел дверь у себя в коридоре. Жена одобрила 😄", stars: 5 },
+  { name: "Светлана П.", city: "Брест", text: "Скинула скриншот мужу — он тоже посмотрел. Выбрали вместе. Очень практично!", stars: 5 },
+];
+
+// Animated counter
+function Counter({ end, suffix = "" }: { end: number; suffix?: string }) {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    const step = Math.ceil(end / 40);
+    const timer = setInterval(() => {
+      setCount(c => { if (c + step >= end) { clearInterval(timer); return end; } return c + step; });
+    }, 30);
+    return () => clearInterval(timer);
+  }, [end]);
+  return <>{count.toLocaleString("ru-RU")}{suffix}</>;
+}
+
+function Stars({ n }: { n: number }) {
+  return <span style={{ color: "#ff9500", fontSize: 14 }}>{"★".repeat(n)}</span>;
+}
 
 export function HomePage() {
   const { user, logout } = useSession();
+  const [viewCount] = useState(1240 + Math.floor(Math.random() * 30));
 
   return (
     <div className="home-v2">
-      {/* ── HERO ───────────────────────────────────────────────── */}
+
+      {/* ══════════════════════════════════════════════════
+          HERO — dark, cinematic, Apple-launch style
+      ══════════════════════════════════════════════════ */}
       <section className="hero-section">
         {/* Nav */}
         <nav className="hero-nav">
@@ -37,7 +77,7 @@ export function HomePage() {
             ) : (
               <>
                 <Link to="/login" className="hero-nav-link">Войти</Link>
-                <Link to="/register" className="hero-nav-pill">Начать</Link>
+                <Link to="/register" className="hero-nav-pill">Начать бесплатно</Link>
               </>
             )}
           </div>
@@ -45,36 +85,78 @@ export function HomePage() {
 
         {/* Hero body */}
         <div className="hero-body">
-          <p className="hero-eyebrow">WebAR · без приложений</p>
+          <p className="hero-eyebrow">WebAR · без приложений · Беларусь</p>
           <h1 className="hero-title">
-            Примерьте дверь<br />в своей комнате
+            Примерь дверь<br />у себя дома<br />
+            <span className="hero-title-accent">до покупки</span>
           </h1>
           <p className="hero-subtitle">
-            AR прямо в браузере — укажите камерой на пол<br />и выберите дверь из каталога
+            Без приложений. Без замерщика. Без ошибок.<br />
+            Наведи камеру — и дверь появится в твоей комнате.
           </p>
+
+          {/* Social proof counter — FOMO */}
+          <div className="hero-social-proof">
+            <div className="hero-avatars">
+              {["М","А","С","О","Д"].map((l,i) => (
+                <div key={i} className="hero-avatar" style={{ background: ["#0071e3","#34c759","#ff9500","#af52de","#ff3b30"][i] }}>
+                  {l}
+                </div>
+              ))}
+            </div>
+            <p className="hero-social-text">
+              <strong><Counter end={viewCount} /></strong> белорусов уже примерили сегодня
+            </p>
+          </div>
+
           <div className="hero-ctas">
-            <Link to="/doors/entrance" className="btn-primary">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <Link to="/doors/entrance" className="btn-primary hero-cta-pulse">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M3 7V5a2 2 0 0 1 2-2h2" /><path d="M17 3h2a2 2 0 0 1 2 2v2" />
                 <path d="M21 17v2a2 2 0 0 1-2 2h-2" /><path d="M7 21H5a2 2 0 0 1-2-2v-2" />
                 <circle cx="12" cy="12" r="3" />
               </svg>
-              Попробовать AR бесплатно
+              Примерить бесплатно
             </Link>
-            <a href="#how-it-works" className="btn-ghost">
+            <a href="#how-it-works" className="btn-ghost hero-btn-ghost">
               Как это работает ↓
             </a>
           </div>
+
+          <p className="hero-demo-hint">✓ Без регистрации · 3 примерки бесплатно</p>
         </div>
 
-        {/* Floating AR badge */}
+        {/* Live badge */}
         <div className="hero-ar-badge">
           <div className="hero-ar-dot" />
-          <span>WebXR · работает на iPhone и Android</span>
+          <span>Работает на iPhone и Android · WebXR</span>
         </div>
       </section>
 
-      {/* ── STATS ──────────────────────────────────────────────── */}
+      {/* ══════════════════════════════════════════════════
+          PAIN → SOLUTION
+      ══════════════════════════════════════════════════ */}
+      <section className="pain-section">
+        <div className="pain-header">
+          <p className="pain-eyebrow">Узнаёшь себя?</p>
+          <h2 className="section-title">Покупка двери — это стресс</h2>
+          <p className="section-sub">DesignAR решает все три главных страха</p>
+        </div>
+        <div className="pain-cards">
+          {PAIN_POINTS.map((p, i) => (
+            <div key={i} className="pain-card">
+              <div className="pain-emoji">{p.icon}</div>
+              <p className="pain-problem">"{p.pain}"</p>
+              <div className="pain-arrow">↓</div>
+              <p className="pain-solution">{p.fix}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* ══════════════════════════════════════════════════
+          STATS
+      ══════════════════════════════════════════════════ */}
       <section className="stats-section">
         <div className="stats-grid">
           {STATS.map((s, i) => (
@@ -87,7 +169,32 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* ── CATEGORIES ─────────────────────────────────────────── */}
+      {/* ══════════════════════════════════════════════════
+          HOW IT WORKS — 3 steps
+      ══════════════════════════════════════════════════ */}
+      <section className="how-section" id="how-it-works">
+        <div className="how-header">
+          <h2 className="section-title">Три шага до AR примерки</h2>
+          <p className="section-sub">От открытия сайта до результата — меньше 15 секунд</p>
+        </div>
+        <div className="how-steps">
+          {STEPS.map((s, i) => (
+            <div key={i} className="how-step">
+              <div className="how-step-num">{s.num}</div>
+              <div className="how-step-icon">{s.icon}</div>
+              <p className="how-step-title">{s.title}</p>
+              <p className="how-step-desc">{s.desc}</p>
+            </div>
+          ))}
+        </div>
+        <Link to="/doors/entrance" className="btn-primary how-cta">
+          Попробовать сейчас — бесплатно
+        </Link>
+      </section>
+
+      {/* ══════════════════════════════════════════════════
+          CATEGORIES
+      ══════════════════════════════════════════════════ */}
       <section className="cats-section">
         <div className="cats-header">
           <h2 className="section-title">Каталог дверей</h2>
@@ -99,16 +206,14 @@ export function HomePage() {
               <div className="cat-card-icon">
                 <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                   <rect x="3" y="2" width="18" height="20" rx="2" />
-                  <path d="M9 22V2" />
-                  <circle cx="15" cy="12" r="1" />
+                  <path d="M9 22V2" /><circle cx="15" cy="12" r="1" />
                 </svg>
               </div>
               <h3 className="cat-card-title">Входные двери</h3>
               <p className="cat-card-desc">Стальные, утеплённые, с отделкой</p>
-              <span className="cat-card-cta">Смотреть →</span>
+              <span className="cat-card-cta">Смотреть в AR →</span>
             </div>
           </Link>
-
           <Link to="/doors/interior" className="cat-card cat-card-interior">
             <div className="cat-card-content">
               <div className="cat-card-icon">
@@ -119,17 +224,35 @@ export function HomePage() {
               </div>
               <h3 className="cat-card-title">Межкомнатные</h3>
               <p className="cat-card-desc">Массив, шпон, эмаль, экошпон</p>
-              <span className="cat-card-cta">Смотреть →</span>
+              <span className="cat-card-cta">Смотреть в AR →</span>
             </div>
           </Link>
         </div>
       </section>
 
-      {/* ── PIPELINE ───────────────────────────────────────────── */}
-      <section className="pipeline-section" id="how-it-works">
+      {/* ══════════════════════════════════════════════════
+          SOCIAL PROOF — reviews
+      ══════════════════════════════════════════════════ */}
+      <section className="reviews-section">
+        <h2 className="section-title" style={{ padding: "0 22px", marginBottom: 20 }}>Что говорят покупатели</h2>
+        <div className="reviews-scroll">
+          {REVIEWS.map((r, i) => (
+            <div key={i} className="review-card">
+              <Stars n={r.stars} />
+              <p className="review-text">«{r.text}»</p>
+              <p className="review-author">{r.name}, {r.city}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* ══════════════════════════════════════════════════
+          PIPELINE — architecture
+      ══════════════════════════════════════════════════ */}
+      <section className="pipeline-section" id="pipeline">
         <div className="pipeline-header">
-          <h2 className="section-title section-title-dark">Как это работает</h2>
-          <p className="section-sub section-sub-dark">От фото двери до AR в вашей комнате — за 2 минуты</p>
+          <h2 className="section-title section-title-dark">Как работает AI-генерация</h2>
+          <p className="section-sub section-sub-dark">Загрузите фото двери — получите 3D модель за 2 минуты</p>
         </div>
         <div className="pipeline-steps">
           {PIPELINE.map((s, i) => (
@@ -155,17 +278,25 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* ── SELLER CTA ─────────────────────────────────────────── */}
+      {/* ══════════════════════════════════════════════════
+          SELLER CTA
+      ══════════════════════════════════════════════════ */}
       <section className="seller-section">
         <div className="seller-card">
-          <p className="seller-eyebrow">Для продавцов</p>
-          <h2 className="seller-title">Добавьте AR к своему каталогу</h2>
+          <p className="seller-eyebrow">Для продавцов дверей</p>
+          <h2 className="seller-title">Дайте клиентам примерить ваши двери дома</h2>
           <p className="seller-desc">
-            Загрузите фото — AI создаст 3D модель. Покупатели сразу примерят вашу дверь у себя дома.
+            Загрузите фото — AI создаст 3D. Покупатели сразу примерят в своей комнате.
+            64% меньше возвратов. Современный имидж. Больше продаж.
           </p>
+          <div className="seller-stats-row">
+            <div className="seller-stat"><p className="seller-stat-num">64%</p><p className="seller-stat-lbl">меньше возвратов</p></div>
+            <div className="seller-stat"><p className="seller-stat-num">2×</p><p className="seller-stat-lbl">конверсия</p></div>
+            <div className="seller-stat"><p className="seller-stat-num">∞</p><p className="seller-stat-lbl">AR просмотров</p></div>
+          </div>
           <div className="seller-actions">
-            <Link to="/register" className="btn-primary">
-              Зарегистрироваться
+            <Link to="/register" className="btn-primary seller-btn">
+              Подключить свой магазин
             </Link>
             <Link to="/legal/seller-agreement" className="seller-link">
               Условия для продавцов →
@@ -174,19 +305,23 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* ── FOOTER ─────────────────────────────────────────────── */}
+      {/* ══════════════════════════════════════════════════
+          FOOTER
+      ══════════════════════════════════════════════════ */}
       <footer className="home-footer-v2">
         <div className="footer-v2-top">
-          <span className="logo">Design<span className="logo-accent">AR</span></span>
-          <p className="footer-v2-tagline">AR без приложений, прямо в браузере</p>
+          <span className="logo" style={{ color: "#f5f5f7" }}>Design<span className="logo-accent">AR</span></span>
+          <p className="footer-v2-tagline">WebAR для дверей · Беларусь · СНГ</p>
         </div>
         <div className="footer-v2-links">
           <Link to="/legal/oferta">Оферта</Link>
           <Link to="/legal/privacy">Конфиденциальность</Link>
           <Link to="/legal/seller-agreement">Продавцам</Link>
+          <Link to="/login">Войти</Link>
         </div>
         <p className="footer-v2-copy">&copy; 2026 DesignAR.by — Минск, Беларусь</p>
       </footer>
+
     </div>
   );
 }

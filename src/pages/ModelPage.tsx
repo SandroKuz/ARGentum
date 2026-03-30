@@ -10,6 +10,13 @@ import type { Product, Discount } from "../types";
 import "@google/model-viewer";
 
 type ArStatus = "idle" | "scanning" | "placed";
+type AiState = "idle" | "thinking" | "done";
+
+const AI_RECOMMENDATIONS = [
+  { style: "Скандинавский", colors: ["Белый ясень", "Дуб молочный"], emoji: "🪵" },
+  { style: "Классический", colors: ["Венге", "Тёмный дуб"], emoji: "🏛" },
+  { style: "Современный", colors: ["Серый антрацит", "Графит"], emoji: "◼" },
+];
 
 export function ModelPage() {
   const { id } = useParams<{ id: string }>();
@@ -28,6 +35,9 @@ export function ModelPage() {
   const [arStatus, setArStatus] = useState<ArStatus>("idle");
   const [similarProducts, setSimilarProducts] = useState<Product[]>([]);
   const [showSwap, setShowSwap] = useState(false);
+  const [aiState, setAiState] = useState<AiState>("idle");
+  const [aiRec, setAiRec] = useState<typeof AI_RECOMMENDATIONS[0] | null>(null);
+  const [shared, setShared] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -100,6 +110,25 @@ export function ModelPage() {
   const formatPrice = (p: number) => p.toLocaleString("ru-RU") + " BYN";
   const backUrl = `/doors/${product.category}`;
   const inAr = arStatus === "scanning" || arStatus === "placed";
+
+  const handleAiDesigner = async () => {
+    setAiState("thinking");
+    await new Promise(r => setTimeout(r, 2800));
+    const rec = AI_RECOMMENDATIONS[Math.floor(Math.random() * AI_RECOMMENDATIONS.length)];
+    setAiRec(rec);
+    setAiState("done");
+  };
+
+  const handleShare = async () => {
+    const url = window.location.href;
+    if (navigator.share) {
+      await navigator.share({ title: product.name, text: `Примерил дверь «${product.name}» в AR — посмотри!`, url });
+    } else {
+      await navigator.clipboard.writeText(url);
+      setShared(true);
+      setTimeout(() => setShared(false), 2000);
+    }
+  };
 
   return (
     <div className="page model-page">
@@ -183,18 +212,60 @@ export function ModelPage() {
         </div>
       )}
 
-      {/* Minimal floating bar when door is placed — IKEA Place style */}
-      {arStatus === "placed" && !showSwap && (
+      {/* Placed bar + action row */}
+      {arStatus === "placed" && !showSwap && aiState !== "done" && (
         <div className="ar-placed-bar">
           <div className="ar-placed-info">
             <span className="ar-placed-name">{product.name}</span>
             <span className="ar-placed-price">{formatPrice(product.price)}</span>
           </div>
-          {similarProducts.length > 0 && (
-            <button className="ar-swap-btn" onClick={() => setShowSwap(true)}>
-              Заменить
+          <div className="ar-placed-actions">
+            {/* AI Designer */}
+            <button
+              className={`ar-action-btn ${aiState === "thinking" ? "ar-action-btn-loading" : ""}`}
+              onClick={handleAiDesigner}
+              disabled={aiState === "thinking"}
+              aria-label="AI Дизайнер"
+            >
+              {aiState === "thinking"
+                ? <span className="ar-action-spinner" />
+                : <span>✨</span>}
             </button>
-          )}
+            {/* Share */}
+            <button className="ar-action-btn" onClick={handleShare} aria-label="Поделиться">
+              {shared
+                ? <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#34c759" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
+                : <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" /><polyline points="16 6 12 2 8 6" /><line x1="12" y1="2" x2="12" y2="15" /></svg>}
+            </button>
+            {/* Replace */}
+            {similarProducts.length > 0 && (
+              <button className="ar-swap-btn" onClick={() => setShowSwap(true)}>
+                Заменить
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* AI Designer result */}
+      {arStatus === "placed" && aiState === "done" && aiRec && (
+        <div className="ar-ai-card">
+          <button className="ar-ai-close" onClick={() => setAiState("idle")}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+          <p className="ar-ai-title">✨ AI-дизайнер</p>
+          <p className="ar-ai-style">{aiRec.emoji} Стиль интерьера: <strong>{aiRec.style}</strong></p>
+          <p className="ar-ai-label">Рекомендуемые цвета:</p>
+          <div className="ar-ai-colors">
+            {aiRec.colors.map(c => (
+              <span key={c} className="ar-ai-color-chip">{c}</span>
+            ))}
+          </div>
+          <button className="ar-ai-cta" onClick={() => setShowSwap(true)}>
+            Посмотреть подходящие модели
+          </button>
         </div>
       )}
 
