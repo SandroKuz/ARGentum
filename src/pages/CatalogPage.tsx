@@ -114,8 +114,22 @@ export function CatalogPage() {
           <p className="empty-state">Нет моделей по выбранному фильтру</p>
         ) : (
           <div className="product-grid">
-            {products.map(p => (
-              <div key={p.id} className="product-card">
+            {products.map((p, idx) => (
+              <div key={p.id} className="product-card product-card-v2">
+                {/* Badge: Хит / Новинка */}
+                {idx === 0 && <span className="product-badge hit">Хит</span>}
+                {idx === 1 && <span className="product-badge new">Новинка</span>}
+
+                {/* AR pill — top right */}
+                <Link to={`/model/${p.id}?ar=1`} className="product-ar-pill" aria-label="Примерить в AR">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M3 7V5a2 2 0 0 1 2-2h2" /><path d="M17 3h2a2 2 0 0 1 2 2v2" />
+                    <path d="M21 17v2a2 2 0 0 1-2 2h-2" /><path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                  AR
+                </Link>
+
                 {/* Tap card → model detail */}
                 <Link to={`/model/${p.id}`} className="product-card-link">
                   <DoorThumb category={p.category} />
@@ -123,16 +137,6 @@ export function CatalogPage() {
                     <span className="product-name">{p.name}</span>
                     <span className="product-price">{formatPrice(p.price)}</span>
                   </div>
-                </Link>
-
-                {/* Direct AR — 1 tap to AR */}
-                <Link to={`/model/${p.id}?ar=1`} className="product-ar-btn" aria-label="Примерить в AR">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M3 7V5a2 2 0 0 1 2-2h2" /><path d="M17 3h2a2 2 0 0 1 2 2v2" />
-                    <path d="M21 17v2a2 2 0 0 1-2 2h-2" /><path d="M7 21H5a2 2 0 0 1-2-2v-2" />
-                    <circle cx="12" cy="12" r="3" />
-                  </svg>
-                  AR
                 </Link>
               </div>
             ))}
