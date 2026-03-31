@@ -40,6 +40,74 @@ function DoorThumb({ category }: { category: string }) {
   );
 }
 
+// ── Compare overlay (split-screen) ──────────────────────────────────────────
+interface CompareOverlayProps {
+  a: Product;
+  b: Product;
+  onClose: () => void;
+}
+
+function formatPrice(p: number) { return p.toLocaleString("ru-RU") + " BYN"; }
+
+function CompareOverlay({ a, b, onClose }: CompareOverlayProps) {
+  const rows: { label: string; valA: string; valB: string }[] = [
+    { label: "Производитель", valA: a.manufacturer_name ?? "—", valB: b.manufacturer_name ?? "—" },
+    { label: "Ширина, мм",    valA: String(a.width_mm),           valB: String(b.width_mm) },
+    { label: "Высота, мм",    valA: String(a.height_mm),          valB: String(b.height_mm) },
+    { label: "Цена",          valA: formatPrice(a.price),         valB: formatPrice(b.price) },
+  ];
+
+  return (
+    <div className="compare-overlay" role="dialog" aria-modal="true">
+      <div className="compare-sheet">
+        {/* Header */}
+        <div className="compare-header">
+          <span className="compare-title">Сравнение</span>
+          <button className="compare-close" onClick={onClose} aria-label="Закрыть">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        {/* Product headers */}
+        <div className="compare-products">
+          {[a, b].map(p => (
+            <div key={p.id} className="compare-product-col">
+              {p.thumbnail_url
+                ? <img className="compare-thumb" src={p.thumbnail_url} alt={p.name} />
+                : <div className="compare-thumb-placeholder"><DoorThumb category={p.category} /></div>}
+              <p className="compare-product-name">{p.name}</p>
+            </div>
+          ))}
+        </div>
+
+        {/* Attribute rows */}
+        <div className="compare-table">
+          {rows.map(row => {
+            const differs = row.valA !== row.valB;
+            return (
+              <div key={row.label} className={`compare-row ${differs ? "compare-row-diff" : ""}`}>
+                <span className="compare-row-label">{row.label}</span>
+                <span className={`compare-row-val ${differs ? "compare-val-a" : ""}`}>{row.valA}</span>
+                <span className={`compare-row-val ${differs ? "compare-val-b" : ""}`}>{row.valB}</span>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* CTA row */}
+        <div className="compare-cta-row">
+          <Link to={`/model/${a.id}`} className="compare-cta-btn">AR →</Link>
+          <Link to={`/model/${b.id}`} className="compare-cta-btn">AR →</Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+
 export function CatalogPage() {
   const { category } = useParams<{ category: string }>();
   const navigate = useNavigate();
@@ -49,6 +117,10 @@ export function CatalogPage() {
   const [selectedMfr, setSelectedMfr] = useState<string>("all");
   const [loading, setLoading] = useState(true);
   const selectRef = useRef<HTMLSelectElement>(null);
+
+  // Compare mode
+  const [compareIds, setCompareIds] = useState<number[]>([]);
+  const [showCompare, setShowCompare] = useState(false);
 
   useEffect(() => {
     if (category !== "entrance" && category !== "interior") {
@@ -75,7 +147,17 @@ export function CatalogPage() {
 
   const { ids: wishlistIds } = useWishlist();
   const title = CATEGORY_LABELS[category || ""] || "Двери";
-  const formatPrice = (p: number) => p.toLocaleString("ru-RU") + " BYN";
+
+  const toggleCompare = (id: number) => {
+    setCompareIds(prev => {
+      if (prev.includes(id)) return prev.filter(x => x !== id);
+      if (prev.length >= 2) return prev; // max 2
+      return [...prev, id];
+    });
+  };
+
+  const compareProducts = products.filter(p => compareIds.includes(p.id));
+  const canOpenCompare = compareIds.length === 2;
 
   return (
     <div className="page catalog-page">
@@ -118,43 +200,105 @@ export function CatalogPage() {
         </div>
       </div>
 
+      {/* Compare bar — floats above grid when any product selected */}
+      {compareIds.length > 0 && (
+        <div className="compare-bar">
+          <div className="compare-bar-slots">
+            {[0, 1].map(i => {
+              const p = compareProducts[i];
+              return (
+                <div key={i} className={`compare-slot ${p ? "compare-slot-filled" : ""}`}>
+                  {p ? (
+                    <>
+                      <span className="compare-slot-name">{p.name}</span>
+                      <button className="compare-slot-remove" onClick={() => toggleCompare(p.id)} aria-label="Убрать">×</button>
+                    </>
+                  ) : (
+                    <span className="compare-slot-empty">+ Дверь {i + 1}</span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          <button
+            className={`compare-bar-btn ${canOpenCompare ? "compare-bar-btn-ready" : ""}`}
+            disabled={!canOpenCompare}
+            onClick={() => setShowCompare(true)}
+          >
+            {canOpenCompare ? "Сравнить" : `Выберите ещё ${2 - compareIds.length}`}
+          </button>
+        </div>
+      )}
+
       {/* Product grid */}
-      <main className="page-body catalog-body">
+      <main className="page-body catalog-body" style={{ paddingBottom: compareIds.length > 0 ? "96px" : undefined }}>
         {loading ? (
           <div className="loading-spinner" />
         ) : products.length === 0 ? (
           <p className="empty-state">Нет моделей по выбранному фильтру</p>
         ) : (
           <div className="product-grid">
-            {products.map((p, idx) => (
-              <div key={p.id} className="product-card product-card-v2">
-                {idx === 0 && <span className="product-badge hit">Хит</span>}
-                {idx === 1 && <span className="product-badge new">Новинка</span>}
-                <WishlistBtn productId={p.id} className="product-wishlist-btn" />
+            {products.map((p, idx) => {
+              const inCompare = compareIds.includes(p.id);
+              const compareDisabled = compareIds.length >= 2 && !inCompare;
+              return (
+                <div key={p.id} className={`product-card product-card-v2 ${inCompare ? "product-card-comparing" : ""}`}>
+                  {idx === 0 && <span className="product-badge hit">Хит</span>}
+                  {idx === 1 && <span className="product-badge new">Новинка</span>}
+                  <WishlistBtn productId={p.id} className="product-wishlist-btn" />
 
-                {/* AR pill — top right */}
-                <Link to={`/model/${p.id}?ar=1`} className="product-ar-pill" aria-label="Примерить в AR">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M3 7V5a2 2 0 0 1 2-2h2" /><path d="M17 3h2a2 2 0 0 1 2 2v2" />
-                    <path d="M21 17v2a2 2 0 0 1-2 2h-2" /><path d="M7 21H5a2 2 0 0 1-2-2v-2" />
-                    <circle cx="12" cy="12" r="3" />
-                  </svg>
-                  AR
-                </Link>
+                  {/* Compare toggle — bottom-left of card */}
+                  <button
+                    className={`product-compare-btn ${inCompare ? "product-compare-btn-active" : ""}`}
+                    onClick={e => { e.preventDefault(); e.stopPropagation(); toggleCompare(p.id); }}
+                    disabled={compareDisabled}
+                    aria-label={inCompare ? "Убрать из сравнения" : "Добавить в сравнение"}
+                    title={inCompare ? "Убрать из сравнения" : "Сравнить"}
+                  >
+                    {inCompare ? (
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <polyline points="20 6 9 17 4 12" />
+                      </svg>
+                    ) : (
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <line x1="18" y1="20" x2="18" y2="10" /><line x1="12" y1="20" x2="12" y2="4" /><line x1="6" y1="20" x2="6" y2="14" />
+                      </svg>
+                    )}
+                  </button>
 
-                {/* Tap card → model detail */}
-                <Link to={`/model/${p.id}`} className="product-card-link">
-                  <DoorThumb category={p.category} />
-                  <div className="product-info">
-                    <span className="product-name">{p.name}</span>
-                    <span className="product-price">{formatPrice(p.price)}</span>
-                  </div>
-                </Link>
-              </div>
-            ))}
+                  {/* AR pill — top right */}
+                  <Link to={`/model/${p.id}?ar=1`} className="product-ar-pill" aria-label="Примерить в AR">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M3 7V5a2 2 0 0 1 2-2h2" /><path d="M17 3h2a2 2 0 0 1 2 2v2" />
+                      <path d="M21 17v2a2 2 0 0 1-2 2h-2" /><path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+                      <circle cx="12" cy="12" r="3" />
+                    </svg>
+                    AR
+                  </Link>
+
+                  {/* Tap card → model detail */}
+                  <Link to={`/model/${p.id}`} className="product-card-link">
+                    <DoorThumb category={p.category} />
+                    <div className="product-info">
+                      <span className="product-name">{p.name}</span>
+                      <span className="product-price">{formatPrice(p.price)}</span>
+                    </div>
+                  </Link>
+                </div>
+              );
+            })}
           </div>
         )}
       </main>
+
+      {/* Compare overlay */}
+      {showCompare && compareProducts.length === 2 && (
+        <CompareOverlay
+          a={compareProducts[0]}
+          b={compareProducts[1]}
+          onClose={() => setShowCompare(false)}
+        />
+      )}
     </div>
   );
 }

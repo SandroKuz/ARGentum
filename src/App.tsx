@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import { SessionContext, useSessionProvider } from "./hooks/useSession";
+import { PwaPrompt } from "./components/PwaPrompt";
 
 // Critical path — load immediately
 import { HomePage }    from "./pages/HomePage";
@@ -63,6 +64,7 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>
+      <PwaPrompt />
     </SessionContext.Provider>
   );
 }
