@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, type DragEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 
@@ -29,7 +29,7 @@ export function AddProductPage() {
     setPreview(url);
   };
 
-  const handleDrop = (e: React.DragEvent) => {
+  const handleDrop = (e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     const file = e.dataTransfer.files[0];
     if (file?.type.startsWith("image/")) handleFile(file);
