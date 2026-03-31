@@ -2255,3 +2255,61 @@ button { font: inherit; cursor: pointer; }
   display: flex; align-items: center; justify-content: center;
   font-size: 15px; font-weight: 600; text-decoration: none;
 }
+
+/* ── Seller Referral Banner ────────────────────────────────────── */
+.seller-ref-banner {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 16px; margin: 0 16px 8px;
+  background: linear-gradient(135deg, rgba(0,113,227,.1), rgba(0,113,227,.06));
+  border: 1px solid rgba(0,113,227,.2); border-radius: 12px;
+  font-size: 13px; color: #1d1d1f;
+}
+.seller-ref-banner svg { flex-shrink: 0; color: #0071e3; }
+.seller-ref-banner span { flex: 1; }
+.seller-ref-free {
+  flex-shrink: 0; background: #34c759; color: #fff;
+  font-size: 11px; font-weight: 700; padding: 2px 8px;
+  border-radius: 100px;
+}
+
+/* ── Skeleton loaders ──────────────────────────────────────────── */
+.skeleton {
+  background: linear-gradient(90deg, #f0f0f5 25%, #e8e8ed 50%, #f0f0f5 75%);
+  background-size: 200% 100%;
+  animation: skeletonShimmer 1.4s infinite;
+  border-radius: 8px;
+}
+@keyframes skeletonShimmer {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+.skeleton-card { pointer-events: none; }
+.skeleton-thumb {
+  width: 100%; aspect-ratio: 3/4; border-radius: 12px 12px 0 0;
+}
+.skeleton-text { height: 14px; border-radius: 6px; }
+
+/* ── 404 NotFound Page ─────────────────────────────────────────── */
+.notfound-page {
+  min-height: 100dvh; display: flex; align-items: center;
+  justify-content: center; background: #f5f5f7; padding: 24px;
+}
+.notfound-content {
+  max-width: 360px; width: 100%; text-align: center;
+  background: #fff; border-radius: 24px;
+  padding: 48px 32px; box-shadow: 0 4px 24px rgba(0,0,0,.08);
+}
+.notfound-icon { font-size: 64px; margin-bottom: 8px; display: block; }
+.notfound-code {
+  font-size: 72px; font-weight: 800; color: #1d1d1f;
+  margin: 0 0 4px; letter-spacing: -3px; line-height: 1;
+}
+.notfound-title {
+  font-size: 22px; font-weight: 700; color: #1d1d1f; margin: 0 0 10px;
+}
+.notfound-sub {
+  font-size: 15px; color: #86868b; margin: 0 0 32px; line-height: 1.5;
+}
+.notfound-actions {
+  display: flex; flex-direction: column; gap: 10px;
+}

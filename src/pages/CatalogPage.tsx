@@ -1,5 +1,5 @@
-import { useEffect, useState, useRef } from "react";
-import { useParams, Link, useNavigate } from "react-router-dom";
+import { useEffect, useState, useRef, useCallback } from "react";
+import { useParams, Link, useNavigate, useSearchParams } from "react-router-dom";
 import { getProducts, getManufacturers } from "../lib/api";
 import { useWishlist } from "../hooks/useWishlist";
 import { WishlistBtn } from "../components/WishlistBtn";
@@ -106,15 +106,38 @@ function CompareOverlay({ a, b, onClose }: CompareOverlayProps) {
   );
 }
 
+// Skeleton card while loading
+function SkeletonCard() {
+  return (
+    <div className="product-card product-card-v2 skeleton-card">
+      <div className="skeleton skeleton-thumb" />
+      <div className="product-info" style={{ padding: "10px 12px 12px" }}>
+        <div className="skeleton skeleton-text" style={{ width: "72%", marginBottom: 8 }} />
+        <div className="skeleton skeleton-text" style={{ width: "40%" }} />
+      </div>
+    </div>
+  );
+}
+
 // ────────────────────────────────────────────────────────────────────────────
 
 export function CatalogPage() {
   const { category } = useParams<{ category: string }>();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [products, setProducts] = useState<Product[]>([]);
   const [manufacturers, setManufacturers] = useState<Manufacturer[]>([]);
-  const [selectedMfr, setSelectedMfr] = useState<string>("all");
+  // Manufacturer filter is persisted in URL as ?mfr=slug
+  const selectedMfr = searchParams.get("mfr") ?? "all";
+  const setSelectedMfr = useCallback((mfr: string) => {
+    setSearchParams(prev => {
+      const next = new URLSearchParams(prev);
+      if (mfr === "all") next.delete("mfr");
+      else next.set("mfr", mfr);
+      return next;
+    }, { replace: true });
+  }, [setSearchParams]);
   const [loading, setLoading] = useState(true);
   const selectRef = useRef<HTMLSelectElement>(null);
 
@@ -233,7 +256,9 @@ export function CatalogPage() {
       {/* Product grid */}
       <main className="page-body catalog-body" style={{ paddingBottom: compareIds.length > 0 ? "96px" : undefined }}>
         {loading ? (
-          <div className="loading-spinner" />
+          <div className="product-grid">
+            {Array.from({ length: 6 }).map((_, i) => <SkeletonCard key={i} />)}
+          </div>
         ) : products.length === 0 ? (
           <p className="empty-state">Нет моделей по выбранному фильтру</p>
         ) : (

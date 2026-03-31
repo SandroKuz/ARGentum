@@ -12,6 +12,13 @@ import { incrementDemo, isDemoExhausted } from "../hooks/useDemoQuota";
 import type { Product, Discount } from "../types";
 import "@google/model-viewer";
 
+// Pretty-print seller slug → store name
+function sellerName(slug: string) {
+  return slug
+    .replace(/-/g, " ")
+    .replace(/\b\w/g, c => c.toUpperCase());
+}
+
 // Door color palettes (shown as swatches in placed bar)
 const DOOR_COLORS = [
   { id: "natural", label: "Натуральный", hex: "#c9a97a" },
@@ -32,10 +39,14 @@ const AI_RECOMMENDATIONS = [
 ];
 
 export function ModelPage() {
-  const { id } = useParams<{ id: string }>();
+  // sellerSlug is set when route is /s/:sellerSlug/:id (referral link)
+  const { id, sellerSlug } = useParams<{ id: string; sellerSlug?: string }>();
   const [searchParams] = useSearchParams();
-  const ref = searchParams.get("ref");
+  // use sellerSlug as ref (for discount attribution), fallback to ?ref= query param
+  const ref = sellerSlug ?? searchParams.get("ref") ?? undefined;
   const autoAr = searchParams.get("ar") === "1";
+  // Referral links bypass demo quota — seller is sharing with their customer
+  const isReferral = Boolean(sellerSlug);
   const navigate = useNavigate();
   const { quota, refreshQuota } = useSession();
   const viewerRef = useRef<any>(null);
@@ -57,7 +68,7 @@ export function ModelPage() {
   useEffect(() => {
     if (!id) return;
     setLoading(true);
-    getProduct(id, ref || undefined)
+    getProduct(id, ref)
       .then(data => {
         setProduct(data.product);
         setDiscount(data.discount);
@@ -101,9 +112,10 @@ export function ModelPage() {
   const handleArStart = async () => {
     if (!product || arStarted) return;
     // Check demo quota for unauthenticated users
+    // Referral links bypass quota — seller is sharing with their own customer
     if (!quota) {
-      if (isDemoExhausted()) { setShowPaywall(true); return; }
-      incrementDemo();
+      if (!isReferral && isDemoExhausted()) { setShowPaywall(true); return; }
+      if (!isReferral) incrementDemo();
     } else {
       const result = await trackArView(product.id);
       await refreshQuota();
@@ -208,6 +220,18 @@ export function ModelPage() {
           </div>
         )}
       </div>
+
+      {/* Seller referral banner */}
+      {isReferral && !inAr && (
+        <div className="seller-ref-banner">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+            <polyline points="9 22 9 12 15 12 15 22" />
+          </svg>
+          <span>Рекомендовано магазином <strong>{sellerName(sellerSlug!)}</strong></span>
+          <span className="seller-ref-free">AR бесплатно</span>
+        </div>
+      )}
 
       {/* Bottom sheet — hidden during active AR session */}
       {!inAr && (

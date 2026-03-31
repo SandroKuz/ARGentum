@@ -1,0 +1,89 @@
+// DesignAR Service Worker — Cache-first for static assets, network-first for API
+const CACHE = "designar-v1";
+const STATIC = [
+  "/",
+  "/manifest.webmanifest",
+];
+
+// Install — pre-cache shell
+self.addEventListener("install", (e) => {
+  e.waitUntil(
+    caches.open(CACHE).then(c => c.addAll(STATIC)).then(() => self.skipWaiting())
+  );
+});
+
+// Activate — clean old caches
+self.addEventListener("activate", (e) => {
+  e.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
+
+// Fetch strategy:
+//  • /api/*        → Network-first (always fresh data)
+//  • *.glb / *.usdz → Cache-first (heavy 3D models, immutable)
+//  • Everything else → Stale-while-revalidate (JS/CSS/HTML)
+self.addEventListener("fetch", (e) => {
+  const url = new URL(e.request.url);
+
+  // Skip non-GET and cross-origin except known CDN patterns
+  if (e.request.method !== "GET") return;
+
+  // API — network only, no caching
+  if (url.pathname.startsWith("/api/")) {
+    e.respondWith(fetch(e.request));
+    return;
+  }
+
+  // 3D models (.glb, .usdz) — cache-first, long-lived
+  if (/\.(glb|usdz|gltf)$/i.test(url.pathname)) {
+    e.respondWith(
+      caches.open(CACHE).then(async cache => {
+        const hit = await cache.match(e.request);
+        if (hit) return hit;
+        const res = await fetch(e.request);
+        if (res.ok) cache.put(e.request, res.clone());
+        return res;
+      })
+    );
+    return;
+  }
+
+  // Static assets (hashed filenames) — cache-first
+  if (url.pathname.startsWith("/assets/")) {
+    e.respondWith(
+      caches.open(CACHE).then(async cache => {
+        const hit = await cache.match(e.request);
+        if (hit) return hit;
+        const res = await fetch(e.request);
+        if (res.ok) cache.put(e.request, res.clone());
+        return res;
+      })
+    );
+    return;
+  }
+
+  // HTML navigation — network-first with cached fallback (SPA shell)
+  if (e.request.mode === "navigate") {
+    e.respondWith(
+      fetch(e.request).catch(() =>
+        caches.match("/").then(r => r ?? new Response("Offline", { status: 503 }))
+      )
+    );
+    return;
+  }
+
+  // Default — stale-while-revalidate
+  e.respondWith(
+    caches.open(CACHE).then(async cache => {
+      const hit = await cache.match(e.request);
+      const fetchPromise = fetch(e.request).then(res => {
+        if (res.ok) cache.put(e.request, res.clone());
+        return res;
+      });
+      return hit ?? fetchPromise;
+    })
+  );
+});

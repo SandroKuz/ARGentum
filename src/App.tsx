@@ -1,14 +1,15 @@
 import { lazy, Suspense } from "react";
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route } from "react-router-dom";
 import { SessionContext, useSessionProvider } from "./hooks/useSession";
 import { PwaPrompt } from "./components/PwaPrompt";
 
 // Critical path — load immediately
-import { HomePage }    from "./pages/HomePage";
-import { ModelPage }   from "./pages/ModelPage";
-import { AuthPage }    from "./pages/AuthPage";
-import { CatalogPage } from "./pages/CatalogPage";
-import { WishlistPage } from "./pages/WishlistPage";
+import { HomePage }      from "./pages/HomePage";
+import { ModelPage }     from "./pages/ModelPage";
+import { AuthPage }      from "./pages/AuthPage";
+import { CatalogPage }   from "./pages/CatalogPage";
+import { WishlistPage }  from "./pages/WishlistPage";
+import { NotFoundPage }  from "./pages/NotFoundPage";
 
 // Lazy-load seller/dashboard/settings screens
 const DashboardPage  = lazy(() => import("./pages/DashboardPage").then(m => ({ default: m.DashboardPage })));
@@ -61,7 +62,7 @@ export default function App() {
           <Route path="/legal/privacy"           element={<PrivacyPage />} />
           <Route path="/legal/seller-agreement"  element={<SellerAgreementPage />} />
 
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </Suspense>
       <PwaPrompt />
