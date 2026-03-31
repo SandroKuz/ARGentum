@@ -24,7 +24,7 @@ function setMeta(property: string, content: string) {
 
 export function MetaTags({ title, description, image, url }: Props) {
   useEffect(() => {
-    const base = "DesignAR.by";
+    const base = "ARdesign.by";
     const fullTitle = title ? `${title} — ${base}` : `${base} — Примерь дверь в AR`;
     const desc = description ?? "Примерь любую дверь в своей комнате до покупки — WebAR прямо в браузере, без приложений.";
     const img  = image ?? "https://ardesign.by/og-image.jpg";

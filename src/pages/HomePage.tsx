@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import { Link } from "react-router-dom";
 import { useSession } from "../hooks/useSession";
+import { Logo } from "../components/Logo";
 
 const PIPELINE = [
   { icon: "📸", label: "Фото",        desc: "Снимок вашей двери" },
@@ -185,7 +186,7 @@ export function HomePage() {
       <section className="hero-section">
         {/* Nav */}
         <nav className="hero-nav">
-          <span className="logo hero-logo">Design<span className="logo-accent">AR</span></span>
+          <Link to="/" style={{ textDecoration: "none" }}><Logo size={28} color="#fff" withText={true} /></Link>
           <div className="hero-nav-actions">
             {user ? (
               <>
@@ -266,7 +267,7 @@ export function HomePage() {
         <div className="pain-header">
           <p className="pain-eyebrow">Узнаёшь себя?</p>
           <h2 className="section-title">Покупка двери — это стресс</h2>
-          <p className="section-sub">DesignAR решает все три главных страха</p>
+          <p className="section-sub">ARdesign решает все три главных страха</p>
         </div>
         <div className="pain-cards">
           {PAIN_POINTS.map((p, i) => (
@@ -436,7 +437,7 @@ export function HomePage() {
       ══════════════════════════════════════════════════ */}
       <footer className="home-footer-v2">
         <div className="footer-v2-top">
-          <span className="logo" style={{ color: "#f5f5f7" }}>Design<span className="logo-accent">AR</span></span>
+          <Logo size={28} color="#f5f5f7" withText={true} />
           <p className="footer-v2-tagline">WebAR для дверей · Беларусь · СНГ</p>
         </div>
         <div className="footer-v2-links">
@@ -445,7 +446,7 @@ export function HomePage() {
           <Link to="/legal/seller-agreement">Продавцам</Link>
           <Link to="/login">Войти</Link>
         </div>
-        <p className="footer-v2-copy">&copy; 2026 DesignAR.by — Минск, Беларусь</p>
+        <p className="footer-v2-copy">&copy; 2026 ARdesign.by — Минск, Беларусь</p>
       </footer>
 
     </div>

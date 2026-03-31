@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 type Role = "buyer" | "seller";
 
 const STEPS = [
-  { key: "role",    title: "Добро пожаловать\nв DesignAR" },
+  { key: "role",    title: "Добро пожаловать\nв ARdesign" },
   { key: "action",  title: "Как вы хотите\nначать?" },
   { key: "ready",   title: "Всё готово!" },
 ];

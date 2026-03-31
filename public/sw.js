@@ -1,5 +1,5 @@
-// DesignAR Service Worker — Cache-first for static assets, network-first for API
-const CACHE = "designar-v1";
+// ARdesign Service Worker — Cache-first for static assets, network-first for API
+const CACHE = "ardesign-v1";
 const STATIC = [
   "/",
   "/manifest.webmanifest",

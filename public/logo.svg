@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none">
+  <!-- ARdesign aperture/shutter logo — 8 blade vortex -->
+  <g transform="translate(100,100)">
+    <!-- Blade 1 -->
+    <path d="M0,-8 L-28,-52 Q-8,-44 4,-30 Z" fill="white" transform="rotate(0)"/>
+    <!-- Blade 2 -->
+    <path d="M0,-8 L-28,-52 Q-8,-44 4,-30 Z" fill="white" transform="rotate(45)"/>
+    <!-- Blade 3 -->
+    <path d="M0,-8 L-28,-52 Q-8,-44 4,-30 Z" fill="white" transform="rotate(90)"/>
+    <!-- Blade 4 -->
+    <path d="M0,-8 L-28,-52 Q-8,-44 4,-30 Z" fill="white" transform="rotate(135)"/>
+    <!-- Blade 5 -->
+    <path d="M0,-8 L-28,-52 Q-8,-44 4,-30 Z" fill="white" transform="rotate(180)"/>
+    <!-- Blade 6 -->
+    <path d="M0,-8 L-28,-52 Q-8,-44 4,-30 Z" fill="white" transform="rotate(225)"/>
+    <!-- Blade 7 -->
+    <path d="M0,-8 L-28,-52 Q-8,-44 4,-30 Z" fill="white" transform="rotate(270)"/>
+    <!-- Blade 8 -->
+    <path d="M0,-8 L-28,-52 Q-8,-44 4,-30 Z" fill="white" transform="rotate(315)"/>
+  </g>
+</svg>

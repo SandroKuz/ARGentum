@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { useLocation, Link, useNavigate } from "react-router-dom";
 import { login, register } from "../lib/api";
 import { useSession } from "../hooks/useSession";
+import { Logo } from "../components/Logo";
 
 export function AuthPage() {
   const location = useLocation();
@@ -54,12 +55,12 @@ export function AuthPage() {
 
       <div className="auth-v2-card">
         {/* Logo */}
-        <div className="auth-v2-logo">Design<span className="logo-accent">AR</span></div>
+        <div className="auth-v2-logo"><Logo size={36} color="var(--accent)" withText={true} /></div>
 
         {/* Title */}
         <h1 className="auth-v2-title">{isRegister ? "Создать аккаунт" : "Добро пожаловать"}</h1>
         <p className="auth-v2-sub">
-          {isRegister ? "Начните работу с DesignAR бесплатно" : "Войдите в свой аккаунт"}
+          {isRegister ? "Начните работу с ARdesign бесплатно" : "Войдите в свой аккаунт"}
         </p>
 
         <form className="auth-v2-form" onSubmit={handleSubmit}>

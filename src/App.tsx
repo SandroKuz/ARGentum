@@ -27,6 +27,7 @@ const OnboardingPage = lazy(() => import("./pages/OnboardingPage").then(m => ({ 
 const OfertaPage          = lazy(() => import("./pages/legal/OfertaPage").then(m => ({ default: m.OfertaPage })));
 const PrivacyPage         = lazy(() => import("./pages/legal/PrivacyPage").then(m => ({ default: m.PrivacyPage })));
 const SellerAgreementPage = lazy(() => import("./pages/legal/SellerAgreementPage").then(m => ({ default: m.SellerAgreementPage })));
+const AdminPage           = lazy(() => import("./pages/AdminPage").then(m => ({ default: m.AdminPage })));
 
 function PageLoader() {
   return (
@@ -66,6 +67,8 @@ export default function App() {
           <Route path="/billing"                 element={<BillingPage />} />
           <Route path="/settings"                element={<SettingsPage />} />
           <Route path="/onboarding"              element={<OnboardingPage />} />
+
+          <Route path="/admin"                   element={<AdminPage />} />
 
           {/* ── Legal (lazy) ── */}
           <Route path="/legal/oferta"            element={<OfertaPage />} />

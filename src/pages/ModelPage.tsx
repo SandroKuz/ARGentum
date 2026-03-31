@@ -12,6 +12,8 @@ import { incrementDemo, isDemoExhausted } from "../hooks/useDemoQuota";
 import { toast } from "../hooks/useToast";
 import { haptic } from "../lib/haptic";
 import { ArConfetti } from "../components/ArConfetti";
+import { ProductReviews } from "../components/ProductReviews";
+import { MeasurementGuide } from "../components/MeasurementGuide";
 import type { Product, Discount } from "../types";
 import "@google/model-viewer";
 
@@ -70,6 +72,7 @@ export function ModelPage() {
   const [showColors, setShowColors] = useState(false);
   const [showShareMenu, setShowShareMenu] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
+  const [showMeasure, setShowMeasure] = useState(false);
   const hasShownConfetti = useRef(false);
 
   useEffect(() => {
@@ -227,7 +230,7 @@ export function ModelPage() {
     <div className="page model-page">
       <MetaTags
         title={product.name}
-        description={`${product.name} — примерьте в AR у себя дома. ${product.width_mm}×${product.height_mm}мм. ${formatPrice(product.price)}. DesignAR.by`}
+        description={`${product.name} — примерьте в AR у себя дома. ${product.width_mm}×${product.height_mm}мм. ${formatPrice(product.price)}. ARdesign.by`}
         image={product.thumbnail_url ?? undefined}
         url={`https://ardesign.by/model/${product.id}`}
       />
@@ -310,6 +313,16 @@ export function ModelPage() {
               </p>
             </div>
             <p className="model-sheet-price">{formatPrice(product.price)}</p>
+          </div>
+
+          {/* Quick action row */}
+          <div className="model-quick-actions">
+            <button className="model-quick-btn model-quick-btn--measure" onClick={() => setShowMeasure(true)}>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M2 12h20M2 12l3-3M2 12l3 3M22 12l-3-3M22 12l-3 3" />
+              </svg>
+              {product.width_mm}&thinsp;×&thinsp;{product.height_mm}&thinsp;мм · Размеры
+            </button>
           </div>
 
           {!arStarted && arSupported !== false && (
@@ -479,8 +492,21 @@ export function ModelPage() {
         </div>
       )}
 
+      {/* Reviews — shown below the AR viewer when not in AR */}
+      {!inAr && product && (
+        <div className="model-reviews-wrap">
+          <ProductReviews productId={product.id} arUsed={arStatus === "placed"} />
+        </div>
+      )}
+
       {showConfetti && <ArConfetti onDone={() => setShowConfetti(false)} />}
       {showPaywall && <PaywallModal onClose={() => setShowPaywall(false)} />}
+      {showMeasure && product && (
+        <MeasurementGuide
+          spec={{ width_mm: product.width_mm, height_mm: product.height_mm, depth_mm: product.depth_mm, name: product.name }}
+          onClose={() => setShowMeasure(false)}
+        />
+      )}
     </div>
   );
 }

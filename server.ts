@@ -80,6 +80,16 @@ db.exec(`
     is_active        BOOLEAN DEFAULT 1,
     created_at       DATETIME DEFAULT CURRENT_TIMESTAMP
   );
+
+  CREATE TABLE IF NOT EXISTS reviews (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+    user_id    INTEGER REFERENCES users(id),
+    rating     INTEGER NOT NULL CHECK(rating BETWEEN 1 AND 5),
+    text       TEXT,
+    ar_used    BOOLEAN DEFAULT 0,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
 `);
 
 // ─── Seed Data ─────────────────────────────────────────────────────
@@ -147,9 +157,35 @@ if (productCount === 0) {
     insProduct.run(name, desc, price, cat, mid, sellerId, w, h);
   }
 
+  // Featured test product with fit_sewed model
+  db.prepare(
+    `INSERT INTO products (name, description, model_url, price, category, manufacturer_id, seller_id, width_mm, height_mm)
+     VALUES (?, ?, '/models/fit_sewed.glb', ?, ?, ?, ?, ?, ?)`
+  ).run(
+    "ARdesign Showcase",
+    "Тестовая модель — AR демонстрация платформы ARdesign.by",
+    0, "interior", mA, sellerId, 800, 2000
+  );
+
   // Referral links
   db.prepare("INSERT INTO referral_links (seller_id, model_id, slug, discount_percent) VALUES (?, ?, ?, ?)").run(sellerId, 9,  "doorhan_strazh", 10);
   db.prepare("INSERT INTO referral_links (seller_id, model_id, slug, discount_percent) VALUES (?, ?, ?, ?)").run(sellerId, 11, "elit_vip",        15);
+
+  // Seed demo reviews
+  const insReview = db.prepare("INSERT INTO reviews (product_id, user_id, rating, text, ar_used) VALUES (?, ?, ?, ?, ?)");
+  const reviewSeeds = [
+    [1, null, 5, "Отличная дверь! Примерил через AR — сразу понял что подходит. Заказал.", 1],
+    [1, null, 4, "Хорошее качество, установка прошла без проблем.", 0],
+    [2, null, 5, "AR-примерка просто супер! Видно как дверь смотрится в комнате.", 1],
+    [3, null, 4, "Тройной контур — реально тихо в квартире стало.", 0],
+    [5, null, 5, "Скандинавский стиль очень понравился. Примерил в AR три варианта.", 1],
+    [7, null, 5, "Класс защиты 4 — спокойно спится. Рекомендую.", 0],
+    [9, null, 4, "Дорхан всегда надёжный. Стальная, тяжёлая — серьёзная вещь.", 0],
+    [11, null, 5, "Венге смотрится роскошно. Благодаря AR выбрала без поездки в магазин!", 1],
+  ];
+  for (const [pid, uid, rating, text, ar] of reviewSeeds) {
+    insReview.run(pid, uid, rating, text, ar);
+  }
 }
 
 // ─── Prepared Statements ───────────────────────────────────────────
@@ -413,6 +449,94 @@ async function startServer() {
     }
   });
 
+  // ─── Reviews ─────────────────────────────────────────────────
+  app.get("/api/products/:id/reviews", (req, res) => {
+    const rows = db.prepare(`
+      SELECT r.id, r.rating, r.text, r.ar_used, r.created_at,
+             u.email as user_email
+      FROM reviews r
+      LEFT JOIN users u ON u.id = r.user_id
+      WHERE r.product_id = ?
+      ORDER BY r.created_at DESC
+      LIMIT 50
+    `).all(req.params.id);
+    // mask emails: "user@example.com" → "us*r@e***.com"
+    const masked = (rows as any[]).map(r => ({
+      ...r,
+      user_email: r.user_email
+        ? r.user_email.replace(/^(.{2}).*?(@.{1}).*?(\..*?)$/, "$1***$2***$3")
+        : "Аноним",
+    }));
+
+    const stats = db.prepare(`
+      SELECT COUNT(*) as count, AVG(rating) as avg, SUM(ar_used) as ar_count
+      FROM reviews WHERE product_id = ?
+    `).get(req.params.id) as any;
+
+    res.json({ reviews: masked, stats: { count: stats.count, avg: +(stats.avg || 0).toFixed(1), ar_count: stats.ar_count } });
+  });
+
+  app.post("/api/products/:id/reviews", optionalAuth, (req: any, res) => {
+    const { rating, text, ar_used } = req.body;
+    if (!rating || rating < 1 || rating > 5) {
+      return res.status(400).json({ error: "rating must be 1–5" });
+    }
+    const product = db.prepare("SELECT id FROM products WHERE id = ? AND is_active = 1").get(req.params.id);
+    if (!product) return res.status(404).json({ error: "Product not found" });
+
+    // One review per session/user
+    const existing = db.prepare(`
+      SELECT id FROM reviews WHERE product_id = ?
+      AND (user_id = ? OR (user_id IS NULL AND rowid IN (
+        SELECT r2.rowid FROM reviews r2 WHERE r2.product_id = ? AND r2.user_id IS NULL LIMIT 1
+      )))
+    `).get(req.params.id, req.user?.id || null, req.params.id);
+    if (existing) return res.status(409).json({ error: "already_reviewed" });
+
+    const result = db.prepare(
+      "INSERT INTO reviews (product_id, user_id, rating, text, ar_used) VALUES (?, ?, ?, ?, ?)"
+    ).run(req.params.id, req.user?.id || null, rating, text?.slice(0, 500) || null, ar_used ? 1 : 0);
+
+    res.json({ id: result.lastInsertRowid, ok: true });
+  });
+
+  // ─── Admin Routes ────────────────────────────────────────────
+  function requireAdmin(req: any, res: any, next: any) {
+    authenticate(req, res, () => {
+      if (req.user?.role !== "admin") return res.status(403).json({ error: "Forbidden" });
+      next();
+    });
+  }
+
+  app.get("/api/admin/products", requireAdmin, (_req, res) => {
+    const rows = db.prepare(`
+      SELECT p.*, u.email as seller_email
+      FROM products p
+      LEFT JOIN users u ON u.id = p.seller_id
+      ORDER BY p.created_at DESC
+    `).all();
+    res.json({ products: rows });
+  });
+
+  app.post("/api/admin/products/:id/toggle", requireAdmin, (req, res) => {
+    const { is_active } = req.body;
+    db.prepare("UPDATE products SET is_active = ? WHERE id = ?").run(is_active ? 1 : 0, req.params.id);
+    res.json({ ok: true });
+  });
+
+  app.get("/api/admin/stats", requireAdmin, (_req, res) => {
+    const total_products   = (db.prepare("SELECT count(*) as c FROM products").get() as any).c;
+    const active_products  = (db.prepare("SELECT count(*) as c FROM products WHERE is_active=1").get() as any).c;
+    const total_users      = (db.prepare("SELECT count(*) as c FROM users").get() as any).c;
+    const sellers          = (db.prepare("SELECT count(*) as c FROM users WHERE role='seller'").get() as any).c;
+    const reviews_total    = (db.prepare("SELECT count(*) as c FROM reviews").get() as any).c;
+    const ar_views_today   = (db.prepare(`
+      SELECT count(*) as c FROM ar_views
+      WHERE date(created_at) = date('now')
+    `).get() as any).c;
+    res.json({ total_products, active_products, total_users, sellers, ar_views_today, reviews_total });
+  });
+
   // ─── Payments (stub for Sprint 2) ─────────────────────────────
   app.post("/api/payments/create", authenticate, (_req: any, res) => {
     res.json({
@@ -439,7 +563,7 @@ async function startServer() {
   }
 
   app.listen(PORT, "0.0.0.0", () => {
-    console.log(`DesignAR server running at http://localhost:${PORT}`);
+    console.log(`ARdesign server running at http://localhost:${PORT}`);
   });
 }
 

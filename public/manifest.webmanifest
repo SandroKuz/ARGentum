@@ -1,6 +1,6 @@
 {
-  "name": "DesignAR.by — Примерь дверь в AR",
-  "short_name": "DesignAR",
+  "name": "ARdesign.by — Примерь дверь в AR",
+  "short_name": "ARdesign",
   "description": "WebAR примерка дверей прямо в браузере — без приложений",
   "start_url": "/",
   "display": "standalone",
