@@ -150,11 +150,14 @@ export function ModelPage() {
   };
 
   const handleShare = async () => {
-    const url = window.location.href;
+    // Build canonical share URL — if seller referral, keep their slug for attribution
+    const shareUrl = sellerSlug
+      ? `${window.location.origin}/s/${sellerSlug}/${product.id}`
+      : `${window.location.origin}/model/${product.id}`;
     if (navigator.share) {
-      await navigator.share({ title: product.name, text: `Примерил дверь «${product.name}» в AR — посмотри!`, url });
+      await navigator.share({ title: product.name, text: `Примерил дверь «${product.name}» в AR — посмотри!`, url: shareUrl });
     } else {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(shareUrl);
       setShared(true);
       setTimeout(() => setShared(false), 2000);
     }

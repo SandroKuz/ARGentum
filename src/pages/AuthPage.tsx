@@ -15,6 +15,9 @@ export function AuthPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
+  // Support redirect-back after auth guard: /login?from=/dashboard
+  const from = new URLSearchParams(location.search).get("from");
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
@@ -25,7 +28,14 @@ export function AuthPage() {
         : await login(email, password);
       setUser(user);
       await refreshQuota();
-      navigate(isRegister ? "/onboarding" : "/");
+      if (isRegister) {
+        navigate("/onboarding");
+      } else if (from) {
+        navigate(from, { replace: true });
+      } else {
+        // Role-based redirect: sellers go to dashboard, buyers to catalog
+        navigate(user.role === "seller" ? "/dashboard" : "/doors/entrance");
+      }
     } catch (err: any) {
       setError(err.body?.error || err.message || "Ошибка");
     } finally {
