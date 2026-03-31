@@ -3,6 +3,8 @@ import { Routes, Route } from "react-router-dom";
 import { SessionContext, useSessionProvider } from "./hooks/useSession";
 import { PwaPrompt } from "./components/PwaPrompt";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import { ToastContainer } from "./components/ToastContainer";
+import { BottomNav } from "./components/BottomNav";
 
 // Critical path — load immediately
 import { HomePage }      from "./pages/HomePage";
@@ -11,6 +13,7 @@ import { AuthPage }      from "./pages/AuthPage";
 import { CatalogPage }   from "./pages/CatalogPage";
 import { WishlistPage }  from "./pages/WishlistPage";
 import { NotFoundPage }  from "./pages/NotFoundPage";
+import { SellerPage }    from "./pages/SellerPage";
 
 // Lazy-load seller/dashboard/settings screens
 const DashboardPage  = lazy(() => import("./pages/DashboardPage").then(m => ({ default: m.DashboardPage })));
@@ -47,6 +50,8 @@ export default function App() {
           <Route path="/m/:id"                   element={<ModelPage />} />
           {/* Seller referral — /s/:sellerSlug/:productId → direct AR, free for buyer */}
           <Route path="/s/:sellerSlug/:id"       element={<ModelPage />} />
+          {/* Seller public profile — /seller/:slug → all products by this seller */}
+          <Route path="/seller/:slug"            element={<SellerPage />} />
           <Route path="/login"                   element={<AuthPage />} />
           <Route path="/register"                element={<AuthPage />} />
           <Route path="/wishlist"                element={<WishlistPage />} />
@@ -67,7 +72,9 @@ export default function App() {
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </Suspense>
+      <BottomNav />
       <PwaPrompt />
+      <ToastContainer />
       </ErrorBoundary>
     </SessionContext.Provider>
   );

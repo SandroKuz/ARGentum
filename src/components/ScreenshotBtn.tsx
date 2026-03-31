@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { toast } from "../hooks/useToast";
 
 interface Props {
   productName?: string;
@@ -91,11 +92,13 @@ export function ScreenshotBtn({ productName, productPrice }: Props = {}) {
           text: `Примерил дверь «${productName ?? ""}» у себя дома! DesignAR.by`,
           files: [shareFile],
         });
+        toast.success("Фото отправлено!", "📸");
       } else {
         const url = URL.createObjectURL(shareBlob);
         const a = document.createElement("a");
         a.href = url; a.download = fname; a.click();
         URL.revokeObjectURL(url);
+        toast.success("Фото сохранено", "💾");
       }
 
       setDone(true);

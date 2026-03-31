@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { useSession } from "../hooks/useSession";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 import { useState } from "react";
+import { toast } from "../hooks/useToast";
 
 // Derive seller slug from email (e.g. seller@doors.by → seller-doors-by)
 function emailToSlug(email: string) {
@@ -27,6 +28,7 @@ export function DashboardPage() {
     await navigator.clipboard.writeText(url).catch(() => {});
     setCopiedId(productId);
     setTimeout(() => setCopiedId(null), 2000);
+    toast.success("Ссылка скопирована — отправьте клиенту!", "📎");
   };
 
   const stats = [

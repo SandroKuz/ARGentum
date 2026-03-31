@@ -1,4 +1,5 @@
 import { useWishlist } from "../hooks/useWishlist";
+import { toast } from "../hooks/useToast";
 
 interface Props {
   productId: number;
@@ -12,7 +13,13 @@ export function WishlistBtn({ productId, className = "" }: Props) {
   return (
     <button
       className={`wishlist-btn ${saved ? "wishlist-btn-saved" : ""} ${className}`}
-      onClick={e => { e.preventDefault(); e.stopPropagation(); toggle(productId); }}
+      onClick={e => {
+        e.preventDefault(); e.stopPropagation();
+        const willSave = !saved;
+        toggle(productId);
+        if (willSave) toast.success("Добавлено в избранное", "♥");
+        else toast.info("Убрано из избранного", "♡");
+      }}
       aria-label={saved ? "Убрать из избранного" : "В избранное"}
     >
       <svg width="18" height="18" viewBox="0 0 24 24"

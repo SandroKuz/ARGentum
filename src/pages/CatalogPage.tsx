@@ -128,6 +128,7 @@ export function CatalogPage() {
 
   const [products, setProducts] = useState<Product[]>([]);
   const [manufacturers, setManufacturers] = useState<Manufacturer[]>([]);
+  const [search, setSearch] = useState("");
   // Manufacturer filter is persisted in URL as ?mfr=slug
   const selectedMfr = searchParams.get("mfr") ?? "all";
   const setSelectedMfr = useCallback((mfr: string) => {
@@ -170,6 +171,14 @@ export function CatalogPage() {
 
   const { ids: wishlistIds } = useWishlist();
   const title = CATEGORY_LABELS[category || ""] || "Двери";
+
+  // Client-side search filter
+  const filtered = search.trim()
+    ? products.filter(p =>
+        p.name.toLowerCase().includes(search.toLowerCase()) ||
+        (p.manufacturer_name ?? "").toLowerCase().includes(search.toLowerCase())
+      )
+    : products;
 
   const toggleCompare = (id: number) => {
     setCompareIds(prev => {
@@ -223,6 +232,25 @@ export function CatalogPage() {
         </div>
       </div>
 
+      {/* Search bar */}
+      <div className="catalog-search-wrap">
+        <div className="catalog-search-box">
+          <svg className="catalog-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" />
+          </svg>
+          <input
+            className="catalog-search-input"
+            type="search"
+            placeholder="Поиск по названию или производителю..."
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+          />
+          {search && (
+            <button className="catalog-search-clear" onClick={() => setSearch("")} aria-label="Очистить">×</button>
+          )}
+        </div>
+      </div>
+
       {/* Compare bar — floats above grid when any product selected */}
       {compareIds.length > 0 && (
         <div className="compare-bar">
@@ -259,11 +287,21 @@ export function CatalogPage() {
           <div className="product-grid">
             {Array.from({ length: 6 }).map((_, i) => <SkeletonCard key={i} />)}
           </div>
-        ) : products.length === 0 ? (
-          <p className="empty-state">Нет моделей по выбранному фильтру</p>
+        ) : filtered.length === 0 ? (
+          <div className="empty-state">
+            {search ? (
+              <>
+                <p style={{ fontSize: 40, marginBottom: 8 }}>🔍</p>
+                <p>Ничего не найдено по запросу «{search}»</p>
+                <button className="btn-ghost" style={{ marginTop: 12 }} onClick={() => setSearch("")}>Сбросить поиск</button>
+              </>
+            ) : (
+              <p>Нет моделей по выбранному фильтру</p>
+            )}
+          </div>
         ) : (
           <div className="product-grid">
-            {products.map((p, idx) => {
+            {filtered.map((p, idx) => {
               const inCompare = compareIds.includes(p.id);
               const compareDisabled = compareIds.length >= 2 && !inCompare;
               return (
