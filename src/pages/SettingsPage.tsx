@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useSession } from "../hooks/useSession";
+import { useAuthGuard } from "../hooks/useAuthGuard";
 
 export function SettingsPage() {
+  useAuthGuard();
   const { user, logout } = useSession();
   const [apiKeyVisible, setApiKeyVisible] = useState(false);
   const [copied, setCopied] = useState(false);

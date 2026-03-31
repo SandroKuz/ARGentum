@@ -1,8 +1,33 @@
 import { Link } from "react-router-dom";
 import { useSession } from "../hooks/useSession";
+import { useAuthGuard } from "../hooks/useAuthGuard";
+import { useState } from "react";
+
+// Derive seller slug from email (e.g. seller@doors.by → seller-doors-by)
+function emailToSlug(email: string) {
+  return email.replace(/[@.]/g, "-").toLowerCase();
+}
+
+// Top products for referral links (static demo — in prod would come from API)
+const DEMO_PRODUCTS = [
+  { id: 1, name: "Porta Prima 101" },
+  { id: 2, name: "Casaporte T4" },
+  { id: 3, name: "Torex Delta" },
+];
 
 export function DashboardPage() {
+  useAuthGuard();
   const { user, logout, quota } = useSession();
+  const [copiedId, setCopiedId] = useState<number | null>(null);
+
+  const sellerSlug = user ? emailToSlug(user.email) : "my-store";
+
+  const copyRef = async (productId: number) => {
+    const url = `${window.location.origin}/s/${sellerSlug}/${productId}`;
+    await navigator.clipboard.writeText(url).catch(() => {});
+    setCopiedId(productId);
+    setTimeout(() => setCopiedId(null), 2000);
+  };
 
   const stats = [
     { value: "1 240", label: "AR просмотров", sub: "+18% за неделю", color: "#0071e3" },
@@ -97,6 +122,40 @@ export function DashboardPage() {
               <p className="dash-action-label">Тариф</p>
               <p className="dash-action-sub">{quota?.plan === "pro" ? "Pro активен" : "Free план"}</p>
             </Link>
+          </div>
+        </section>
+
+        {/* Referral links — sellers share these with customers */}
+        <section className="dash-section">
+          <h2 className="dash-section-title">Ссылки для покупателей</h2>
+          <p className="dash-section-sub">Отправьте клиенту — он откроет AR бесплатно</p>
+          <div className="dash-reflinks">
+            {DEMO_PRODUCTS.map(p => {
+              const url = `${window.location.origin}/s/${sellerSlug}/${p.id}`;
+              return (
+                <div key={p.id} className="dash-reflink-row">
+                  <div className="dash-reflink-info">
+                    <p className="dash-reflink-name">{p.name}</p>
+                    <p className="dash-reflink-url">{url}</p>
+                  </div>
+                  <button
+                    className={`dash-reflink-copy ${copiedId === p.id ? "copied" : ""}`}
+                    onClick={() => copyRef(p.id)}
+                    aria-label="Копировать ссылку"
+                  >
+                    {copiedId === p.id ? (
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <polyline points="20 6 9 17 4 12" />
+                      </svg>
+                    ) : (
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                      </svg>
+                    )}
+                  </button>
+                </div>
+              );
+            })}
           </div>
         </section>
 

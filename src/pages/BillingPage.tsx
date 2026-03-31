@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { useSession } from "../hooks/useSession";
+import { useAuthGuard } from "../hooks/useAuthGuard";
 
 const PLANS = [
   {
@@ -36,6 +37,7 @@ const PLANS = [
 ];
 
 export function BillingPage() {
+  useAuthGuard();
   const { quota } = useSession();
   const currentPlan = quota?.plan ?? "free";
 

@@ -2313,3 +2313,39 @@ button { font: inherit; cursor: pointer; }
 .notfound-actions {
   display: flex; flex-direction: column; gap: 10px;
 }
+
+/* ── Dashboard referral links ─────────────────────────────────── */
+.dash-section-sub { font-size: 13px; color: #86868b; margin: -4px 0 12px; }
+.dash-reflinks { display: flex; flex-direction: column; gap: 8px; }
+.dash-reflink-row {
+  display: flex; align-items: center; gap: 10px;
+  background: #f5f5f7; border-radius: 12px; padding: 12px 14px;
+}
+.dash-reflink-info { flex: 1; min-width: 0; }
+.dash-reflink-name { font-size: 13px; font-weight: 600; color: #1d1d1f; }
+.dash-reflink-url {
+  font-size: 11px; color: #86868b; margin-top: 2px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.dash-reflink-copy {
+  width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
+  background: #e5e5ea; border: none; color: #636366;
+  display: flex; align-items: center; justify-content: center;
+  transition: background .15s, color .15s;
+}
+.dash-reflink-copy.copied { background: #34c759; color: #fff; }
+
+/* ── Error Boundary ────────────────────────────────────────────── */
+.error-boundary-page {
+  min-height: 100dvh; display: flex; align-items: center;
+  justify-content: center; background: #f5f5f7; padding: 24px;
+}
+.error-boundary-content {
+  max-width: 360px; width: 100%; text-align: center;
+  background: #fff; border-radius: 24px;
+  padding: 48px 32px; box-shadow: 0 4px 24px rgba(0,0,0,.08);
+}
+.error-boundary-icon { font-size: 48px; margin-bottom: 12px; display: block; }
+.error-boundary-title { font-size: 20px; font-weight: 700; color: #1d1d1f; margin: 0 0 8px; }
+.error-boundary-msg { font-size: 13px; color: #86868b; margin: 0 0 28px; word-break: break-word; }
+.error-boundary-actions { display: flex; flex-direction: column; gap: 10px; }

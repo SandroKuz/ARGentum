@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { Routes, Route } from "react-router-dom";
 import { SessionContext, useSessionProvider } from "./hooks/useSession";
 import { PwaPrompt } from "./components/PwaPrompt";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 
 // Critical path — load immediately
 import { HomePage }      from "./pages/HomePage";
@@ -35,6 +36,7 @@ export default function App() {
 
   return (
     <SessionContext.Provider value={session}>
+      <ErrorBoundary>
       <Suspense fallback={<PageLoader />}>
         <Routes>
           {/* ── Critical path ── */}
@@ -66,6 +68,7 @@ export default function App() {
         </Routes>
       </Suspense>
       <PwaPrompt />
+      </ErrorBoundary>
     </SessionContext.Provider>
   );
 }

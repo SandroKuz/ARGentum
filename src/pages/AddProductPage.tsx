@@ -1,5 +1,6 @@
 import { useState, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { useAuthGuard } from "../hooks/useAuthGuard";
 
 type Step = "upload" | "processing" | "done";
 
@@ -14,6 +15,7 @@ const PIPELINE = [
 ];
 
 export function AddProductPage() {
+  useAuthGuard();
   const navigate = useNavigate();
   const inputRef = useRef<HTMLInputElement>(null);
   const [step, setStep] = useState<Step>("upload");
