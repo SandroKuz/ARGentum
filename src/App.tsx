@@ -7,6 +7,7 @@ import { HomePage }    from "./pages/HomePage";
 import { ModelPage }   from "./pages/ModelPage";
 import { AuthPage }    from "./pages/AuthPage";
 import { CatalogPage } from "./pages/CatalogPage";
+import { WishlistPage } from "./pages/WishlistPage";
 
 // Lazy-load seller/dashboard/settings screens
 const DashboardPage  = lazy(() => import("./pages/DashboardPage").then(m => ({ default: m.DashboardPage })));
@@ -40,8 +41,11 @@ export default function App() {
           <Route path="/doors/:category/:manufacturer" element={<CatalogPage />} />
           <Route path="/model/:id"               element={<ModelPage />} />
           <Route path="/m/:id"                   element={<ModelPage />} />
+          {/* Seller referral — /s/:sellerSlug/:productId → direct AR, free for buyer */}
+          <Route path="/s/:sellerSlug/:id"       element={<ModelPage />} />
           <Route path="/login"                   element={<AuthPage />} />
           <Route path="/register"                element={<AuthPage />} />
+          <Route path="/wishlist"                element={<WishlistPage />} />
 
           {/* ── Lazy seller / dashboard ── */}
           <Route path="/dashboard"               element={<DashboardPage />} />

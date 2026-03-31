@@ -6,6 +6,8 @@ import { DiscountBadge } from "../components/DiscountBadge";
 import { QuotaBanner } from "../components/QuotaBanner";
 import { PaywallModal } from "../components/PaywallModal";
 import { ScreenshotBtn } from "../components/ScreenshotBtn";
+import { WishlistBtn } from "../components/WishlistBtn";
+import { MetaTags } from "../components/MetaTags";
 import { incrementDemo, isDemoExhausted } from "../hooks/useDemoQuota";
 import type { Product, Discount } from "../types";
 import "@google/model-viewer";
@@ -148,6 +150,13 @@ export function ModelPage() {
 
   return (
     <div className="page model-page">
+      <MetaTags
+        title={product.name}
+        description={`${product.name} — примерьте в AR у себя дома. ${product.width_mm}×${product.height_mm}мм. ${formatPrice(product.price)}. DesignAR.by`}
+        image={product.thumbnail_url ?? undefined}
+        url={`https://ardesign.by/model/${product.id}`}
+      />
+
       {/* Floating header — hidden inside AR session */}
       {!inAr && (
         <header className="model-header">
@@ -156,7 +165,10 @@ export function ModelPage() {
               <path d="M15 18l-6-6 6-6" />
             </svg>
           </Link>
-          <ScreenshotBtn productName={product.name} productPrice={formatPrice(product.price)} />
+          <div style={{ display: "flex", gap: 8 }}>
+            <WishlistBtn productId={product.id} />
+            <ScreenshotBtn productName={product.name} productPrice={formatPrice(product.price)} />
+          </div>
         </header>
       )}
 

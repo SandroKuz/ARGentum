@@ -1,6 +1,9 @@
 import { useEffect, useState, useRef } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { getProducts, getManufacturers } from "../lib/api";
+import { useWishlist } from "../hooks/useWishlist";
+import { WishlistBtn } from "../components/WishlistBtn";
+import { MetaTags } from "../components/MetaTags";
 import type { Product, Manufacturer } from "../types";
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -70,11 +73,13 @@ export function CatalogPage() {
     });
   }, [category, selectedMfr]);
 
+  const { ids: wishlistIds } = useWishlist();
   const title = CATEGORY_LABELS[category || ""] || "Двери";
   const formatPrice = (p: number) => p.toLocaleString("ru-RU") + " BYN";
 
   return (
     <div className="page catalog-page">
+      <MetaTags title={title} description={`${title} в AR — примерьте в своей комнате до покупки. Без приложений, прямо в браузере.`} />
       {/* Header */}
       <header className="page-header">
         <Link to="/" className="back-btn" aria-label="Назад">
@@ -83,7 +88,14 @@ export function CatalogPage() {
           </svg>
         </Link>
         <h1 className="page-title">{title}</h1>
-        <div style={{ width: 40 }} />
+        <Link to="/wishlist" className="icon-btn" aria-label="Избранное" style={{ position: "relative" }}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+          </svg>
+          {wishlistIds.length > 0 && (
+            <span className="wishlist-badge">{wishlistIds.length}</span>
+          )}
+        </Link>
       </header>
 
       {/* Manufacturer dropdown — 1 step instead of separate page */}
@@ -116,9 +128,9 @@ export function CatalogPage() {
           <div className="product-grid">
             {products.map((p, idx) => (
               <div key={p.id} className="product-card product-card-v2">
-                {/* Badge: Хит / Новинка */}
                 {idx === 0 && <span className="product-badge hit">Хит</span>}
                 {idx === 1 && <span className="product-badge new">Новинка</span>}
+                <WishlistBtn productId={p.id} className="product-wishlist-btn" />
 
                 {/* AR pill — top right */}
                 <Link to={`/model/${p.id}?ar=1`} className="product-ar-pill" aria-label="Примерить в AR">
