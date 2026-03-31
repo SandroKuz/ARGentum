@@ -1,10 +1,12 @@
 import { lazy, Suspense } from "react";
 import { Routes, Route } from "react-router-dom";
 import { SessionContext, useSessionProvider } from "./hooks/useSession";
+import { useTheme } from "./hooks/useTheme";
 import { PwaPrompt } from "./components/PwaPrompt";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { ToastContainer } from "./components/ToastContainer";
 import { BottomNav } from "./components/BottomNav";
+import { KeyboardHelp } from "./components/KeyboardHelp";
 
 // Critical path — load immediately
 import { HomePage }      from "./pages/HomePage";
@@ -36,6 +38,7 @@ function PageLoader() {
 
 export default function App() {
   const session = useSessionProvider();
+  useTheme(); // Initialize dark mode from localStorage/system preference
 
   return (
     <SessionContext.Provider value={session}>
@@ -73,6 +76,7 @@ export default function App() {
         </Routes>
       </Suspense>
       <BottomNav />
+      <KeyboardHelp />
       <PwaPrompt />
       <ToastContainer />
       </ErrorBoundary>

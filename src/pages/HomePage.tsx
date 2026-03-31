@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Link } from "react-router-dom";
 import { useSession } from "../hooks/useSession";
 
@@ -54,6 +54,124 @@ function Stars({ n }: { n: number }) {
   return <span style={{ color: "#ff9500", fontSize: 14 }}>{"★".repeat(n)}</span>;
 }
 
+// Live activity notification — shows who just viewed in real-time (simulated)
+const LIVE_NAMES = ["Марина","Алексей","Светлана","Дмитрий","Ольга","Игорь","Анна","Павел","Юлия","Сергей"];
+const LIVE_CITIES = ["Минск","Гродно","Брест","Гомель","Витебск","Могилёв","Лида","Барановичи"];
+const LIVE_DOORS = ["Porta Prima Венге","Torex Delta","Casaporte T4","Profildoors X1","Berserker Nord"];
+
+function LiveNotification() {
+  const [visible, setVisible] = useState(false);
+  const [data, setData] = useState({ name: "", city: "", door: "" });
+
+  useEffect(() => {
+    const show = () => {
+      setData({
+        name: LIVE_NAMES[Math.floor(Math.random() * LIVE_NAMES.length)],
+        city: LIVE_CITIES[Math.floor(Math.random() * LIVE_CITIES.length)],
+        door: LIVE_DOORS[Math.floor(Math.random() * LIVE_DOORS.length)],
+      });
+      setVisible(true);
+      setTimeout(() => setVisible(false), 4000);
+    };
+    // Show first after 5s, then every 12-18s
+    const t1 = setTimeout(show, 5000);
+    const interval = setInterval(show, 12000 + Math.random() * 6000);
+    return () => { clearTimeout(t1); clearInterval(interval); };
+  }, []);
+
+  if (!visible) return null;
+  return (
+    <div className="live-notification">
+      <div className="live-notif-dot" />
+      <div className="live-notif-body">
+        <p className="live-notif-text">
+          <strong>{data.name}</strong> из <strong>{data.city}</strong> только что примерила
+        </p>
+        <p className="live-notif-door">{data.door} в AR</p>
+      </div>
+    </div>
+  );
+}
+
+// Phone mockup with animated AR screen
+function PhoneMockup() {
+  const [step, setStep] = useState(0); // 0=catalog 1=scanning 2=placed
+  useEffect(() => {
+    const timers = [
+      setTimeout(() => setStep(1), 2000),
+      setTimeout(() => setStep(2), 4500),
+      setTimeout(() => setStep(0), 8000),
+    ];
+    const cycle = setInterval(() => {
+      setStep(0);
+      setTimeout(() => setStep(1), 2000);
+      setTimeout(() => setStep(2), 4500);
+    }, 9000);
+    return () => { timers.forEach(clearTimeout); clearInterval(cycle); };
+  }, []);
+
+  return (
+    <div className="phone-mockup">
+      <div className="phone-frame">
+        <div className="phone-notch" />
+        <div className="phone-screen">
+          {step === 0 && (
+            <div className="phone-screen-catalog">
+              <div className="phone-screen-header">
+                <span className="phone-screen-title">Каталог</span>
+                <span className="phone-screen-badge">AR</span>
+              </div>
+              <div className="phone-door-grid">
+                {[0,1,2,3].map(i => (
+                  <div key={i} className="phone-door-card">
+                    <svg viewBox="0 0 40 60" fill="none" style={{ width: "100%", height: "100%" }}>
+                      <rect x="2" y="1" width="36" height="58" rx="2" fill={["#e8e8ed","#d1d1d6","#c7c7cc","#aeaeb2"][i]} />
+                      <rect x="5" y="4" width="30" height="50" rx="1" fill="rgba(0,0,0,.06)" />
+                      <rect x="28" y="27" width="3" height="8" rx="1.5" fill="rgba(0,0,0,.2)" />
+                    </svg>
+                  </div>
+                ))}
+              </div>
+              <div className="phone-ar-btn">
+                <span>Примерить в AR</span>
+              </div>
+            </div>
+          )}
+          {step === 1 && (
+            <div className="phone-screen-ar scanning">
+              <div className="phone-ar-scan-bg" />
+              <div className="phone-ar-ring" />
+              <p className="phone-ar-hint">Наведите на пол</p>
+            </div>
+          )}
+          {step === 2 && (
+            <div className="phone-screen-ar placed">
+              <div className="phone-ar-room-bg" />
+              <div className="phone-ar-door">
+                <svg viewBox="0 0 60 100" fill="none" style={{ width: "100%", height: "100%" }}>
+                  <rect x="2" y="2" width="56" height="96" rx="3" fill="#c9a97a" />
+                  <rect x="6" y="6" width="48" height="84" rx="2" fill="rgba(0,0,0,.1)" />
+                  <rect x="10" y="10" width="40" height="30" rx="1.5" fill="rgba(255,255,255,.15)" />
+                  <rect x="10" y="46" width="40" height="36" rx="1.5" fill="rgba(255,255,255,.15)" />
+                  <rect x="44" y="46" width="5" height="12" rx="2.5" fill="rgba(0,0,0,.3)" />
+                </svg>
+              </div>
+              <div className="phone-ar-placed-bar">
+                <span>Porta Prima</span>
+                <span>1 290 BYN</span>
+              </div>
+              <div className="phone-ar-success">✓ Установлена!</div>
+            </div>
+          )}
+        </div>
+        <div className="phone-home-indicator" />
+      </div>
+      {/* Glow effect */}
+      <div className="phone-glow" />
+    </div>
+  );
+}
+
 export function HomePage() {
   const { user, logout } = useSession();
   const [viewCount] = useState(1240 + Math.floor(Math.random() * 30));
@@ -82,6 +200,9 @@ export function HomePage() {
             )}
           </div>
         </nav>
+
+        {/* Live activity notification */}
+        <LiveNotification />
 
         {/* Hero body */}
         <div className="hero-body">
@@ -124,6 +245,11 @@ export function HomePage() {
           </div>
 
           <p className="hero-demo-hint">✓ Без регистрации · 3 примерки бесплатно</p>
+        </div>
+
+        {/* Phone mockup — visual demo */}
+        <div className="hero-phone-wrap">
+          <PhoneMockup />
         </div>
 
         {/* Live badge */}

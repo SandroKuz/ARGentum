@@ -2,10 +2,19 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useSession } from "../hooks/useSession";
 import { useAuthGuard } from "../hooks/useAuthGuard";
+import { useTheme, type Theme } from "../hooks/useTheme";
+import { toast } from "../hooks/useToast";
+
+const THEME_LABELS: Record<Theme, string> = {
+  light:  "Светлая",
+  dark:   "Тёмная",
+  system: "Системная",
+};
 
 export function SettingsPage() {
   useAuthGuard();
   const { user, logout } = useSession();
+  const { theme, setTheme } = useTheme();
   const [apiKeyVisible, setApiKeyVisible] = useState(false);
   const [copied, setCopied] = useState(false);
   const apiKey = "dsar_live_k8x2mN9pQr4fHjLv7wEsT1cY";
@@ -14,6 +23,7 @@ export function SettingsPage() {
     await navigator.clipboard.writeText(apiKey);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
+    toast.success("API ключ скопирован", "🔑");
   };
 
   return (
@@ -108,6 +118,37 @@ export function SettingsPage() {
             </div>
           </div>
         )}
+
+        {/* Appearance — Dark Mode */}
+        <div className="settings-section">
+          <p className="settings-section-label">Внешний вид</p>
+          <div className="settings-card">
+            <div className="settings-row">
+              <div className="settings-row-icon" style={{ background: "rgba(0,113,227,.12)", color: "#0071e3" }}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                </svg>
+              </div>
+              <div className="settings-row-info">
+                <p className="settings-row-label">Тема оформления</p>
+                <p className="settings-row-value">{THEME_LABELS[theme]}</p>
+              </div>
+            </div>
+            <div className="settings-divider" />
+            <div className="theme-switcher">
+              {(["light", "dark", "system"] as Theme[]).map(t => (
+                <button
+                  key={t}
+                  className={`theme-option ${theme === t ? "active" : ""}`}
+                  onClick={() => { setTheme(t); toast.info(`Тема: ${THEME_LABELS[t]}`, "🎨"); }}
+                >
+                  {t === "light" ? "☀️" : t === "dark" ? "🌙" : "⚙️"}
+                  <span>{THEME_LABELS[t]}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
 
         {/* Notifications */}
         <div className="settings-section">

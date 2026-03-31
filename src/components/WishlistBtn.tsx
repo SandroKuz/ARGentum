@@ -1,5 +1,6 @@
 import { useWishlist } from "../hooks/useWishlist";
 import { toast } from "../hooks/useToast";
+import { haptic } from "../lib/haptic";
 
 interface Props {
   productId: number;
@@ -17,6 +18,7 @@ export function WishlistBtn({ productId, className = "" }: Props) {
         e.preventDefault(); e.stopPropagation();
         const willSave = !saved;
         toggle(productId);
+        haptic.tap();
         if (willSave) toast.success("Добавлено в избранное", "♥");
         else toast.info("Убрано из избранного", "♡");
       }}

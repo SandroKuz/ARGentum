@@ -10,6 +10,8 @@ import { WishlistBtn } from "../components/WishlistBtn";
 import { MetaTags } from "../components/MetaTags";
 import { incrementDemo, isDemoExhausted } from "../hooks/useDemoQuota";
 import { toast } from "../hooks/useToast";
+import { haptic } from "../lib/haptic";
+import { ArConfetti } from "../components/ArConfetti";
 import type { Product, Discount } from "../types";
 import "@google/model-viewer";
 
@@ -67,6 +69,8 @@ export function ModelPage() {
   const [activeColor, setActiveColor] = useState(DOOR_COLORS[0].id);
   const [showColors, setShowColors] = useState(false);
   const [showShareMenu, setShowShareMenu] = useState(false);
+  const [showConfetti, setShowConfetti] = useState(false);
+  const hasShownConfetti = useRef(false);
 
   useEffect(() => {
     if (!id) return;
@@ -116,9 +120,21 @@ export function ModelPage() {
 
     const onArStatus = (e: any) => {
       const status: string = e.detail?.status ?? "";
-      if (status === "session-started") setArStatus("scanning");
-      else if (status === "object-placed") setArStatus("placed");
-      else if (status === "not-presenting") setArStatus("idle");
+      if (status === "session-started") {
+        setArStatus("scanning");
+        haptic.light();
+      } else if (status === "object-placed") {
+        setArStatus("placed");
+        haptic.success();
+        // Confetti on first placement only
+        if (!hasShownConfetti.current) {
+          hasShownConfetti.current = true;
+          setShowConfetti(true);
+          toast.success("Дверь установлена! 🎉", "✓");
+        }
+      } else if (status === "not-presenting") {
+        setArStatus("idle");
+      }
     };
 
     viewer.addEventListener("ar-status", onArStatus);
@@ -463,6 +479,7 @@ export function ModelPage() {
         </div>
       )}
 
+      {showConfetti && <ArConfetti onDone={() => setShowConfetti(false)} />}
       {showPaywall && <PaywallModal onClose={() => setShowPaywall(false)} />}
     </div>
   );
