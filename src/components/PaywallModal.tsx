@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { useSession } from "../hooks/useSession";
+import { toast } from "../hooks/useToast";
 
 export function PaywallModal({ onClose }: { onClose: () => void }) {
   const { user } = useSession();
@@ -28,9 +29,7 @@ export function PaywallModal({ onClose }: { onClose: () => void }) {
 
         <button
           className="submit-btn"
-          onClick={() => {
-            alert("Оплата временно недоступна.\nСвяжитесь: pay@ardesign.by");
-          }}
+          onClick={() => toast.info("Оплата в разработке. Свяжитесь: pay@ardesign.by", "📧")}
         >
           Оформить Pro
         </button>

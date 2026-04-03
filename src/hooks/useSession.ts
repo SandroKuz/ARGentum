@@ -47,7 +47,7 @@ export function useSessionProvider(): SessionCtx {
   const logout = () => {
     clearToken();
     setUser(null);
-    refreshQuota();
+    setQuota(null); // clear immediately; anonymous quota will be re-fetched if needed
   };
 
   return { user, quota, loading, setUser, refreshQuota, logout };

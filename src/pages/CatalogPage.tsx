@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, useCallback } from "react";
+import { useEffect, useState, useRef, useCallback, useMemo } from "react";
 import { useParams, Link, useNavigate, useSearchParams } from "react-router-dom";
 import { getProducts, getManufacturers } from "../lib/api";
 import { useWishlist } from "../hooks/useWishlist";
@@ -159,26 +159,30 @@ export function CatalogPage() {
   }, [category]);
 
   // Load products (re-run on manufacturer filter change)
+  // Also reset compare selection to avoid comparing across filters
   useEffect(() => {
     if (!category) return;
+    setCompareIds([]); // clear stale compare selection
     setLoading(true);
     const mfr = selectedMfr === "all" ? undefined : selectedMfr;
-    getProducts(category, mfr).then(p => {
-      setProducts(p);
-      setLoading(false);
-    });
+    getProducts(category, mfr)
+      .then(p => setProducts(p))
+      .catch(() => setProducts([]))
+      .finally(() => setLoading(false));
   }, [category, selectedMfr]);
 
   const { ids: wishlistIds } = useWishlist();
   const title = CATEGORY_LABELS[category || ""] || "Двери";
 
-  // Client-side search filter
-  const filtered = search.trim()
-    ? products.filter(p =>
-        p.name.toLowerCase().includes(search.toLowerCase()) ||
-        (p.manufacturer_name ?? "").toLowerCase().includes(search.toLowerCase())
-      )
-    : products;
+  // Memoized search filter — avoids O(n) pass on every render
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return products;
+    return products.filter(p =>
+      p.name.toLowerCase().includes(q) ||
+      (p.manufacturer_name ?? "").toLowerCase().includes(q),
+    );
+  }, [search, products]);
 
   const toggleCompare = (id: number) => {
     setCompareIds(prev => {

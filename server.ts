@@ -10,7 +10,10 @@ import cookieParser from "cookie-parser";
 import { randomUUID } from "crypto";
 
 // ─── Config ────────────────────────────────────────────────────────
-const JWT_SECRET = process.env.JWT_SECRET || "ardesign-by-jwt-secret-change-me";
+if (!process.env.JWT_SECRET) {
+  console.warn("⚠  JWT_SECRET env var not set — using insecure default. Set it in production!");
+}
+const JWT_SECRET = process.env.JWT_SECRET || "ardesign-dev-secret-change-in-prod";
 const PORT = Number(process.env.PORT) || 3000;
 const SESSION_COOKIE = "sid";
 const FREE_AR_LIMIT = 3;
@@ -85,6 +88,7 @@ db.exec(`
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
     user_id    INTEGER REFERENCES users(id),
+    session_id TEXT,
     rating     INTEGER NOT NULL CHECK(rating BETWEEN 1 AND 5),
     text       TEXT,
     ar_used    BOOLEAN DEFAULT 0,
@@ -243,9 +247,26 @@ async function startServer() {
   const limiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 200,
+    standardHeaders: true,
+    legacyHeaders: false,
     message: { error: "Too many requests" },
   });
   app.use("/api/", limiter);
+
+  // Strict rate limit for auth endpoints (prevent brute force)
+  const authLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 20,
+    message: { error: "Too many login attempts, try again later" },
+  });
+  app.use("/api/auth/", authLimiter);
+
+  // Rate limit for review submissions
+  const reviewLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000, // 1 hour
+    max: 5,
+    message: { error: "Too many reviews submitted" },
+  });
 
   // ─── Session Middleware ───────────────────────────────────────
   app.use("/api/", (req: any, _res, next) => {
@@ -295,7 +316,10 @@ async function startServer() {
   app.post("/api/auth/register", async (req: any, res) => {
     const { email, password, role } = req.body;
     if (!email || !password) return res.status(400).json({ error: "Email and password required" });
-    if (password.length < 6) return res.status(400).json({ error: "Password must be at least 6 characters" });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email))) {
+      return res.status(400).json({ error: "Invalid email format" });
+    }
+    if (String(password).length < 6) return res.status(400).json({ error: "Password must be at least 6 characters" });
 
     const validRoles = ["user", "seller"];
     const userRole = validRoles.includes(role) ? role : "user";
@@ -476,26 +500,36 @@ async function startServer() {
     res.json({ reviews: masked, stats: { count: stats.count, avg: +(stats.avg || 0).toFixed(1), ar_count: stats.ar_count } });
   });
 
-  app.post("/api/products/:id/reviews", optionalAuth, (req: any, res) => {
+  app.post("/api/products/:id/reviews", reviewLimiter, optionalAuth, (req: any, res) => {
     const { rating, text, ar_used } = req.body;
-    if (!rating || rating < 1 || rating > 5) {
+    const ratingNum = Number(rating);
+    if (!ratingNum || ratingNum < 1 || ratingNum > 5) {
       return res.status(400).json({ error: "rating must be 1–5" });
     }
+    const sanitizedText = text ? String(text).trim().slice(0, 500) : null;
+
     const product = db.prepare("SELECT id FROM products WHERE id = ? AND is_active = 1").get(req.params.id);
     if (!product) return res.status(404).json({ error: "Product not found" });
 
-    // One review per session/user
-    const existing = db.prepare(`
-      SELECT id FROM reviews WHERE product_id = ?
-      AND (user_id = ? OR (user_id IS NULL AND rowid IN (
-        SELECT r2.rowid FROM reviews r2 WHERE r2.product_id = ? AND r2.user_id IS NULL LIMIT 1
-      )))
-    `).get(req.params.id, req.user?.id || null, req.params.id);
+    // One review per authenticated user, or per session for anonymous
+    const existing = req.user
+      ? db.prepare("SELECT id FROM reviews WHERE product_id = ? AND user_id = ?")
+          .get(req.params.id, req.user.id)
+      : db.prepare("SELECT id FROM reviews WHERE product_id = ? AND session_id = ?")
+          .get(req.params.id, req.sessionId);
+
     if (existing) return res.status(409).json({ error: "already_reviewed" });
 
     const result = db.prepare(
-      "INSERT INTO reviews (product_id, user_id, rating, text, ar_used) VALUES (?, ?, ?, ?, ?)"
-    ).run(req.params.id, req.user?.id || null, rating, text?.slice(0, 500) || null, ar_used ? 1 : 0);
+      "INSERT INTO reviews (product_id, user_id, session_id, rating, text, ar_used) VALUES (?, ?, ?, ?, ?, ?)"
+    ).run(
+      req.params.id,
+      req.user?.id || null,
+      req.sessionId,
+      ratingNum,
+      sanitizedText,
+      ar_used ? 1 : 0,
+    );
 
     res.json({ id: result.lastInsertRowid, ok: true });
   });

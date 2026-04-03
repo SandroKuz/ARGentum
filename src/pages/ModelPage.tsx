@@ -73,6 +73,7 @@ export function ModelPage() {
   const [showShareMenu, setShowShareMenu] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
   const [showMeasure, setShowMeasure] = useState(false);
+  const [arLoading, setArLoading] = useState(false); // prevent double-tap race
   const hasShownConfetti = useRef(false);
 
   useEffect(() => {
@@ -153,23 +154,26 @@ export function ModelPage() {
   }, [autoAr, product, loading]);
 
   const handleArStart = async () => {
-    if (!product || arStarted) return;
-    // Check demo quota for unauthenticated users
-    // Referral links bypass quota — seller is sharing with their own customer
-    if (!quota) {
-      if (!isReferral && isDemoExhausted()) { setShowPaywall(true); return; }
-      if (!isReferral) incrementDemo();
-    } else {
-      const result = await trackArView(product.id);
-      await refreshQuota();
-      if (!result.allowed) { setShowPaywall(true); return; }
+    if (!product || arStarted || arLoading) return;
+    setArLoading(true);
+    try {
+      // Referral links bypass quota — seller is sharing with their own customer
+      if (!quota) {
+        if (!isReferral && isDemoExhausted()) { setShowPaywall(true); return; }
+        if (!isReferral) incrementDemo();
+      } else {
+        const result = await trackArView(product.id);
+        await refreshQuota();
+        if (!result.allowed) { setShowPaywall(true); return; }
+      }
+      setArStarted(true);
+      requestAnimationFrame(() => {
+        try { viewerRef.current?.activateAR(); }
+        catch { /* AR not available on this device */ }
+      });
+    } finally {
+      setArLoading(false);
     }
-    setArStarted(true);
-    requestAnimationFrame(() => {
-      try {
-        viewerRef.current?.activateAR();
-      } catch { /* AR not available on this device */ }
-    });
   };
 
   if (loading || !product) {
@@ -326,13 +330,21 @@ export function ModelPage() {
           </div>
 
           {!arStarted && arSupported !== false && (
-            <button className="ar-cta-btn" onClick={handleArStart}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M3 7V5a2 2 0 0 1 2-2h2" /><path d="M17 3h2a2 2 0 0 1 2 2v2" />
-                <path d="M21 17v2a2 2 0 0 1-2 2h-2" /><path d="M7 21H5a2 2 0 0 1-2-2v-2" />
-                <circle cx="12" cy="12" r="3" />
-              </svg>
-              {arSupported === null ? "Проверяем AR..." : "Примерить в комнате"}
+            <button
+              className="ar-cta-btn"
+              onClick={handleArStart}
+              disabled={arLoading || arSupported === null}
+            >
+              {arLoading ? (
+                <span className="ar-cta-spinner" />
+              ) : (
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M3 7V5a2 2 0 0 1 2-2h2" /><path d="M17 3h2a2 2 0 0 1 2 2v2" />
+                  <path d="M21 17v2a2 2 0 0 1-2 2h-2" /><path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              )}
+              {arLoading ? "Загрузка..." : arSupported === null ? "Проверяем AR..." : "Примерить в комнате"}
             </button>
           )}
           {arSupported === false && (

@@ -55,7 +55,7 @@ export function AuthPage() {
 
       <div className="auth-v2-card">
         {/* Logo */}
-        <div className="auth-v2-logo"><Logo size={36} color="var(--accent)" withText={true} /></div>
+        <div className="auth-v2-logo"><Logo size={40} withText={true} /></div>
 
         {/* Title */}
         <h1 className="auth-v2-title">{isRegister ? "Создать аккаунт" : "Добро пожаловать"}</h1>

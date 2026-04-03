@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { useSession } from "../hooks/useSession";
 import { useAuthGuard } from "../hooks/useAuthGuard";
+import { toast } from "../hooks/useToast";
 
 const PLANS = [
   {
@@ -107,7 +108,8 @@ export function BillingPage() {
                 className={`billing-plan-btn ${plan.key === currentPlan ? "disabled" : plan.highlight ? "primary" : "secondary"}`}
                 disabled={plan.key === currentPlan}
                 onClick={() => {
-                  if (plan.key !== currentPlan) alert("Переход к оплате...");
+                  if (plan.key !== currentPlan)
+                    toast.info("Оплата в разработке. Свяжитесь: pay@ardesign.by", "📧");
                 }}
               >
                 {plan.key === currentPlan ? "✓ Текущий план" : plan.cta}

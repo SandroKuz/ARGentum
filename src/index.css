@@ -3253,3 +3253,20 @@ button { font: inherit; cursor: pointer; }
 .admin-cat-entrance { background: rgba(255,149,0,.15); color: #8a5500; }
 .admin-cat-interior { background: rgba(0,113,227,.12); color: var(--accent, #0071e3); }
 [data-theme="dark"] .admin-cat-entrance { color: #ff9f0a; }
+
+/* ══════════════════════════════════════════════════════════════════
+   FIXES — AR CTA loading spinner, disabled state
+══════════════════════════════════════════════════════════════════ */
+.ar-cta-btn:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+.ar-cta-spinner {
+  display: inline-block;
+  width: 18px; height: 18px;
+  border: 2px solid rgba(255,255,255,.35);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+  flex-shrink: 0;
+}

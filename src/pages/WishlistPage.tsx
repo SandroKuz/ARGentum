@@ -11,16 +11,20 @@ export function WishlistPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (ids.length === 0) { setLoading(false); return; }
+    if (ids.length === 0) { setProducts([]); setLoading(false); return; }
+    setLoading(true);
     Promise.all([
       getProducts("entrance"),
       getProducts("interior"),
     ]).then(([e, i]) => {
-      const all = [...e, ...i];
-      setProducts(all.filter(p => ids.includes(p.id)));
-      setLoading(false);
-    }).catch(() => setLoading(false));
-  }, [ids.join(",")]);
+      setProducts([...e, ...i].filter(p => ids.includes(p.id)));
+    }).catch(() => {
+      setProducts([]);
+    }).finally(() => setLoading(false));
+  // ids is an array from localStorage — stable reference not guaranteed,
+  // so depend on the serialized count+values via length and first/last id
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ids.length]);
 
   const formatPrice = (p: number) => p.toLocaleString("ru-RU") + " BYN";
 

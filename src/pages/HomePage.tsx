@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { Link } from "react-router-dom";
 import { useSession } from "../hooks/useSession";
 import { Logo } from "../components/Logo";
@@ -38,18 +38,21 @@ const REVIEWS = [
   { name: "Светлана П.", city: "Брест", text: "Скинула скриншот мужу — он тоже посмотрел. Выбрали вместе. Очень практично!", stars: 5 },
 ];
 
-// Animated counter
-function Counter({ end, suffix = "" }: { end: number; suffix?: string }) {
+// Animated counter — memo prevents re-mounting on parent re-renders
+const Counter = React.memo(function Counter({ end, suffix = "" }: { end: number; suffix?: string }) {
   const [count, setCount] = useState(0);
   useEffect(() => {
     const step = Math.ceil(end / 40);
     const timer = setInterval(() => {
-      setCount(c => { if (c + step >= end) { clearInterval(timer); return end; } return c + step; });
+      setCount(c => {
+        if (c + step >= end) { clearInterval(timer); return end; }
+        return c + step;
+      });
     }, 30);
     return () => clearInterval(timer);
   }, [end]);
   return <>{count.toLocaleString("ru-RU")}{suffix}</>;
-}
+});
 
 function Stars({ n }: { n: number }) {
   return <span style={{ color: "#ff9500", fontSize: 14 }}>{"★".repeat(n)}</span>;
@@ -175,7 +178,8 @@ function PhoneMockup() {
 
 export function HomePage() {
   const { user, logout } = useSession();
-  const [viewCount] = useState(1240 + Math.floor(Math.random() * 30));
+  // Stable random value — no re-init on re-renders
+  const viewCount = useRef(1240 + Math.floor(Math.random() * 30)).current;
 
   return (
     <div className="home-v2">
@@ -186,7 +190,7 @@ export function HomePage() {
       <section className="hero-section">
         {/* Nav */}
         <nav className="hero-nav">
-          <Link to="/" style={{ textDecoration: "none" }}><Logo size={28} color="#fff" withText={true} /></Link>
+          <Link to="/" style={{ textDecoration: "none" }}><Logo size={28} withText={true} dark={true} /></Link>
           <div className="hero-nav-actions">
             {user ? (
               <>
@@ -437,7 +441,7 @@ export function HomePage() {
       ══════════════════════════════════════════════════ */}
       <footer className="home-footer-v2">
         <div className="footer-v2-top">
-          <Logo size={28} color="#f5f5f7" withText={true} />
+          <Logo size={28} withText={true} dark={true} />
           <p className="footer-v2-tagline">WebAR для дверей · Беларусь · СНГ</p>
         </div>
         <div className="footer-v2-links">
