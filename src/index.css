@@ -3270,3 +3270,154 @@ button { font: inherit; cursor: pointer; }
   animation: spin .7s linear infinite;
   flex-shrink: 0;
 }
+
+/* ══════════════════════════════════════════════════════════════════
+   AR OVERLAY — watermark + manipulation controls
+   Sits on top of model-viewer during AR session (placed state)
+══════════════════════════════════════════════════════════════════ */
+.ar-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;   /* pass touches to model-viewer by default */
+  z-index: 200;
+}
+
+/* ── Watermark ── */
+.ar-watermark {
+  position: absolute;
+  bottom: max(env(safe-area-inset-bottom, 16px) + 180px, 200px);
+  left: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  opacity: 0.15;
+  pointer-events: none;
+  user-select: none;
+  mix-blend-mode: luminosity;
+}
+.ar-watermark-icon {
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,.3));
+}
+.ar-watermark-text {
+  font-size: 14px;
+  font-weight: 300;
+  color: #fff;
+  letter-spacing: -0.02em;
+  font-family: -apple-system, 'SF Pro Display', 'Helvetica Neue', sans-serif;
+  text-shadow: 0 1px 4px rgba(0,0,0,.5);
+}
+
+/* ── Manipulation Pad ── */
+.ar-manip-pad {
+  position: absolute;
+  bottom: max(env(safe-area-inset-bottom, 16px) + 8px, 24px);
+  right: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: all;   /* buttons are interactive */
+}
+
+.ar-manip-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* Base button style — glass pill */
+.ar-manip-btn,
+.ar-dpad-btn,
+.ar-dpad-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  cursor: pointer;
+  transition: transform 0.08s ease, background 0.1s;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.ar-manip-btn {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.52);
+  backdrop-filter: blur(12px) saturate(1.4);
+  -webkit-backdrop-filter: blur(12px) saturate(1.4);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #fff;
+}
+.ar-manip-btn:active {
+  transform: scale(0.88);
+  background: rgba(0, 113, 227, 0.7);
+}
+
+.ar-manip-btn--scale-up {
+  background: rgba(0, 113, 227, 0.55);
+}
+.ar-manip-btn--scale-down {
+  background: rgba(80, 80, 90, 0.55);
+}
+
+/* D-pad */
+.ar-dpad {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.ar-dpad-mid {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ar-dpad-btn {
+  width: 50px;
+  height: 50px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.52);
+  backdrop-filter: blur(12px) saturate(1.4);
+  -webkit-backdrop-filter: blur(12px) saturate(1.4);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+.ar-dpad-btn:active {
+  transform: scale(0.85);
+  background: rgba(0, 113, 227, 0.72);
+}
+
+.ar-dpad-center {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: rgba(255,255,255,0.8);
+}
+.ar-dpad-center:active {
+  transform: scale(0.88);
+  background: rgba(255, 59, 48, 0.6);
+}
+
+.ar-manip-hint {
+  font-size: 10px;
+  color: rgba(255,255,255,0.55);
+  text-align: center;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  text-shadow: 0 1px 3px rgba(0,0,0,.7);
+  pointer-events: none;
+  margin-top: 2px;
+}
+
+/* ── Scanning overlay tweaks (logo watermark during scan too) ── */
+.ar-scan-overlay {
+  /* already styled elsewhere; just ensure z-index < ar-overlay */
+  z-index: 100;
+}

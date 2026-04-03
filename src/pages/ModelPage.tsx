@@ -14,6 +14,7 @@ import { haptic } from "../lib/haptic";
 import { ArConfetti } from "../components/ArConfetti";
 import { ProductReviews } from "../components/ProductReviews";
 import { MeasurementGuide } from "../components/MeasurementGuide";
+import { ArOverlay } from "../components/ArOverlay";
 import type { Product, Discount } from "../types";
 import "@google/model-viewer";
 
@@ -289,6 +290,12 @@ export function ModelPage() {
             <p className="ar-scan-hint">Наведите камеру на пол</p>
           </div>
         )}
+
+        {/* AR overlay: watermark + manipulation controls */}
+        <ArOverlay
+          viewerRef={viewerRef}
+          visible={arStatus === "placed"}
+        />
       </div>
 
       {/* Seller referral banner */}
