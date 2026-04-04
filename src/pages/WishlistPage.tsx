@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { getProducts } from "../lib/api";
 import { useWishlist } from "../hooks/useWishlist";
 import { WishlistBtn } from "../components/WishlistBtn";
+import { MetaTags } from "../components/MetaTags";
 import type { Product } from "../types";
 
 export function WishlistPage() {
@@ -30,6 +31,7 @@ export function WishlistPage() {
 
   return (
     <div className="page wishlist-page">
+      <MetaTags title="Избранное" description="Сохранённые двери — вернитесь и примерьте в AR в любое время" />
       <header className="page-header">
         <Link to="/" className="back-btn" aria-label="Назад">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">

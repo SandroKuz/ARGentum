@@ -3,6 +3,7 @@ import { useLocation, Link, useNavigate } from "react-router-dom";
 import { login, register } from "../lib/api";
 import { useSession } from "../hooks/useSession";
 import { Logo } from "../components/Logo";
+import { MetaTags } from "../components/MetaTags";
 
 export function AuthPage() {
   const location = useLocation();
@@ -46,6 +47,7 @@ export function AuthPage() {
 
   return (
     <div className="auth-v2-page">
+      <MetaTags title={isRegister ? "Регистрация — ARdesign" : "Вход — ARdesign"} description="Войдите или зарегистрируйтесь в ARdesign" />
       {/* Back */}
       <Link to="/" className="auth-v2-back">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">

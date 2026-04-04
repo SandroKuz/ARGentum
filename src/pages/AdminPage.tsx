@@ -7,6 +7,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useSession } from "../hooks/useSession";
 import { Logo } from "../components/Logo";
 import { toast } from "../hooks/useToast";
+import { MetaTags } from "../components/MetaTags";
 
 interface AdminProduct {
   id: number;
@@ -113,6 +114,7 @@ export function AdminPage() {
 
   return (
     <div className="page admin-page">
+      <MetaTags title="Администрирование — ARdesign" description="Панель модерации товаров и статистики платформы" />
       {/* Header */}
       <header className="admin-header">
         <Link to="/" className="admin-logo"><Logo size={24} color="#fff" withText={true} /></Link>

@@ -1,8 +1,10 @@
 import { Link } from "react-router-dom";
+import { MetaTags } from "../components/MetaTags";
 
 export function NotFoundPage() {
   return (
     <div className="notfound-page">
+      <MetaTags title="404 — Страница не найдена" description="Страница была удалена, перемещена или никогда не существовала." />
       <div className="notfound-content">
         <div className="notfound-icon">🚪</div>
         <h1 className="notfound-code">404</h1>

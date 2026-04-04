@@ -4,6 +4,7 @@ import { useSession } from "../hooks/useSession";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 import { useTheme, type Theme } from "../hooks/useTheme";
 import { toast } from "../hooks/useToast";
+import { MetaTags } from "../components/MetaTags";
 
 const THEME_LABELS: Record<Theme, string> = {
   light:  "Светлая",
@@ -28,6 +29,7 @@ export function SettingsPage() {
 
   return (
     <div className="page settings-page">
+      <MetaTags title="Настройки — ARdesign" description="Управляйте профилем, темой и параметрами аккаунта" />
       <header className="page-header">
         <Link to="/dashboard" className="back-btn" aria-label="Назад">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">

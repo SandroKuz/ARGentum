@@ -1,6 +1,7 @@
 import { useState, useRef, type DragEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuthGuard } from "../hooks/useAuthGuard";
+import { MetaTags } from "../components/MetaTags";
 
 type Step = "upload" | "processing" | "done";
 
@@ -48,6 +49,7 @@ export function AddProductPage() {
 
   return (
     <div className="page add-page">
+      <MetaTags title="Добавить товар — ARdesign" description="Загрузите фото двери и получите готовую AR-модель за несколько минут" />
       <header className="page-header">
         <Link to="/dashboard" className="back-btn" aria-label="Назад">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { MetaTags } from "../components/MetaTags";
 
 type Role = "buyer" | "seller";
 
@@ -25,6 +26,7 @@ export function OnboardingPage() {
 
   return (
     <div className="page onboard-page">
+      <MetaTags title="Добро пожаловать — ARdesign" description="Начните использовать AR-визуализацию дверей уже сегодня" />
       {/* Progress dots */}
       <div className="onboard-dots">
         {STEPS.map((_, i) => (

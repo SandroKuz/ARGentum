@@ -3,6 +3,7 @@ import { useSession } from "../hooks/useSession";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 import { useState } from "react";
 import { toast } from "../hooks/useToast";
+import { MetaTags } from "../components/MetaTags";
 
 // Derive seller slug from email (e.g. seller@doors.by → seller-doors-by)
 function emailToSlug(email: string) {
@@ -47,6 +48,7 @@ export function DashboardPage() {
 
   return (
     <div className="page dash-page">
+      <MetaTags title="Дашборд — ARdesign" description="Управляйте вашими товарами и просматривайте статистику в личном кабинете продавца" />
       <header className="dash-header">
         <div>
           <p className="dash-greeting">Добрый день,</p>

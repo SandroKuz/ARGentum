@@ -5,6 +5,16 @@
 import { Link, useLocation } from "react-router-dom";
 import { useSession } from "../hooks/useSession";
 import { useWishlist } from "../hooks/useWishlist";
+import type { ReactNode } from "react";
+
+interface NavTab {
+  to: string;
+  label: string;
+  active: boolean;
+  icon: ReactNode;
+  primary?: boolean;
+  badge?: number;
+}
 
 export function BottomNav() {
   const { user } = useSession();
@@ -18,7 +28,7 @@ export function BottomNav() {
 
   const isSeller = user?.role === "seller";
 
-  const buyerTabs = [
+  const buyerTabs: NavTab[] = [
     {
       to: "/",
       label: "Главная",
@@ -65,7 +75,7 @@ export function BottomNav() {
     },
   ];
 
-  const sellerTabs = [
+  const sellerTabs: NavTab[] = [
     {
       to: "/dashboard",
       label: "Дашборд",
@@ -130,13 +140,13 @@ export function BottomNav() {
         <Link
           key={tab.to}
           to={tab.to}
-          className={`bottom-nav-item ${tab.active ? "bottom-nav-item-active" : ""} ${(tab as any).primary ? "bottom-nav-item-primary" : ""}`}
+          className={`bottom-nav-item ${tab.active ? "bottom-nav-item-active" : ""} ${tab.primary ? "bottom-nav-item-primary" : ""}`}
           aria-current={tab.active ? "page" : undefined}
         >
           <span className="bottom-nav-icon" style={{ position: "relative" }}>
             {tab.icon}
-            {(tab as any).badge > 0 && (
-              <span className="bottom-nav-badge">{(tab as any).badge}</span>
+            {(tab.badge ?? 0) > 0 && (
+              <span className="bottom-nav-badge">{tab.badge}</span>
             )}
           </span>
           <span className="bottom-nav-label">{tab.label}</span>

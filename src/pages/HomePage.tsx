@@ -2,6 +2,7 @@ import React, { useEffect, useState, useRef } from "react";
 import { Link } from "react-router-dom";
 import { useSession } from "../hooks/useSession";
 import { Logo } from "../components/Logo";
+import { MetaTags } from "../components/MetaTags";
 
 const PIPELINE = [
   { icon: "📸", label: "Фото",        desc: "Снимок вашей двери" },
@@ -116,6 +117,7 @@ function PhoneMockup() {
 
   return (
     <div className="phone-mockup">
+      <MetaTags title="ARdesign — примерьте дверь в AR" description="Визуализируйте двери в вашем интерьере с помощью дополненной реальности. Каталог входных и межкомнатных дверей." />
       <div className="phone-frame">
         <div className="phone-notch" />
         <div className="phone-screen">
