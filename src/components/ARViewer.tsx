@@ -28,17 +28,16 @@ export function ARViewer({ product, arActive, onArStart }: Props) {
 
   return (
     <>
-      {/* @ts-ignore */}
       <model-viewer
         ref={ref}
         id="ar-viewer"
         src={product.model_url}
-        ar
+        ar=""
         ar-modes="webxr scene-viewer quick-look"
         ar-scale="fixed"
         ar-placement="floor"
-        camera-controls
-        auto-rotate
+        camera-controls=""
+        auto-rotate=""
         shadow-intensity="1"
         environment-image="neutral"
         poster={product.thumbnail_url || undefined}

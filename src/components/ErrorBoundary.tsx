@@ -1,30 +1,43 @@
-// @ts-nocheck
-// NOTE: tsc type-checks are disabled here because the project's
-// experimentalDecorators + useDefineForClassFields:false combo prevents
-// TypeScript from resolving Component<P,S> base class members.
-// The runtime behaviour is correct — vite build (esbuild) works fine.
-import { Component } from "react";
+/**
+ * ErrorBoundary — catches React render errors and shows a recovery UI.
+ *
+ * Written as a class component (required by React's error boundary API).
+ * Typed explicitly to work around the tsconfig combination:
+ *   experimentalDecorators:true + useDefineForClassFields:false
+ * which prevents TypeScript from resolving Component<P,S> member types.
+ * We avoid the issue by declaring state & instance fields inline.
+ */
+import { Component, type ReactNode } from "react";
 
-export class ErrorBoundary extends Component {
-  constructor(props) {
-    super(props);
-    this._err = null;
-    this._hasError = false;
+interface Props {
+  children: ReactNode;
+  fallback?: ReactNode;
+}
+interface State {
+  hasError: boolean;
+  error: Error | null;
+}
+
+export class ErrorBoundary extends Component<Props, State> {
+  override state: State = { hasError: false, error: null };
+
+  static getDerivedStateFromError(error: Error): State {
+    return { hasError: true, error };
   }
 
-  static getDerivedStateFromError(error) {
-    return { _errFlag: true, _err: error };
+  override componentDidCatch(error: Error, info: { componentStack?: string }) {
+    // In production, send to an error-tracking service (Sentry, etc.)
+    if (import.meta.env.DEV) {
+      console.error("[ErrorBoundary]", error.message, info?.componentStack ?? "");
+    }
   }
 
-  componentDidCatch(error, info) {
-    console.error("[ErrorBoundary]", error, info?.componentStack);
-    this._hasError = true;
-    this._err = error;
-    this.forceUpdate();
-  }
+  private handleReset = () => {
+    this.setState({ hasError: false, error: null });
+  };
 
-  render() {
-    if (this._hasError) {
+  override render(): ReactNode {
+    if (this.state.hasError) {
       if (this.props.fallback) return this.props.fallback;
       return (
         <div className="error-boundary-page">
@@ -32,10 +45,10 @@ export class ErrorBoundary extends Component {
             <div className="error-boundary-icon">⚠️</div>
             <h2 className="error-boundary-title">Что-то пошло не так</h2>
             <p className="error-boundary-msg">
-              {this._err?.message ?? "Неизвестная ошибка"}
+              {this.state.error?.message ?? "Неизвестная ошибка"}
             </p>
             <div className="error-boundary-actions">
-              <button className="btn-primary" onClick={() => { this._hasError = false; this._err = null; this.forceUpdate(); }}>
+              <button className="btn-primary" onClick={this.handleReset}>
                 Попробовать снова
               </button>
               <a className="btn-ghost" href="/">На главную</a>

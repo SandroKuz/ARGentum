@@ -3,6 +3,7 @@ import { useParams, Link, useNavigate, useSearchParams } from "react-router-dom"
 import { getProducts, getManufacturers } from "../lib/api";
 import { useWishlist } from "../hooks/useWishlist";
 import { WishlistBtn } from "../components/WishlistBtn";
+import { DoorVote } from "../components/DoorVote";
 import { MetaTags } from "../components/MetaTags";
 import type { Product, Manufacturer } from "../types";
 
@@ -357,6 +358,14 @@ export function CatalogPage() {
           </div>
         )}
       </main>
+
+      {/* Door voting — pick two random products from the list */}
+      {products.length >= 2 && (
+        <DoorVote
+          productA={products[0]}
+          productB={products[Math.min(1, products.length - 1)]}
+        />
+      )}
 
       {/* Compare overlay */}
       {showCompare && compareProducts.length === 2 && (

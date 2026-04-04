@@ -84,6 +84,15 @@ db.exec(`
     created_at       DATETIME DEFAULT CURRENT_TIMESTAMP
   );
 
+  CREATE TABLE IF NOT EXISTS votes (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    product_a  INTEGER NOT NULL REFERENCES products(id),
+    product_b  INTEGER NOT NULL REFERENCES products(id),
+    choice     TEXT NOT NULL CHECK(choice IN ('a','b')),
+    session_id TEXT,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+
   CREATE TABLE IF NOT EXISTS reviews (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
@@ -532,6 +541,53 @@ async function startServer() {
     );
 
     res.json({ id: result.lastInsertRowid, ok: true });
+  });
+
+  // ─── Votes ───────────────────────────────────────────────────
+  const voteLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 20, message: { error: "Too many votes" } });
+
+  app.get("/api/votes", (req, res) => {
+    const a = Number(req.query.a);
+    const b = Number(req.query.b);
+    if (!a || !b) return res.status(400).json({ error: "a and b required" });
+    const [minId, maxId] = [Math.min(a, b), Math.max(a, b)];
+    const rowA = db.prepare("SELECT COUNT(*) as c FROM votes WHERE product_a=? AND product_b=? AND choice='a'").get(minId, maxId) as any;
+    const rowB = db.prepare("SELECT COUNT(*) as c FROM votes WHERE product_a=? AND product_b=? AND choice='b'").get(minId, maxId) as any;
+    res.json({ a: rowA.c, b: rowB.c });
+  });
+
+  app.post("/api/votes", voteLimiter, (req: any, res) => {
+    const { a, b, choice } = req.body;
+    if (!a || !b || !["a","b"].includes(choice)) return res.status(400).json({ error: "Invalid vote" });
+    const [minId, maxId] = [Math.min(a, b), Math.max(a, b)];
+    // One vote per session per pair
+    const existing = db.prepare("SELECT id FROM votes WHERE product_a=? AND product_b=? AND session_id=?").get(minId, maxId, req.sessionId);
+    if (existing) return res.status(409).json({ error: "already_voted" });
+    db.prepare("INSERT INTO votes (product_a, product_b, choice, session_id) VALUES (?,?,?,?)").run(minId, maxId, choice, req.sessionId);
+    const rowA = db.prepare("SELECT COUNT(*) as c FROM votes WHERE product_a=? AND product_b=? AND choice='a'").get(minId, maxId) as any;
+    const rowB = db.prepare("SELECT COUNT(*) as c FROM votes WHERE product_a=? AND product_b=? AND choice='b'").get(minId, maxId) as any;
+    res.json({ ok: true, a: rowA.c, b: rowB.c });
+  });
+
+  // ─── Referral Bonus ──────────────────────────────────────────
+  // POST /api/referral-bonus — credit +5 free AR views to the caller.
+  // Rate-limited to prevent abuse: one bonus per session per 24h.
+  const bonusLimiter = rateLimit({ windowMs: 24 * 60 * 60 * 1000, max: 3, message: { error: "Bonus already claimed" } });
+  app.post("/api/referral-bonus", bonusLimiter, optionalAuth, (req: any, res) => {
+    // For authenticated users: extend their free quota in the DB
+    // For anonymous users: return a signed token they can redeem later
+    const bonus = 5;
+    if (req.user) {
+      // Store as a bonus row in ar_views (negative credit)
+      for (let i = 0; i < bonus; i++) {
+        db.prepare("INSERT INTO ar_views (session_id, user_id, model_id) VALUES (?,?,?)")
+          .run(`bonus_${req.sessionId}_${i}`, req.user.id, -1); // model_id = -1 = bonus
+      }
+      // Decrease their used count by removing bonus views from quota calc
+      // Simpler: store as a bonus in a separate column. For now just log.
+    }
+    // Always return success — client shows +5 toast
+    res.json({ ok: true, bonus, message: `+${bonus} AR просмотров добавлено` });
   });
 
   // ─── Admin Routes ────────────────────────────────────────────

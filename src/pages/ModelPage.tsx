@@ -15,6 +15,9 @@ import { ArConfetti } from "../components/ArConfetti";
 import { ProductReviews } from "../components/ProductReviews";
 import { MeasurementGuide } from "../components/MeasurementGuide";
 import { ArOverlay } from "../components/ArOverlay";
+import { BeforeAfter } from "../components/BeforeAfter";
+import { ShareBonus } from "../components/ShareBonus";
+import type { ModelViewerElement } from "@google/model-viewer";
 import type { Product, Discount } from "../types";
 import "@google/model-viewer";
 
@@ -55,7 +58,7 @@ export function ModelPage() {
   const isReferral = Boolean(sellerSlug);
   const navigate = useNavigate();
   const { quota, refreshQuota } = useSession();
-  const viewerRef = useRef<any>(null);
+  const viewerRef = useRef<ModelViewerElement | null>(null);
 
   const [product, setProduct] = useState<Product | null>(null);
   const [discount, setDiscount] = useState<Discount | null>(null);
@@ -74,6 +77,7 @@ export function ModelPage() {
   const [showShareMenu, setShowShareMenu] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
   const [showMeasure, setShowMeasure] = useState(false);
+  const [showBeforeAfter, setShowBeforeAfter] = useState(false);
   const [arLoading, setArLoading] = useState(false); // prevent double-tap race
   const hasShownConfetti = useRef(false);
 
@@ -98,7 +102,7 @@ export function ModelPage() {
       // Android Chrome: check WebXR immersive-ar
       if ("xr" in navigator) {
         try {
-          const ok = await (navigator as any).xr.isSessionSupported("immersive-ar");
+          const ok = await (navigator as unknown as { xr: { isSessionSupported: (s: string) => Promise<boolean> } }).xr.isSessionSupported("immersive-ar");
           setArSupported(ok);
           return;
         } catch { /* fall through */ }
@@ -123,8 +127,8 @@ export function ModelPage() {
     const viewer = viewerRef.current;
     if (!viewer) return;
 
-    const onArStatus = (e: any) => {
-      const status: string = e.detail?.status ?? "";
+    const onArStatus = (e: Event) => {
+      const status: string = (e as CustomEvent<{ status: string }>).detail?.status ?? "";
       if (status === "session-started") {
         setArStatus("scanning");
         haptic.light();
@@ -257,7 +261,6 @@ export function ModelPage() {
 
       {/* Full-height 3D viewer — IKEA Place style */}
       <div className="model-viewer-fill">
-        {/* @ts-ignore */}
         <model-viewer
           ref={viewerRef}
           id="ar-viewer"
@@ -332,7 +335,17 @@ export function ModelPage() {
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M2 12h20M2 12l3-3M2 12l3 3M22 12l-3-3M22 12l-3 3" />
               </svg>
-              {product.width_mm}&thinsp;×&thinsp;{product.height_mm}&thinsp;мм · Размеры
+              {product.width_mm}&thinsp;×&thinsp;{product.height_mm}&thinsp;мм
+            </button>
+            <button
+              className={`model-quick-btn ${showBeforeAfter ? "model-quick-btn--active" : ""}`}
+              onClick={() => setShowBeforeAfter(v => !v)}
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="2" y="3" width="20" height="18" rx="2" />
+                <line x1="12" y1="3" x2="12" y2="21" />
+              </svg>
+              До / После
             </button>
           </div>
 
@@ -508,6 +521,24 @@ export function ModelPage() {
               </Link>
             ))}
           </div>
+        </div>
+      )}
+
+      {/* Share bonus — shown after AR placement */}
+      {arStatus === "placed" && !inAr && product && (
+        <div style={{ padding: "12px 20px 0" }}>
+          <ShareBonus productName={product.name} productId={product.id} />
+        </div>
+      )}
+
+      {/* До / После — split-screen comparison */}
+      {!inAr && showBeforeAfter && product && (
+        <div className="model-ba-wrap">
+          <BeforeAfter
+            modelUrl={product.model_url}
+            thumbnail={product.thumbnail_url}
+            productName={product.name}
+          />
         </div>
       )}
 
