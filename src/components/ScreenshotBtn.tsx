@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { toast } from "../hooks/useToast";
+import type { ModelViewerElement } from "@google/model-viewer";
 
 interface Props {
   productName?: string;
@@ -11,11 +12,11 @@ export function ScreenshotBtn({ productName, productPrice }: Props = {}) {
   const [done, setDone] = useState(false);
 
   const capture = async () => {
-    const viewer = document.getElementById("ar-viewer") as any;
+    const viewer = document.getElementById("ar-viewer") as ModelViewerElement | null;
     if (!viewer?.toBlob || busy) return;
     setBusy(true);
     try {
-      const blob: Blob = await new Promise(res => viewer.toBlob(res));
+      const blob: Blob = await viewer.toBlob();
       const img = await createImageBitmap(blob);
 
       const canvas = document.createElement("canvas");

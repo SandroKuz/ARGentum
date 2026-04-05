@@ -106,6 +106,29 @@ db.exec(`
   );
 `);
 
+// ─── DB Row Types ───────────────────────────────────────────────────
+interface UserRow {
+  id: number; email: string; password_hash: string;
+  role: "user" | "seller" | "admin"; plan: "free" | "pro";
+  plan_ends_at: string | null; ar_credits: number; created_at: string;
+}
+interface SafeUserRow {
+  id: number; email: string; role: string; plan: string;
+  plan_ends_at: string | null;
+}
+interface ProductRow {
+  id: number; name: string; description: string; model_url: string;
+  thumbnail_url: string | null; price: number; category: string;
+  manufacturer_id: number | null; seller_id: number | null;
+  width_mm: number; height_mm: number; depth_mm: number;
+  is_active: number; created_at: string;
+  manufacturer_name?: string; manufacturer_slug?: string;
+}
+interface ManufacturerRow { id: number; name: string; slug: string; logo_url: string | null; is_active: number; }
+interface ReferralRow { id: number; seller_id: number; model_id: number; slug: string; discount_percent: number; is_active: number; seller_email?: string; }
+interface ReviewRow { id: number; rating: number; text: string | null; ar_used: number; created_at: string; user_email: string | null; }
+interface JwtPayload { id: number; }
+
 // ─── Migrations (idempotent) ────────────────────────────────────────
 try { db.exec("ALTER TABLE users ADD COLUMN ar_credits INTEGER DEFAULT 0"); } catch { /* already exists */ }
 
@@ -308,7 +331,7 @@ async function startServer() {
     const token = req.headers.authorization?.split(" ")[1];
     if (!token) return res.status(401).json({ error: "Unauthorized" });
     try {
-      const decoded = jwt.verify(token, JWT_SECRET) as any;
+      const decoded = jwt.verify(token, JWT_SECRET) as JwtPayload;
       const user = stmts.getUserById.get(decoded.id);
       if (!user) return res.status(401).json({ error: "User not found" });
       req.user = user;
@@ -322,7 +345,7 @@ async function startServer() {
     const token = req.headers.authorization?.split(" ")[1];
     if (token) {
       try {
-        const decoded = jwt.verify(token, JWT_SECRET) as any;
+        const decoded = jwt.verify(token, JWT_SECRET) as JwtPayload;
         req.user = stmts.getUserById.get(decoded.id) || null;
       } catch { /* ignore */ }
     }
@@ -359,7 +382,7 @@ async function startServer() {
     const { email, password } = req.body;
     if (!email || !password) return res.status(400).json({ error: "Email and password required" });
 
-    const user = stmts.getUserByEmail.get(email) as any;
+    const user = stmts.getUserByEmail.get(email) as UserRow | undefined;
     if (!user || !(await bcrypt.compare(password, user.password_hash))) {
       return res.status(401).json({ error: "Invalid credentials" });
     }
@@ -388,7 +411,7 @@ async function startServer() {
   app.get("/api/products", (req, res) => {
     const { category, manufacturer } = req.query;
     if (category && manufacturer) {
-      const mfr = stmts.getManufacturerBySlug.get(manufacturer) as any;
+      const mfr = stmts.getManufacturerBySlug.get(manufacturer) as ManufacturerRow | undefined;
       if (!mfr) return res.json([]);
       res.json(stmts.getProductsByCategoryAndManufacturer.all(category, mfr.id));
     } else if (category) {
@@ -399,14 +422,14 @@ async function startServer() {
   });
 
   app.get("/api/products/:id", optionalAuth, (req: any, res) => {
-    const product = stmts.getProductById.get(req.params.id) as any;
+    const product = stmts.getProductById.get(req.params.id) as ProductRow | undefined;
     if (!product) return res.status(404).json({ error: "Product not found" });
 
     // Check for referral discount
     const { ref } = req.query;
     let discount = null;
     if (ref) {
-      const refLink = stmts.getReferralBySlug.get(ref) as any;
+      const refLink = stmts.getReferralBySlug.get(ref) as ReferralRow | undefined;
       if (refLink && refLink.model_id === product.id) {
         discount = { percent: refLink.discount_percent, seller_email: refLink.seller_email };
         // Save ref to session
@@ -506,17 +529,18 @@ async function startServer() {
       LIMIT 50
     `).all(req.params.id);
     // mask emails: "user@example.com" → "us*r@e***.com"
-    const masked = (rows as any[]).map(r => ({
+    const masked = (rows as ReviewRow[]).map(r => ({
       ...r,
       user_email: r.user_email
         ? r.user_email.replace(/^(.{2}).*?(@.{1}).*?(\..*?)$/, "$1***$2***$3")
         : "Аноним",
     }));
 
+    interface ReviewStats { count: number; avg: number | null; ar_count: number; }
     const stats = db.prepare(`
       SELECT COUNT(*) as count, AVG(rating) as avg, SUM(ar_used) as ar_count
       FROM reviews WHERE product_id = ?
-    `).get(req.params.id) as any;
+    `).get(req.params.id) as ReviewStats;
 
     res.json({ reviews: masked, stats: { count: stats.count, avg: +(stats.avg || 0).toFixed(1), ar_count: stats.ar_count } });
   });
@@ -563,9 +587,9 @@ async function startServer() {
     const b = Number(req.query.b);
     if (!a || !b) return res.status(400).json({ error: "a and b required" });
     const [minId, maxId] = [Math.min(a, b), Math.max(a, b)];
-    const rowA = db.prepare("SELECT COUNT(*) as c FROM votes WHERE product_a=? AND product_b=? AND choice='a'").get(minId, maxId) as any;
-    const rowB = db.prepare("SELECT COUNT(*) as c FROM votes WHERE product_a=? AND product_b=? AND choice='b'").get(minId, maxId) as any;
-    res.json({ a: rowA.c, b: rowB.c });
+    const voteA = dbCount("SELECT COUNT(*) as c FROM votes WHERE product_a=? AND product_b=? AND choice='a'", minId, maxId);
+    const voteB = dbCount("SELECT COUNT(*) as c FROM votes WHERE product_a=? AND product_b=? AND choice='b'", minId, maxId);
+    res.json({ a: voteA, b: voteB });
   });
 
   app.post("/api/votes", voteLimiter, (req: any, res) => {
@@ -576,9 +600,9 @@ async function startServer() {
     const existing = db.prepare("SELECT id FROM votes WHERE product_a=? AND product_b=? AND session_id=?").get(minId, maxId, req.sessionId);
     if (existing) return res.status(409).json({ error: "already_voted" });
     db.prepare("INSERT INTO votes (product_a, product_b, choice, session_id) VALUES (?,?,?,?)").run(minId, maxId, choice, req.sessionId);
-    const rowA = db.prepare("SELECT COUNT(*) as c FROM votes WHERE product_a=? AND product_b=? AND choice='a'").get(minId, maxId) as any;
-    const rowB = db.prepare("SELECT COUNT(*) as c FROM votes WHERE product_a=? AND product_b=? AND choice='b'").get(minId, maxId) as any;
-    res.json({ ok: true, a: rowA.c, b: rowB.c });
+    const voteA = dbCount("SELECT COUNT(*) as c FROM votes WHERE product_a=? AND product_b=? AND choice='a'", minId, maxId);
+    const voteB = dbCount("SELECT COUNT(*) as c FROM votes WHERE product_a=? AND product_b=? AND choice='b'", minId, maxId);
+    res.json({ ok: true, a: voteA, b: voteB });
   });
 
   // ─── Referral Bonus ──────────────────────────────────────────

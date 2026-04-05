@@ -6,16 +6,24 @@ import { useEffect, useState } from "react";
 
 const DISMISSED_KEY = "dsar_pwa_dismissed";
 
+// iOS-only non-standard navigator property (not in lib.dom.d.ts)
+type IosNavigator = Navigator & { readonly standalone?: boolean };
+// Chrome non-standard BeforeInstallPromptEvent (not in lib.dom.d.ts)
+interface BeforeInstallPrompt extends Event {
+  prompt(): void;
+  readonly userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+}
+
 function isIos() {
   return /iphone|ipad|ipod/i.test(navigator.userAgent);
 }
 function isInStandaloneMode() {
-  return ("standalone" in navigator && (navigator as any).standalone) ||
+  return ((navigator as IosNavigator).standalone === true) ||
     window.matchMedia("(display-mode: standalone)").matches;
 }
 
 export function PwaPrompt() {
-  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPrompt | null>(null);
   const [showIos, setShowIos] = useState(false);
   const [visible, setVisible] = useState(false);
 
@@ -27,7 +35,7 @@ export function PwaPrompt() {
     // Android / Chrome: capture the native install prompt
     const onBeforeInstall = (e: Event) => {
       e.preventDefault();
-      setDeferredPrompt(e);
+      setDeferredPrompt(e as BeforeInstallPrompt);
     };
     window.addEventListener("beforeinstallprompt", onBeforeInstall);
 
