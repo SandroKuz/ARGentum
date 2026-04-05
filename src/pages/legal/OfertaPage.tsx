@@ -1,8 +1,10 @@
 import { Link } from "react-router-dom";
+import { MetaTags } from "../../components/MetaTags";
 
 export function OfertaPage() {
   return (
     <div className="page legal-page">
+      <MetaTags title="Публичная оферта — ARdesign" description="Условия использования сервиса ARdesign для покупателей и продавцов" />
       <header className="page-header">
         <Link to="/" className="back-btn" aria-label="Назад">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">

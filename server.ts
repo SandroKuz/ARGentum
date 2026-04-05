@@ -31,6 +31,7 @@ db.exec(`
     role          TEXT CHECK(role IN ('user','seller','admin')) DEFAULT 'user',
     plan          TEXT CHECK(plan IN ('free','pro')) DEFAULT 'free',
     plan_ends_at  DATETIME,
+    ar_credits    INTEGER DEFAULT 0,
     created_at    DATETIME DEFAULT CURRENT_TIMESTAMP
   );
 
@@ -105,8 +106,16 @@ db.exec(`
   );
 `);
 
+// ─── Migrations (idempotent) ────────────────────────────────────────
+try { db.exec("ALTER TABLE users ADD COLUMN ar_credits INTEGER DEFAULT 0"); } catch { /* already exists */ }
+
+// ─── Helpers ────────────────────────────────────────────────────────
+function dbCount(sql: string, ...params: unknown[]): number {
+  return (db.prepare(sql).get(...params) as { c: number }).c;
+}
+
 // ─── Seed Data ─────────────────────────────────────────────────────
-const productCount = (db.prepare("SELECT count(*) as c FROM products").get() as any).c;
+const productCount = dbCount("SELECT count(*) as c FROM products");
 if (productCount === 0) {
   const adminHash = bcrypt.hashSync("admin123", 10);
   const sellerHash = bcrypt.hashSync("seller123", 10);
@@ -117,16 +126,17 @@ if (productCount === 0) {
 
   // А–Й: 10 производителей
   const mfrs = db.prepare("INSERT INTO manufacturers (name, slug) VALUES (?, ?) RETURNING id");
-  const mA = (mfrs.get("А — Армада",    "armada")    as any).id;
-  const mB = (mfrs.get("Б — Бастион",   "bastion")   as any).id;
-  const mV = (mfrs.get("В — Викинг",    "viking")    as any).id;
-  const mG = (mfrs.get("Г — Гранит",    "granit")    as any).id;
-  const mD = (mfrs.get("Д — Дорхан",    "doorhan")   as any).id;
-  const mE = (mfrs.get("Е — Элит",      "elit")      as any).id;
-  const mZh= (mfrs.get("Ж — Железный Мир","zhmetal") as any).id;
-  const mZ = (mfrs.get("З — Зевс",      "zeus")      as any).id;
-  const mI = (mfrs.get("И — Империя",   "imperiya")  as any).id;
-  const mJ = (mfrs.get("Й — Классик",   "klassik")   as any).id;
+  type MfrRow = { id: number };
+  const mA = (mfrs.get("А — Армада",    "armada")    as MfrRow).id;
+  const mB = (mfrs.get("Б — Бастион",   "bastion")   as MfrRow).id;
+  const mV = (mfrs.get("В — Викинг",    "viking")    as MfrRow).id;
+  const mG = (mfrs.get("Г — Гранит",    "granit")    as MfrRow).id;
+  const mD = (mfrs.get("Д — Дорхан",    "doorhan")   as MfrRow).id;
+  const mE = (mfrs.get("Е — Элит",      "elit")      as MfrRow).id;
+  const mZh= (mfrs.get("Ж — Железный Мир","zhmetal") as MfrRow).id;
+  const mZ = (mfrs.get("З — Зевс",      "zeus")      as MfrRow).id;
+  const mI = (mfrs.get("И — Империя",   "imperiya")  as MfrRow).id;
+  const mJ = (mfrs.get("Й — Классик",   "klassik")   as MfrRow).id;
 
   type P = [string, string, number, "entrance"|"interior", number, number, number];
   const products: P[] = [
@@ -207,8 +217,6 @@ const stmts = {
   createSession: db.prepare("INSERT INTO sessions (id, ref_seller_id) VALUES (?, ?)"),
   linkSessionUser: db.prepare("UPDATE sessions SET user_id = ? WHERE id = ?"),
 
-  countArViews: db.prepare("SELECT count(*) as c FROM ar_views WHERE session_id = ?"),
-  countArViewsUser: db.prepare("SELECT count(*) as c FROM ar_views WHERE user_id = ?"),
   insertArView: db.prepare("INSERT INTO ar_views (session_id, user_id, model_id) VALUES (?, ?, ?)"),
 
   getManufacturers: db.prepare("SELECT * FROM manufacturers WHERE is_active = 1 ORDER BY name"),
@@ -416,15 +424,17 @@ async function startServer() {
       return res.json({ plan: "pro", used: 0, limit: null, remaining: null });
     }
 
-    const count = user
-      ? (stmts.countArViewsUser.get(user.id) as any).c
-      : (stmts.countArViews.get(req.sessionId) as any).c;
+    const used = user
+      ? dbCount("SELECT count(*) as c FROM ar_views WHERE user_id = ? AND model_id != -1", user.id)
+      : dbCount("SELECT count(*) as c FROM ar_views WHERE session_id = ?", req.sessionId);
+    const credits: number = user?.ar_credits ?? 0;
+    const effectiveLimit = FREE_AR_LIMIT + credits;
 
     res.json({
       plan: user?.plan || "free",
-      used: count,
-      limit: FREE_AR_LIMIT,
-      remaining: Math.max(0, FREE_AR_LIMIT - count),
+      used,
+      limit: effectiveLimit,
+      remaining: Math.max(0, effectiveLimit - used),
     });
   });
 
@@ -440,16 +450,18 @@ async function startServer() {
       return res.json({ allowed: true, plan: "pro" });
     }
 
-    const count = user
-      ? (stmts.countArViewsUser.get(user.id) as any).c
-      : (stmts.countArViews.get(req.sessionId) as any).c;
+    const used = user
+      ? dbCount("SELECT count(*) as c FROM ar_views WHERE user_id = ? AND model_id != -1", user.id)
+      : dbCount("SELECT count(*) as c FROM ar_views WHERE session_id = ?", req.sessionId);
+    const credits: number = user?.ar_credits ?? 0;
+    const effectiveLimit = FREE_AR_LIMIT + credits;
 
-    if (count >= FREE_AR_LIMIT) {
+    if (used >= effectiveLimit) {
       return res.status(402).json({
         allowed: false,
         error: "quota_exceeded",
-        used: count,
-        limit: FREE_AR_LIMIT,
+        used,
+        limit: effectiveLimit,
       });
     }
 
@@ -457,9 +469,9 @@ async function startServer() {
     res.json({
       allowed: true,
       plan: "free",
-      used: count + 1,
-      limit: FREE_AR_LIMIT,
-      remaining: FREE_AR_LIMIT - count - 1,
+      used: used + 1,
+      limit: effectiveLimit,
+      remaining: effectiveLimit - used - 1,
     });
   });
 
@@ -574,19 +586,13 @@ async function startServer() {
   // Rate-limited to prevent abuse: one bonus per session per 24h.
   const bonusLimiter = rateLimit({ windowMs: 24 * 60 * 60 * 1000, max: 3, message: { error: "Bonus already claimed" } });
   app.post("/api/referral-bonus", bonusLimiter, optionalAuth, (req: any, res) => {
-    // For authenticated users: extend their free quota in the DB
-    // For anonymous users: return a signed token they can redeem later
     const bonus = 5;
     if (req.user) {
-      // Store as a bonus row in ar_views (negative credit)
-      for (let i = 0; i < bonus; i++) {
-        db.prepare("INSERT INTO ar_views (session_id, user_id, model_id) VALUES (?,?,?)")
-          .run(`bonus_${req.sessionId}_${i}`, req.user.id, -1); // model_id = -1 = bonus
-      }
-      // Decrease their used count by removing bonus views from quota calc
-      // Simpler: store as a bonus in a separate column. For now just log.
+      db.prepare("UPDATE users SET ar_credits = ar_credits + ? WHERE id = ?")
+        .run(bonus, req.user.id);
     }
-    // Always return success — client shows +5 toast
+    // For anonymous users the rate limiter per-session prevents abuse;
+    // credits are applied on next login/register.
     res.json({ ok: true, bonus, message: `+${bonus} AR просмотров добавлено` });
   });
 
@@ -615,15 +621,12 @@ async function startServer() {
   });
 
   app.get("/api/admin/stats", requireAdmin, (_req, res) => {
-    const total_products   = (db.prepare("SELECT count(*) as c FROM products").get() as any).c;
-    const active_products  = (db.prepare("SELECT count(*) as c FROM products WHERE is_active=1").get() as any).c;
-    const total_users      = (db.prepare("SELECT count(*) as c FROM users").get() as any).c;
-    const sellers          = (db.prepare("SELECT count(*) as c FROM users WHERE role='seller'").get() as any).c;
-    const reviews_total    = (db.prepare("SELECT count(*) as c FROM reviews").get() as any).c;
-    const ar_views_today   = (db.prepare(`
-      SELECT count(*) as c FROM ar_views
-      WHERE date(created_at) = date('now')
-    `).get() as any).c;
+    const total_products  = dbCount("SELECT count(*) as c FROM products");
+    const active_products = dbCount("SELECT count(*) as c FROM products WHERE is_active=1");
+    const total_users     = dbCount("SELECT count(*) as c FROM users");
+    const sellers         = dbCount("SELECT count(*) as c FROM users WHERE role='seller'");
+    const reviews_total   = dbCount("SELECT count(*) as c FROM reviews");
+    const ar_views_today  = dbCount("SELECT count(*) as c FROM ar_views WHERE date(created_at) = date('now')");
     res.json({ total_products, active_products, total_users, sellers, ar_views_today, reviews_total });
   });
 

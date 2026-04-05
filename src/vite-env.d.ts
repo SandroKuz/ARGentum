@@ -4,7 +4,7 @@
 // in files that use the custom element directly in JSX.
 import type { ModelViewerElement } from "@google/model-viewer";
 
-declare global {
+declare module "react" {
   namespace JSX {
     interface IntrinsicElements {
       "model-viewer": React.DetailedHTMLProps<

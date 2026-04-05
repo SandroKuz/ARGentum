@@ -66,6 +66,7 @@ export function ModelPage() {
   const [showPaywall, setShowPaywall] = useState(false);
   const [arStarted, setArStarted] = useState(false);
   const [arStatus, setArStatus] = useState<ArStatus>("idle");
+  const [arWasPlaced, setArWasPlaced] = useState(false); // persists after AR session ends
   const [arSupported, setArSupported] = useState<boolean | null>(null); // null = checking
   const [similarProducts, setSimilarProducts] = useState<Product[]>([]);
   const [showSwap, setShowSwap] = useState(false);
@@ -134,6 +135,7 @@ export function ModelPage() {
         haptic.light();
       } else if (status === "object-placed") {
         setArStatus("placed");
+        setArWasPlaced(true);
         haptic.success();
         // Confetti on first placement only
         if (!hasShownConfetti.current) {
@@ -525,7 +527,7 @@ export function ModelPage() {
       )}
 
       {/* Share bonus — shown after AR placement */}
-      {arStatus === "placed" && !inAr && product && (
+      {arWasPlaced && !inAr && product && (
         <div style={{ padding: "12px 20px 0" }}>
           <ShareBonus productName={product.name} productId={product.id} />
         </div>
@@ -545,7 +547,7 @@ export function ModelPage() {
       {/* Reviews — shown below the AR viewer when not in AR */}
       {!inAr && product && (
         <div className="model-reviews-wrap">
-          <ProductReviews productId={product.id} arUsed={arStatus === "placed"} />
+          <ProductReviews productId={product.id} arUsed={arWasPlaced} />
         </div>
       )}
 
