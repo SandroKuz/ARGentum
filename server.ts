@@ -32,7 +32,10 @@ db.exec(`
     plan          TEXT CHECK(plan IN ('free','pro')) DEFAULT 'free',
     plan_ends_at  DATETIME,
     ar_credits    INTEGER DEFAULT 0,
-    created_at    DATETIME DEFAULT CURRENT_TIMESTAMP
+    created_at    DATETIME DEFAULT CURRENT_TIMESTAMP,
+    consent_given_at DATETIME,
+    consent_ip    TEXT,
+    consent_version TEXT DEFAULT '1.0'
   );
 
   CREATE TABLE IF NOT EXISTS manufacturers (
@@ -293,7 +296,7 @@ const stmts = {
 
   getUserByEmail: db.prepare("SELECT * FROM users WHERE email = ?"),
   getUserById: db.prepare("SELECT id, email, role, plan, plan_ends_at FROM users WHERE id = ?"),
-  createUser: db.prepare("INSERT INTO users (email, password_hash, role) VALUES (?, ?, ?)"),
+  createUser: db.prepare("INSERT INTO users (email, password_hash, role, consent_given_at, consent_ip, consent_version) VALUES (?, ?, ?, ?, ?, ?)"),
 };
 
 // ─── Express App ───────────────────────────────────────────────────
@@ -446,7 +449,8 @@ async function startServer() {
     const hash = await bcrypt.hash(password, 12); // increased cost factor
 
     try {
-      const result = stmts.createUser.run(email, hash, userRole);
+      const clientIp = (req.headers["x-forwarded-for"] as string)?.split(",")[0].trim() || req.socket.remoteAddress || "";
+      const result = stmts.createUser.run(email, hash, userRole, new Date().toISOString(), clientIp, "1.0");
       const userId = result.lastInsertRowid as number;
       // Security: rotate session on auth to prevent session fixation
       rotateSession(req, res, userId);
