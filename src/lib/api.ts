@@ -30,6 +30,9 @@ async function request<T>(url: string, opts?: RequestInit): Promise<T> {
   return res.json();
 }
 
+/** Re-export for components that need authenticated JSON fetch without a full API wrapper */
+export const apiFetch = request;
+
 // ─── Auth ──────────────────────────────────────────────────────
 export async function login(email: string, password: string) {
   const data = await request<{ token: string; user: User }>("/api/auth/login", {

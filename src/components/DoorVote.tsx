@@ -11,6 +11,7 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "../hooks/useToast";
+import { apiFetch } from "../lib/api";
 import type { Product } from "../types";
 
 interface VoteResult {
@@ -40,17 +41,12 @@ export function DoorVote({ productA, productB }: Props) {
     const prev = localStorage.getItem(voteKey) as "a" | "b" | null;
     if (prev) setVoted(prev);
 
-    // Fetch results from API
-    fetch(`/api/votes?a=${productA.id}&b=${productB.id}`)
-      .then(r => r.ok ? r.json() : null)
-      .then(d => { if (d) setResult({ a: d.a ?? 0, b: d.b ?? 0 }); })
-      .catch(() => {
-        // Fallback: randomised demo results so it still looks alive
-        setResult({
-          a: 40 + Math.floor(Math.random() * 40),
-          b: 40 + Math.floor(Math.random() * 40),
-        });
-      });
+    apiFetch<VoteResult>(`/api/votes?a=${productA.id}&b=${productB.id}`)
+      .then(d => setResult({ a: d.a ?? 0, b: d.b ?? 0 }))
+      .catch(() => setResult({
+        a: 40 + Math.floor(Math.random() * 40),
+        b: 40 + Math.floor(Math.random() * 40),
+      }));
   }, [productA.id, productB.id, voteKey]);
 
   const vote = async (choice: "a" | "b") => {
@@ -63,9 +59,8 @@ export function DoorVote({ productA, productB }: Props) {
     setResult(r => ({ ...r, [choice]: r[choice] + 1 }));
 
     try {
-      await fetch("/api/votes", {
+      await apiFetch("/api/votes", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ a: productA.id, b: productB.id, choice }),
       });
     } catch { /* optimistic update is fine */ }
@@ -93,88 +88,45 @@ export function DoorVote({ productA, productB }: Props) {
   const total = result.a + result.b;
   const pctA  = pct(result.a, total);
   const pctB  = pct(result.b, total);
-
   const formatPrice = (p: number) => p > 0 ? `${p.toLocaleString("ru-RU")} BYN` : "Бесплатно";
+
+  // className helpers — eliminates 3 ternaries per card (× 2 cards)
+  const cardCls  = (id: "a" | "b") => ["vote-card", voted === id && "vote-card--winner", voted && voted !== id && "vote-card--loser", !voted && "vote-card--clickable"].filter(Boolean).join(" ");
+  const barCls   = (id: "a" | "b") => ["vote-result-bar", animating && "vote-result-bar--anim", voted === id && "vote-result-bar--win"].filter(Boolean).join(" ");
+
+  // Reusable card content
+  const VoteCard = ({ id, product, pctVal }: { id: "a" | "b"; product: Product; pctVal: number }) => (
+    <button className={cardCls(id)} onClick={() => vote(id)} disabled={!!voted} aria-label={`Голосовать за ${product.name}`}>
+      <div className="vote-card-letter">{id.toUpperCase()}</div>
+      <div className="vote-card-thumb">
+        {product.thumbnail_url ? <img src={product.thumbnail_url} alt={product.name} /> : <div className="vote-card-placeholder">🚪</div>}
+      </div>
+      <div className="vote-card-info">
+        <p className="vote-card-name">{product.name}</p>
+        <p className="vote-card-price">{formatPrice(product.price)}</p>
+      </div>
+      {voted && (
+        <div className="vote-result-bar-wrap">
+          <div className={barCls(id)} style={{ width: `${pctVal}%` }} />
+          <span className="vote-result-pct">{pctVal}%</span>
+        </div>
+      )}
+      {voted === id && <div className="vote-check">✓</div>}
+    </button>
+  );
 
   return (
     <section className="vote-section">
       <div className="vote-header">
         <span className="vote-badge">🏆 Голосование</span>
         <h3 className="vote-title">Какая дверь лучше?</h3>
-        <p className="vote-sub">
-          {voted ? `${total.toLocaleString("ru-RU")} голосов` : "Нажмите чтобы выбрать"}
-        </p>
+        <p className="vote-sub">{voted ? `${total.toLocaleString("ru-RU")} голосов` : "Нажмите чтобы выбрать"}</p>
       </div>
 
       <div className="vote-cards">
-        {/* Card A */}
-        <button
-          className={`vote-card ${voted === "a" ? "vote-card--winner" : ""} ${voted && voted !== "a" ? "vote-card--loser" : ""} ${!voted ? "vote-card--clickable" : ""}`}
-          onClick={() => vote("a")}
-          disabled={!!voted}
-          aria-label={`Голосовать за ${productA.name}`}
-        >
-          <div className="vote-card-letter">A</div>
-
-          <div className="vote-card-thumb">
-            {productA.thumbnail_url
-              ? <img src={productA.thumbnail_url} alt={productA.name} />
-              : <div className="vote-card-placeholder">🚪</div>}
-          </div>
-
-          <div className="vote-card-info">
-            <p className="vote-card-name">{productA.name}</p>
-            <p className="vote-card-price">{formatPrice(productA.price)}</p>
-          </div>
-
-          {voted && (
-            <div className="vote-result-bar-wrap">
-              <div
-                className={`vote-result-bar ${animating ? "vote-result-bar--anim" : ""} ${voted === "a" ? "vote-result-bar--win" : ""}`}
-                style={{ width: `${pctA}%` }}
-              />
-              <span className="vote-result-pct">{pctA}%</span>
-            </div>
-          )}
-
-          {voted === "a" && <div className="vote-check">✓</div>}
-        </button>
-
-        {/* VS divider */}
+        <VoteCard id="a" product={productA} pctVal={pctA} />
         <div className="vote-vs">VS</div>
-
-        {/* Card B */}
-        <button
-          className={`vote-card ${voted === "b" ? "vote-card--winner" : ""} ${voted && voted !== "b" ? "vote-card--loser" : ""} ${!voted ? "vote-card--clickable" : ""}`}
-          onClick={() => vote("b")}
-          disabled={!!voted}
-          aria-label={`Голосовать за ${productB.name}`}
-        >
-          <div className="vote-card-letter">B</div>
-
-          <div className="vote-card-thumb">
-            {productB.thumbnail_url
-              ? <img src={productB.thumbnail_url} alt={productB.name} />
-              : <div className="vote-card-placeholder">🚪</div>}
-          </div>
-
-          <div className="vote-card-info">
-            <p className="vote-card-name">{productB.name}</p>
-            <p className="vote-card-price">{formatPrice(productB.price)}</p>
-          </div>
-
-          {voted && (
-            <div className="vote-result-bar-wrap">
-              <div
-                className={`vote-result-bar ${animating ? "vote-result-bar--anim" : ""} ${voted === "b" ? "vote-result-bar--win" : ""}`}
-                style={{ width: `${pctB}%` }}
-              />
-              <span className="vote-result-pct">{pctB}%</span>
-            </div>
-          )}
-
-          {voted === "b" && <div className="vote-check">✓</div>}
-        </button>
+        <VoteCard id="b" product={productB} pctVal={pctB} />
       </div>
 
       {/* Post-vote actions */}

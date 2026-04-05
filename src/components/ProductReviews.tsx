@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import { useSession } from "../hooks/useSession";
 import { toast } from "../hooks/useToast";
+import { apiFetch } from "../lib/api";
 
 interface Review {
   id: number;
@@ -71,8 +72,7 @@ export function ProductReviews({ productId, arUsed = false }: { productId: numbe
   const [submitted, setSubmitted] = useState(false);
 
   const fetchReviews = () => {
-    fetch(`/api/products/${productId}/reviews`)
-      .then(r => r.json())
+    apiFetch<{ reviews: Review[]; stats: ReviewStats }>(`/api/products/${productId}/reviews`)
       .then(d => { setReviews(d.reviews); setStats(d.stats); setLoading(false); })
       .catch(() => setLoading(false));
   };
@@ -83,23 +83,16 @@ export function ProductReviews({ productId, arUsed = false }: { productId: numbe
     if (rating === 0) { toast.warn("Выберите оценку от 1 до 5", "⭐"); return; }
     setSubmitting(true);
     try {
-      const res = await fetch(`/api/products/${productId}/reviews`, {
+      await apiFetch(`/api/products/${productId}/reviews`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(localStorage.getItem("ardesign_token")
-            ? { Authorization: `Bearer ${localStorage.getItem("ardesign_token")}` }
-            : {}),
-        },
         body: JSON.stringify({ rating, text: text.trim(), ar_used: arUsed }),
       });
-      if (res.status === 409) { toast.info("Вы уже оставили отзыв на этот товар", "ℹ️"); setShowForm(false); return; }
-      if (!res.ok) throw new Error("error");
       toast.success("Отзыв опубликован! Спасибо", "⭐");
       setSubmitted(true);
       setShowForm(false);
       fetchReviews();
-    } catch {
+    } catch (e: any) {
+      if (e.status === 409) { toast.info("Вы уже оставили отзыв на этот товар", "ℹ️"); setShowForm(false); return; }
       toast.error("Не удалось отправить отзыв", "❌");
     } finally {
       setSubmitting(false);

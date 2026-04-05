@@ -137,6 +137,26 @@ function dbCount(sql: string, ...params: unknown[]): number {
   return (db.prepare(sql).get(...params) as { c: number }).c;
 }
 
+// Count real AR views for a user or anonymous session (excludes bonus markers)
+function countArViews(user: SafeUserRow | null, sessionId: string): number {
+  return user
+    ? dbCount("SELECT count(*) as c FROM ar_views WHERE user_id = ? AND model_id > 0 AND model_id != -999", user.id)
+    : dbCount("SELECT count(*) as c FROM ar_views WHERE session_id = ?", sessionId);
+}
+
+// Create a signed JWT for a user
+function createAuthToken(userId: number): string {
+  return createAuthToken(userId);
+}
+
+// Get vote counts for a product pair
+function getVoteCounts(minId: number, maxId: number) {
+  return {
+    a: dbCount("SELECT COUNT(*) as c FROM votes WHERE product_a=? AND product_b=? AND choice='a'", minId, maxId),
+    b: dbCount("SELECT COUNT(*) as c FROM votes WHERE product_a=? AND product_b=? AND choice='b'", minId, maxId),
+  };
+}
+
 // ─── Seed Data ─────────────────────────────────────────────────────
 const productCount = dbCount("SELECT count(*) as c FROM products");
 if (productCount === 0) {
@@ -430,7 +450,7 @@ async function startServer() {
       const userId = result.lastInsertRowid as number;
       // Security: rotate session on auth to prevent session fixation
       rotateSession(req, res, userId);
-      const token = jwt.sign({ id: userId }, JWT_SECRET, { algorithm: JWT_ALGO, expiresIn: "7d" });
+      const token = createAuthToken(userId);
       const user = stmts.getUserById.get(userId);
       res.json({ token, user });
     } catch {
@@ -454,7 +474,7 @@ async function startServer() {
 
     // Security: rotate session on login to prevent session fixation
     rotateSession(req, res, user.id);
-    const token = jwt.sign({ id: user.id }, JWT_SECRET, { algorithm: JWT_ALGO, expiresIn: "7d" });
+    const token = createAuthToken(user.id);
     const safeUser = stmts.getUserById.get(user.id);
     res.json({ token, user: safeUser });
   });
@@ -522,9 +542,7 @@ async function startServer() {
       return res.json({ plan: "pro", used: 0, limit: null, remaining: null });
     }
 
-    const used = user
-      ? dbCount("SELECT count(*) as c FROM ar_views WHERE user_id = ? AND model_id != -1", user.id)
-      : dbCount("SELECT count(*) as c FROM ar_views WHERE session_id = ?", req.sessionId);
+    const used = countArViews(user, req.sessionId);
     const credits: number = user?.ar_credits ?? 0;
     const effectiveLimit = FREE_AR_LIMIT + credits;
 
@@ -553,9 +571,7 @@ async function startServer() {
       return res.json({ allowed: true, plan: "pro" });
     }
 
-    const used = user
-      ? dbCount("SELECT count(*) as c FROM ar_views WHERE user_id = ? AND model_id > 0 AND model_id != -999", user.id)
-      : dbCount("SELECT count(*) as c FROM ar_views WHERE session_id = ?", req.sessionId);
+    const used = countArViews(user, req.sessionId);
     const credits: number = (user as SafeUserRow & { ar_credits?: number })?.ar_credits ?? 0;
     const effectiveLimit = FREE_AR_LIMIT + credits;
 
@@ -673,9 +689,7 @@ async function startServer() {
     const b = parseId(req.query.b);
     if (!a || !b) return res.status(400).json({ error: "a and b must be positive integers" });
     const [minId, maxId] = [Math.min(a, b), Math.max(a, b)];
-    const voteA = dbCount("SELECT COUNT(*) as c FROM votes WHERE product_a=? AND product_b=? AND choice='a'", minId, maxId);
-    const voteB = dbCount("SELECT COUNT(*) as c FROM votes WHERE product_a=? AND product_b=? AND choice='b'", minId, maxId);
-    res.json({ a: voteA, b: voteB });
+    res.json(getVoteCounts(minId, maxId));
   });
 
   app.post("/api/votes", voteLimiter, (req: any, res) => {
@@ -686,13 +700,10 @@ async function startServer() {
       return res.status(400).json({ error: "Invalid vote parameters" });
     }
     const [minId, maxId] = [Math.min(vA, vB), Math.max(vA, vB)];
-    // One vote per session per pair
     const existing = db.prepare("SELECT id FROM votes WHERE product_a=? AND product_b=? AND session_id=?").get(minId, maxId, req.sessionId);
     if (existing) return res.status(409).json({ error: "already_voted" });
     db.prepare("INSERT INTO votes (product_a, product_b, choice, session_id) VALUES (?,?,?,?)").run(minId, maxId, choice, req.sessionId);
-    const voteA = dbCount("SELECT COUNT(*) as c FROM votes WHERE product_a=? AND product_b=? AND choice='a'", minId, maxId);
-    const voteB = dbCount("SELECT COUNT(*) as c FROM votes WHERE product_a=? AND product_b=? AND choice='b'", minId, maxId);
-    res.json({ ok: true, a: voteA, b: voteB });
+    res.json({ ok: true, ...getVoteCounts(minId, maxId) });
   });
 
   // ─── Referral Bonus ──────────────────────────────────────────

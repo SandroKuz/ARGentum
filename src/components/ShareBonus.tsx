@@ -16,6 +16,7 @@
 import { useState } from "react";
 import { toast } from "../hooks/useToast";
 import { useSession } from "../hooks/useSession";
+import { apiFetch } from "../lib/api";
 
 interface Props {
   productName: string;
@@ -63,20 +64,13 @@ export function ShareBonus({ productName, productId }: Props) {
   const claimBonus = async () => {
     setClaiming(true);
     try {
-      const token = localStorage.getItem("ardesign_token");
-      const res = await fetch("/api/referral-bonus", {
+      await apiFetch("/api/referral-bonus", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
         body: JSON.stringify({ source: "share", product_id: productId }),
       });
-      if (res.ok) {
-        await refreshQuota();
-        toast.success(`+${BONUS_VIEWS} AR просмотров за приглашение!`, "🎁");
-      }
-    } catch { /* offline — bonus will apply on next fetch */ }
+      await refreshQuota();
+      toast.success(`+${BONUS_VIEWS} AR просмотров за приглашение!`, "🎁");
+    } catch { /* offline or not logged in — show toast anyway */ }
     finally { setClaiming(false); }
   };
 
