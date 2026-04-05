@@ -280,20 +280,55 @@ const stmts = {
 async function startServer() {
   const app = express();
 
-  app.use(helmet({ contentSecurityPolicy: false }));
-  app.use(express.json());
+  const isProd = process.env.NODE_ENV === "production";
+
+  app.use(helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: [
+          "'self'",
+          // model-viewer requires its own module scripts
+          "'wasm-unsafe-eval'",
+          "unpkg.com",
+          "cdn.jsdelivr.net",
+        ],
+        styleSrc: ["'self'", "'unsafe-inline'"], // CSS-in-JS needs unsafe-inline
+        imgSrc: [
+          "'self'",
+          "data:",
+          "blob:",
+          // Only allow images from our own origin + well-known AR asset CDNs
+          "*.ardesign.by",
+        ],
+        connectSrc: ["'self'"],
+        fontSrc: ["'self'", "data:"],
+        objectSrc: ["'none'"],
+        mediaSrc: ["'self'", "blob:"],
+        workerSrc: ["'self'", "blob:"],
+        frameSrc: ["'none'"],
+        formAction: ["'self'"],
+        upgradeInsecureRequests: isProd ? [] : null,
+      },
+    },
+    // HSTS: 1 year, include subdomains
+    hsts: isProd ? { maxAge: 31536000, includeSubDomains: true, preload: true } : false,
+    crossOriginEmbedderPolicy: false, // required for model-viewer WebXR
+  }));
+  app.use(express.json({ limit: "50kb" })); // prevent JSON body flooding
   app.use(cookieParser());
 
+  // Global API limiter
   const limiter = rateLimit({
     windowMs: 15 * 60 * 1000,
-    max: 200,
+    max: 300,
     standardHeaders: true,
     legacyHeaders: false,
     message: { error: "Too many requests" },
   });
   app.use("/api/", limiter);
 
-  // Strict rate limit for auth endpoints (prevent brute force)
+  // Strict brute-force protection for auth
   const authLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 20,
@@ -301,43 +336,68 @@ async function startServer() {
   });
   app.use("/api/auth/", authLimiter);
 
-  // Rate limit for review submissions
+  // Public catalog reads — generous but bounded
+  const readLimiter = rateLimit({
+    windowMs: 60 * 1000, // 1 minute
+    max: 60,
+    message: { error: "Too many requests" },
+  });
+
+  // Write/action endpoints
   const reviewLimiter = rateLimit({
-    windowMs: 60 * 60 * 1000, // 1 hour
+    windowMs: 60 * 60 * 1000,
     max: 5,
     message: { error: "Too many reviews submitted" },
   });
 
+  // ─── Session Helpers ──────────────────────────────────────────
+  const SESSION_MAX_AGE = 90 * 24 * 60 * 60 * 1000; // 90 days (was 1 year)
+  const cookieOpts = () => ({
+    httpOnly: true,
+    sameSite: "lax" as const,
+    secure: isProd,         // HTTPS-only in production
+    maxAge: SESSION_MAX_AGE,
+  });
+
+  // Rotate session ID (call after login/register to prevent session fixation)
+  function rotateSession(req: any, res: any, userId: number): string {
+    const newSid = randomUUID();
+    stmts.createSession.run(newSid, null);
+    stmts.linkSessionUser.run(userId, newSid);
+    res.cookie(SESSION_COOKIE, newSid, cookieOpts());
+    req.sessionId = newSid;
+    return newSid;
+  }
+
   // ─── Session Middleware ───────────────────────────────────────
   app.use("/api/", (req: any, _res, next) => {
     let sid = req.cookies[SESSION_COOKIE];
-    if (!sid || !stmts.getSession.get(sid)) {
+    // Security: reject unknown/tampered session IDs
+    if (!sid || typeof sid !== "string" || sid.length > 64 || !stmts.getSession.get(sid)) {
       sid = randomUUID();
       stmts.createSession.run(sid, null);
     }
     req.sessionId = sid;
-
-    // Set/refresh cookie
-    _res.cookie(SESSION_COOKIE, sid, {
-      httpOnly: true,
-      sameSite: "lax",
-      maxAge: 365 * 24 * 60 * 60 * 1000, // 1 year
-    });
+    _res.cookie(SESSION_COOKIE, sid, cookieOpts());
     next();
   });
 
-  // ─── Auth Middleware (optional) ───────────────────────────────
+  // ─── Auth Middleware ──────────────────────────────────────────
+  const JWT_ALGO = "HS256" as const;
+
   function authenticate(req: any, res: any, next: any) {
     const token = req.headers.authorization?.split(" ")[1];
     if (!token) return res.status(401).json({ error: "Unauthorized" });
     try {
-      const decoded = jwt.verify(token, JWT_SECRET) as JwtPayload;
+      // Security: pin algorithm to HS256 — prevents "none" algorithm attack
+      const decoded = jwt.verify(token, JWT_SECRET, { algorithms: [JWT_ALGO] }) as JwtPayload;
       const user = stmts.getUserById.get(decoded.id);
-      if (!user) return res.status(401).json({ error: "User not found" });
+      // Security: unified error message — don't reveal if user exists
+      if (!user) return res.status(401).json({ error: "Unauthorized" });
       req.user = user;
       next();
     } catch {
-      res.status(401).json({ error: "Invalid token" });
+      res.status(401).json({ error: "Unauthorized" });
     }
   }
 
@@ -345,9 +405,9 @@ async function startServer() {
     const token = req.headers.authorization?.split(" ")[1];
     if (token) {
       try {
-        const decoded = jwt.verify(token, JWT_SECRET) as JwtPayload;
+        const decoded = jwt.verify(token, JWT_SECRET, { algorithms: [JWT_ALGO] }) as JwtPayload;
         req.user = stmts.getUserById.get(decoded.id) || null;
-      } catch { /* ignore */ }
+      } catch { /* invalid token — treat as anonymous */ }
     }
     next();
   }
@@ -359,22 +419,23 @@ async function startServer() {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email))) {
       return res.status(400).json({ error: "Invalid email format" });
     }
-    if (String(password).length < 6) return res.status(400).json({ error: "Password must be at least 6 characters" });
+    if (String(password).length < 8) return res.status(400).json({ error: "Password must be at least 8 characters" });
 
-    const validRoles = ["user", "seller"];
-    const userRole = validRoles.includes(role) ? role : "user";
-    const hash = await bcrypt.hash(password, 10);
+    // Security: only "user" and "seller" are self-registerable — admin must be assigned in DB
+    const userRole: "user" | "seller" = role === "seller" ? "seller" : "user";
+    const hash = await bcrypt.hash(password, 12); // increased cost factor
 
     try {
       const result = stmts.createUser.run(email, hash, userRole);
-      const userId = result.lastInsertRowid;
-      // Link session to user
-      stmts.linkSessionUser.run(userId, req.sessionId);
-      const token = jwt.sign({ id: userId }, JWT_SECRET, { expiresIn: "30d" });
+      const userId = result.lastInsertRowid as number;
+      // Security: rotate session on auth to prevent session fixation
+      rotateSession(req, res, userId);
+      const token = jwt.sign({ id: userId }, JWT_SECRET, { algorithm: JWT_ALGO, expiresIn: "7d" });
       const user = stmts.getUserById.get(userId);
       res.json({ token, user });
     } catch {
-      res.status(400).json({ error: "Email already exists" });
+      // Security: generic message — don't reveal if email is registered
+      res.status(400).json({ error: "Registration failed. Check your data and try again." });
     }
   });
 
@@ -383,12 +444,17 @@ async function startServer() {
     if (!email || !password) return res.status(400).json({ error: "Email and password required" });
 
     const user = stmts.getUserByEmail.get(email) as UserRow | undefined;
-    if (!user || !(await bcrypt.compare(password, user.password_hash))) {
+    // Security: always run bcrypt compare (even on missing user) to prevent timing attacks
+    const fakeHash = "$2a$12$invalidhashfortimingnormalization.000000000000000000000";
+    const passwordMatch = await bcrypt.compare(password, user?.password_hash ?? fakeHash);
+
+    if (!user || !passwordMatch) {
       return res.status(401).json({ error: "Invalid credentials" });
     }
 
-    stmts.linkSessionUser.run(user.id, req.sessionId);
-    const token = jwt.sign({ id: user.id }, JWT_SECRET, { expiresIn: "30d" });
+    // Security: rotate session on login to prevent session fixation
+    rotateSession(req, res, user.id);
+    const token = jwt.sign({ id: user.id }, JWT_SECRET, { algorithm: JWT_ALGO, expiresIn: "7d" });
     const safeUser = stmts.getUserById.get(user.id);
     res.json({ token, user: safeUser });
   });
@@ -397,8 +463,15 @@ async function startServer() {
     res.json({ user: req.user });
   });
 
+  // ─── Input Validation Helpers ────────────────────────────────
+  // Parse and validate a positive integer from URL params or query
+  function parseId(val: unknown): number | null {
+    const n = Number(val);
+    return Number.isInteger(n) && n > 0 ? n : null;
+  }
+
   // ─── Manufacturer Routes ──────────────────────────────────────
-  app.get("/api/manufacturers", (req, res) => {
+  app.get("/api/manufacturers", readLimiter, (req, res) => {
     const { category } = req.query;
     if (category && (category === "entrance" || category === "interior")) {
       res.json(stmts.getManufacturersByCategory.all(category));
@@ -408,7 +481,7 @@ async function startServer() {
   });
 
   // ─── Product Routes ───────────────────────────────────────────
-  app.get("/api/products", (req, res) => {
+  app.get("/api/products", readLimiter, (req, res) => {
     const { category, manufacturer } = req.query;
     if (category && manufacturer) {
       const mfr = stmts.getManufacturerBySlug.get(manufacturer) as ManufacturerRow | undefined;
@@ -421,8 +494,10 @@ async function startServer() {
     }
   });
 
-  app.get("/api/products/:id", optionalAuth, (req: any, res) => {
-    const product = stmts.getProductById.get(req.params.id) as ProductRow | undefined;
+  app.get("/api/products/:id", readLimiter, optionalAuth, (req: any, res) => {
+    const id = parseId(req.params.id);
+    if (!id) return res.status(400).json({ error: "Invalid product id" });
+    const product = stmts.getProductById.get(id) as ProductRow | undefined;
     if (!product) return res.status(404).json({ error: "Product not found" });
 
     // Check for referral discount
@@ -441,7 +516,7 @@ async function startServer() {
   });
 
   // ─── Quota / AR Views ─────────────────────────────────────────
-  app.get("/api/quota", optionalAuth, (req: any, res) => {
+  app.get("/api/quota", readLimiter, optionalAuth, (req: any, res) => {
     const user = req.user;
     if (user?.plan === "pro") {
       return res.json({ plan: "pro", used: 0, limit: null, remaining: null });
@@ -462,21 +537,26 @@ async function startServer() {
   });
 
   app.post("/api/ar-view", optionalAuth, (req: any, res) => {
-    const { model_id } = req.body;
-    if (!model_id) return res.status(400).json({ error: "model_id required" });
+    // Security: validate model_id is a positive integer
+    const modelId = parseId(req.body.model_id);
+    if (!modelId) return res.status(400).json({ error: "model_id must be a positive integer" });
+
+    // Security: verify product exists before consuming quota
+    const productExists = db.prepare("SELECT id FROM products WHERE id = ? AND is_active = 1").get(modelId);
+    if (!productExists) return res.status(404).json({ error: "Product not found" });
 
     const user = req.user;
 
     // Pro users bypass quota
     if (user?.plan === "pro") {
-      stmts.insertArView.run(req.sessionId, user.id, model_id);
+      stmts.insertArView.run(req.sessionId, user.id, modelId);
       return res.json({ allowed: true, plan: "pro" });
     }
 
     const used = user
-      ? dbCount("SELECT count(*) as c FROM ar_views WHERE user_id = ? AND model_id != -1", user.id)
+      ? dbCount("SELECT count(*) as c FROM ar_views WHERE user_id = ? AND model_id > 0 AND model_id != -999", user.id)
       : dbCount("SELECT count(*) as c FROM ar_views WHERE session_id = ?", req.sessionId);
-    const credits: number = user?.ar_credits ?? 0;
+    const credits: number = (user as SafeUserRow & { ar_credits?: number })?.ar_credits ?? 0;
     const effectiveLimit = FREE_AR_LIMIT + credits;
 
     if (used >= effectiveLimit) {
@@ -488,7 +568,8 @@ async function startServer() {
       });
     }
 
-    stmts.insertArView.run(req.sessionId, user?.id || null, model_id);
+    // Security: insert AFTER all checks pass — quota only consumed on success
+    stmts.insertArView.run(req.sessionId, user?.id ?? null, modelId);
     res.json({
       allowed: true,
       plan: "free",
@@ -501,24 +582,33 @@ async function startServer() {
   // ─── Referral Links (seller) ──────────────────────────────────
   app.post("/api/referrals", authenticate, (req: any, res) => {
     if (req.user.role !== "seller" && req.user.role !== "admin") {
-      return res.status(403).json({ error: "Only sellers can create referral links" });
+      return res.status(403).json({ error: "Forbidden" });
     }
-    const { model_id, discount_percent } = req.body;
-    if (!model_id) return res.status(400).json({ error: "model_id required" });
+    const modelId = parseId(req.body.model_id);
+    if (!modelId) return res.status(400).json({ error: "model_id required" });
 
-    const slug = `ref_${req.user.id}_${model_id}_${Date.now().toString(36)}`;
-    const dp = Math.min(Math.max(Number(discount_percent) || 0, 0), 50);
+    // Verify seller owns the product (prevent creating links for other sellers' products)
+    const product = db.prepare(
+      "SELECT id FROM products WHERE id = ? AND (seller_id = ? OR ? = 'admin') AND is_active = 1"
+    ).get(modelId, req.user.id, req.user.role);
+    if (!product) return res.status(404).json({ error: "Product not found" });
+
+    const slug = `ref_${req.user.id}_${modelId}_${randomUUID().slice(0, 8)}`;
+    const dp = Math.min(Math.max(Number(req.body.discount_percent) || 0, 0), 50);
 
     try {
-      db.prepare("INSERT INTO referral_links (seller_id, model_id, slug, discount_percent) VALUES (?, ?, ?, ?)").run(req.user.id, model_id, slug, dp);
-      res.json({ slug, url: `/m/${model_id}?ref=${slug}` });
-    } catch (e: any) {
-      res.status(400).json({ error: e.message });
+      db.prepare("INSERT INTO referral_links (seller_id, model_id, slug, discount_percent) VALUES (?, ?, ?, ?)").run(req.user.id, modelId, slug, dp);
+      res.json({ slug, url: `/model/${modelId}?ref=${slug}` });
+    } catch {
+      // Security: don't leak DB error details
+      res.status(409).json({ error: "Could not create referral link" });
     }
   });
 
   // ─── Reviews ─────────────────────────────────────────────────
-  app.get("/api/products/:id/reviews", (req, res) => {
+  app.get("/api/products/:id/reviews", readLimiter, (req, res) => {
+    const id = parseId(req.params.id);
+    if (!id) return res.status(400).json({ error: "Invalid product id" });
     const rows = db.prepare(`
       SELECT r.id, r.rating, r.text, r.ar_used, r.created_at,
              u.email as user_email
@@ -527,7 +617,7 @@ async function startServer() {
       WHERE r.product_id = ?
       ORDER BY r.created_at DESC
       LIMIT 50
-    `).all(req.params.id);
+    `).all(id);
     // mask emails: "user@example.com" → "us*r@e***.com"
     const masked = (rows as ReviewRow[]).map(r => ({
       ...r,
@@ -540,41 +630,37 @@ async function startServer() {
     const stats = db.prepare(`
       SELECT COUNT(*) as count, AVG(rating) as avg, SUM(ar_used) as ar_count
       FROM reviews WHERE product_id = ?
-    `).get(req.params.id) as ReviewStats;
+    `).get(id) as ReviewStats;
 
     res.json({ reviews: masked, stats: { count: stats.count, avg: +(stats.avg || 0).toFixed(1), ar_count: stats.ar_count } });
   });
 
   app.post("/api/products/:id/reviews", reviewLimiter, optionalAuth, (req: any, res) => {
+    const productId = parseId(req.params.id);
+    if (!productId) return res.status(400).json({ error: "Invalid product id" });
+
     const { rating, text, ar_used } = req.body;
-    const ratingNum = Number(rating);
-    if (!ratingNum || ratingNum < 1 || ratingNum > 5) {
+    // Security: strict integer validation for rating
+    const ratingNum = Number.isInteger(Number(rating)) ? Number(rating) : 0;
+    if (ratingNum < 1 || ratingNum > 5) {
       return res.status(400).json({ error: "rating must be 1–5" });
     }
-    const sanitizedText = text ? String(text).trim().slice(0, 500) : null;
+    // Security: sanitize and limit review text
+    const sanitizedText = text ? String(text).replace(/<[^>]*>/g, "").trim().slice(0, 500) : null;
 
-    const product = db.prepare("SELECT id FROM products WHERE id = ? AND is_active = 1").get(req.params.id);
+    const product = db.prepare("SELECT id FROM products WHERE id = ? AND is_active = 1").get(productId);
     if (!product) return res.status(404).json({ error: "Product not found" });
 
     // One review per authenticated user, or per session for anonymous
     const existing = req.user
-      ? db.prepare("SELECT id FROM reviews WHERE product_id = ? AND user_id = ?")
-          .get(req.params.id, req.user.id)
-      : db.prepare("SELECT id FROM reviews WHERE product_id = ? AND session_id = ?")
-          .get(req.params.id, req.sessionId);
+      ? db.prepare("SELECT id FROM reviews WHERE product_id = ? AND user_id = ?").get(productId, req.user.id)
+      : db.prepare("SELECT id FROM reviews WHERE product_id = ? AND session_id = ?").get(productId, req.sessionId);
 
     if (existing) return res.status(409).json({ error: "already_reviewed" });
 
     const result = db.prepare(
       "INSERT INTO reviews (product_id, user_id, session_id, rating, text, ar_used) VALUES (?, ?, ?, ?, ?, ?)"
-    ).run(
-      req.params.id,
-      req.user?.id || null,
-      req.sessionId,
-      ratingNum,
-      sanitizedText,
-      ar_used ? 1 : 0,
-    );
+    ).run(productId, req.user?.id ?? null, req.sessionId, ratingNum, sanitizedText, ar_used ? 1 : 0);
 
     res.json({ id: result.lastInsertRowid, ok: true });
   });
@@ -582,10 +668,10 @@ async function startServer() {
   // ─── Votes ───────────────────────────────────────────────────
   const voteLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 20, message: { error: "Too many votes" } });
 
-  app.get("/api/votes", (req, res) => {
-    const a = Number(req.query.a);
-    const b = Number(req.query.b);
-    if (!a || !b) return res.status(400).json({ error: "a and b required" });
+  app.get("/api/votes", readLimiter, (req, res) => {
+    const a = parseId(req.query.a);
+    const b = parseId(req.query.b);
+    if (!a || !b) return res.status(400).json({ error: "a and b must be positive integers" });
     const [minId, maxId] = [Math.min(a, b), Math.max(a, b)];
     const voteA = dbCount("SELECT COUNT(*) as c FROM votes WHERE product_a=? AND product_b=? AND choice='a'", minId, maxId);
     const voteB = dbCount("SELECT COUNT(*) as c FROM votes WHERE product_a=? AND product_b=? AND choice='b'", minId, maxId);
@@ -593,9 +679,13 @@ async function startServer() {
   });
 
   app.post("/api/votes", voteLimiter, (req: any, res) => {
-    const { a, b, choice } = req.body;
-    if (!a || !b || !["a","b"].includes(choice)) return res.status(400).json({ error: "Invalid vote" });
-    const [minId, maxId] = [Math.min(a, b), Math.max(a, b)];
+    const vA = parseId(req.body.a);
+    const vB = parseId(req.body.b);
+    const { choice } = req.body;
+    if (!vA || !vB || vA === vB || !["a","b"].includes(String(choice))) {
+      return res.status(400).json({ error: "Invalid vote parameters" });
+    }
+    const [minId, maxId] = [Math.min(vA, vB), Math.max(vA, vB)];
     // One vote per session per pair
     const existing = db.prepare("SELECT id FROM votes WHERE product_a=? AND product_b=? AND session_id=?").get(minId, maxId, req.sessionId);
     if (existing) return res.status(409).json({ error: "already_voted" });
@@ -606,17 +696,38 @@ async function startServer() {
   });
 
   // ─── Referral Bonus ──────────────────────────────────────────
-  // POST /api/referral-bonus — credit +5 free AR views to the caller.
-  // Rate-limited to prevent abuse: one bonus per session per 24h.
-  const bonusLimiter = rateLimit({ windowMs: 24 * 60 * 60 * 1000, max: 3, message: { error: "Bonus already claimed" } });
-  app.post("/api/referral-bonus", bonusLimiter, optionalAuth, (req: any, res) => {
+  // Security: require authentication + max 1 bonus per user per day (tracked in DB)
+  const bonusLimiter = rateLimit({
+    windowMs: 24 * 60 * 60 * 1000,
+    max: 2, // per IP per day
+    message: { error: "Bonus limit reached for today" },
+  });
+  app.post("/api/referral-bonus", bonusLimiter, authenticate, (req: any, res) => {
     const bonus = 5;
-    if (req.user) {
-      db.prepare("UPDATE users SET ar_credits = ar_credits + ? WHERE id = ?")
-        .run(bonus, req.user.id);
+    const MAX_CREDITS = 50; // cap to prevent unlimited accumulation
+    const user = req.user as SafeUserRow & { ar_credits?: number };
+
+    if ((user.ar_credits ?? 0) >= MAX_CREDITS) {
+      return res.status(400).json({ error: "Maximum bonus credits reached" });
     }
-    // For anonymous users the rate limiter per-session prevents abuse;
-    // credits are applied on next login/register.
+
+    // Check if user already claimed a bonus today
+    const today = new Date().toISOString().slice(0, 10); // "YYYY-MM-DD"
+    const alreadyClaimed = db.prepare(
+      "SELECT id FROM ar_views WHERE user_id = ? AND model_id = -999 AND date(created_at) = ?"
+    ).get(user.id, today);
+
+    if (alreadyClaimed) {
+      return res.status(409).json({ error: "Bonus already claimed today" });
+    }
+
+    // Record bonus claim (model_id = -999 = bonus marker)
+    db.prepare("INSERT INTO ar_views (session_id, user_id, model_id) VALUES (?, ?, ?)")
+      .run(req.sessionId, user.id, -999);
+    // Credit the views
+    db.prepare("UPDATE users SET ar_credits = MIN(ar_credits + ?, ?) WHERE id = ?")
+      .run(bonus, MAX_CREDITS, user.id);
+
     res.json({ ok: true, bonus, message: `+${bonus} AR просмотров добавлено` });
   });
 
@@ -638,9 +749,15 @@ async function startServer() {
     res.json({ products: rows });
   });
 
-  app.post("/api/admin/products/:id/toggle", requireAdmin, (req, res) => {
-    const { is_active } = req.body;
-    db.prepare("UPDATE products SET is_active = ? WHERE id = ?").run(is_active ? 1 : 0, req.params.id);
+  app.post("/api/admin/products/:id/toggle", requireAdmin, (req: any, res) => {
+    const id = parseId(req.params.id);
+    if (!id) return res.status(400).json({ error: "Invalid product id" });
+    const product = db.prepare("SELECT id FROM products WHERE id = ?").get(id);
+    if (!product) return res.status(404).json({ error: "Product not found" });
+    const is_active = req.body.is_active ? 1 : 0;
+    db.prepare("UPDATE products SET is_active = ? WHERE id = ?").run(is_active, id);
+    // Audit log
+    console.info(`[ADMIN] user=${req.user.id} toggled product=${id} is_active=${is_active}`);
     res.json({ ok: true });
   });
 

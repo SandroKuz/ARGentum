@@ -34,8 +34,9 @@ export function ShareBonus({ productName, productId }: Props) {
   const [shared, setShared] = useState(hasClaimedBonus());
   const [claiming, setClaiming] = useState(false);
 
+  // Security: no user ID in share URL — use product ID only (no PII in shareable links)
   const getShareUrl = () =>
-    `${window.location.origin}/model/${productId}?bonus=1&from=${encodeURIComponent(user?.id?.toString() ?? "guest")}`;
+    `${window.location.origin}/model/${productId}`;
 
   const handleShare = async () => {
     const url  = getShareUrl();

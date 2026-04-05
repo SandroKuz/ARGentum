@@ -223,10 +223,10 @@ export function ModelPage() {
     const shareUrl = getShareUrl();
     const text = encodeURIComponent(`Примерил дверь «${product.name}» в AR — посмотри!\n${shareUrl}`);
     if (channel === "whatsapp") {
-      window.open(`https://wa.me/?text=${text}`, "_blank", "noopener");
+      window.open(`https://wa.me/?text=${text}`, "_blank", "noopener,noreferrer");
       toast.success("Открываем WhatsApp...", "💬");
     } else if (channel === "telegram") {
-      window.open(`https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(`Примерил дверь «${product.name}» в AR — посмотри!`)}`, "_blank", "noopener");
+      window.open(`https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(`Примерил дверь «${product.name}» в AR — посмотри!`)}`, "_blank", "noopener,noreferrer");
       toast.success("Открываем Telegram...", "✈");
     } else {
       await navigator.clipboard.writeText(shareUrl).catch(() => {});

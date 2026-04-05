@@ -18,7 +18,9 @@ export function AuthPage() {
   const [loading, setLoading] = useState(false);
 
   // Support redirect-back after auth guard: /login?from=/dashboard
-  const from = new URLSearchParams(location.search).get("from");
+  // Security: validate redirect path is same-origin (must start with / and not contain ://)
+  const rawFrom = new URLSearchParams(location.search).get("from");
+  const from = rawFrom && /^\/[^/]/.test(rawFrom) && !rawFrom.includes("://") ? rawFrom : null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
