@@ -298,8 +298,16 @@ const stmts = {
   `),
 
   getUserByEmail: db.prepare("SELECT * FROM users WHERE email = ?"),
-  getUserById: db.prepare("SELECT id, email, role, plan, plan_ends_at FROM users WHERE id = ?"),
-  createUser: db.prepare("INSERT INTO users (email, password_hash, role, consent_given_at, consent_ip, consent_version) VALUES (?, ?, ?, ?, ?, ?)"),
+  getUserById:    db.prepare("SELECT id, email, role, plan, plan_ends_at, ar_credits FROM users WHERE id = ?"),
+  createUser:     db.prepare("INSERT INTO users (email, password_hash, role, consent_given_at, consent_ip, consent_version) VALUES (?, ?, ?, ?, ?, ?)"),
+
+  // Inline queries moved to stmts for reuse + performance
+  checkProductActive:  db.prepare("SELECT id FROM products WHERE id = ? AND is_active = 1"),
+  checkReviewByUser:   db.prepare("SELECT id FROM reviews WHERE product_id = ? AND user_id = ?"),
+  checkReviewBySession:db.prepare("SELECT id FROM reviews WHERE product_id = ? AND session_id = ?"),
+  checkBonusToday:     db.prepare("SELECT id FROM ar_views WHERE user_id = ? AND model_id = -999 AND date(created_at) = ?"),
+  insertBonusView:     db.prepare("INSERT INTO ar_views (session_id, user_id, model_id) VALUES (?, ?, ?)"),
+  creditBonus:         db.prepare("UPDATE users SET ar_credits = MIN(ar_credits + ?, ?) WHERE id = ?"),
 };
 
 // ─── Express App ───────────────────────────────────────────────────
@@ -487,10 +495,15 @@ async function startServer() {
   });
 
   // ─── Input Validation Helpers ────────────────────────────────
-  // Parse and validate a positive integer from URL params or query
   function parseId(val: unknown): number | null {
     const n = Number(val);
     return Number.isInteger(n) && n > 0 ? n : null;
+  }
+  // Parse req.params.id and send 400 if invalid; returns id or null
+  function reqId(req: any, res: any, key = "id"): number | null {
+    const id = parseId(req.params[key]);
+    if (!id) res.status(400).json({ error: "Invalid id" });
+    return id;
   }
 
   // ─── Manufacturer Routes ──────────────────────────────────────
@@ -563,8 +576,7 @@ async function startServer() {
     if (!modelId) return res.status(400).json({ error: "model_id must be a positive integer" });
 
     // Security: verify product exists before consuming quota
-    const productExists = db.prepare("SELECT id FROM products WHERE id = ? AND is_active = 1").get(modelId);
-    if (!productExists) return res.status(404).json({ error: "Product not found" });
+    if (!stmts.checkProductActive.get(modelId)) return res.status(404).json({ error: "Product not found" });
 
     const user = req.user;
 
@@ -681,13 +693,12 @@ async function startServer() {
     // Security: sanitize and limit review text
     const sanitizedText = text ? String(text).replace(/<[^>]*>/g, "").trim().slice(0, 500) : null;
 
-    const product = db.prepare("SELECT id FROM products WHERE id = ? AND is_active = 1").get(productId);
-    if (!product) return res.status(404).json({ error: "Product not found" });
+    if (!stmts.checkProductActive.get(productId)) return res.status(404).json({ error: "Product not found" });
 
     // One review per authenticated user, or per session for anonymous
     const existing = req.user
-      ? db.prepare("SELECT id FROM reviews WHERE product_id = ? AND user_id = ?").get(productId, req.user.id)
-      : db.prepare("SELECT id FROM reviews WHERE product_id = ? AND session_id = ?").get(productId, req.sessionId);
+      ? stmts.checkReviewByUser.get(productId, req.user.id)
+      : stmts.checkReviewBySession.get(productId, req.sessionId);
 
     if (existing) return res.status(409).json({ error: "already_reviewed" });
 
@@ -743,14 +754,9 @@ async function startServer() {
     const today = new Date().toISOString().slice(0, 10); // "YYYY-MM-DD" UTC
     let claimed = false;
     db.transaction(() => {
-      const alreadyClaimed = db.prepare(
-        "SELECT id FROM ar_views WHERE user_id = ? AND model_id = -999 AND date(created_at) = ?"
-      ).get(user.id, today);
-      if (alreadyClaimed) { claimed = true; return; }
-      db.prepare("INSERT INTO ar_views (session_id, user_id, model_id) VALUES (?, ?, ?)")
-        .run(req.sessionId, user.id, -999);
-      db.prepare("UPDATE users SET ar_credits = MIN(ar_credits + ?, ?) WHERE id = ?")
-        .run(bonus, MAX_CREDITS, user.id);
+      if (stmts.checkBonusToday.get(user.id, today)) { claimed = true; return; }
+      stmts.insertBonusView.run(req.sessionId, user.id, -999);
+      stmts.creditBonus.run(bonus, MAX_CREDITS, user.id);
     })();
     if (claimed) return res.status(409).json({ error: "Bonus already claimed today" });
 
