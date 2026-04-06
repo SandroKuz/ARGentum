@@ -120,7 +120,7 @@ interface UserRow {
 }
 interface SafeUserRow {
   id: number; email: string; role: string; plan: string;
-  plan_ends_at: string | null;
+  plan_ends_at: string | null; ar_credits: number;
 }
 interface ProductRow {
   id: number; name: string; description: string; model_url: string;
@@ -587,7 +587,7 @@ async function startServer() {
     }
 
     const used = countArViews(user, req.sessionId);
-    const credits: number = (user as SafeUserRow & { ar_credits?: number })?.ar_credits ?? 0;
+    const credits: number = user?.ar_credits ?? 0;
     const effectiveLimit = FREE_AR_LIMIT + credits;
 
     if (used >= effectiveLimit) {
@@ -744,7 +744,7 @@ async function startServer() {
   app.post("/api/referral-bonus", bonusLimiter, authenticate, (req: any, res) => {
     const bonus = 5;
     const MAX_CREDITS = 50; // cap to prevent unlimited accumulation
-    const user = req.user as SafeUserRow & { ar_credits?: number };
+    const user = req.user as SafeUserRow;
 
     if ((user.ar_credits ?? 0) >= MAX_CREDITS) {
       return res.status(400).json({ error: "Maximum bonus credits reached" });

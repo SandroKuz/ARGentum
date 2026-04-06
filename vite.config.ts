@@ -18,11 +18,14 @@ export default defineConfig(({ mode }) => {
       hmr: process.env.DISABLE_HMR !== 'true',
     },
     build: {
+      chunkSizeWarningLimit: 800,
       rollupOptions: {
         output: {
-          manualChunks: {
-            "vendor-react":   ["react", "react-dom", "react-router-dom"],
-            "vendor-viewer":  ["@google/model-viewer"],
+          manualChunks(id) {
+            if (id.includes("@google/model-viewer"))  return "vendor-viewer";
+            if (id.includes("framer-motion") || id.includes("motion")) return "vendor-motion";
+            if (id.includes("react-router") || id.includes("react-dom") || id.includes("/react/")) return "vendor-react";
+            if (id.includes("node_modules"))          return "vendor";
           },
         },
       },

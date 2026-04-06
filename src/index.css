@@ -1344,6 +1344,10 @@ button { font: inherit; cursor: pointer; }
 }
 .auth-v2-switch { text-align: center; margin-top: 20px; font-size: 14px; color: #6e6e73; }
 .auth-v2-switch a { color: #0071e3; font-weight: 600; text-decoration: none; }
+.auth-v2-consent { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; color: #6e6e73; cursor: pointer; margin-top: 4px; }
+.auth-v2-consent input[type="checkbox"] { margin-top: 2px; accent-color: #0071e3; flex-shrink: 0; }
+.auth-v2-consent a { color: #0071e3; text-decoration: none; }
+.auth-v2-consent a:hover { text-decoration: underline; }
 
 /* ═══════════════════════════════════════════════════════════════════
    DASHBOARD
