@@ -625,6 +625,54 @@ async function startServer() {
     res.json({ api_key: key });
   });
 
+  // ─── Meshy AI: photo → GLB pipeline (seller only) ─────────────
+  // POST /api/seller/generate-3d { image_url } → { task_id }
+  // GET  /api/seller/generate-3d/:task_id      → { status, model_url }
+  const MESHY_API = "https://api.meshy.ai/openapi/v2";
+
+  app.post("/api/seller/generate-3d", authenticate, async (req: any, res) => {
+    if (req.user.role !== "seller" && req.user.role !== "admin") {
+      return res.status(403).json({ error: "Forbidden" });
+    }
+    const meshyKey = process.env.MESHY_API_KEY;
+    if (!meshyKey) return res.status(503).json({ error: "3D generation not configured" });
+
+    const { image_url } = req.body;
+    if (!image_url || typeof image_url !== "string") {
+      return res.status(400).json({ error: "image_url required" });
+    }
+
+    try {
+      const r = await fetch(`${MESHY_API}/image-to-3d`, {
+        method: "POST",
+        headers: { "Authorization": `Bearer ${meshyKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ image_url, enable_pbr: true, should_remesh: true }),
+      });
+      const data = await r.json() as { result: string };
+      res.json({ task_id: data.result });
+    } catch {
+      res.status(502).json({ error: "Meshy API unavailable" });
+    }
+  });
+
+  app.get("/api/seller/generate-3d/:task_id", authenticate, async (req: any, res) => {
+    if (req.user.role !== "seller" && req.user.role !== "admin") {
+      return res.status(403).json({ error: "Forbidden" });
+    }
+    const meshyKey = process.env.MESHY_API_KEY;
+    if (!meshyKey) return res.status(503).json({ error: "3D generation not configured" });
+
+    try {
+      const r = await fetch(`${MESHY_API}/image-to-3d/${req.params.task_id}`, {
+        headers: { "Authorization": `Bearer ${meshyKey}` },
+      });
+      const data = await r.json() as { status: string; model_urls?: { glb: string } };
+      res.json({ status: data.status, model_url: data.model_urls?.glb || null });
+    } catch {
+      res.status(502).json({ error: "Meshy API unavailable" });
+    }
+  });
+
   // ─── Referral Links (seller) ──────────────────────────────────
   app.post("/api/referrals", authenticate, (req: any, res) => {
     if (req.user.role !== "seller" && req.user.role !== "admin") {
