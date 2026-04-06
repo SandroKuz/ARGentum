@@ -567,6 +567,7 @@ async function startServer() {
       used,
       limit: effectiveLimit,
       remaining: Math.max(0, effectiveLimit - used),
+      ar_credits: credits,
     });
   });
 

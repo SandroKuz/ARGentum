@@ -35,6 +35,7 @@ export interface Quota {
   used: number;
   limit: number | null;
   remaining: number | null;
+  ar_credits?: number;
 }
 
 export interface Discount {
