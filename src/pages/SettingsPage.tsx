@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useSession } from "../hooks/useSession";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 import { useTheme, type Theme } from "../hooks/useTheme";
 import { toast } from "../hooks/useToast";
 import { MetaTags } from "../components/MetaTags";
+import { apiFetch } from "../lib/api";
 
 const THEME_LABELS: Record<Theme, string> = {
   light:  "Светлая",
@@ -18,9 +19,16 @@ export function SettingsPage() {
   const { theme, setTheme } = useTheme();
   const [apiKeyVisible, setApiKeyVisible] = useState(false);
   const [copied, setCopied] = useState(false);
-  const apiKey = "dsar_live_k8x2mN9pQr4fHjLv7wEsT1cY";
+  const [apiKey, setApiKey] = useState<string | null>(null);
+
+  useEffect(() => {
+    apiFetch<{ api_key: string }>("/api/seller/api-key")
+      .then(d => setApiKey(d.api_key))
+      .catch(() => {/* not a seller */});
+  }, []);
 
   const copyApiKey = async () => {
+    if (!apiKey) return;
     await navigator.clipboard.writeText(apiKey);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
@@ -111,7 +119,7 @@ export function SettingsPage() {
                   </div>
                 </div>
                 <div className="settings-api-value">
-                  {apiKeyVisible ? apiKey : "dsar_live_" + "•".repeat(16)}
+                  {apiKeyVisible ? (apiKey ?? "Загрузка...") : "dsar_live_" + "•".repeat(16)}
                 </div>
                 <p className="settings-api-hint">
                   Используйте этот ключ для интеграции AR просмотра на своём сайте

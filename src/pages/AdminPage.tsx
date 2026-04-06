@@ -8,6 +8,7 @@ import { useSession } from "../hooks/useSession";
 import { Logo } from "../components/Logo";
 import { toast } from "../hooks/useToast";
 import { MetaTags } from "../components/MetaTags";
+import { apiFetch } from "../lib/api";
 
 interface AdminProduct {
   id: number;
@@ -69,12 +70,9 @@ export function AdminPage() {
 
   useEffect(() => {
     if (!user || user.role !== "admin") return;
-    const token = localStorage.getItem("ardesign_token");
-    const headers = token ? { Authorization: `Bearer ${token}` } : {};
-
     Promise.all([
-      fetch("/api/admin/products", { headers }).then(r => r.json()),
-      fetch("/api/admin/stats", { headers }).then(r => r.json()),
+      apiFetch<{ products: AdminProduct[] }>("/api/admin/products"),
+      apiFetch<AdminStats>("/api/admin/stats"),
     ]).then(([prods, st]) => {
       setProducts(prods.products || []);
       setStats(st);
@@ -83,14 +81,9 @@ export function AdminPage() {
   }, [user]);
 
   const toggleActive = async (id: number, current: number) => {
-    const token = localStorage.getItem("ardesign_token");
     try {
-      await fetch(`/api/admin/products/${id}/toggle`, {
+      await apiFetch(`/api/admin/products/${id}/toggle`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
         body: JSON.stringify({ is_active: current ? 0 : 1 }),
       });
       setProducts(ps => ps.map(p => p.id === id ? { ...p, is_active: current ? 0 : 1 } : p));

@@ -14,6 +14,7 @@ export function AuthPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<"user" | "seller">("user");
+  const [consent, setConsent] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -25,6 +26,10 @@ export function AuthPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    if (isRegister && !consent) {
+      setError("Необходимо принять условия использования и политику конфиденциальности");
+      return;
+    }
     setLoading(true);
     try {
       const user = isRegister
@@ -126,7 +131,23 @@ export function AuthPage() {
             </div>
           )}
 
-          <button type="submit" className="auth-v2-submit" disabled={loading}>
+          {isRegister && (
+            <label className="auth-v2-consent">
+              <input
+                type="checkbox"
+                checked={consent}
+                onChange={e => setConsent(e.target.checked)}
+              />
+              <span>
+                Принимаю{" "}
+                <Link to="/oferta" target="_blank">публичную оферту</Link>
+                {" "}и{" "}
+                <Link to="/privacy" target="_blank">политику конфиденциальности</Link>
+              </span>
+            </label>
+          )}
+
+          <button type="submit" className="auth-v2-submit" disabled={loading || (isRegister && !consent)}>
             {loading ? (
               <span className="auth-v2-spinner" />
             ) : (

@@ -10,8 +10,11 @@ import cookieParser from "cookie-parser";
 import { randomUUID } from "crypto";
 
 // ─── Config ────────────────────────────────────────────────────────
+const isProd = process.env.NODE_ENV === "production";
+const JWT_ALGO = "HS256" as const;
 if (!process.env.JWT_SECRET) {
-  console.warn("⚠  JWT_SECRET env var not set — using insecure default. Set it in production!");
+  if (isProd) throw new Error("FATAL: JWT_SECRET env var not set. Refusing to start.");
+  console.warn("⚠  JWT_SECRET not set — using insecure default (dev only).");
 }
 const JWT_SECRET = process.env.JWT_SECRET || "ardesign-dev-secret-change-in-prod";
 const PORT = Number(process.env.PORT) || 3000;
@@ -149,7 +152,7 @@ function countArViews(user: SafeUserRow | null, sessionId: string): number {
 
 // Create a signed JWT for a user
 function createAuthToken(userId: number): string {
-  return createAuthToken(userId);
+  return jwt.sign({ id: userId }, JWT_SECRET, { algorithm: JWT_ALGO, expiresIn: "7d" });
 }
 
 // Get vote counts for a product pair
@@ -303,8 +306,6 @@ const stmts = {
 async function startServer() {
   const app = express();
 
-  const isProd = process.env.NODE_ENV === "production";
-
   app.use(helmet({
     contentSecurityPolicy: {
       directives: {
@@ -406,8 +407,6 @@ async function startServer() {
   });
 
   // ─── Auth Middleware ──────────────────────────────────────────
-  const JWT_ALGO = "HS256" as const;
-
   function authenticate(req: any, res: any, next: any) {
     const token = req.headers.authorization?.split(" ")[1];
     if (!token) return res.status(401).json({ error: "Unauthorized" });
@@ -597,6 +596,20 @@ async function startServer() {
       limit: effectiveLimit,
       remaining: effectiveLimit - used - 1,
     });
+  });
+
+  // ─── Seller API key ────────────────────────────────────────────
+  app.get("/api/seller/api-key", authenticate, (req: any, res) => {
+    if (req.user.role !== "seller" && req.user.role !== "admin") {
+      return res.status(403).json({ error: "Forbidden" });
+    }
+    // Derive a per-seller deterministic API key from their id + JWT_SECRET
+    const { createHmac } = require("crypto");
+    const key = "dsar_live_" + createHmac("sha256", JWT_SECRET)
+      .update(String(req.user.id))
+      .digest("hex")
+      .slice(0, 24);
+    res.json({ api_key: key });
   });
 
   // ─── Referral Links (seller) ──────────────────────────────────
