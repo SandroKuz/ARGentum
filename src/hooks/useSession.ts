@@ -32,7 +32,9 @@ export function useSessionProvider(): SessionCtx {
   const refreshQuota = async () => {
     try {
       setQuota(await getQuota());
-    } catch { /* ignore */ }
+    } catch (e: any) {
+      if (e?.status === 401) { clearToken(); setUser(null); setQuota(null); }
+    }
   };
 
   useEffect(() => {

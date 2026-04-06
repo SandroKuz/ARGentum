@@ -73,11 +73,18 @@ export function ProductReviews({ productId, arUsed = false }: { productId: numbe
 
   const fetchReviews = () => {
     apiFetch<{ reviews: Review[]; stats: ReviewStats }>(`/api/products/${productId}/reviews`)
-      .then(d => { setReviews(d.reviews); setStats(d.stats); setLoading(false); })
-      .catch(() => setLoading(false));
+      .then(d => { setReviews(d.reviews); setStats(d.stats); })
+      .catch(() => {});
   };
 
-  useEffect(() => { fetchReviews(); }, [productId]);
+  useEffect(() => {
+    setLoading(true);
+    const ctrl = new AbortController();
+    apiFetch<{ reviews: Review[]; stats: ReviewStats }>(`/api/products/${productId}/reviews`)
+      .then(d => { if (!ctrl.signal.aborted) { setReviews(d.reviews); setStats(d.stats); setLoading(false); } })
+      .catch(() => { if (!ctrl.signal.aborted) setLoading(false); });
+    return () => ctrl.abort();
+  }, [productId]);
 
   const submitReview = async () => {
     if (rating === 0) { toast.warn("Выберите оценку от 1 до 5", "⭐"); return; }

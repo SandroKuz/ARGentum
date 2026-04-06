@@ -739,22 +739,20 @@ async function startServer() {
       return res.status(400).json({ error: "Maximum bonus credits reached" });
     }
 
-    // Check if user already claimed a bonus today
-    const today = new Date().toISOString().slice(0, 10); // "YYYY-MM-DD"
-    const alreadyClaimed = db.prepare(
-      "SELECT id FROM ar_views WHERE user_id = ? AND model_id = -999 AND date(created_at) = ?"
-    ).get(user.id, today);
-
-    if (alreadyClaimed) {
-      return res.status(409).json({ error: "Bonus already claimed today" });
-    }
-
-    // Record bonus claim (model_id = -999 = bonus marker)
-    db.prepare("INSERT INTO ar_views (session_id, user_id, model_id) VALUES (?, ?, ?)")
-      .run(req.sessionId, user.id, -999);
-    // Credit the views
-    db.prepare("UPDATE users SET ar_credits = MIN(ar_credits + ?, ?) WHERE id = ?")
-      .run(bonus, MAX_CREDITS, user.id);
+    // Atomic: check + insert + credit in one transaction to prevent race conditions
+    const today = new Date().toISOString().slice(0, 10); // "YYYY-MM-DD" UTC
+    let claimed = false;
+    db.transaction(() => {
+      const alreadyClaimed = db.prepare(
+        "SELECT id FROM ar_views WHERE user_id = ? AND model_id = -999 AND date(created_at) = ?"
+      ).get(user.id, today);
+      if (alreadyClaimed) { claimed = true; return; }
+      db.prepare("INSERT INTO ar_views (session_id, user_id, model_id) VALUES (?, ?, ?)")
+        .run(req.sessionId, user.id, -999);
+      db.prepare("UPDATE users SET ar_credits = MIN(ar_credits + ?, ?) WHERE id = ?")
+        .run(bonus, MAX_CREDITS, user.id);
+    })();
+    if (claimed) return res.status(409).json({ error: "Bonus already claimed today" });
 
     res.json({ ok: true, bonus, message: `+${bonus} AR просмотров добавлено` });
   });

@@ -63,7 +63,14 @@ export function DoorVote({ productA, productB }: Props) {
         method: "POST",
         body: JSON.stringify({ a: productA.id, b: productB.id, choice }),
       });
-    } catch { /* optimistic update is fine */ }
+    } catch {
+      localStorage.removeItem(voteKey);
+      setVoted(null);
+      setResult(r => ({ ...r, [choice]: Math.max(0, r[choice] - 1) }));
+      toast.error("Не удалось сохранить голос", "❌");
+      setAnimating(false);
+      return;
+    }
 
     const winner = choice === "a" ? productA.name : productB.name;
     toast.success(`Вы выбрали «${winner}»!`, "🏆");
