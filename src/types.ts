@@ -28,6 +28,7 @@ export interface User {
   role: "user" | "seller" | "admin";
   plan: "free" | "pro";
   plan_ends_at: string | null;
+  ar_credits: number;
 }
 
 export interface Quota {

@@ -1,0 +1,43 @@
+import { Router } from "express";
+import type { RouteDeps, AuthRequest } from "./_types.js";
+
+export function adminRouter({ db, requireAdmin, parseId, dbCount }: RouteDeps) {
+  const router = Router();
+
+  // GET /api/admin/products
+  router.get("/products", requireAdmin, (_req, res) => {
+    const rows = db.prepare(`
+      SELECT p.*, u.email as seller_email
+      FROM products p LEFT JOIN users u ON u.id = p.seller_id
+      ORDER BY p.created_at DESC
+    `).all();
+    res.json({ products: rows });
+  });
+
+  // POST /api/admin/products/:id/toggle
+  router.post("/products/:id/toggle", requireAdmin, (req: AuthRequest, res) => {
+    const id = parseId(req.params.id);
+    if (!id) return res.status(400).json({ error: "Invalid product id" });
+    if (!db.prepare("SELECT id FROM products WHERE id = ?").get(id)) {
+      return res.status(404).json({ error: "Product not found" });
+    }
+    const is_active = req.body.is_active ? 1 : 0;
+    db.prepare("UPDATE products SET is_active = ? WHERE id = ?").run(is_active, id);
+    console.info(`[ADMIN] user=${req.user!.id} toggled product=${id} is_active=${is_active}`);
+    res.json({ ok: true });
+  });
+
+  // GET /api/admin/stats
+  router.get("/stats", requireAdmin, (_req, res) => {
+    res.json({
+      total_products:  dbCount("SELECT count(*) as c FROM products"),
+      active_products: dbCount("SELECT count(*) as c FROM products WHERE is_active=1"),
+      total_users:     dbCount("SELECT count(*) as c FROM users"),
+      sellers:         dbCount("SELECT count(*) as c FROM users WHERE role='seller'"),
+      ar_views_today:  dbCount("SELECT count(*) as c FROM ar_views WHERE date(created_at) = date('now')"),
+      reviews_total:   dbCount("SELECT count(*) as c FROM reviews"),
+    });
+  });
+
+  return router;
+}
