@@ -1,20 +1,95 @@
 <div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+  <img src="public/logo.svg" width="80" height="80" alt="ARdesign.by" />
+  <h1>ARdesign.by</h1>
+  <p><strong>Примерь интерьер до покупки — WebAR прямо в браузере</strong></p>
+  <p>
+    <a href="https://ardesign.by">ardesign.by</a> ·
+    <a href="https://github.com/SandroKuz/ARGentum/pulls">Pull Requests</a> ·
+    <a href="https://github.com/SandroKuz/ARGentum/issues">Issues</a>
+  </p>
 </div>
 
-# Run and deploy your AI Studio app
+---
 
-This contains everything you need to run your app locally.
+## О проекте
 
-View your app in AI Studio: https://ai.studio/apps/8b4791ff-8688-46c6-bdbb-3610b0336022
+**ARdesign.by** — первая WebAR-платформа в Беларуси для примерки дверей и мебели в интерьере.  
+Без приложений. Без замерщика. Наведи камеру — и дверь появится в твоей комнате.
 
-## Run Locally
+```
+Традиционный магазин: "Вот каталог, представьте сами"
+ARdesign.by:          "Вот ваша дверь в вашей квартире, прямо сейчас"
+```
 
-**Prerequisites:**  Node.js
+## Стек
 
+| Слой | Технология |
+|------|-----------|
+| Frontend | React 19 + TypeScript + Vite + Tailwind 4 |
+| Backend | Express.js + SQLite (better-sqlite3) |
+| AR | @google/model-viewer (WebAR, без приложения) |
+| Auth | JWT HS256 + bcrypt(12) + HttpOnly cookies |
+| 3D Pipeline | Meshy AI: фото → GLB за 30 секунд |
+| Deploy | hoster.by (требование законодательства РБ) |
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+## Быстрый старт
+
+```bash
+# 1. Зависимости
+npm install
+
+# 2. Переменные окружения
+cp .env.example .env
+# Заполни JWT_SECRET и MESHY_API_KEY
+
+# 3. Запуск
+npm run dev          # frontend (Vite, port 5173)
+npx tsx server.ts    # backend (port 3000)
+```
+
+## Команды
+
+```bash
+npm run dev          # frontend dev server
+npm run build        # production build
+npx tsx server.ts    # backend
+npx tsc --noEmit     # type check
+bash scripts/monitor.sh  # quality gate
+```
+
+## Структура
+
+```
+src/
+  components/    — UI компоненты (Logo, ARViewer, PaywallModal…)
+  pages/         — страницы (Home, Catalog, Model, Auth, Billing…)
+  hooks/         — useSession, useToast, useWishlist…
+  lib/           — apiFetch, haptic
+server.ts        — Express API + SQLite
+deploy/          — nginx, systemd, hoster.by скрипты
+docs/legal/      — юридический пакет РБ (7 документов)
+docs/STRATEGY.md — стратегия 2025-2027
+```
+
+## Деплой на hoster.by
+
+```bash
+# Настройка VPS (один раз)
+bash deploy/setup-hoster-by.sh
+
+# Деплой обновлений
+bash deploy/deploy-hoster.sh user@your-server.hoster.by
+```
+
+## Безопасность
+
+- JWT алгоритм зафиксирован: `HS256`
+- Все SQL через prepared statements
+- Rate limiting на всех auth-эндпоинтах
+- CSP via Helmet (`wasm-unsafe-eval` для model-viewer)
+- `npm audit` → 0 уязвимостей
+- Согласие на обработку ПД при регистрации (Закон РБ 99-З)
+
+## Лицензия
+
+Proprietary — © 2026 ARdesign.by, Минск, Беларусь
