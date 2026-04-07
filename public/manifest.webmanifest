@@ -1,0 +1,25 @@
+{
+  "name": "ARdesign.by — Примерь интерьер до покупки",
+  "short_name": "ARdesign.by",
+  "description": "Дополненная реальность для вашего дома — без приложений, прямо в браузере",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a0a12",
+  "theme_color": "#0a84ff",
+  "orientation": "portrait-primary",
+  "lang": "ru",
+  "categories": ["shopping", "lifestyle"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ],
+  "screenshots": [
+    { "src": "/screenshots/home.jpg",    "sizes": "390x844", "type": "image/jpeg", "label": "Главная — выбор товара" },
+    { "src": "/screenshots/catalog.jpg", "sizes": "390x844", "type": "image/jpeg", "label": "Каталог товаров" },
+    { "src": "/screenshots/ar.jpg",      "sizes": "390x844", "type": "image/jpeg", "label": "AR примерка в комнате" }
+  ],
+  "shortcuts": [
+    { "name": "Каталог",   "url": "/catalog",  "description": "Каталог товаров" },
+    { "name": "Избранное", "url": "/wishlist", "description": "Сохранённые товары" }
+  ]
+}

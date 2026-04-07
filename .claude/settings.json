@@ -1,0 +1,50 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "jq -r '.tool_input.file_path // .tool_response.filePath // \"\"' | { read -r f; echo \"[$(date '+%H:%M:%S')] EDIT: $f\" >> /tmp/argentum-activity.log; echo \"$f\" | grep -qE '\\.(ts|tsx|js|jsx)$' && (cd /home/user/DesignAR && bash scripts/monitor.sh >> /tmp/argentum-monitor.log 2>&1 &) || true; } 2>/dev/null || true",
+            "timeout": 5,
+            "statusMessage": "Running quality monitor..."
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "jq -r '.tool_input.command // \"\"' | { read -r cmd; echo \"[$(date '+%H:%M:%S')] BASH: ${cmd:0:120}\" >> /tmp/argentum-activity.log; } 2>/dev/null || true",
+            "timeout": 3
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo \"[$(date '+%Y-%m-%d %H:%M:%S')] === SESSION START === branch=$(cd /home/user/DesignAR && git branch --show-current 2>/dev/null)\" >> /tmp/argentum-activity.log 2>/dev/null || true",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "allow": [
+      "Bash(git:*)",
+      "Bash(npm:*)",
+      "Bash(npx:*)",
+      "Bash(bun:*)",
+      "Bash(mkdir:*)",
+      "Bash(ls:*)",
+      "Bash(cat:*)"
+    ]
+  }
+}

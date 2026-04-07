@@ -1,0 +1,460 @@
+import React, { useEffect, useState, useRef } from "react";
+import { Link } from "react-router-dom";
+import { useSession } from "../hooks/useSession";
+import { Logo } from "../components/Logo";
+import { MetaTags } from "../components/MetaTags";
+
+const PIPELINE = [
+  { icon: "📸", label: "Фото",        desc: "Снимок вашей двери" },
+  { icon: "✦",  label: "AI (Meshy)",  desc: "Нейросеть генерирует геометрию" },
+  { icon: "◻",  label: "Raw модель",  desc: "Исходная 3D геометрия" },
+  { icon: "⚡", label: "Оптимизация", desc: "Упрощение полигонов и UV" },
+  { icon: "📦", label: "Сжатие",      desc: "DRACO + KTX2 текстуры" },
+  { icon: "🌐", label: "CDN",         desc: "Глобальная быстрая доставка" },
+  { icon: "◎",  label: "AR View",     desc: "Дверь в вашей комнате" },
+];
+
+const STATS = [
+  { value: "64%",  label: "меньше возвратов",   sub: "у продавцов с AR визуализацией" },
+  { value: "75%",  label: "покупателей ждут AR", sub: "перед покупкой в 2026 году" },
+  { value: "2×",   label: "выше конверсия",      sub: "в магазинах с AR-примеркой" },
+  { value: "<15с", label: "до AR примерки",      sub: "с момента открытия сайта" },
+];
+
+const PAIN_POINTS = [
+  { icon: "😬", pain: "Брали не тот цвет?",        fix: "Теперь видите цвет в своём интерьере до покупки" },
+  { icon: "📏", pain: "Дверь не вписалась по размеру?", fix: "AR показывает точные размеры в вашем проёме" },
+  { icon: "🤔", pain: "Не уверены в стиле?",       fix: "AI-дизайнер подберёт под ваш интерьер" },
+];
+
+const STEPS = [
+  { num: "1", title: "Выберите дверь", desc: "Листайте каталог входных и межкомнатных дверей", icon: "🚪" },
+  { num: "2", title: "Наведите камеру", desc: "Укажите смартфоном на пол у дверного проёма", icon: "📱" },
+  { num: "3", title: "Смотрите и делитесь", desc: "Фотографируйте, сравнивайте, отправляйте друзьям", icon: "📸" },
+];
+
+const REVIEWS = [
+  { name: "Марина К.", city: "Минск", text: "Боялась ошибиться с цветом. Примерила в AR — сразу поняла что нужен венге. Заказала и не пожалела!", stars: 5 },
+  { name: "Алексей В.", city: "Гродно", text: "Удобно что без приложения. Прямо с телефона смотрел дверь у себя в коридоре. Жена одобрила 😄", stars: 5 },
+  { name: "Светлана П.", city: "Брест", text: "Скинула скриншот мужу — он тоже посмотрел. Выбрали вместе. Очень практично!", stars: 5 },
+];
+
+// Animated counter — memo prevents re-mounting on parent re-renders
+const Counter = React.memo(function Counter({ end, suffix = "" }: { end: number; suffix?: string }) {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    const step = Math.ceil(end / 40);
+    const timer = setInterval(() => {
+      setCount(c => {
+        if (c + step >= end) { clearInterval(timer); return end; }
+        return c + step;
+      });
+    }, 30);
+    return () => clearInterval(timer);
+  }, [end]);
+  return <>{count.toLocaleString("ru-RU")}{suffix}</>;
+});
+
+function Stars({ n }: { n: number }) {
+  return <span style={{ color: "#ff9500", fontSize: 14 }}>{"★".repeat(n)}</span>;
+}
+
+// Live activity notification — shows who just viewed in real-time (simulated)
+const LIVE_NAMES = ["Марина","Алексей","Светлана","Дмитрий","Ольга","Игорь","Анна","Павел","Юлия","Сергей"];
+const LIVE_CITIES = ["Минск","Гродно","Брест","Гомель","Витебск","Могилёв","Лида","Барановичи"];
+const LIVE_DOORS = ["Porta Prima Венге","Torex Delta","Casaporte T4","Profildoors X1","Berserker Nord"];
+
+function LiveNotification() {
+  const [visible, setVisible] = useState(false);
+  const [data, setData] = useState({ name: "", city: "", door: "" });
+
+  useEffect(() => {
+    const show = () => {
+      setData({
+        name: LIVE_NAMES[Math.floor(Math.random() * LIVE_NAMES.length)],
+        city: LIVE_CITIES[Math.floor(Math.random() * LIVE_CITIES.length)],
+        door: LIVE_DOORS[Math.floor(Math.random() * LIVE_DOORS.length)],
+      });
+      setVisible(true);
+      setTimeout(() => setVisible(false), 4000);
+    };
+    // Show first after 5s, then every 12-18s
+    const t1 = setTimeout(show, 5000);
+    const interval = setInterval(show, 12000 + Math.random() * 6000);
+    return () => { clearTimeout(t1); clearInterval(interval); };
+  }, []);
+
+  if (!visible) return null;
+  return (
+    <div className="live-notification">
+      <div className="live-notif-dot" />
+      <div className="live-notif-body">
+        <p className="live-notif-text">
+          <strong>{data.name}</strong> из <strong>{data.city}</strong> только что примерила
+        </p>
+        <p className="live-notif-door">{data.door} в AR</p>
+      </div>
+    </div>
+  );
+}
+
+// Phone mockup with animated AR screen
+function PhoneMockup() {
+  const [step, setStep] = useState(0); // 0=catalog 1=scanning 2=placed
+  useEffect(() => {
+    const timers = [
+      setTimeout(() => setStep(1), 2000),
+      setTimeout(() => setStep(2), 4500),
+      setTimeout(() => setStep(0), 8000),
+    ];
+    const cycle = setInterval(() => {
+      setStep(0);
+      setTimeout(() => setStep(1), 2000);
+      setTimeout(() => setStep(2), 4500);
+    }, 9000);
+    return () => { timers.forEach(clearTimeout); clearInterval(cycle); };
+  }, []);
+
+  return (
+    <div className="phone-mockup">
+      <MetaTags title="ARdesign.by — примерьте дверь в AR" description="Визуализируйте двери в вашем интерьере с помощью дополненной реальности. Каталог входных и межкомнатных дверей." />
+      <div className="phone-frame">
+        <div className="phone-notch" />
+        <div className="phone-screen">
+          {step === 0 && (
+            <div className="phone-screen-catalog">
+              <div className="phone-screen-header">
+                <span className="phone-screen-title">Каталог</span>
+                <span className="phone-screen-badge">AR</span>
+              </div>
+              <div className="phone-door-grid">
+                {[0,1,2,3].map(i => (
+                  <div key={i} className="phone-door-card">
+                    <svg viewBox="0 0 40 60" fill="none" style={{ width: "100%", height: "100%" }}>
+                      <rect x="2" y="1" width="36" height="58" rx="2" fill={["#e8e8ed","#d1d1d6","#c7c7cc","#aeaeb2"][i]} />
+                      <rect x="5" y="4" width="30" height="50" rx="1" fill="rgba(0,0,0,.06)" />
+                      <rect x="28" y="27" width="3" height="8" rx="1.5" fill="rgba(0,0,0,.2)" />
+                    </svg>
+                  </div>
+                ))}
+              </div>
+              <div className="phone-ar-btn">
+                <span>Примерить в AR</span>
+              </div>
+            </div>
+          )}
+          {step === 1 && (
+            <div className="phone-screen-ar scanning">
+              <div className="phone-ar-scan-bg" />
+              <div className="phone-ar-ring" />
+              <p className="phone-ar-hint">Наведите на пол</p>
+            </div>
+          )}
+          {step === 2 && (
+            <div className="phone-screen-ar placed">
+              <div className="phone-ar-room-bg" />
+              <div className="phone-ar-door">
+                <svg viewBox="0 0 60 100" fill="none" style={{ width: "100%", height: "100%" }}>
+                  <rect x="2" y="2" width="56" height="96" rx="3" fill="#c9a97a" />
+                  <rect x="6" y="6" width="48" height="84" rx="2" fill="rgba(0,0,0,.1)" />
+                  <rect x="10" y="10" width="40" height="30" rx="1.5" fill="rgba(255,255,255,.15)" />
+                  <rect x="10" y="46" width="40" height="36" rx="1.5" fill="rgba(255,255,255,.15)" />
+                  <rect x="44" y="46" width="5" height="12" rx="2.5" fill="rgba(0,0,0,.3)" />
+                </svg>
+              </div>
+              <div className="phone-ar-placed-bar">
+                <span>Porta Prima</span>
+                <span>1 290 BYN</span>
+              </div>
+              <div className="phone-ar-success">✓ Установлена!</div>
+            </div>
+          )}
+        </div>
+        <div className="phone-home-indicator" />
+      </div>
+      {/* Glow effect */}
+      <div className="phone-glow" />
+    </div>
+  );
+}
+
+export function HomePage() {
+  const { user, logout } = useSession();
+  // Stable random value — no re-init on re-renders
+  const viewCount = useRef(1240 + Math.floor(Math.random() * 30)).current;
+
+  return (
+    <div className="home-v2">
+
+      {/* ══════════════════════════════════════════════════
+          HERO — dark, cinematic, Apple-launch style
+      ══════════════════════════════════════════════════ */}
+      <section className="hero-section">
+        {/* Nav */}
+        <nav className="hero-nav">
+          <Link to="/" style={{ textDecoration: "none" }}><Logo size={28} withText={true} dark={true} layout="horizontal" /></Link>
+          <div className="hero-nav-actions">
+            {user ? (
+              <>
+                <Link to="/dashboard" className="hero-nav-link">Дашборд</Link>
+                <button className="hero-nav-link" onClick={logout}>Выйти</button>
+              </>
+            ) : (
+              <>
+                <Link to="/login" className="hero-nav-link">Войти</Link>
+                <Link to="/register" className="hero-nav-pill">Начать бесплатно</Link>
+              </>
+            )}
+          </div>
+        </nav>
+
+        {/* Live activity notification */}
+        <LiveNotification />
+
+        {/* Hero body */}
+        <div className="hero-body">
+          <p className="hero-eyebrow">WebAR · без приложений · Беларусь</p>
+          <h1 className="hero-title">
+            Примерь дверь<br />у себя дома<br />
+            <span className="hero-title-accent">до покупки</span>
+          </h1>
+          <p className="hero-subtitle">
+            Без приложений. Без замерщика. Без ошибок.<br />
+            Наведи камеру — и дверь появится в твоей комнате.
+          </p>
+
+          {/* Social proof counter — FOMO */}
+          <div className="hero-social-proof">
+            <div className="hero-avatars">
+              {["М","А","С","О","Д"].map((l,i) => (
+                <div key={i} className="hero-avatar" style={{ background: ["#0071e3","#34c759","#ff9500","#af52de","#ff3b30"][i] }}>
+                  {l}
+                </div>
+              ))}
+            </div>
+            <p className="hero-social-text">
+              <strong><Counter end={viewCount} /></strong> белорусов уже примерили сегодня
+            </p>
+          </div>
+
+          <div className="hero-ctas">
+            <Link to="/doors/entrance" className="btn-primary hero-cta-pulse">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M3 7V5a2 2 0 0 1 2-2h2" /><path d="M17 3h2a2 2 0 0 1 2 2v2" />
+                <path d="M21 17v2a2 2 0 0 1-2 2h-2" /><path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+              Примерить бесплатно
+            </Link>
+            <a href="#how-it-works" className="btn-ghost hero-btn-ghost">
+              Как это работает ↓
+            </a>
+          </div>
+
+          <p className="hero-demo-hint">✓ Без регистрации · 3 примерки бесплатно</p>
+        </div>
+
+        {/* Phone mockup — visual demo */}
+        <div className="hero-phone-wrap">
+          <PhoneMockup />
+        </div>
+
+        {/* Live badge */}
+        <div className="hero-ar-badge">
+          <div className="hero-ar-dot" />
+          <span>Работает на iPhone и Android · WebXR</span>
+        </div>
+      </section>
+
+      {/* ══════════════════════════════════════════════════
+          PAIN → SOLUTION
+      ══════════════════════════════════════════════════ */}
+      <section className="pain-section">
+        <div className="pain-header">
+          <p className="pain-eyebrow">Узнаёшь себя?</p>
+          <h2 className="section-title">Покупка двери — это стресс</h2>
+          <p className="section-sub">ARdesign.by решает все три главных страха</p>
+        </div>
+        <div className="pain-cards">
+          {PAIN_POINTS.map((p, i) => (
+            <div key={i} className="pain-card">
+              <div className="pain-emoji">{p.icon}</div>
+              <p className="pain-problem">"{p.pain}"</p>
+              <div className="pain-arrow">↓</div>
+              <p className="pain-solution">{p.fix}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* ══════════════════════════════════════════════════
+          STATS
+      ══════════════════════════════════════════════════ */}
+      <section className="stats-section">
+        <div className="stats-grid">
+          {STATS.map((s, i) => (
+            <div key={i} className="stat-card">
+              <p className="stat-value">{s.value}</p>
+              <p className="stat-label">{s.label}</p>
+              <p className="stat-sub">{s.sub}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* ══════════════════════════════════════════════════
+          HOW IT WORKS — 3 steps
+      ══════════════════════════════════════════════════ */}
+      <section className="how-section" id="how-it-works">
+        <div className="how-header">
+          <h2 className="section-title">Три шага до AR примерки</h2>
+          <p className="section-sub">От открытия сайта до результата — меньше 15 секунд</p>
+        </div>
+        <div className="how-steps">
+          {STEPS.map((s, i) => (
+            <div key={i} className="how-step">
+              <div className="how-step-num">{s.num}</div>
+              <div className="how-step-icon">{s.icon}</div>
+              <p className="how-step-title">{s.title}</p>
+              <p className="how-step-desc">{s.desc}</p>
+            </div>
+          ))}
+        </div>
+        <Link to="/doors/entrance" className="btn-primary how-cta">
+          Попробовать сейчас — бесплатно
+        </Link>
+      </section>
+
+      {/* ══════════════════════════════════════════════════
+          CATEGORIES
+      ══════════════════════════════════════════════════ */}
+      <section className="cats-section">
+        <div className="cats-header">
+          <h2 className="section-title">Каталог дверей</h2>
+          <p className="section-sub">Входные и межкомнатные с AR примеркой</p>
+        </div>
+        <div className="cats-grid">
+          <Link to="/doors/entrance" className="cat-card cat-card-entrance">
+            <div className="cat-card-content">
+              <div className="cat-card-icon">
+                <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="3" y="2" width="18" height="20" rx="2" />
+                  <path d="M9 22V2" /><circle cx="15" cy="12" r="1" />
+                </svg>
+              </div>
+              <h3 className="cat-card-title">Входные двери</h3>
+              <p className="cat-card-desc">Стальные, утеплённые, с отделкой</p>
+              <span className="cat-card-cta">Смотреть в AR →</span>
+            </div>
+          </Link>
+          <Link to="/doors/interior" className="cat-card cat-card-interior">
+            <div className="cat-card-content">
+              <div className="cat-card-icon">
+                <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="5" y="2" width="14" height="20" rx="1" />
+                  <circle cx="15" cy="12" r="1" />
+                </svg>
+              </div>
+              <h3 className="cat-card-title">Межкомнатные</h3>
+              <p className="cat-card-desc">Массив, шпон, эмаль, экошпон</p>
+              <span className="cat-card-cta">Смотреть в AR →</span>
+            </div>
+          </Link>
+        </div>
+      </section>
+
+      {/* ══════════════════════════════════════════════════
+          SOCIAL PROOF — reviews
+      ══════════════════════════════════════════════════ */}
+      <section className="reviews-section">
+        <h2 className="section-title" style={{ padding: "0 22px", marginBottom: 20 }}>Что говорят покупатели</h2>
+        <div className="reviews-scroll">
+          {REVIEWS.map((r, i) => (
+            <div key={i} className="review-card">
+              <Stars n={r.stars} />
+              <p className="review-text">«{r.text}»</p>
+              <p className="review-author">{r.name}, {r.city}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* ══════════════════════════════════════════════════
+          PIPELINE — architecture
+      ══════════════════════════════════════════════════ */}
+      <section className="pipeline-section" id="pipeline">
+        <div className="pipeline-header">
+          <h2 className="section-title section-title-dark">Как работает AI-генерация</h2>
+          <p className="section-sub section-sub-dark">Загрузите фото двери — получите 3D модель за 2 минуты</p>
+        </div>
+        <div className="pipeline-steps">
+          {PIPELINE.map((s, i) => (
+            <div key={s.label} className="pipeline-item">
+              <div className="pipeline-item-inner">
+                <div className="pipeline-icon-wrap">
+                  <span className="pipeline-icon-emoji">{s.icon}</span>
+                </div>
+                <div>
+                  <p className="pipeline-item-label">{s.label}</p>
+                  <p className="pipeline-item-desc">{s.desc}</p>
+                </div>
+              </div>
+              {i < PIPELINE.length - 1 && (
+                <div className="pipeline-connector">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M12 5v14M5 12l7 7 7-7" />
+                  </svg>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* ══════════════════════════════════════════════════
+          SELLER CTA
+      ══════════════════════════════════════════════════ */}
+      <section className="seller-section">
+        <div className="seller-card">
+          <p className="seller-eyebrow">Для продавцов дверей</p>
+          <h2 className="seller-title">Дайте клиентам примерить ваши двери дома</h2>
+          <p className="seller-desc">
+            Загрузите фото — AI создаст 3D. Покупатели сразу примерят в своей комнате.
+            64% меньше возвратов. Современный имидж. Больше продаж.
+          </p>
+          <div className="seller-stats-row">
+            <div className="seller-stat"><p className="seller-stat-num">64%</p><p className="seller-stat-lbl">меньше возвратов</p></div>
+            <div className="seller-stat"><p className="seller-stat-num">2×</p><p className="seller-stat-lbl">конверсия</p></div>
+            <div className="seller-stat"><p className="seller-stat-num">∞</p><p className="seller-stat-lbl">AR просмотров</p></div>
+          </div>
+          <div className="seller-actions">
+            <Link to="/register" className="btn-primary seller-btn">
+              Подключить свой магазин
+            </Link>
+            <Link to="/legal/seller-agreement" className="seller-link">
+              Условия для продавцов →
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* ══════════════════════════════════════════════════
+          FOOTER
+      ══════════════════════════════════════════════════ */}
+      <footer className="home-footer-v2">
+        <div className="footer-v2-top">
+          <Logo size={28} withText={true} dark={true} layout="horizontal" />
+          <p className="footer-v2-tagline">WebAR для дверей · Беларусь · СНГ</p>
+        </div>
+        <div className="footer-v2-links">
+          <Link to="/legal/oferta">Оферта</Link>
+          <Link to="/legal/privacy">Конфиденциальность</Link>
+          <Link to="/legal/seller-agreement">Продавцам</Link>
+          <Link to="/login">Войти</Link>
+        </div>
+        <p className="footer-v2-copy">&copy; 2026 ARdesign.by — Минск, Беларусь</p>
+      </footer>
+
+    </div>
+  );
+}

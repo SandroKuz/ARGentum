@@ -1,0 +1,185 @@
+import { Link } from "react-router-dom";
+import { useSession } from "../hooks/useSession";
+import { useAuthGuard } from "../hooks/useAuthGuard";
+import { useState } from "react";
+import { toast } from "../hooks/useToast";
+import { MetaTags } from "../components/MetaTags";
+
+// Derive seller slug from email (e.g. seller@doors.by → seller-doors-by)
+function emailToSlug(email: string) {
+  return email.replace(/[@.]/g, "-").toLowerCase();
+}
+
+// Top products for referral links (static demo — in prod would come from API)
+const DEMO_PRODUCTS = [
+  { id: 1, name: "Porta Prima 101" },
+  { id: 2, name: "Casaporte T4" },
+  { id: 3, name: "Torex Delta" },
+];
+
+export function DashboardPage() {
+  useAuthGuard();
+  const { user, logout, quota } = useSession();
+  const [copiedId, setCopiedId] = useState<number | null>(null);
+
+  const sellerSlug = user ? emailToSlug(user.email) : "my-store";
+
+  const copyRef = async (productId: number) => {
+    const url = `${window.location.origin}/s/${sellerSlug}/${productId}`;
+    await navigator.clipboard.writeText(url).catch(() => {});
+    setCopiedId(productId);
+    setTimeout(() => setCopiedId(null), 2000);
+    toast.success("Ссылка скопирована — отправьте клиенту!", "📎");
+  };
+
+  const stats = [
+    { value: "1 240", label: "AR просмотров", sub: "+18% за неделю", color: "#0071e3" },
+    { value: "12", label: "Продуктов", sub: "8 с 3D моделью", color: "#34c759" },
+    { value: "3.2%", label: "Конверсия", sub: "↑ 0.4 пп", color: "#af52de" },
+    { value: "24 600", label: "BYN продаж", sub: "за 30 дней", color: "#ff9500" },
+  ];
+
+  const recent = [
+    { name: "Дверь Porta Prima 101", action: "AR просмотр", time: "5 мин назад", icon: "👁" },
+    { name: "Межкомнатная Casaporte T4", action: "Добавлена в избранное", time: "2 ч назад", icon: "♡" },
+    { name: "Входная Torex Delta", action: "Новая 3D модель", time: "вчера", icon: "✦" },
+    { name: "Дверь Profildoors X1", action: "AR просмотр", time: "вчера", icon: "👁" },
+  ];
+
+  return (
+    <div className="page dash-page">
+      <MetaTags title="Дашборд — ARdesign.by" description="Управляйте вашими товарами и просматривайте статистику в личном кабинете продавца" />
+      <header className="dash-header">
+        <div>
+          <p className="dash-greeting">Добрый день,</p>
+          <p className="dash-name">{user?.email.split("@")[0] ?? "Продавец"}</p>
+        </div>
+        <div className="dash-header-actions">
+          <Link to="/settings" className="icon-btn" aria-label="Настройки">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14" />
+              <path d="M12 2v2M12 20v2M2 12h2M20 12h2" />
+            </svg>
+          </Link>
+          <button className="icon-btn" onClick={logout} aria-label="Выйти">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <main className="dash-body">
+        {/* Stats grid */}
+        <section className="dash-section">
+          <h2 className="dash-section-title">Обзор</h2>
+          <div className="dash-stats">
+            {stats.map((s, i) => (
+              <div key={i} className="dash-stat-card">
+                <div className="dash-stat-dot" style={{ background: s.color }} />
+                <p className="dash-stat-value">{s.value}</p>
+                <p className="dash-stat-label">{s.label}</p>
+                <p className="dash-stat-sub">{s.sub}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Quick actions */}
+        <section className="dash-section">
+          <h2 className="dash-section-title">Быстрые действия</h2>
+          <div className="dash-actions">
+            <Link to="/add-product" className="dash-action-card dash-action-primary">
+              <div className="dash-action-icon">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+              </div>
+              <p className="dash-action-label">Добавить продукт</p>
+              <p className="dash-action-sub">Фото → 3D за 2 мин</p>
+            </Link>
+            <Link to="/analytics" className="dash-action-card">
+              <div className="dash-action-icon" style={{ background: "rgba(52,199,89,.12)", color: "#34c759" }}>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+                </svg>
+              </div>
+              <p className="dash-action-label">Аналитика</p>
+              <p className="dash-action-sub">Просмотры, конверсия</p>
+            </Link>
+            <Link to="/doors/entrance" className="dash-action-card">
+              <div className="dash-action-icon" style={{ background: "rgba(175,82,222,.12)", color: "#af52de" }}>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="3" y="2" width="18" height="20" rx="2" /><path d="M9 22V2" /><circle cx="15" cy="12" r="1" />
+                </svg>
+              </div>
+              <p className="dash-action-label">Каталог</p>
+              <p className="dash-action-sub">Все двери в AR</p>
+            </Link>
+            <Link to="/billing" className="dash-action-card">
+              <div className="dash-action-icon" style={{ background: "rgba(255,149,0,.12)", color: "#ff9500" }}>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="1" y="4" width="22" height="16" rx="2" /><line x1="1" y1="10" x2="23" y2="10" />
+                </svg>
+              </div>
+              <p className="dash-action-label">Тариф</p>
+              <p className="dash-action-sub">{quota?.plan === "pro" ? "Pro активен" : "Free план"}</p>
+            </Link>
+          </div>
+        </section>
+
+        {/* Referral links — sellers share these with customers */}
+        <section className="dash-section">
+          <h2 className="dash-section-title">Ссылки для покупателей</h2>
+          <p className="dash-section-sub">Отправьте клиенту — он откроет AR бесплатно</p>
+          <div className="dash-reflinks">
+            {DEMO_PRODUCTS.map(p => {
+              const url = `${window.location.origin}/s/${sellerSlug}/${p.id}`;
+              return (
+                <div key={p.id} className="dash-reflink-row">
+                  <div className="dash-reflink-info">
+                    <p className="dash-reflink-name">{p.name}</p>
+                    <p className="dash-reflink-url">{url}</p>
+                  </div>
+                  <button
+                    className={`dash-reflink-copy ${copiedId === p.id ? "copied" : ""}`}
+                    onClick={() => copyRef(p.id)}
+                    aria-label="Копировать ссылку"
+                  >
+                    {copiedId === p.id ? (
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <polyline points="20 6 9 17 4 12" />
+                      </svg>
+                    ) : (
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                      </svg>
+                    )}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Recent activity */}
+        <section className="dash-section">
+          <h2 className="dash-section-title">Активность</h2>
+          <div className="dash-activity">
+            {recent.map((item, i) => (
+              <div key={i} className="dash-activity-row">
+                <div className="dash-activity-icon">{item.icon}</div>
+                <div className="dash-activity-info">
+                  <p className="dash-activity-name">{item.name}</p>
+                  <p className="dash-activity-action">{item.action}</p>
+                </div>
+                <p className="dash-activity-time">{item.time}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+}

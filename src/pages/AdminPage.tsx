@@ -1,0 +1,213 @@
+/**
+ * AdminPage — product moderation + platform stats for admin role.
+ * Route: /admin (auth-guarded, admin role only)
+ */
+import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useSession } from "../hooks/useSession";
+import { Logo } from "../components/Logo";
+import { toast } from "../hooks/useToast";
+import { MetaTags } from "../components/MetaTags";
+import { apiFetch } from "../lib/api";
+
+interface AdminProduct {
+  id: number;
+  name: string;
+  description: string;
+  category: "entrance" | "interior";
+  price: number;
+  seller_id: number;
+  seller_email?: string;
+  is_active: number;
+  model_url: string;
+  created_at: string;
+}
+
+interface AdminStats {
+  total_products: number;
+  active_products: number;
+  total_users: number;
+  sellers: number;
+  ar_views_today: number;
+  reviews_total: number;
+}
+
+function StatCard({ label, value, sub, color = "var(--accent,#0071e3)" }: {
+  label: string; value: string | number; sub?: string; color?: string;
+}) {
+  return (
+    <div className="admin-stat-card">
+      <p className="admin-stat-val" style={{ color }}>{value}</p>
+      <p className="admin-stat-label">{label}</p>
+      {sub && <p className="admin-stat-sub">{sub}</p>}
+    </div>
+  );
+}
+
+function CategoryBadge({ cat }: { cat: string }) {
+  return (
+    <span className={`admin-cat-badge admin-cat-${cat}`}>
+      {cat === "entrance" ? "Входная" : "Межкомнатная"}
+    </span>
+  );
+}
+
+export function AdminPage() {
+  const { user, loading } = useSession();
+  const navigate = useNavigate();
+  const [products, setProducts] = useState<AdminProduct[]>([]);
+  const [stats, setStats] = useState<AdminStats | null>(null);
+  const [tab, setTab] = useState<"products" | "stats">("products");
+  const [filter, setFilter] = useState<"all" | "active" | "hidden">("all");
+  const [search, setSearch] = useState("");
+  const [fetching, setFetching] = useState(true);
+
+  useEffect(() => {
+    if (!loading && (!user || user.role !== "admin")) {
+      navigate("/", { replace: true });
+    }
+  }, [user, loading, navigate]);
+
+  useEffect(() => {
+    if (!user || user.role !== "admin") return;
+    Promise.all([
+      apiFetch<{ products: AdminProduct[] }>("/api/admin/products"),
+      apiFetch<AdminStats>("/api/admin/stats"),
+    ]).then(([prods, st]) => {
+      setProducts(prods.products || []);
+      setStats(st);
+      setFetching(false);
+    }).catch(() => setFetching(false));
+  }, [user]);
+
+  const toggleActive = async (id: number, current: number) => {
+    try {
+      await apiFetch(`/api/admin/products/${id}/toggle`, {
+        method: "POST",
+        body: JSON.stringify({ is_active: current ? 0 : 1 }),
+      });
+      setProducts(ps => ps.map(p => p.id === id ? { ...p, is_active: current ? 0 : 1 } : p));
+      toast.success(current ? "Товар скрыт" : "Товар опубликован", current ? "🙈" : "✅");
+    } catch {
+      toast.error("Ошибка", "❌");
+    }
+  };
+
+  const filtered = products
+    .filter(p => filter === "all" ? true : filter === "active" ? p.is_active : !p.is_active)
+    .filter(p => search ? p.name.toLowerCase().includes(search.toLowerCase()) : true);
+
+  if (loading || fetching) {
+    return (
+      <div className="page admin-page admin-loading">
+        <div className="loading-spinner" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="page admin-page">
+      <MetaTags title="Администрирование — ARdesign.by" description="Панель модерации товаров и статистики платформы" />
+      {/* Header */}
+      <header className="admin-header">
+        <Link to="/" className="admin-logo"><Logo size={24} withText={true} dark={true} layout="horizontal" /></Link>
+        <span className="admin-badge">Admin</span>
+        <Link to="/dashboard" className="admin-header-link">Дашборд →</Link>
+      </header>
+
+      {/* Tabs */}
+      <div className="admin-tabs">
+        <button
+          className={`admin-tab ${tab === "products" ? "admin-tab--active" : ""}`}
+          onClick={() => setTab("products")}
+        >
+          Товары ({products.length})
+        </button>
+        <button
+          className={`admin-tab ${tab === "stats" ? "admin-tab--active" : ""}`}
+          onClick={() => setTab("stats")}
+        >
+          Статистика
+        </button>
+      </div>
+
+      {tab === "stats" && stats && (
+        <div className="admin-stats-grid">
+          <StatCard label="Всего товаров"   value={stats.total_products}  color="var(--accent,#0071e3)" />
+          <StatCard label="Активных"         value={stats.active_products} color="#34c759" />
+          <StatCard label="Пользователей"    value={stats.total_users}     color="var(--text,#1d1d1f)" />
+          <StatCard label="Продавцов"        value={stats.sellers}         color="#af52de" />
+          <StatCard label="AR просмотров сегодня" value={stats.ar_views_today} color="#ff9500" sub="сессий" />
+          <StatCard label="Отзывов"          value={stats.reviews_total}   color="#ff3b30" />
+        </div>
+      )}
+
+      {tab === "products" && (
+        <div className="admin-products">
+          {/* Controls */}
+          <div className="admin-controls">
+            <input
+              className="admin-search"
+              placeholder="Поиск товара…"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+            />
+            <div className="admin-filter-tabs">
+              {(["all", "active", "hidden"] as const).map(f => (
+                <button
+                  key={f}
+                  className={`admin-filter-tab ${filter === f ? "admin-filter-tab--active" : ""}`}
+                  onClick={() => setFilter(f)}
+                >
+                  {f === "all" ? "Все" : f === "active" ? "Активные" : "Скрытые"}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <p className="admin-count">{filtered.length} товаров</p>
+
+          <div className="admin-table">
+            {filtered.map(p => (
+              <div key={p.id} className={`admin-row ${!p.is_active ? "admin-row--hidden" : ""}`}>
+                <div className="admin-row-main">
+                  <div className="admin-row-info">
+                    <Link to={`/model/${p.id}`} className="admin-row-name">{p.name}</Link>
+                    <div className="admin-row-meta">
+                      <CategoryBadge cat={p.category} />
+                      <span className="admin-row-price">
+                        {p.price > 0 ? `${p.price.toLocaleString("ru-RU")} BYN` : "Бесплатно"}
+                      </span>
+                      {p.seller_email && (
+                        <span className="admin-row-seller">{p.seller_email}</span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="admin-row-actions">
+                    <span className={`admin-status ${p.is_active ? "admin-status--on" : "admin-status--off"}`}>
+                      {p.is_active ? "● Активен" : "○ Скрыт"}
+                    </span>
+                    <button
+                      className={`admin-toggle-btn ${p.is_active ? "admin-toggle-btn--hide" : "admin-toggle-btn--show"}`}
+                      onClick={() => toggleActive(p.id, p.is_active)}
+                    >
+                      {p.is_active ? "Скрыть" : "Показать"}
+                    </button>
+                  </div>
+                </div>
+                <p className="admin-row-desc">{p.description}</p>
+              </div>
+            ))}
+
+            {filtered.length === 0 && (
+              <div className="admin-empty">
+                <span style={{ fontSize: 32 }}>🔍</span>
+                <p>Ничего не найдено</p>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

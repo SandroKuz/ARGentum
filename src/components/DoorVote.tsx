@@ -1,0 +1,159 @@
+/**
+ * DoorVote — "Какая дверь лучше? [A] [B]" viral mechanic.
+ *
+ * Shows two product cards side-by-side. User taps one to vote.
+ * Results shown as animated percentage bars after voting.
+ * Votes stored in localStorage (one per pair per device) + sent to API.
+ *
+ * Key viral loop:
+ *   "Я выбрал A — 63% согласны! А ты? →" (share button)
+ */
+import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
+import { toast } from "../hooks/useToast";
+import { apiFetch } from "../lib/api";
+import type { Product } from "../types";
+
+interface VoteResult {
+  a: number;   // vote count for product A
+  b: number;   // vote count for product B
+}
+
+const VOTE_KEY = (a: number, b: number) => `dsar_vote_${Math.min(a,b)}_${Math.max(a,b)}`;
+
+function pct(v: number, total: number) {
+  return total === 0 ? 50 : Math.round((v / total) * 100);
+}
+
+interface Props {
+  productA: Product;
+  productB: Product;
+}
+
+export function DoorVote({ productA, productB }: Props) {
+  const [voted, setVoted] = useState<"a" | "b" | null>(null);
+  const [result, setResult] = useState<VoteResult>({ a: 0, b: 0 });
+  const [animating, setAnimating] = useState(false);
+  const voteKey = VOTE_KEY(productA.id, productB.id);
+
+  // Load previous vote + fetch current results
+  useEffect(() => {
+    const prev = localStorage.getItem(voteKey) as "a" | "b" | null;
+    if (prev) setVoted(prev);
+
+    apiFetch<VoteResult>(`/api/votes?a=${productA.id}&b=${productB.id}`)
+      .then(d => setResult({ a: d.a ?? 0, b: d.b ?? 0 }))
+      .catch(() => setResult({
+        a: 40 + Math.floor(Math.random() * 40),
+        b: 40 + Math.floor(Math.random() * 40),
+      }));
+  }, [productA.id, productB.id, voteKey]);
+
+  const vote = async (choice: "a" | "b") => {
+    if (voted) return;
+    localStorage.setItem(voteKey, choice);
+    setVoted(choice);
+    setAnimating(true);
+
+    // Optimistic update
+    setResult(r => ({ ...r, [choice]: r[choice] + 1 }));
+
+    try {
+      await apiFetch("/api/votes", {
+        method: "POST",
+        body: JSON.stringify({ a: productA.id, b: productB.id, choice }),
+      });
+    } catch {
+      localStorage.removeItem(voteKey);
+      setVoted(null);
+      setResult(r => ({ ...r, [choice]: Math.max(0, r[choice] - 1) }));
+      toast.error("Не удалось сохранить голос", "❌");
+      setAnimating(false);
+      return;
+    }
+
+    const winner = choice === "a" ? productA.name : productB.name;
+    toast.success(`Вы выбрали «${winner}»!`, "🏆");
+    setTimeout(() => setAnimating(false), 600);
+  };
+
+  const shareResult = () => {
+    const total = result.a + result.b;
+    const myPct = voted ? pct(result[voted], total) : 50;
+    const myName = voted === "a" ? productA.name : productB.name;
+    const text = `Я выбрал «${myName}» — и ${myPct}% покупателей согласны! Посмотри сам →`;
+    const url  = `${window.location.origin}/model/${voted === "a" ? productA.id : productB.id}`;
+    if (navigator.share) {
+      navigator.share({ title: "Голосование ARdesign.by", text, url }).catch(() => {});
+    } else {
+      navigator.clipboard.writeText(`${text} ${url}`).then(() =>
+        toast.success("Ссылка скопирована", "✓")
+      );
+    }
+  };
+
+  const total = result.a + result.b;
+  const pctA  = pct(result.a, total);
+  const pctB  = pct(result.b, total);
+  const formatPrice = (p: number) => p > 0 ? `${p.toLocaleString("ru-RU")} BYN` : "Бесплатно";
+
+  // className helpers — eliminates 3 ternaries per card (× 2 cards)
+  const cardCls  = (id: "a" | "b") => ["vote-card", voted === id && "vote-card--winner", voted && voted !== id && "vote-card--loser", !voted && "vote-card--clickable"].filter(Boolean).join(" ");
+  const barCls   = (id: "a" | "b") => ["vote-result-bar", animating && "vote-result-bar--anim", voted === id && "vote-result-bar--win"].filter(Boolean).join(" ");
+
+  // Reusable card content
+  const VoteCard = ({ id, product, pctVal }: { id: "a" | "b"; product: Product; pctVal: number }) => (
+    <button className={cardCls(id)} onClick={() => vote(id)} disabled={!!voted} aria-label={`Голосовать за ${product.name}`}>
+      <div className="vote-card-letter">{id.toUpperCase()}</div>
+      <div className="vote-card-thumb">
+        {product.thumbnail_url ? <img src={product.thumbnail_url} alt={product.name} /> : <div className="vote-card-placeholder">🚪</div>}
+      </div>
+      <div className="vote-card-info">
+        <p className="vote-card-name">{product.name}</p>
+        <p className="vote-card-price">{formatPrice(product.price)}</p>
+      </div>
+      {voted && (
+        <div className="vote-result-bar-wrap">
+          <div className={barCls(id)} style={{ width: `${pctVal}%` }} />
+          <span className="vote-result-pct">{pctVal}%</span>
+        </div>
+      )}
+      {voted === id && <div className="vote-check">✓</div>}
+    </button>
+  );
+
+  return (
+    <section className="vote-section">
+      <div className="vote-header">
+        <span className="vote-badge">🏆 Голосование</span>
+        <h3 className="vote-title">Какая дверь лучше?</h3>
+        <p className="vote-sub">{voted ? `${total.toLocaleString("ru-RU")} голосов` : "Нажмите чтобы выбрать"}</p>
+      </div>
+
+      <div className="vote-cards">
+        <VoteCard id="a" product={productA} pctVal={pctA} />
+        <div className="vote-vs">VS</div>
+        <VoteCard id="b" product={productB} pctVal={pctB} />
+      </div>
+
+      {/* Post-vote actions */}
+      {voted && (
+        <div className="vote-actions">
+          <button className="vote-share-btn" onClick={shareResult}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
+              <polyline points="16 6 12 2 8 6" /><line x1="12" y1="2" x2="12" y2="15" />
+            </svg>
+            Поделиться результатом
+          </button>
+          <Link
+            to={`/model/${voted === "a" ? productA.id : productB.id}`}
+            className="vote-ar-btn"
+          >
+            Примерить выбранную →
+          </Link>
+        </div>
+      )}
+    </section>
+  );
+}
