@@ -45,7 +45,7 @@ export function ShareBonus({ productName, productId }: Props) {
 
     if (navigator.share) {
       try {
-        await navigator.share({ title: "ARGentum", text, url });
+        await navigator.share({ title: "ARdesign.by", text, url });
         onShareSuccess();
       } catch { /* user cancelled */ }
     } else {

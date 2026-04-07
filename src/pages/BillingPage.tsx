@@ -45,7 +45,7 @@ export function BillingPage() {
 
   return (
     <div className="page billing-page">
-      <MetaTags title="Тарифы — ARGentum" description="Выберите план для неограниченного доступа к AR-примерке дверей" />
+      <MetaTags title="Тарифы — ARdesign.by" description="Выберите план для неограниченного доступа к AR-примерке дверей" />
       <header className="page-header">
         <Link to="/dashboard" className="back-btn" aria-label="Назад">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -111,7 +111,7 @@ export function BillingPage() {
                 disabled={plan.key === currentPlan}
                 onClick={() => {
                   if (plan.key !== currentPlan)
-                    toast.info("Оплата в разработке. Свяжитесь: pay@argentum.by", "📧");
+                    toast.info("Оплата в разработке. Свяжитесь: pay@ardesign.by", "📧");
                 }}
               >
                 {plan.key === currentPlan ? "✓ Текущий план" : plan.cta}

@@ -48,7 +48,7 @@ export function DashboardPage() {
 
   return (
     <div className="page dash-page">
-      <MetaTags title="Дашборд — ARGentum" description="Управляйте вашими товарами и просматривайте статистику в личном кабинете продавца" />
+      <MetaTags title="Дашборд — ARdesign.by" description="Управляйте вашими товарами и просматривайте статистику в личном кабинете продавца" />
       <header className="dash-header">
         <div>
           <p className="dash-greeting">Добрый день,</p>

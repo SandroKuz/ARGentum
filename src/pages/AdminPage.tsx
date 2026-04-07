@@ -107,10 +107,10 @@ export function AdminPage() {
 
   return (
     <div className="page admin-page">
-      <MetaTags title="Администрирование — ARGentum" description="Панель модерации товаров и статистики платформы" />
+      <MetaTags title="Администрирование — ARdesign.by" description="Панель модерации товаров и статистики платформы" />
       {/* Header */}
       <header className="admin-header">
-        <Link to="/" className="admin-logo"><Logo size={24} color="#fff" withText={true} /></Link>
+        <Link to="/" className="admin-logo"><Logo size={24} withText={true} dark={true} layout="horizontal" /></Link>
         <span className="admin-badge">Admin</span>
         <Link to="/dashboard" className="admin-header-link">Дашборд →</Link>
       </header>

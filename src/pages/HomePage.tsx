@@ -117,7 +117,7 @@ function PhoneMockup() {
 
   return (
     <div className="phone-mockup">
-      <MetaTags title="ARGentum — примерьте дверь в AR" description="Визуализируйте двери в вашем интерьере с помощью дополненной реальности. Каталог входных и межкомнатных дверей." />
+      <MetaTags title="ARdesign.by — примерьте дверь в AR" description="Визуализируйте двери в вашем интерьере с помощью дополненной реальности. Каталог входных и межкомнатных дверей." />
       <div className="phone-frame">
         <div className="phone-notch" />
         <div className="phone-screen">
@@ -192,7 +192,7 @@ export function HomePage() {
       <section className="hero-section">
         {/* Nav */}
         <nav className="hero-nav">
-          <Link to="/" style={{ textDecoration: "none" }}><Logo size={28} withText={true} dark={true} /></Link>
+          <Link to="/" style={{ textDecoration: "none" }}><Logo size={28} withText={true} dark={true} layout="horizontal" /></Link>
           <div className="hero-nav-actions">
             {user ? (
               <>
@@ -273,7 +273,7 @@ export function HomePage() {
         <div className="pain-header">
           <p className="pain-eyebrow">Узнаёшь себя?</p>
           <h2 className="section-title">Покупка двери — это стресс</h2>
-          <p className="section-sub">ARGentum решает все три главных страха</p>
+          <p className="section-sub">ARdesign.by решает все три главных страха</p>
         </div>
         <div className="pain-cards">
           {PAIN_POINTS.map((p, i) => (
@@ -443,7 +443,7 @@ export function HomePage() {
       ══════════════════════════════════════════════════ */}
       <footer className="home-footer-v2">
         <div className="footer-v2-top">
-          <Logo size={28} withText={true} dark={true} />
+          <Logo size={28} withText={true} dark={true} layout="horizontal" />
           <p className="footer-v2-tagline">WebAR для дверей · Беларусь · СНГ</p>
         </div>
         <div className="footer-v2-links">
@@ -452,7 +452,7 @@ export function HomePage() {
           <Link to="/legal/seller-agreement">Продавцам</Link>
           <Link to="/login">Войти</Link>
         </div>
-        <p className="footer-v2-copy">&copy; 2026 ARGentum — Минск, Беларусь</p>
+        <p className="footer-v2-copy">&copy; 2026 ARdesign.by — Минск, Беларусь</p>
       </footer>
 
     </div>

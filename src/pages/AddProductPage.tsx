@@ -49,7 +49,7 @@ export function AddProductPage() {
 
   return (
     <div className="page add-page">
-      <MetaTags title="Добавить товар — ARGentum" description="Загрузите фото двери и получите готовую AR-модель за несколько минут" />
+      <MetaTags title="Добавить товар — ARdesign.by" description="Загрузите фото двери и получите готовую AR-модель за несколько минут" />
       <header className="page-header">
         <Link to="/dashboard" className="back-btn" aria-label="Назад">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">

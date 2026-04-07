@@ -54,7 +54,7 @@ export function ScreenshotBtn({ productName, productPrice }: Props = {}) {
 
       // Brand pill — bottom-right
       const pillH = canvas.height * 0.058;
-      const pillText = "ARGentum";
+      const pillText = "ARdesign.by";
       ctx.font = `600 ${Math.round(pillH * 0.5)}px -apple-system,sans-serif`;
       const pillW = ctx.measureText(pillText).width + pillH * 1.2;
       const pillX = canvas.width - pillW - pad;
@@ -84,13 +84,13 @@ export function ScreenshotBtn({ productName, productPrice }: Props = {}) {
       const shareBlob: Blob = await new Promise(res =>
         canvas.toBlob(b => res(b!), "image/jpeg", 0.93)
       );
-      const fname = `ARGentum-${(productName ?? "door").replace(/\s+/g, "-")}.jpg`;
+      const fname = `ARdesign.by-${(productName ?? "door").replace(/\s+/g, "-")}.jpg`;
       const shareFile = new File([shareBlob], fname, { type: "image/jpeg" });
 
       if (navigator.share && navigator.canShare?.({ files: [shareFile] })) {
         await navigator.share({
-          title: productName ?? "ARGentum",
-          text: `Примерил дверь «${productName ?? ""}» у себя дома! ARGentum`,
+          title: productName ?? "ARdesign.by",
+          text: `Примерил дверь «${productName ?? ""}» у себя дома! ARdesign.by`,
           files: [shareFile],
         });
         toast.success("Фото отправлено!", "📸");
