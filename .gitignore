@@ -7,3 +7,6 @@ coverage/
 database.db
 dist/
 node_modules/
+.gstack/
+database.db-shm
+database.db-wal
