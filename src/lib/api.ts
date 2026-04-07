@@ -70,10 +70,11 @@ export async function getManufacturers(category?: string): Promise<Manufacturer[
 }
 
 // ─── Products ──────────────────────────────────────────────────
-export async function getProducts(category?: string, manufacturer?: string): Promise<Product[]> {
+export async function getProducts(category?: string, manufacturer?: string, seller?: string): Promise<Product[]> {
   const params = new URLSearchParams();
   if (category) params.set("category", category);
   if (manufacturer) params.set("manufacturer", manufacturer);
+  if (seller) params.set("seller", seller);
   const qs = params.toString();
   return request(`/api/products${qs ? `?${qs}` : ""}`);
 }

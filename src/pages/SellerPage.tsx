@@ -23,8 +23,8 @@ export function SellerPage() {
   useEffect(() => {
     if (!slug) return;
     setLoading(true);
-    // Fetch products with seller ref so they get attribution
-    getProducts(undefined, slug)
+    // Fetch products filtered by seller slug
+    getProducts(undefined, undefined, slug)
       .then(p => { setProducts(p); setLoading(false); })
       .catch(() => setLoading(false));
   }, [slug]);

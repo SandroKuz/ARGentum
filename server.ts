@@ -7,7 +7,7 @@ import rateLimit from "express-rate-limit";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import cookieParser from "cookie-parser";
-import { randomUUID } from "crypto";
+import { randomUUID, createHmac } from "crypto";
 
 // ─── Config ────────────────────────────────────────────────────────
 const isProd = process.env.NODE_ENV === "production";
@@ -280,6 +280,11 @@ const stmts = {
   getProducts: db.prepare("SELECT * FROM products WHERE is_active = 1 ORDER BY name"),
   getProductsByCategory: db.prepare("SELECT * FROM products WHERE category = ? AND is_active = 1 ORDER BY name"),
   getProductsByCategoryAndManufacturer: db.prepare("SELECT * FROM products WHERE category = ? AND manufacturer_id = ? AND is_active = 1 ORDER BY name"),
+  getProductsBySellerSlug: db.prepare(`
+    SELECT p.* FROM products p
+    JOIN users u ON p.seller_id = u.id
+    WHERE u.username = ? AND p.is_active = 1 ORDER BY p.name
+  `),
   getProductById: db.prepare(`
     SELECT p.*, m.name as manufacturer_name, m.slug as manufacturer_slug
     FROM products p
@@ -518,8 +523,10 @@ async function startServer() {
 
   // ─── Product Routes ───────────────────────────────────────────
   app.get("/api/products", readLimiter, (req, res) => {
-    const { category, manufacturer } = req.query;
-    if (category && manufacturer) {
+    const { category, manufacturer, seller } = req.query;
+    if (seller) {
+      res.json(stmts.getProductsBySellerSlug.all(seller));
+    } else if (category && manufacturer) {
       const mfr = stmts.getManufacturerBySlug.get(manufacturer) as ManufacturerRow | undefined;
       if (!mfr) return res.json([]);
       res.json(stmts.getProductsByCategoryAndManufacturer.all(category, mfr.id));
@@ -617,7 +624,6 @@ async function startServer() {
       return res.status(403).json({ error: "Forbidden" });
     }
     // Derive a per-seller deterministic API key from their id + JWT_SECRET
-    const { createHmac } = require("crypto");
     const key = "dsar_live_" + createHmac("sha256", JWT_SECRET)
       .update(String(req.user.id))
       .digest("hex")

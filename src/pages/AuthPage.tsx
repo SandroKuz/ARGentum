@@ -140,9 +140,9 @@ export function AuthPage() {
               />
               <span>
                 Принимаю{" "}
-                <Link to="/oferta" target="_blank">публичную оферту</Link>
+                <Link to="/legal/oferta" target="_blank">публичную оферту</Link>
                 {" "}и{" "}
-                <Link to="/privacy" target="_blank">политику конфиденциальности</Link>
+                <Link to="/legal/privacy" target="_blank">политику конфиденциальности</Link>
               </span>
             </label>
           )}
