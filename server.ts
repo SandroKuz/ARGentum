@@ -283,7 +283,7 @@ const stmts = {
   getProductsBySellerSlug: db.prepare(`
     SELECT p.* FROM products p
     JOIN users u ON p.seller_id = u.id
-    WHERE u.username = ? AND p.is_active = 1 ORDER BY p.name
+    WHERE REPLACE(REPLACE(LOWER(u.email), '@', '-'), '.', '-') = ? AND p.is_active = 1 ORDER BY p.name
   `),
   getProductById: db.prepare(`
     SELECT p.*, m.name as manufacturer_name, m.slug as manufacturer_slug
