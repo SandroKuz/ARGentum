@@ -1,6 +1,6 @@
 import type { Product, Manufacturer, User, Quota, Discount } from "../types";
 
-const TOKEN_KEY = "ardesign_token";
+const TOKEN_KEY = "argentum_token";
 
 function getToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);

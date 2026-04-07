@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# ARdesign.by — Production deploy script
+# ARGentum — Production deploy script
 # Usage: ./deploy/deploy.sh [--skip-build]
 set -euo pipefail
 
-APP_DIR=/var/www/ardesign
-SERVICE=ardesign
+APP_DIR=/var/www/argentum
+SERVICE=argentum
 
-echo "=== ARdesign.by Deploy ==="
+echo "=== ARGentum Deploy ==="
 
 if [[ "${1:-}" != "--skip-build" ]]; then
   echo "▸ Installing deps..."

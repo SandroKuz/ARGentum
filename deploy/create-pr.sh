@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ================================================================
-#  ARdesign.by — Создание Pull Request на GitHub
+#  ARGentum — Создание Pull Request на GitHub
 #  Запуск: GITHUB_TOKEN=ghp_xxx bash deploy/create-pr.sh
 # ================================================================
 set -euo pipefail
@@ -21,7 +21,7 @@ fi
 BODY=$(cat <<'EOF'
 ## Обзор
 
-Полный цикл подготовки ARdesign.by к production: безопасность (CSO audit), production баги, деплой на **hoster.by** (требование законодательства РБ — сервер ДОЛЖЕН быть в РБ), юридические документы, стратегия 2025-2027.
+Полный цикл подготовки ARGentum к production: безопасность (CSO audit), production баги, деплой на **hoster.by** (требование законодательства РБ — сервер ДОЛЖЕН быть в РБ), юридические документы, стратегия 2025-2027.
 
 ---
 
@@ -30,7 +30,7 @@ BODY=$(cat <<'EOF'
 - **`createAuthToken()` infinite recursion** — JWT был полностью сломан (`return createAuthToken(userId)` вместо `jwt.sign()`), исправлено
 - **JWT_SECRET** — бросает ошибку при старте в production если не задан (раньше — только `console.warn`)
 - **Hardcoded API ключ** `dsar_live_k8x2mN9pQr4fHjLv7wEsT1cY` в SettingsPage.tsx → HMAC-SHA256 per-seller ключ из `/api/seller/api-key`
-- **AdminPage.tsx** — прямой `localStorage.getItem("ardesign_token")` → `apiFetch` wrapper
+- **AdminPage.tsx** — прямой `localStorage.getItem("argentum_token")` → `apiFetch` wrapper
 - **`npm audit fix`** → **0 уязвимостей** (было 3: path-to-regexp ReDoS, picomatch, brace-expansion)
 - Чекбокс согласия на форме регистрации (Закон РБ № 99-З, ст. 6)
 - `JWT_ALGO` = `"HS256"` перенесён на module scope (был внутри `startServer()`)
@@ -51,11 +51,11 @@ BODY=$(cat <<'EOF'
 
 - `deploy/setup-hoster-by.sh` — полная автонастройка Ubuntu VPS:
   - nginx + SSL Let's Encrypt (certbot auto-renew)
-  - systemd ardesign.service с security hardening (`NoNewPrivileges`, `ProtectSystem`)
+  - systemd argentum.service с security hardening (`NoNewPrivileges`, `ProtectSystem`)
   - fail2ban (SSH + nginx brute-force защита)
   - UFW firewall (только 22/80/443)
   - Logrotate для nginx логов
-  - Cron-бэкап SQLite каждую ночь в `/var/backups/ardesign/`
+  - Cron-бэкап SQLite каждую ночь в `/var/backups/argentum/`
 - `deploy/deploy-hoster.sh` — деплой: TSC + build + monitor → rsync → systemctl restart
 - `docs/legal/07-zakonodatelstvo-rb-hosting.md` — полный чек-лист соответствия РБ
 
@@ -119,7 +119,7 @@ RESPONSE=$(curl -s -X POST \
   -H "Accept: application/vnd.github.v3+json" \
   -H "Content-Type: application/json" \
   -d "{
-    \"title\": \"ARdesign.by: Production-Ready — Security, hoster.by Deploy, Legal RB, Strategy\",
+    \"title\": \"ARGentum: Production-Ready — Security, hoster.by Deploy, Legal RB, Strategy\",
     \"body\": $(echo "$BODY" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))'),
     \"head\": \"$HEAD\",
     \"base\": \"$BASE\"

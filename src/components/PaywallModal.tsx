@@ -29,7 +29,7 @@ export function PaywallModal({ onClose }: { onClose: () => void }) {
 
         <button
           className="submit-btn"
-          onClick={() => toast.info("Оплата в разработке. Свяжитесь: pay@ardesign.by", "📧")}
+          onClick={() => toast.info("Оплата в разработке. Свяжитесь: pay@argentum.by", "📧")}
         >
           Оформить Pro
         </button>

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ─────────────────────────────────────────────────────────────────────────────
-# ARdesign Code Monitor — запускать вручную или через cron каждые 15 мин:
-#   */15 * * * *  cd /home/user/DesignAR && bash scripts/monitor.sh >> /tmp/ardesign-monitor.log 2>&1
+# ARGentum Code Monitor — запускать вручную или через cron каждые 15 мин:
+#   */15 * * * *  cd /home/user/DesignAR && bash scripts/monitor.sh >> /tmp/argentum-monitor.log 2>&1
 # ─────────────────────────────────────────────────────────────────────────────
 set -uo pipefail
 
@@ -15,7 +15,7 @@ count_matches() { grep "$@" 2>/dev/null | wc -l | awk '{print $1}'; }
 
 echo ""
 echo "═══════════════════════════════════════════════════"
-echo "  ARdesign Monitor  [$TS]"
+echo "  ARGentum Monitor  [$TS]"
 echo "═══════════════════════════════════════════════════"
 
 # 1. TypeScript

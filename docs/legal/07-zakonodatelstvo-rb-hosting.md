@@ -1,5 +1,5 @@
 # Законодательные требования РБ к хостингу и интернет-торговле
-## ARdesign.by — ООО
+## ARGentum — ООО
 
 > Обновлено: апрель 2026 | Правовая база: актуальное законодательство РБ
 
@@ -19,7 +19,7 @@
 - ❌ Hetzner (Германия) — НЕЛЬЗЯ для интернет-магазина
 - ❌ DigitalOcean (США) — НЕЛЬЗЯ для интернет-магазина
 
-> **ARdesign.by использует hoster.by** — полное соответствие.
+> **ARGentum использует hoster.by** — полное соответствие.
 
 ---
 
@@ -34,7 +34,7 @@
 □ Заявление установленной формы
 □ Копия свидетельства о регистрации ООО
 □ Копия договора с хостинг-провайдером (hoster.by)
-□ Адрес сайта (https://ardesign.by)
+□ Адрес сайта (https://argentum.by)
 
 Куда подавать: Минский горисполком (или по месту регистрации ООО)
 Срок: до начала продаж
@@ -48,13 +48,13 @@
 ```
 Орган: НЦЭУ (Национальный центр электронных услуг)
 Сайт: https://nces.by
-Что регистрировать: ardesign.by как информационный ресурс
+Что регистрировать: argentum.by как информационный ресурс
 ```
 
 ### 3. Домен .by / .бел
 
 ```
-□ ardesign.by — зарегистрировать через hoster.by (они же регистратор)
+□ argentum.by — зарегистрировать через hoster.by (они же регистратор)
 □ Администратор домена = ООО (юрлицо)
 Цена: ~50-70 BYN/год
 ```
@@ -118,7 +118,7 @@
 
 ## Технические требования hoster.by
 
-### Рекомендуемый тариф для ARdesign.by
+### Рекомендуемый тариф для ARGentum
 
 ```
 Тариф: VDS/VPS Standard (или аналог)
@@ -153,7 +153,7 @@ OS:    Ubuntu 22.04 / 24.04 LTS
 Статья                          | Цена (BYN/мес)
 ─────────────────────────────────────────────────
 VPS hoster.by (2vCPU/4GB)       | ~35-50
-Домен ardesign.by               | ~5 (годовой)
+Домен argentum.by               | ~5 (годовой)
 SSL Let's Encrypt               | 0 (бесплатно)
 Бэкап (hoster.by backup)        | ~5-10
 Виртуальная касса (iKassa)      | ~30
@@ -170,10 +170,10 @@ curl -s https://ipinfo.io/$(curl -s ifconfig.me) | grep '"country"'
 # Должно быть: "country": "BY"
 
 # Проверка SSL:
-openssl s_client -connect ardesign.by:443 -status 2>/dev/null | grep "Verification"
+openssl s_client -connect argentum.by:443 -status 2>/dev/null | grep "Verification"
 
 # Проверка nginx:
-curl -I https://ardesign.by | grep -E "Server|Strict-Transport|X-Frame"
+curl -I https://argentum.by | grep -E "Server|Strict-Transport|X-Frame"
 ```
 
 ---

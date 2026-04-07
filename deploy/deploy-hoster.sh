@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # ================================================================
-#  ARdesign.by — Деплой новой версии на hoster.by
+#  ARGentum — Деплой новой версии на hoster.by
 #  Запуск локально: bash deploy/deploy-hoster.sh
 #  Или с сервера:   bash deploy/deploy-hoster.sh --on-server
 # ================================================================
 set -euo pipefail
 
-SERVER="ardesign@ardesign.by"
-APP_DIR="/var/www/ardesign"
-SERVICE="ardesign"
+SERVER="argentum@argentum.by"
+APP_DIR="/var/www/argentum"
+SERVICE="argentum"
 ON_SERVER=false
 [[ "${1:-}" == "--on-server" ]] && ON_SERVER=true
 
@@ -40,11 +40,11 @@ if ! $ON_SERVER; then
 
   log "Health check..."
   sleep 3
-  curl -sf "https://ardesign.by/api/quota" > /dev/null \
+  curl -sf "https://argentum.by/api/quota" > /dev/null \
     && echo "✅ API OK" || echo "❌ API не отвечает"
 
   echo ""
-  echo "✅ Деплой завершён → https://ardesign.by"
+  echo "✅ Деплой завершён → https://argentum.by"
 else
   # ── Запуск ПРЯМО НА СЕРВЕРЕ ───────────────────────────────────
   cd "$APP_DIR"

@@ -4,7 +4,7 @@ import { MetaTags } from "../../components/MetaTags";
 export function SellerAgreementPage() {
   return (
     <div className="page legal-page">
-      <MetaTags title="Соглашение продавца — ARdesign" description="Условия работы продавцов на платформе ARdesign" />
+      <MetaTags title="Соглашение продавца — ARGentum" description="Условия работы продавцов на платформе ARGentum" />
       <header className="page-header">
         <Link to="/" className="back-btn" aria-label="Назад">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -27,7 +27,7 @@ export function SellerAgreementPage() {
           <p>
             <strong>Продавец:</strong> юридическое лицо или индивидуальный
             предприниматель, зарегистрированный в Республике Беларусь,
-            прошедший верификацию на платформе ARdesign.by.
+            прошедший верификацию на платформе ARGentum.
           </p>
         </section>
 
@@ -86,7 +86,7 @@ export function SellerAgreementPage() {
           <p>
             Комиссия платформы и дополнительные условия согласовываются
             индивидуально с администрацией платформы. Для подключения
-            свяжитесь: <strong>sellers@ardesign.by</strong>
+            свяжитесь: <strong>sellers@argentum.by</strong>
           </p>
         </section>
 

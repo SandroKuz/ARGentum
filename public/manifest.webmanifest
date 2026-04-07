@@ -1,11 +1,11 @@
 {
-  "name": "ARdesign.by — Примерь дверь в AR",
-  "short_name": "ARdesign",
-  "description": "WebAR примерка дверей прямо в браузере — без приложений",
+  "name": "ARGentum — Примерь интерьер до покупки",
+  "short_name": "ARGentum",
+  "description": "Дополненная реальность для вашего дома — без приложений, прямо в браузере",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#000000",
-  "theme_color": "#0071e3",
+  "background_color": "#0a0a12",
+  "theme_color": "#0a84ff",
   "orientation": "portrait-primary",
   "lang": "ru",
   "categories": ["shopping", "lifestyle"],
@@ -14,13 +14,12 @@
     { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
   ],
   "screenshots": [
-    { "src": "/screenshots/home.jpg",    "sizes": "390x844", "type": "image/jpeg", "label": "Главная — выбор двери" },
-    { "src": "/screenshots/catalog.jpg", "sizes": "390x844", "type": "image/jpeg", "label": "Каталог входных дверей" },
+    { "src": "/screenshots/home.jpg",    "sizes": "390x844", "type": "image/jpeg", "label": "Главная — выбор товара" },
+    { "src": "/screenshots/catalog.jpg", "sizes": "390x844", "type": "image/jpeg", "label": "Каталог товаров" },
     { "src": "/screenshots/ar.jpg",      "sizes": "390x844", "type": "image/jpeg", "label": "AR примерка в комнате" }
   ],
   "shortcuts": [
-    { "name": "Входные двери",      "url": "/doors/entrance", "description": "Каталог входных дверей" },
-    { "name": "Межкомнатные двери", "url": "/doors/interior", "description": "Каталог межкомнатных дверей" },
-    { "name": "Избранное",          "url": "/wishlist",       "description": "Сохранённые двери" }
+    { "name": "Каталог",   "url": "/catalog",  "description": "Каталог товаров" },
+    { "name": "Избранное", "url": "/wishlist", "description": "Сохранённые товары" }
   ]
 }

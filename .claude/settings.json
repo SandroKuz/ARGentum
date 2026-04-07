@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "jq -r '.tool_input.file_path // .tool_response.filePath // \"\"' | { read -r f; echo \"[$(date '+%H:%M:%S')] EDIT: $f\" >> /tmp/ardesign-activity.log; echo \"$f\" | grep -qE '\\.(ts|tsx|js|jsx)$' && (cd /home/user/DesignAR && bash scripts/monitor.sh >> /tmp/ardesign-monitor.log 2>&1 &) || true; } 2>/dev/null || true",
+            "command": "jq -r '.tool_input.file_path // .tool_response.filePath // \"\"' | { read -r f; echo \"[$(date '+%H:%M:%S')] EDIT: $f\" >> /tmp/argentum-activity.log; echo \"$f\" | grep -qE '\\.(ts|tsx|js|jsx)$' && (cd /home/user/DesignAR && bash scripts/monitor.sh >> /tmp/argentum-monitor.log 2>&1 &) || true; } 2>/dev/null || true",
             "timeout": 5,
             "statusMessage": "Running quality monitor..."
           }
@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "jq -r '.tool_input.command // \"\"' | { read -r cmd; echo \"[$(date '+%H:%M:%S')] BASH: ${cmd:0:120}\" >> /tmp/ardesign-activity.log; } 2>/dev/null || true",
+            "command": "jq -r '.tool_input.command // \"\"' | { read -r cmd; echo \"[$(date '+%H:%M:%S')] BASH: ${cmd:0:120}\" >> /tmp/argentum-activity.log; } 2>/dev/null || true",
             "timeout": 3
           }
         ]
@@ -29,7 +29,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "echo \"[$(date '+%Y-%m-%d %H:%M:%S')] === SESSION START === branch=$(cd /home/user/DesignAR && git branch --show-current 2>/dev/null)\" >> /tmp/ardesign-activity.log 2>/dev/null || true",
+            "command": "echo \"[$(date '+%Y-%m-%d %H:%M:%S')] === SESSION START === branch=$(cd /home/user/DesignAR && git branch --show-current 2>/dev/null)\" >> /tmp/argentum-activity.log 2>/dev/null || true",
             "timeout": 5
           }
         ]

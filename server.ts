@@ -16,7 +16,7 @@ if (!process.env.JWT_SECRET) {
   if (isProd) throw new Error("FATAL: JWT_SECRET env var not set. Refusing to start.");
   console.warn("⚠  JWT_SECRET not set — using insecure default (dev only).");
 }
-const JWT_SECRET = process.env.JWT_SECRET || "ardesign-dev-secret-change-in-prod";
+const JWT_SECRET = process.env.JWT_SECRET || "argentum-dev-secret-change-in-prod";
 const PORT = Number(process.env.PORT) || 3000;
 const SESSION_COOKIE = "sid";
 const FREE_AR_LIMIT = 3;
@@ -169,7 +169,7 @@ if (productCount === 0) {
   const adminHash = bcrypt.hashSync("admin123", 10);
   const sellerHash = bcrypt.hashSync("seller123", 10);
 
-  db.prepare("INSERT INTO users (email, password_hash, role, plan) VALUES (?, ?, ?, ?)").run("admin@ardesign.by", adminHash, "admin", "pro");
+  db.prepare("INSERT INTO users (email, password_hash, role, plan) VALUES (?, ?, ?, ?)").run("admin@argentum.by", adminHash, "admin", "pro");
   const seller = db.prepare("INSERT INTO users (email, password_hash, role, plan) VALUES (?, ?, ?, ?)").run("seller@doorhan.by", sellerHash, "seller", "pro");
   const sellerId = seller.lastInsertRowid;
 
@@ -234,8 +234,8 @@ if (productCount === 0) {
     `INSERT INTO products (name, description, model_url, price, category, manufacturer_id, seller_id, width_mm, height_mm)
      VALUES (?, ?, '/models/fit_sewed.glb', ?, ?, ?, ?, ?, ?)`
   ).run(
-    "ARdesign Showcase",
-    "Тестовая модель — AR демонстрация платформы ARdesign.by",
+    "ARGentum Showcase",
+    "Тестовая модель — AR демонстрация платформы ARGentum",
     0, "interior", mA, sellerId, 800, 2000
   );
 
@@ -331,7 +331,7 @@ async function startServer() {
           "data:",
           "blob:",
           // Only allow images from our own origin + well-known AR asset CDNs
-          "*.ardesign.by",
+          "*.argentum.by",
         ],
         connectSrc: ["'self'"],
         fontSrc: ["'self'", "data:"],
@@ -856,7 +856,7 @@ async function startServer() {
   app.post("/api/payments/create", authenticate, (_req: any, res) => {
     res.json({
       stub: true,
-      message: "Оплата временно недоступна. Свяжитесь: pay@ardesign.by",
+      message: "Оплата временно недоступна. Свяжитесь: pay@argentum.by",
       plans: {
         pro: { price: 20, currency: "BYN", period: "month", description: "Безлимитный AR" },
       },
@@ -878,7 +878,7 @@ async function startServer() {
   }
 
   app.listen(PORT, "0.0.0.0", () => {
-    console.log(`ARdesign server running at http://localhost:${PORT}`);
+    console.log(`ARGentum server running at http://localhost:${PORT}`);
   });
 }
 

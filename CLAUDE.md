@@ -1,10 +1,15 @@
-# ARdesign.by — Claude Code Guide
+# ARGentum — Claude Code Guide
+
+**Brand:** ARGentum (AR + Argentum, лат. серебро)  
+**Domain:** argentum.by | **GitHub:** SandroKuz/ARGentum  
+**Tagline:** "Примерь интерьер до покупки"
 
 ## Stack
 - Frontend: React 19 + TypeScript + Vite + Tailwind 4
 - Backend: Express.js + SQLite (better-sqlite3)
 - AR: @google/model-viewer (WebAR, no app install)
 - Auth: JWT HS256 + bcrypt(12) + HttpOnly cookies + session rotation
+- 3D pipeline: Meshy AI photo → GLB (30 sec)
 
 ## Dev commands
 ```bash

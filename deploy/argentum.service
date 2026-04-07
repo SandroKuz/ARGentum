@@ -1,25 +1,25 @@
 [Unit]
-Description=ARdesign.by Node.js server
+Description=ARGentum Node.js server
 After=network.target
 
 [Service]
 Type=simple
 User=www-data
-WorkingDirectory=/var/www/ardesign
-ExecStart=/usr/bin/node -r tsx/cjs /var/www/ardesign/server.ts
+WorkingDirectory=/var/www/argentum
+ExecStart=/usr/bin/node -r tsx/cjs /var/www/argentum/server.ts
 Restart=always
 RestartSec=5
 Environment=NODE_ENV=production
-EnvironmentFile=/var/www/ardesign/.env
+EnvironmentFile=/var/www/argentum/.env
 StandardOutput=journal
 StandardError=journal
-SyslogIdentifier=ardesign
+SyslogIdentifier=argentum
 
 # Security hardening
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
-ReadWritePaths=/var/www/ardesign
+ReadWritePaths=/var/www/argentum
 
 [Install]
 WantedBy=multi-user.target
