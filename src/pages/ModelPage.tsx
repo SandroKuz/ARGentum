@@ -18,14 +18,13 @@ import { ArOverlay } from "../components/ArOverlay";
 import { BeforeAfter } from "../components/BeforeAfter";
 import { ShareBonus } from "../components/ShareBonus";
 import type { ModelViewerElement } from "@google/model-viewer";
+import { formatPrice } from "../lib/utils";
 import type { Product, Discount } from "../types";
 import "@google/model-viewer";
 
 // Pretty-print seller slug → store name
 function sellerName(slug: string) {
-  return slug
-    .replace(/-/g, " ")
-    .replace(/\b\w/g, c => c.toUpperCase());
+  return slug.replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase());
 }
 
 // Door color palettes (shown as swatches in placed bar)
@@ -191,7 +190,6 @@ export function ModelPage() {
     );
   }
 
-  const formatPrice = (p: number) => p.toLocaleString("ru-RU") + " BYN";
   const backUrl = `/doors/${product.category}`;
   const inAr = arStatus === "scanning" || arStatus === "placed";
 

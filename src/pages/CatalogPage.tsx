@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef, useCallback, useMemo } from "react";
 import { useParams, Link, useNavigate, useSearchParams } from "react-router-dom";
 import { getProducts, getManufacturers } from "../lib/api";
+import { formatPrice } from "../lib/utils";
 import { useWishlist } from "../hooks/useWishlist";
 import { WishlistBtn } from "../components/WishlistBtn";
 import { DoorVote } from "../components/DoorVote";
@@ -47,8 +48,6 @@ interface CompareOverlayProps {
   b: Product;
   onClose: () => void;
 }
-
-function formatPrice(p: number) { return p.toLocaleString("ru-RU") + " BYN"; }
 
 function CompareOverlay({ a, b, onClose }: CompareOverlayProps) {
   const rows: { label: string; valA: string; valB: string }[] = [

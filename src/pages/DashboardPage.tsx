@@ -4,11 +4,7 @@ import { useAuthGuard } from "../hooks/useAuthGuard";
 import { useState } from "react";
 import { toast } from "../hooks/useToast";
 import { MetaTags } from "../components/MetaTags";
-
-// Derive seller slug from email (e.g. seller@doors.by → seller-doors-by)
-function emailToSlug(email: string) {
-  return email.replace(/[@.]/g, "-").toLowerCase();
-}
+import { emailToSlug } from "../lib/utils";
 
 // Top products for referral links (static demo — in prod would come from API)
 const DEMO_PRODUCTS = [
