@@ -1,6 +1,6 @@
-Contact: security@argentum.by
+Contact: security@ardesign.by
 Preferred-Languages: ru, en
-Encryption: https://argentum.by/.well-known/pgp-key.txt
-Policy: https://argentum.by/privacy
-Acknowledgments: https://argentum.by/security-acknowledgments
+Encryption: https://ardesign.by/.well-known/pgp-key.txt
+Policy: https://ardesign.by/legal/privacy
+Acknowledgments: https://ardesign.by/security-acknowledgments
 Expires: 2027-01-01T00:00:00.000Z

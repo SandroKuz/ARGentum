@@ -33,6 +33,12 @@ async function request<T>(url: string, opts?: RequestInit): Promise<T> {
 /** Re-export for components that need authenticated JSON fetch without a full API wrapper */
 export const apiFetch = request;
 
+/** Type guard for our API error shape thrown by request() */
+export interface ApiError extends Error { status: number; body: Record<string, unknown>; }
+export function isApiError(e: unknown): e is ApiError {
+  return e instanceof Error && "status" in e && typeof (e as ApiError).status === "number";
+}
+
 // ─── Auth ──────────────────────────────────────────────────────
 export async function login(email: string, password: string) {
   const data = await request<{ token: string; user: User }>("/api/auth/login", {
@@ -95,8 +101,8 @@ export async function trackArView(model_id: number): Promise<{ allowed: boolean;
       method: "POST",
       body: JSON.stringify({ model_id }),
     });
-  } catch (e: any) {
-    if (e.status === 402) return { allowed: false, ...e.body };
+  } catch (e: unknown) {
+    if (isApiError(e) && e.status === 402) return { allowed: false, ...(e.body as object) };
     throw e;
   }
 }

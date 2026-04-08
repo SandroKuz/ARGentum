@@ -4,7 +4,7 @@ import { MetaTags } from "../../components/MetaTags";
 export function OfertaPage() {
   return (
     <div className="page legal-page">
-      <MetaTags title="Публичная оферта — argentum.by" description="Условия использования сервиса argentum.by для покупателей и продавцов" />
+      <MetaTags title="Публичная оферта — ARdesign.by" description="Условия использования сервиса ARdesign.by для покупателей и продавцов" />
       <header className="page-header">
         <Link to="/" className="back-btn" aria-label="Назад">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -21,8 +21,8 @@ export function OfertaPage() {
         <section>
           <h2>1. Стороны</h2>
           <p>
-            <strong>Исполнитель:</strong> ИП «ARGentum», УНП: на стадии регистрации,
-            г. Минск, email:&nbsp;info@argentum.by.
+            <strong>Исполнитель:</strong> ИП «ARdesign», г. Минск,
+            email:&nbsp;info@ardesign.by.
           </p>
           <p>
             <strong>Пользователь:</strong> любое дееспособное физическое лицо, принявшее условия настоящей оферты.
@@ -32,7 +32,7 @@ export function OfertaPage() {
         <section>
           <h2>2. Предмет договора</h2>
           <p>
-            Исполнитель предоставляет Пользователю доступ к веб-платформе argentum.by
+            Исполнитель предоставляет Пользователю доступ к веб-платформе ardesign.by
             для просмотра 3D-моделей дверей в дополненной реальности (AR).
           </p>
         </section>
@@ -40,7 +40,7 @@ export function OfertaPage() {
         <section>
           <h2>3. Акцепт оферты</h2>
           <p>
-            Использование сервиса argentum.by (в том числе регистрация, просмотр
+            Использование сервиса ardesign.by (в том числе регистрация, просмотр
             моделей в AR, оплата подписки) является полным и безоговорочным акцептом
             настоящей оферты в соответствии со ст. 407–408 Гражданского кодекса
             Республики Беларусь.
@@ -99,7 +99,7 @@ export function OfertaPage() {
           <p>
             Договор действует с момента акцепта до отказа одной из сторон.
             Пользователь вправе расторгнуть договор путём удаления аккаунта
-            в разделе «Настройки → Удалить аккаунт».
+            в разделе <Link to="/settings">«Настройки → Удалить аккаунт»</Link>.
             При расторжении возврат средств осуществляется пропорционально
             неиспользованному периоду подписки.
           </p>
@@ -116,10 +116,9 @@ export function OfertaPage() {
         <section>
           <h2>10. Реквизиты оферента</h2>
           <p>
-            ИП «ARGentum»<br />
-            УНП: на стадии регистрации<br />
+            ИП «ARdesign»<br />
             г. Минск, Республика Беларусь<br />
-            Email: info@argentum.by
+            Email: info@ardesign.by
           </p>
         </section>
       </main>

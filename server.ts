@@ -251,7 +251,7 @@ async function startServer() {
         scriptSrc:   ["'self'", "'wasm-unsafe-eval'", "unpkg.com", "cdn.jsdelivr.net",
                       ...(!isProd ? ["'unsafe-inline'"] : [])],
         styleSrc:    ["'self'", "'unsafe-inline'"],
-        imgSrc:      ["'self'", "data:", "blob:", "*.argentum.by"],
+        imgSrc:      ["'self'", "data:", "blob:", "*.ardesign.by"],
         // Dev: Vite HMR WebSocket + production API origin
         connectSrc:  ["'self'", "blob:", ...(!isProd ? ["ws://localhost:*", "wss://localhost:*"] : [])],
         fontSrc:     ["'self'", "data:"],
@@ -363,7 +363,7 @@ async function startServer() {
   app.post("/api/payments/create", authenticate, (_req, res) => {
     res.json({
       stub: true,
-      message: "Оплата временно недоступна. Свяжитесь: pay@ardesign.by",
+      message: "Оплата временно недоступна. Свяжитесь: pay@ardesign.by",  // Sprint 2
       plans: { pro: { price: 20, currency: "BYN", period: "month", description: "Безлимитный AR" } },
     });
   });
