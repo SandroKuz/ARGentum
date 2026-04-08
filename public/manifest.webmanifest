@@ -1,25 +1,28 @@
 {
-  "name": "ARdesign.by — Примерь интерьер до покупки",
-  "short_name": "ARdesign.by",
+  "name": "ARGentum — Примерь дверь до покупки",
+  "short_name": "ARGentum",
   "description": "Дополненная реальность для вашего дома — без приложений, прямо в браузере",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0a0a12",
-  "theme_color": "#0a84ff",
+  "theme_color": "#0071e3",
   "orientation": "portrait-primary",
   "lang": "ru",
+  "dir": "ltr",
   "categories": ["shopping", "lifestyle"],
   "icons": [
     { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
     { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
   ],
   "screenshots": [
-    { "src": "/screenshots/home.jpg",    "sizes": "390x844", "type": "image/jpeg", "label": "Главная — выбор товара" },
-    { "src": "/screenshots/catalog.jpg", "sizes": "390x844", "type": "image/jpeg", "label": "Каталог товаров" },
-    { "src": "/screenshots/ar.jpg",      "sizes": "390x844", "type": "image/jpeg", "label": "AR примерка в комнате" }
+    { "src": "/screenshots/home.jpg",    "sizes": "390x844", "type": "image/jpeg", "form_factor": "narrow", "label": "Главная — выбор двери" },
+    { "src": "/screenshots/catalog.jpg", "sizes": "390x844", "type": "image/jpeg", "form_factor": "narrow", "label": "Каталог дверей" },
+    { "src": "/screenshots/ar.jpg",      "sizes": "390x844", "type": "image/jpeg", "form_factor": "narrow", "label": "AR примерка в комнате" }
   ],
   "shortcuts": [
-    { "name": "Каталог",   "url": "/catalog",  "description": "Каталог товаров" },
-    { "name": "Избранное", "url": "/wishlist", "description": "Сохранённые товары" }
-  ]
+    { "name": "Каталог",   "url": "/doors/entrance", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }], "description": "Входные двери" },
+    { "name": "Избранное", "url": "/wishlist",        "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }], "description": "Сохранённые двери" }
+  ],
+  "related_applications": [],
+  "prefer_related_applications": false
 }

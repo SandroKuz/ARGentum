@@ -247,10 +247,13 @@ async function startServer() {
     contentSecurityPolicy: {
       directives: {
         defaultSrc:  ["'self'"],
-        scriptSrc:   ["'self'", "'wasm-unsafe-eval'", "unpkg.com", "cdn.jsdelivr.net"],
+        // Dev: Vite HMR requires 'unsafe-inline' for injected bootstrap scripts
+        scriptSrc:   ["'self'", "'wasm-unsafe-eval'", "unpkg.com", "cdn.jsdelivr.net",
+                      ...(!isProd ? ["'unsafe-inline'"] : [])],
         styleSrc:    ["'self'", "'unsafe-inline'"],
-        imgSrc:      ["'self'", "data:", "blob:", "*.ardesign.by"],
-        connectSrc:  ["'self'"],
+        imgSrc:      ["'self'", "data:", "blob:", "*.argentum.by"],
+        // Dev: Vite HMR WebSocket + production API origin
+        connectSrc:  ["'self'", "blob:", ...(!isProd ? ["ws://localhost:*", "wss://localhost:*"] : [])],
         fontSrc:     ["'self'", "data:"],
         objectSrc:   ["'none'"],
         mediaSrc:    ["'self'", "blob:"],
@@ -268,7 +271,8 @@ async function startServer() {
   app.use(cookieParser());
 
   // ── Rate limiters ────────────────────────────────────────────────────────
-  app.use("/api/", rateLimit({ windowMs: 15 * 60 * 1000, max: 300, standardHeaders: true, legacyHeaders: false, message: { error: "Too many requests" } }));
+  // /api/health is mounted before these limiters and is exempt
+  app.use("/api/", rateLimit({ windowMs: 15 * 60 * 1000, max: 300, standardHeaders: true, legacyHeaders: false, message: { error: "Too many requests" }, skip: (req) => req.path === "/health" }));
   app.use("/api/auth/", rateLimit({ windowMs: 15 * 60 * 1000, max: 20, message: { error: "Too many login attempts, try again later" } }));
   const readLimiter = rateLimit({ windowMs: 60 * 1000, max: 60, message: { error: "Too many requests" } });
 
@@ -347,6 +351,13 @@ async function startServer() {
   app.use("/api/seller",  sellerRouter(deps));
   app.use("/api",         socialRouter(deps));
   app.use("/api/admin",   adminRouter(deps));
+
+  // ── Health check — Railway / uptime monitors (exempt from rate limits) ──
+  app.get("/api/health", (_req, res) => {
+    const uptime = process.uptime();
+    const dbOk = !!db.prepare("SELECT 1").get();
+    res.json({ ok: dbOk, uptime: Math.floor(uptime), env: isProd ? "production" : "development", ts: Date.now() });
+  });
 
   // Payments stub (Sprint 2)
   app.post("/api/payments/create", authenticate, (_req, res) => {
