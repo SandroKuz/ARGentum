@@ -9,12 +9,43 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
   const router = Router();
 
   // Seller-only guard
-  function requireSeller(req: AuthRequest, res: any, next: any) {
+  function requireSeller(req: AuthRequest, res: import("express").Response, next: import("express").NextFunction) {
     if (req.user?.role !== "seller" && req.user?.role !== "admin") {
       return res.status(403).json({ error: "Forbidden" });
     }
     next();
   }
+
+  // GET /api/seller/stats — real analytics for dashboard
+  router.get("/stats", authenticate, requireSeller, (req: AuthRequest, res) => {
+    const sellerId = req.user!.id;
+    const totalProducts = (db.prepare(
+      "SELECT count(*) as c FROM products WHERE seller_id = ? AND is_active = 1"
+    ).get(sellerId) as { c: number }).c;
+    const productsWithModel = (db.prepare(
+      "SELECT count(*) as c FROM products WHERE seller_id = ? AND is_active = 1 AND model_url IS NOT NULL"
+    ).get(sellerId) as { c: number }).c;
+    const arViewsTotal = (db.prepare(
+      "SELECT count(*) as c FROM ar_views av JOIN products p ON p.id = av.model_id WHERE p.seller_id = ?"
+    ).get(sellerId) as { c: number }).c;
+    const arViewsWeek = (db.prepare(
+      "SELECT count(*) as c FROM ar_views av JOIN products p ON p.id = av.model_id WHERE p.seller_id = ? AND av.created_at >= datetime('now', '-7 days')"
+    ).get(sellerId) as { c: number }).c;
+    const arViewsPrevWeek = (db.prepare(
+      "SELECT count(*) as c FROM ar_views av JOIN products p ON p.id = av.model_id WHERE p.seller_id = ? AND av.created_at >= datetime('now', '-14 days') AND av.created_at < datetime('now', '-7 days')"
+    ).get(sellerId) as { c: number }).c;
+    const weekChange = arViewsPrevWeek > 0
+      ? Math.round(((arViewsWeek - arViewsPrevWeek) / arViewsPrevWeek) * 100)
+      : arViewsWeek > 0 ? 100 : 0;
+
+    res.json({
+      total_products: totalProducts,
+      products_with_model: productsWithModel,
+      ar_views_total: arViewsTotal,
+      ar_views_week: arViewsWeek,
+      ar_views_week_change: weekChange,
+    });
+  });
 
   // GET /api/seller/api-key
   router.get("/api-key", authenticate, requireSeller, (req: AuthRequest, res) => {
@@ -56,6 +87,33 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
     } catch {
       res.status(502).json({ error: "Meshy API unavailable" });
     }
+  });
+
+  // POST /api/seller/products  — create product after 3D generation
+  router.post("/products", authenticate, requireSeller, (req: AuthRequest, res) => {
+    const { name, price, category, model_url, thumbnail_url, width_mm, height_mm, depth_mm } = req.body;
+    if (!name || typeof name !== "string") return res.status(400).json({ error: "name required" });
+    if (!model_url || typeof model_url !== "string") return res.status(400).json({ error: "model_url required" });
+    const priceNum = Number(price);
+    if (!priceNum || priceNum <= 0) return res.status(400).json({ error: "price must be positive" });
+    const cat = category === "entrance" || category === "interior" ? category : "interior";
+
+    const result = db.prepare(`
+      INSERT INTO products (name, price, category, model_url, thumbnail_url,
+        width_mm, height_mm, depth_mm, seller_id, is_active)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+    `).run(
+      name.trim(),
+      priceNum,
+      cat,
+      model_url,
+      thumbnail_url || null,
+      Number(width_mm) || 2000,
+      Number(height_mm) || 900,
+      Number(depth_mm) || 80,
+      req.user!.id,
+    );
+    res.json({ id: result.lastInsertRowid });
   });
 
   // POST /api/referrals

@@ -113,6 +113,39 @@ export async function deleteAccount(): Promise<void> {
   clearToken();
 }
 
+// ─── Seller: stats + products ──────────────────────────────────
+export interface SellerStats {
+  total_products: number;
+  products_with_model: number;
+  ar_views_total: number;
+  ar_views_week: number;
+  ar_views_week_change: number;
+}
+
+export async function getSellerStats(): Promise<SellerStats> {
+  return request("/api/seller/stats");
+}
+
+// ─── Seller: 3D generation ─────────────────────────────────────
+export async function generate3d(image_url: string): Promise<{ task_id: string }> {
+  return request("/api/seller/generate-3d", {
+    method: "POST",
+    body: JSON.stringify({ image_url }),
+  });
+}
+
+export async function poll3d(task_id: string): Promise<{ status: string; model_url: string | null }> {
+  return request(`/api/seller/generate-3d/${encodeURIComponent(task_id)}`);
+}
+
+export async function createSellerProduct(data: {
+  name: string; price: number; category: string;
+  model_url: string; thumbnail_url?: string;
+  width_mm?: number; height_mm?: number; depth_mm?: number;
+}): Promise<{ id: number }> {
+  return request("/api/seller/products", { method: "POST", body: JSON.stringify(data) });
+}
+
 // ─── Payments (stub) ───────────────────────────────────────────
 export async function createPayment() {
   return request("/api/payments/create", { method: "POST" });

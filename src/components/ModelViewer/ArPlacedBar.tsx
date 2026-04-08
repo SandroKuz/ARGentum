@@ -2,8 +2,17 @@ import { useState, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "../../hooks/useToast";
 import { formatPrice } from "../../lib/utils";
+import { ScreenshotBtn } from "../ScreenshotBtn";
 import type { AiRecommendation } from "../../hooks/useAiDesigner";
+import type { ModelViewerElement } from "@google/model-viewer";
 import type { Product } from "../../types";
+
+function hexToRgba(hex: string): [number, number, number, number] {
+  const r = parseInt(hex.slice(1, 3), 16) / 255;
+  const g = parseInt(hex.slice(3, 5), 16) / 255;
+  const b = parseInt(hex.slice(5, 7), 16) / 255;
+  return [r, g, b, 1];
+}
 
 const DOOR_COLORS = [
   { id: "natural", label: "Натуральный", hex: "#c9a97a" },
@@ -25,15 +34,27 @@ interface Props {
   setAiState: (s: "idle" | "thinking" | "done") => void;
   aiRec: AiRecommendation | null;
   onAiDesigner: () => void;
+  viewerRef: React.RefObject<ModelViewerElement | null>;
 }
 
 export function ArPlacedBar({
   product, sellerSlug, similarProducts,
-  arStatus, aiState, setAiState, aiRec, onAiDesigner,
+  arStatus, aiState, setAiState, aiRec, onAiDesigner, viewerRef,
 }: Props) {
   const [showColors, setShowColors] = useState(false);
   const [activeColor, setActiveColor] = useState(DOOR_COLORS[0].id);
   const [showSwap, setShowSwap] = useState(false);
+
+  const applyMaterialColor = useCallback((colorHex: string) => {
+    const viewer = viewerRef.current;
+    if (!viewer) return;
+    const materials = viewer.model?.materials;
+    if (!materials || materials.length === 0) return;
+    const rgba = hexToRgba(colorHex);
+    for (const material of materials) {
+      material.pbrMetallicRoughness.setBaseColorFactor(rgba);
+    }
+  }, [viewerRef]);
   const [shared, setShared] = useState(false);
   const [showShareMenu, setShowShareMenu] = useState(false);
 
@@ -91,7 +112,7 @@ export function ArPlacedBar({
                     key={c.id}
                     className={`ar-color-swatch ${activeColor === c.id ? "active" : ""}`}
                     style={{ background: c.hex }}
-                    onClick={() => setActiveColor(c.id)}
+                    onClick={() => { setActiveColor(c.id); applyMaterialColor(c.hex); }}
                     title={c.label}
                     aria-label={c.label}
                   />
@@ -127,6 +148,8 @@ export function ArPlacedBar({
                   ? <span className="ar-action-spinner" />
                   : <span>✨</span>}
               </button>
+
+              <ScreenshotBtn productName={product.name} productPrice={formatPrice(product.price)} />
 
               <button className="ar-action-btn" onClick={handleShare} aria-label="Поделиться">
                 {shared
