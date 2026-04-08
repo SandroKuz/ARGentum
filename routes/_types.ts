@@ -1,0 +1,63 @@
+/**
+ * Shared types and dependency bundle passed to every route factory.
+ * Avoids circular imports: server.ts creates Deps, routes consume Deps.
+ */
+import type { Request, Response, NextFunction } from "express";
+import type Database from "better-sqlite3";
+
+// ─── DB Row types ─────────────────────────────────────────────────────────
+export interface UserRow {
+  id: number; email: string; password_hash: string;
+  role: "user" | "seller" | "admin"; plan: "free" | "pro";
+  plan_ends_at: string | null; ar_credits: number; created_at: string;
+}
+export interface SafeUserRow {
+  id: number; email: string; role: string; plan: string;
+  plan_ends_at: string | null; ar_credits: number;
+}
+export interface ProductRow {
+  id: number; name: string; description: string; model_url: string;
+  thumbnail_url: string | null; price: number; category: string;
+  manufacturer_id: number | null; seller_id: number | null;
+  width_mm: number; height_mm: number; depth_mm: number;
+  is_active: number; created_at: string;
+  manufacturer_name?: string; manufacturer_slug?: string;
+}
+export interface ManufacturerRow {
+  id: number; name: string; slug: string; logo_url: string | null; is_active: number;
+}
+export interface ReferralRow {
+  id: number; seller_id: number; model_id: number; slug: string;
+  discount_percent: number; is_active: number; seller_email?: string;
+}
+export interface ReviewRow {
+  id: number; rating: number; text: string | null;
+  ar_used: number; created_at: string; user_email: string | null;
+}
+export interface JwtPayload { id: number; }
+
+// ─── Augmented Express Request ────────────────────────────────────────────
+export interface AuthRequest extends Request {
+  user?: SafeUserRow;
+  sessionId?: string;
+}
+
+// ─── Middleware signatures ────────────────────────────────────────────────
+export type Middleware = (req: AuthRequest, res: Response, next: NextFunction) => void;
+
+// ─── Deps bundle passed to route factories ────────────────────────────────
+export interface RouteDeps {
+  db: InstanceType<typeof Database>;
+  stmts: Record<string, any>;
+  authenticate: Middleware;
+  optionalAuth: Middleware;
+  requireAdmin: Middleware;
+  parseId: (val: unknown) => number | null;
+  rotateSession: (req: AuthRequest, res: Response, userId: number) => string;
+  createAuthToken: (userId: number) => string;
+  dbCount: (sql: string, ...params: unknown[]) => number;
+  countArViews: (user: SafeUserRow | null, sessionId: string) => number;
+  FREE_AR_LIMIT: number;
+  MESHY_API_KEY: string | undefined;
+  JWT_SECRET: string;
+}

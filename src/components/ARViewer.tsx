@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import type { ModelViewerElement } from "@google/model-viewer";
 import type { Product } from "../types";
 import "@google/model-viewer";
 
@@ -9,7 +10,7 @@ interface Props {
 }
 
 export function ARViewer({ product, arActive, onArStart }: Props) {
-  const ref = useRef<any>(null);
+  const ref = useRef<ModelViewerElement>(null);
 
   useEffect(() => {
     // When arActive becomes true, trigger AR session

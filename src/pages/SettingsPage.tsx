@@ -1,11 +1,11 @@
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useSession } from "../hooks/useSession";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 import { useTheme, type Theme } from "../hooks/useTheme";
 import { toast } from "../hooks/useToast";
 import { MetaTags } from "../components/MetaTags";
-import { apiFetch } from "../lib/api";
+import { apiFetch, deleteAccount } from "../lib/api";
 
 const THEME_LABELS: Record<Theme, string> = {
   light:  "Светлая",
@@ -17,15 +17,32 @@ export function SettingsPage() {
   useAuthGuard();
   const { user, logout } = useSession();
   const { theme, setTheme } = useTheme();
+  const navigate = useNavigate();
   const [apiKeyVisible, setApiKeyVisible] = useState(false);
   const [copied, setCopied] = useState(false);
   const [apiKey, setApiKey] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     apiFetch<{ api_key: string }>("/api/seller/api-key")
       .then(d => setApiKey(d.api_key))
       .catch(() => {/* not a seller */});
   }, []);
+
+  const handleDeleteAccount = async () => {
+    setDeleting(true);
+    try {
+      await deleteAccount();
+      logout();
+      navigate("/", { replace: true });
+      toast.success("Аккаунт удалён", "✓");
+    } catch {
+      toast.error("Не удалось удалить аккаунт. Попробуйте позже.");
+      setDeleting(false);
+      setConfirmDelete(false);
+    }
+  };
 
   const copyApiKey = async () => {
     if (!apiKey) return;
@@ -196,6 +213,51 @@ export function SettingsPage() {
                 <p className="settings-row-label" style={{ color: "#ff3b30" }}>Выйти из аккаунта</p>
               </div>
             </button>
+
+            <div className="settings-divider" />
+
+            {!confirmDelete ? (
+              <button
+                className="settings-row settings-row-action settings-danger-row"
+                onClick={() => setConfirmDelete(true)}
+              >
+                <div className="settings-row-icon" style={{ background: "rgba(255,59,48,.08)", color: "#ff3b30" }}>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                    <path d="M10 11v6M14 11v6" /><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+                  </svg>
+                </div>
+                <div className="settings-row-info">
+                  <p className="settings-row-label" style={{ color: "#ff3b30" }}>Удалить аккаунт</p>
+                  <p className="settings-row-value">Все данные будут удалены навсегда</p>
+                </div>
+              </button>
+            ) : (
+              <div style={{ padding: "14px 16px" }}>
+                <p style={{ fontSize: 13, color: "#ff3b30", fontWeight: 600, marginBottom: 6 }}>
+                  Удалить аккаунт навсегда?
+                </p>
+                <p style={{ fontSize: 12, color: "var(--color-sub)", marginBottom: 12, lineHeight: 1.5 }}>
+                  Ваши данные, история просмотров и настройки будут удалены. Это действие нельзя отменить.
+                </p>
+                <div style={{ display: "flex", gap: 8 }}>
+                  <button
+                    className="settings-delete-confirm-btn"
+                    onClick={handleDeleteAccount}
+                    disabled={deleting}
+                  >
+                    {deleting ? "Удаление..." : "Да, удалить"}
+                  </button>
+                  <button
+                    className="settings-delete-cancel-btn"
+                    onClick={() => setConfirmDelete(false)}
+                    disabled={deleting}
+                  >
+                    Отмена
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </main>

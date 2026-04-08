@@ -1,0 +1,38 @@
+# Cloudflare / Netlify / static host cache headers
+# These are picked up by Cloudflare Pages automatically.
+# For plain VPS + Nginx — see scripts/nginx.conf instead.
+
+# ── Immutable hashed assets (Vite adds hash to filename) ──────────────────────
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# ── GLB / 3D models (large, rarely change) ───────────────────────────────────
+*.glb
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+
+# ── Images ───────────────────────────────────────────────────────────────────
+*.webp
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+*.jpg
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+*.png
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+
+# ── Manifest / service worker (must revalidate) ──────────────────────────────
+/manifest.webmanifest
+  Cache-Control: public, max-age=3600
+/sw.js
+  Cache-Control: no-cache
+
+# ── HTML — always revalidate (SPA shell) ─────────────────────────────────────
+/
+  Cache-Control: public, max-age=0, must-revalidate
+/*.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+# ── Security headers (applied globally) ──────────────────────────────────────
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(self), microphone=(), geolocation=()

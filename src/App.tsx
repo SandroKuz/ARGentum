@@ -3,6 +3,7 @@ import { Routes, Route } from "react-router-dom";
 import { SessionContext, useSessionProvider } from "./hooks/useSession";
 import { useTheme } from "./hooks/useTheme";
 import { PwaPrompt } from "./components/PwaPrompt";
+import { CookieBanner } from "./components/CookieBanner";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { ToastContainer } from "./components/ToastContainer";
 import { BottomNav } from "./components/BottomNav";
@@ -80,6 +81,7 @@ export default function App() {
       </Suspense>
       <BottomNav />
       <KeyboardHelp />
+      <CookieBanner />
       <PwaPrompt />
       <ToastContainer />
       </ErrorBoundary>

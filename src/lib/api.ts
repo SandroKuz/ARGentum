@@ -101,6 +101,12 @@ export async function trackArView(model_id: number): Promise<{ allowed: boolean;
   }
 }
 
+// ─── Account management ────────────────────────────────────────
+export async function deleteAccount(): Promise<void> {
+  await request("/api/auth/account", { method: "DELETE" });
+  clearToken();
+}
+
 // ─── Payments (stub) ───────────────────────────────────────────
 export async function createPayment() {
   return request("/api/payments/create", { method: "POST" });
