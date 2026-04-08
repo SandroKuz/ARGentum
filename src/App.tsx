@@ -30,6 +30,7 @@ const OfertaPage          = lazy(() => import("./pages/legal/OfertaPage").then(m
 const PrivacyPage         = lazy(() => import("./pages/legal/PrivacyPage").then(m => ({ default: m.PrivacyPage })));
 const SellerAgreementPage = lazy(() => import("./pages/legal/SellerAgreementPage").then(m => ({ default: m.SellerAgreementPage })));
 const AdminPage           = lazy(() => import("./pages/AdminPage").then(m => ({ default: m.AdminPage })));
+const ReferralsPage       = lazy(() => import("./pages/ReferralsPage").then(m => ({ default: m.ReferralsPage })));
 
 function PageLoader() {
   return (
@@ -71,6 +72,7 @@ export default function App() {
           <Route path="/settings"                element={<SettingsPage />} />
           <Route path="/onboarding"              element={<OnboardingPage />} />
 
+          <Route path="/referrals"               element={<ReferralsPage />} />
           <Route path="/admin"                   element={<AdminPage />} />
 
           {/* ── Legal (lazy) ── */}

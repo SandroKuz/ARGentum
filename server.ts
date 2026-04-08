@@ -17,7 +17,8 @@ import { socialRouter }   from "./routes/social.js";
 import { adminRouter }    from "./routes/admin.js";
 import { aiRouter }       from "./routes/ai.js";
 import { paymentsRouter } from "./routes/payments.js";
-import { storageRouter }  from "./routes/storage.js";
+import { storageRouter }   from "./routes/storage.js";
+import { referralsRouter } from "./routes/referrals.js";
 import type { SafeUserRow, JwtPayload, AuthRequest } from "./routes/_types.js";
 
 // ─── Config ────────────────────────────────────────────────────────────────
@@ -402,7 +403,8 @@ async function startServer() {
   app.use("/api/admin",    adminRouter(deps));
   app.use("/api/ai",       aiRouter(deps));
   app.use("/api/payments", paymentsRouter(deps));
-  app.use("/api/storage",  storageRouter(deps));
+  app.use("/api/storage",   storageRouter(deps));
+  app.use("/api/referrals", referralsRouter(deps));
 
   // ── Health check — Railway / uptime monitors (exempt from rate limits) ──
   app.get("/api/health", (_req, res) => {

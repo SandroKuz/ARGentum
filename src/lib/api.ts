@@ -182,3 +182,19 @@ export async function deleteMyProduct(id: number): Promise<void> {
 export async function createPayment() {
   return request("/api/payments/create", { method: "POST" });
 }
+
+// ─── Referrals ─────────────────────────────────────────────────
+export interface ReferralLink {
+  id: number; slug: string; discount_percent: number; is_active: number;
+  created_at: string; product_id: number; product_name: string;
+  thumbnail_url: string | null; clicks: number;
+}
+export async function getReferralLinks(): Promise<ReferralLink[]> {
+  return request("/api/referrals");
+}
+export async function createReferralLink(product_id: number, discount_percent: number): Promise<{ id: number; slug: string; share_url: string }> {
+  return request("/api/referrals", { method: "POST", body: JSON.stringify({ product_id, discount_percent }) });
+}
+export async function deleteReferralLink(id: number): Promise<void> {
+  await request(`/api/referrals/${id}`, { method: "DELETE" });
+}

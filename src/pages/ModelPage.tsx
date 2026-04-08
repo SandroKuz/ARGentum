@@ -48,6 +48,22 @@ export function ModelPage() {
   } = useArSession(product, viewerRef, isReferral);
 
   const { aiState, setAiState, aiRec, handleAiDesigner } = useAiDesigner();
+  const [depthSupported, setDepthSupported] = useState(false);
+
+  // Detect WebXR Depth API (Chrome Android 90+)
+  useEffect(() => {
+    const xr = (navigator as Navigator & { xr?: { isSessionSupported: (mode: string) => Promise<boolean> } }).xr;
+    if (!xr?.isSessionSupported) return;
+    xr.isSessionSupported("immersive-ar").then((supported: boolean) => {
+      if (!supported) return;
+      // Depth-sensing is only detectable at session-request time; we optimistically
+      // enable xr-environment on Chromium-based browsers (where depth-sensing ships)
+      const ua = navigator.userAgent;
+      const isChromiumAndroid = /Android/.test(ua) && /Chrome\/(\d+)/.test(ua)
+        && parseInt((/Chrome\/(\d+)/.exec(ua) ?? ["0", "0"])[1], 10) >= 90;
+      setDepthSupported(isChromiumAndroid);
+    }).catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (!id) return;
@@ -102,6 +118,7 @@ export function ModelPage() {
           ar-modes="webxr scene-viewer quick-look"
           ar-scale="fixed"
           ar-placement={arPlacement}
+          {...(depthSupported ? { "xr-environment": "" } : {})}
           camera-controls=""
           auto-rotate=""
           shadow-intensity="1"
@@ -115,6 +132,7 @@ export function ModelPage() {
               <path d="M21 17v2a2 2 0 0 1-2 2h-2" /><path d="M7 21H5a2 2 0 0 1-2-2v-2" />
             </svg>
             Поставить в комнату
+            {depthSupported && <span className="mv-depth-badge">Depth AR</span>}
           </button>
         </model-viewer>
 

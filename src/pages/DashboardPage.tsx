@@ -140,6 +140,16 @@ export function DashboardPage() {
               <p className="dash-action-label">Тариф</p>
               <p className="dash-action-sub">{quota?.plan === "pro" ? "Pro активен" : "Free план"}</p>
             </Link>
+            <Link to="/referrals" className="dash-action-card">
+              <div className="dash-action-icon" style={{ background: "rgba(0,122,255,.12)", color: "#007aff" }}>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                </svg>
+              </div>
+              <p className="dash-action-label">Рефералы</p>
+              <p className="dash-action-sub">AR-ссылки клиентам</p>
+            </Link>
           </div>
         </section>
 

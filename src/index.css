@@ -566,6 +566,14 @@ button { font: inherit; cursor: pointer; }
   letter-spacing: -.2px;
 }
 .mv-ar-btn:active { transform: translateX(-50%) scale(.97); }
+.mv-depth-badge {
+  display: inline-flex; align-items: center; gap: 3px;
+  background: rgba(0,200,100,.25); color: #00e878;
+  border: 1px solid rgba(0,200,100,.4); border-radius: 6px;
+  font-size: 10px; font-weight: 700; letter-spacing: .5px;
+  padding: 1px 5px; margin-left: 6px; vertical-align: middle;
+  text-transform: uppercase;
+}
 
 /* Bottom sheet */
 .model-sheet {
@@ -4151,3 +4159,44 @@ button { font: inherit; cursor: pointer; }
 .billing-banner--error   { background: rgba(255,59,48,.10); color: #c0392b; }
 .billing-banner--info    { background: rgba(0,113,227,.08); color: #0055b3; }
 .billing-banner a { color: inherit; font-weight: 700; }
+
+/* ── Referrals Page ────────────────────────────────────────────── */
+.ref-create-card {
+  background: var(--bg-2, #f5f5f7); border-radius: 16px; padding: 16px;
+  margin-bottom: 20px;
+}
+.ref-section-title { font-size: 15px; font-weight: 700; color: var(--text, #1a1a2e); margin-bottom: 4px; }
+.ref-section-desc  { font-size: 13px; color: #8e8e93; margin-bottom: 12px; }
+.ref-create-form   { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.ref-discount-input { width: 80px !important; flex-shrink: 0; }
+.ref-list { display: flex; flex-direction: column; gap: 10px; }
+.ref-card {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--bg-2, #f5f5f7); border-radius: 14px; padding: 10px 12px;
+}
+.ref-card-inactive { opacity: .5; }
+.ref-thumb { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; flex-shrink: 0; }
+.ref-info  { flex: 1; min-width: 0; }
+.ref-product-name { font-size: 14px; font-weight: 600; color: var(--text, #1a1a2e); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ref-meta  { display: flex; align-items: center; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
+.ref-badge { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 8px; }
+.ref-badge-discount { background: rgba(255,149,0,.15); color: #c77700; }
+.ref-badge-clicks   { background: rgba(0,122,255,.1); color: #007aff; }
+.ref-slug  { font-size: 11px; color: #8e8e93; font-family: monospace; }
+.ref-actions { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+.ref-copy-btn {
+  width: 32px; height: 32px; border-radius: 8px; border: none;
+  background: rgba(0,0,0,.06); color: #1a1a2e; display: flex; align-items: center; justify-content: center;
+  cursor: pointer; transition: background .12s;
+}
+.ref-copy-btn:active { background: rgba(0,0,0,.12); }
+.ref-copy-btn-done { background: rgba(52,199,89,.15); color: #1a7a35; }
+.ref-delete-btn {
+  width: 32px; height: 32px; border-radius: 8px; border: none;
+  background: rgba(255,59,48,.08); color: #c0392b; display: flex; align-items: center; justify-content: center;
+  cursor: pointer; transition: background .12s;
+}
+.ref-delete-btn:active { background: rgba(255,59,48,.18); }
+[data-theme="dark"] .ref-create-card,
+[data-theme="dark"] .ref-card { background: var(--bg-2); }
+[data-theme="dark"] .ref-copy-btn { background: rgba(255,255,255,.08); color: var(--text); }
