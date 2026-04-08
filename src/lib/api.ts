@@ -113,6 +113,19 @@ export async function deleteAccount(): Promise<void> {
   clearToken();
 }
 
+// ─── Seller: stats + products ──────────────────────────────────
+export interface SellerStats {
+  total_products: number;
+  products_with_model: number;
+  ar_views_total: number;
+  ar_views_week: number;
+  ar_views_week_change: number;
+}
+
+export async function getSellerStats(): Promise<SellerStats> {
+  return request("/api/seller/stats");
+}
+
 // ─── Seller: 3D generation ─────────────────────────────────────
 export async function generate3d(image_url: string): Promise<{ task_id: string }> {
   return request("/api/seller/generate-3d", {

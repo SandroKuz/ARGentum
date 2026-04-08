@@ -16,6 +16,37 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
     next();
   }
 
+  // GET /api/seller/stats — real analytics for dashboard
+  router.get("/stats", authenticate, requireSeller, (req: AuthRequest, res) => {
+    const sellerId = req.user!.id;
+    const totalProducts = (db.prepare(
+      "SELECT count(*) as c FROM products WHERE seller_id = ? AND is_active = 1"
+    ).get(sellerId) as { c: number }).c;
+    const productsWithModel = (db.prepare(
+      "SELECT count(*) as c FROM products WHERE seller_id = ? AND is_active = 1 AND model_url IS NOT NULL"
+    ).get(sellerId) as { c: number }).c;
+    const arViewsTotal = (db.prepare(
+      "SELECT count(*) as c FROM ar_views av JOIN products p ON p.id = av.model_id WHERE p.seller_id = ?"
+    ).get(sellerId) as { c: number }).c;
+    const arViewsWeek = (db.prepare(
+      "SELECT count(*) as c FROM ar_views av JOIN products p ON p.id = av.model_id WHERE p.seller_id = ? AND av.created_at >= datetime('now', '-7 days')"
+    ).get(sellerId) as { c: number }).c;
+    const arViewsPrevWeek = (db.prepare(
+      "SELECT count(*) as c FROM ar_views av JOIN products p ON p.id = av.model_id WHERE p.seller_id = ? AND av.created_at >= datetime('now', '-14 days') AND av.created_at < datetime('now', '-7 days')"
+    ).get(sellerId) as { c: number }).c;
+    const weekChange = arViewsPrevWeek > 0
+      ? Math.round(((arViewsWeek - arViewsPrevWeek) / arViewsPrevWeek) * 100)
+      : arViewsWeek > 0 ? 100 : 0;
+
+    res.json({
+      total_products: totalProducts,
+      products_with_model: productsWithModel,
+      ar_views_total: arViewsTotal,
+      ar_views_week: arViewsWeek,
+      ar_views_week_change: weekChange,
+    });
+  });
+
   // GET /api/seller/api-key
   router.get("/api-key", authenticate, requireSeller, (req: AuthRequest, res) => {
     const key = "dsar_live_" + createHmac("sha256", JWT_SECRET)

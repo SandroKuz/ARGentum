@@ -5,7 +5,8 @@ import { useState, useEffect } from "react";
 import { toast } from "../hooks/useToast";
 import { MetaTags } from "../components/MetaTags";
 import { emailToSlug } from "../lib/utils";
-import { getProducts } from "../lib/api";
+import { getProducts, getSellerStats } from "../lib/api";
+import type { SellerStats } from "../lib/api";
 import type { Product } from "../types";
 
 export function DashboardPage() {
@@ -13,6 +14,7 @@ export function DashboardPage() {
   const { user, logout, quota } = useSession();
   const [copiedId, setCopiedId] = useState<number | null>(null);
   const [myProducts, setMyProducts] = useState<Product[]>([]);
+  const [sellerStats, setSellerStats] = useState<SellerStats | null>(null);
 
   const sellerSlug = user ? emailToSlug(user.email) : "my-store";
 
@@ -21,6 +23,9 @@ export function DashboardPage() {
     getProducts(undefined, undefined, sellerSlug)
       .then(ps => setMyProducts(ps.slice(0, 5)))
       .catch(() => {});
+    if (user.role === "seller" || user.role === "admin") {
+      getSellerStats().then(setSellerStats).catch(() => {});
+    }
   }, [user, sellerSlug]);
 
   const copyRef = async (productId: number) => {
@@ -32,10 +37,20 @@ export function DashboardPage() {
   };
 
   const stats = [
-    { value: "1 240", label: "AR просмотров", sub: "+18% за неделю", color: "#0071e3" },
-    { value: "12", label: "Продуктов", sub: "8 с 3D моделью", color: "#34c759" },
-    { value: "3.2%", label: "Конверсия", sub: "↑ 0.4 пп", color: "#af52de" },
-    { value: "24 600", label: "BYN продаж", sub: "за 30 дней", color: "#ff9500" },
+    {
+      value: sellerStats ? sellerStats.ar_views_total.toLocaleString("ru-RU") : "—",
+      label: "AR просмотров",
+      sub: sellerStats ? `${sellerStats.ar_views_week_change >= 0 ? "+" : ""}${sellerStats.ar_views_week_change}% за неделю` : "загрузка...",
+      color: "#0071e3",
+    },
+    {
+      value: sellerStats ? String(sellerStats.total_products) : "—",
+      label: "Продуктов",
+      sub: sellerStats ? `${sellerStats.products_with_model} с 3D моделью` : "загрузка...",
+      color: "#34c759",
+    },
+    { value: "—", label: "Конверсия", sub: "скоро", color: "#af52de" },
+    { value: "—", label: "BYN продаж", sub: "скоро", color: "#ff9500" },
   ];
 
   const recent = [
