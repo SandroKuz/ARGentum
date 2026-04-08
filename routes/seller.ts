@@ -9,7 +9,7 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
   const router = Router();
 
   // Seller-only guard
-  function requireSeller(req: AuthRequest, res: any, next: any) {
+  function requireSeller(req: AuthRequest, res: import("express").Response, next: import("express").NextFunction) {
     if (req.user?.role !== "seller" && req.user?.role !== "admin") {
       return res.status(403).json({ error: "Forbidden" });
     }
