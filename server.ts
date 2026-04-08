@@ -267,6 +267,9 @@ async function startServer() {
     crossOriginEmbedderPolicy: false,
   }));
 
+  // Higher body limit for 3D generation and product creation (base64 thumbnails)
+  app.use("/api/seller/generate-3d", express.json({ limit: "10mb" }));
+  app.use("/api/seller/products", express.json({ limit: "10mb" }));
   app.use(express.json({ limit: "50kb" }));
   app.use(cookieParser());
 
