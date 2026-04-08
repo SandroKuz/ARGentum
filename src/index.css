@@ -1244,8 +1244,11 @@ button { font: inherit; cursor: pointer; }
   transition: transform .15s;
 }
 .cat-card:active { transform: scale(.97); }
+.cats-grid-4 { grid-template-columns: 1fr 1fr; }
 .cat-card-entrance { background: linear-gradient(145deg, #1a1a2e 0%, #16213e 100%); }
 .cat-card-interior { background: linear-gradient(145deg, #2d1b69 0%, #1a0a3d 100%); }
+.cat-card-furniture { background: linear-gradient(145deg, #1a2e1a 0%, #0d3b1e 100%); }
+.cat-card-lighting  { background: linear-gradient(145deg, #2e2010 0%, #3b2800 100%); }
 .cat-card-content {
   padding: 22px 16px 20px; display: flex; flex-direction: column; height: 100%;
 }
@@ -1944,6 +1947,7 @@ button { font: inherit; cursor: pointer; }
   .hero-ctas        { flex-direction: row; }
   .stats-grid       { grid-template-columns: repeat(4, 1fr); }
   .cats-grid        { grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .cats-grid-4      { grid-template-columns: repeat(4, 1fr); }
   .pipeline-steps   { max-width: 560px; margin: 0 auto; }
   .auth-v2-page     { padding: 40px 24px; }
   .dash-stats       { grid-template-columns: repeat(4, 1fr); }

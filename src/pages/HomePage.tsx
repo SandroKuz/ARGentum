@@ -333,34 +333,61 @@ export function HomePage() {
       ══════════════════════════════════════════════════ */}
       <section className="cats-section">
         <div className="cats-header">
-          <h2 className="section-title">Каталог дверей</h2>
-          <p className="section-sub">Входные и межкомнатные с AR примеркой</p>
+          <h2 className="section-title">Каталог</h2>
+          <p className="section-sub">Примерьте любой предмет в своём интерьере</p>
         </div>
-        <div className="cats-grid">
+        <div className="cats-grid cats-grid-4">
           <Link to="/doors/entrance" className="cat-card cat-card-entrance">
             <div className="cat-card-content">
               <div className="cat-card-icon">
-                <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                   <rect x="3" y="2" width="18" height="20" rx="2" />
                   <path d="M9 22V2" /><circle cx="15" cy="12" r="1" />
                 </svg>
               </div>
               <h3 className="cat-card-title">Входные двери</h3>
               <p className="cat-card-desc">Стальные, утеплённые, с отделкой</p>
-              <span className="cat-card-cta">Смотреть в AR →</span>
+              <span className="cat-card-cta">В AR →</span>
             </div>
           </Link>
           <Link to="/doors/interior" className="cat-card cat-card-interior">
             <div className="cat-card-content">
               <div className="cat-card-icon">
-                <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                   <rect x="5" y="2" width="14" height="20" rx="1" />
                   <circle cx="15" cy="12" r="1" />
                 </svg>
               </div>
               <h3 className="cat-card-title">Межкомнатные</h3>
               <p className="cat-card-desc">Массив, шпон, эмаль, экошпон</p>
-              <span className="cat-card-cta">Смотреть в AR →</span>
+              <span className="cat-card-cta">В AR →</span>
+            </div>
+          </Link>
+          <Link to="/doors/furniture" className="cat-card cat-card-furniture">
+            <div className="cat-card-content">
+              <div className="cat-card-icon">
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M20 9V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v2" />
+                  <path d="M2 11a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4H2v-4z" />
+                  <path d="M4 15v4" /><path d="M20 15v4" />
+                </svg>
+              </div>
+              <h3 className="cat-card-title">Мебель</h3>
+              <p className="cat-card-desc">Диваны, столы, кресла в вашей комнате</p>
+              <span className="cat-card-cta">В AR →</span>
+            </div>
+          </Link>
+          <Link to="/doors/lighting" className="cat-card cat-card-lighting">
+            <div className="cat-card-content">
+              <div className="cat-card-icon">
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M9 18h6" /><path d="M10 22h4" />
+                  <path d="M12 2a7 7 0 0 1 7 7c0 2.38-1.19 4.47-3 5.74V17H8v-2.26C6.19 13.47 5 11.38 5 9a7 7 0 0 1 7-7z" />
+                </svg>
+              </div>
+              <h3 className="cat-card-title">Освещение</h3>
+              <p className="cat-card-desc">Люстры, бра, напольные лампы</p>
+              <span className="cat-card-cta">В AR →</span>
             </div>
           </Link>
         </div>

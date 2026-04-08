@@ -9,9 +9,13 @@ import { MetaTags } from "../components/MetaTags";
 import type { Product, Manufacturer } from "../types";
 
 const CATEGORY_LABELS: Record<string, string> = {
-  entrance: "Входные двери",
-  interior: "Межкомнатные двери",
+  entrance:  "Входные двери",
+  interior:  "Межкомнатные двери",
+  furniture: "Мебель",
+  lighting:  "Освещение",
 };
+
+const VALID_CATEGORIES = new Set(["entrance", "interior", "furniture", "lighting"]);
 
 // Door silhouette SVG placeholder (no heavy 3D model per card)
 function DoorThumb({ category }: { category: string }) {
@@ -148,7 +152,7 @@ export function CatalogPage() {
   const [showCompare, setShowCompare] = useState(false);
 
   useEffect(() => {
-    if (category !== "entrance" && category !== "interior") {
+    if (category && !VALID_CATEGORIES.has(category)) {
       navigate("/", { replace: true });
     }
   }, [category, navigate]);

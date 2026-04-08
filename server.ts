@@ -17,6 +17,7 @@ import { socialRouter }   from "./routes/social.js";
 import { adminRouter }    from "./routes/admin.js";
 import { aiRouter }       from "./routes/ai.js";
 import { paymentsRouter } from "./routes/payments.js";
+import { storageRouter }  from "./routes/storage.js";
 import type { SafeUserRow, JwtPayload, AuthRequest } from "./routes/_types.js";
 
 // ─── Config ────────────────────────────────────────────────────────────────
@@ -117,6 +118,39 @@ db.exec(`
 
 // ─── Migrations (idempotent) ────────────────────────────────────────────────
 try { db.exec("ALTER TABLE users ADD COLUMN ar_credits INTEGER DEFAULT 0"); } catch { /* already exists */ }
+
+// Migrate products.category CHECK to include furniture + lighting
+{
+  const row = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='products'").get() as { sql: string } | undefined;
+  if (row && !row.sql.includes("furniture")) {
+    db.exec(`
+      PRAGMA foreign_keys = OFF;
+      BEGIN TRANSACTION;
+      ALTER TABLE products RENAME TO _products_old;
+      CREATE TABLE products (
+        id              INTEGER PRIMARY KEY AUTOINCREMENT,
+        name            TEXT NOT NULL,
+        description     TEXT,
+        model_url       TEXT NOT NULL,
+        thumbnail_url   TEXT,
+        price           REAL,
+        category        TEXT CHECK(category IN ('entrance','interior','furniture','lighting')) NOT NULL,
+        manufacturer_id INTEGER REFERENCES manufacturers(id),
+        seller_id       INTEGER REFERENCES users(id),
+        width_mm        INTEGER DEFAULT 900,
+        height_mm       INTEGER DEFAULT 2050,
+        depth_mm        INTEGER DEFAULT 40,
+        is_active       BOOLEAN DEFAULT 1,
+        created_at      DATETIME DEFAULT CURRENT_TIMESTAMP
+      );
+      INSERT INTO products SELECT * FROM _products_old;
+      DROP TABLE _products_old;
+      COMMIT;
+      PRAGMA foreign_keys = ON;
+    `);
+    console.log("✓ Migration: products.category expanded to include furniture + lighting");
+  }
+}
 
 // ─── Helpers ───────────────────────────────────────────────────────────────
 function dbCount(sql: string, ...params: unknown[]): number {
@@ -351,6 +385,11 @@ async function startServer() {
     GEMINI_API_KEY: process.env.GEMINI_API_KEY,
     BEPAID_SHOP_ID: process.env.BEPAID_SHOP_ID,
     BEPAID_SHOP_KEY: process.env.BEPAID_SHOP_KEY,
+    R2_ACCOUNT_ID:       process.env.R2_ACCOUNT_ID,
+    R2_ACCESS_KEY_ID:    process.env.R2_ACCESS_KEY_ID,
+    R2_SECRET_ACCESS_KEY: process.env.R2_SECRET_ACCESS_KEY,
+    R2_BUCKET:           process.env.R2_BUCKET,
+    R2_PUBLIC_URL:       process.env.R2_PUBLIC_URL,
     JWT_SECRET,
   };
 
@@ -363,6 +402,7 @@ async function startServer() {
   app.use("/api/admin",    adminRouter(deps));
   app.use("/api/ai",       aiRouter(deps));
   app.use("/api/payments", paymentsRouter(deps));
+  app.use("/api/storage",  storageRouter(deps));
 
   // ── Health check — Railway / uptime monitors (exempt from rate limits) ──
   app.get("/api/health", (_req, res) => {
