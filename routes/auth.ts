@@ -2,7 +2,7 @@ import { Router } from "express";
 import bcrypt from "bcryptjs";
 import type { RouteDeps, AuthRequest, UserRow } from "./_types.js";
 
-export function authRouter({ stmts, rotateSession, createAuthToken, authenticate }: RouteDeps) {
+export function authRouter({ db, stmts, rotateSession, createAuthToken, authenticate }: RouteDeps) {
   const router = Router();
 
   router.post("/register", async (req: AuthRequest, res) => {
@@ -52,7 +52,21 @@ export function authRouter({ stmts, rotateSession, createAuthToken, authenticate
   });
 
   router.post("/logout", (req: AuthRequest, res) => {
-    // Clear the session cookie
+    res.clearCookie("sid");
+    res.json({ ok: true });
+  });
+
+  // DELETE /api/auth/account — right to erasure (Закон РБ №99-З, ст. 10)
+  router.delete("/account", authenticate, (req: AuthRequest, res) => {
+    const userId = req.user!.id;
+    db.transaction(() => {
+      // Anonymise reviews (keep rating/text for product quality) but unlink from user
+      db.prepare("UPDATE reviews SET user_id = NULL WHERE user_id = ?").run(userId);
+      db.prepare("DELETE FROM referral_links WHERE seller_id = ?").run(userId);
+      db.prepare("DELETE FROM ar_views WHERE user_id = ?").run(userId);
+      db.prepare("DELETE FROM sessions WHERE user_id = ?").run(userId);
+      db.prepare("DELETE FROM users WHERE id = ?").run(userId);
+    })();
     res.clearCookie("sid");
     res.json({ ok: true });
   });

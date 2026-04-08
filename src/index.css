@@ -1692,6 +1692,19 @@ button { font: inherit; cursor: pointer; }
 .settings-row-label { font-size: 15px; font-weight: 500; color: #1a1a2e; }
 .settings-row-value { font-size: 13px; color: #6e6e73; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .settings-danger-row:active { background: rgba(255,59,48,.04); }
+.settings-delete-confirm-btn {
+  flex: 1; padding: 9px 0; border-radius: 10px; border: none; cursor: pointer;
+  background: #ff3b30; color: #fff; font-size: 13px; font-weight: 600;
+  transition: opacity .15s;
+}
+.settings-delete-confirm-btn:disabled { opacity: .5; cursor: default; }
+.settings-delete-confirm-btn:active { opacity: .85; }
+.settings-delete-cancel-btn {
+  flex: 1; padding: 9px 0; border-radius: 10px; border: none; cursor: pointer;
+  background: rgba(0,0,0,.06); color: var(--color-text); font-size: 13px; font-weight: 600;
+  transition: opacity .15s;
+}
+.settings-delete-cancel-btn:active { opacity: .7; }
 
 /* Toggle */
 .settings-toggle {

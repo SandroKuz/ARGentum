@@ -4,7 +4,7 @@ import { MetaTags } from "../../components/MetaTags";
 export function PrivacyPage() {
   return (
     <div className="page legal-page">
-      <MetaTags title="Политика конфиденциальности — ARdesign.by" description="Как ARdesign.by собирает, использует и защищает ваши персональные данные" />
+      <MetaTags title="Политика конфиденциальности — argentum.by" description="Как argentum.by собирает, использует и защищает ваши персональные данные" />
       <header className="page-header">
         <Link to="/" className="back-btn" aria-label="Назад">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -25,16 +25,16 @@ export function PrivacyPage() {
         <section>
           <h2>1. Оператор персональных данных</h2>
           <p>
-            [ООО/ИП «_________»], УНП: _________, г. Минск, ул. _________.<br />
-            Ответственное лицо: privacy@ardesign.by
+            ИП «ARGentum», г. Минск, Республика Беларусь.<br />
+            Ответственное лицо: <strong>privacy@argentum.by</strong>
           </p>
         </section>
 
         <section>
           <h2>2. Какие данные мы собираем</h2>
           <ul>
-            <li><strong>При регистрации:</strong> email, пароль (в зашифрованном виде).</li>
-            <li><strong>Автоматически:</strong> IP-адрес, User-Agent, идентификатор сессии.</li>
+            <li><strong>При регистрации:</strong> email, пароль (в зашифрованном виде bcrypt-12).</li>
+            <li><strong>Автоматически:</strong> IP-адрес, User-Agent, идентификатор сессии (cookie).</li>
             <li><strong>При использовании:</strong> история AR-просмотров (для учёта квоты).</li>
             <li><strong>Платёжные данные:</strong> не хранятся на наших серверах — обрабатываются
               BePaid / WebPay в соответствии с PCI DSS.</li>
@@ -79,12 +79,15 @@ export function PrivacyPage() {
           <ul>
             <li>получить информацию о том, какие данные о вас обрабатываются;</li>
             <li>требовать исправления неточных данных;</li>
-            <li>требовать удаления персональных данных;</li>
+            <li>
+              <strong>требовать удаления персональных данных</strong> — воспользуйтесь функцией
+              «Удалить аккаунт» в <Link to="/settings">Настройках</Link>;
+            </li>
             <li>отозвать согласие на обработку данных.</li>
           </ul>
           <p>
             Для реализации этих прав направьте запрос на&nbsp;
-            <strong>privacy@ardesign.by</strong>. Ответ будет предоставлен
+            <strong>privacy@argentum.by</strong>. Ответ будет предоставлен
             в течение 15 календарных дней.
           </p>
         </section>
@@ -92,8 +95,8 @@ export function PrivacyPage() {
         <section>
           <h2>7. Файлы cookie</h2>
           <ul>
-            <li><strong>Технические</strong> (идентификатор сессии): обязательные, 1 год.</li>
-            <li><strong>Аналитические:</strong> только с вашего согласия.</li>
+            <li><strong>Технические</strong> (идентификатор сессии): обязательные, 90 дней.</li>
+            <li><strong>Аналитические:</strong> только с вашего согласия (управляйте через баннер).</li>
           </ul>
         </section>
 
