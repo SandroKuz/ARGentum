@@ -1,24 +1,27 @@
 import { Link } from "react-router-dom";
 import { useSession } from "../hooks/useSession";
 import { useAuthGuard } from "../hooks/useAuthGuard";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { toast } from "../hooks/useToast";
 import { MetaTags } from "../components/MetaTags";
 import { emailToSlug } from "../lib/utils";
-
-// Top products for referral links (static demo — in prod would come from API)
-const DEMO_PRODUCTS = [
-  { id: 1, name: "Porta Prima 101" },
-  { id: 2, name: "Casaporte T4" },
-  { id: 3, name: "Torex Delta" },
-];
+import { getProducts } from "../lib/api";
+import type { Product } from "../types";
 
 export function DashboardPage() {
   useAuthGuard();
   const { user, logout, quota } = useSession();
   const [copiedId, setCopiedId] = useState<number | null>(null);
+  const [myProducts, setMyProducts] = useState<Product[]>([]);
 
   const sellerSlug = user ? emailToSlug(user.email) : "my-store";
+
+  useEffect(() => {
+    if (!user) return;
+    getProducts(undefined, undefined, sellerSlug)
+      .then(ps => setMyProducts(ps.slice(0, 5)))
+      .catch(() => {});
+  }, [user, sellerSlug]);
 
   const copyRef = async (productId: number) => {
     const url = `${window.location.origin}/s/${sellerSlug}/${productId}`;
@@ -130,7 +133,13 @@ export function DashboardPage() {
           <h2 className="dash-section-title">Ссылки для покупателей</h2>
           <p className="dash-section-sub">Отправьте клиенту — он откроет AR бесплатно</p>
           <div className="dash-reflinks">
-            {DEMO_PRODUCTS.map(p => {
+            {myProducts.length === 0 && (
+              <p className="dash-empty">
+                Добавьте товары, чтобы создавать реферальные ссылки.{" "}
+                <Link to="/add-product">Добавить</Link>
+              </p>
+            )}
+            {myProducts.map(p => {
               const url = `${window.location.origin}/s/${sellerSlug}/${p.id}`;
               return (
                 <div key={p.id} className="dash-reflink-row">

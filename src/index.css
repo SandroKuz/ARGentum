@@ -2473,6 +2473,7 @@ button { font: inherit; cursor: pointer; }
 
 /* ── Dashboard referral links ─────────────────────────────────── */
 .dash-section-sub { font-size: 13px; color: #86868b; margin: -4px 0 12px; }
+.dash-empty { font-size: 13px; color: #86868b; padding: 12px 0; }
 .dash-reflinks { display: flex; flex-direction: column; gap: 8px; }
 .dash-reflink-row {
   display: flex; align-items: center; gap: 10px;
