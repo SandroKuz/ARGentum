@@ -140,6 +140,7 @@ export function CatalogPage() {
     }, { replace: true });
   }, [setSearchParams]);
   const [loading, setLoading] = useState(true);
+  const [sort, setSort] = useState<"default" | "price_asc" | "price_desc">("default");
   const selectRef = useRef<HTMLSelectElement>(null);
 
   // Compare mode
@@ -174,15 +175,19 @@ export function CatalogPage() {
   const { ids: wishlistIds } = useWishlist();
   const title = CATEGORY_LABELS[category || ""] || "Двери";
 
-  // Memoized search filter — avoids O(n) pass on every render
+  // Memoized search filter + sort
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return products;
-    return products.filter(p =>
-      p.name.toLowerCase().includes(q) ||
-      (p.manufacturer_name ?? "").toLowerCase().includes(q),
-    );
-  }, [search, products]);
+    let list = q
+      ? products.filter(p =>
+          p.name.toLowerCase().includes(q) ||
+          (p.manufacturer_name ?? "").toLowerCase().includes(q),
+        )
+      : [...products];
+    if (sort === "price_asc")  list.sort((a, b) => a.price - b.price);
+    if (sort === "price_desc") list.sort((a, b) => b.price - a.price);
+    return list;
+  }, [search, products, sort]);
 
   const toggleCompare = (id: number) => {
     setCompareIds(prev => {
@@ -253,6 +258,19 @@ export function CatalogPage() {
             <button className="catalog-search-clear" onClick={() => setSearch("")} aria-label="Очистить">×</button>
           )}
         </div>
+      </div>
+
+      {/* Sort strip */}
+      <div className="catalog-sort-strip">
+        {(["default", "price_asc", "price_desc"] as const).map(s => (
+          <button
+            key={s}
+            className={`catalog-sort-btn ${sort === s ? "active" : ""}`}
+            onClick={() => setSort(s)}
+          >
+            {s === "default" ? "Популярные" : s === "price_asc" ? "Дешевле" : "Дороже"}
+          </button>
+        ))}
       </div>
 
       {/* Compare bar — floats above grid when any product selected */}

@@ -1,7 +1,7 @@
 {
-  "name": "ARdesign.by — Примерь дверь до покупки",
-  "short_name": "ARdesign",
-  "description": "Дополненная реальность для вашего дома — без приложений, прямо в браузере",
+  "name": "ARGentum — Примерь дверь до покупки",
+  "short_name": "ARGentum",
+  "description": "AR-примерка дверей без приложения. Поставьте дверь в свою комнату прямо с телефона.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0a0a12",
@@ -20,8 +20,9 @@
     { "src": "/screenshots/ar.jpg",      "sizes": "390x844", "type": "image/jpeg", "form_factor": "narrow", "label": "AR примерка в комнате" }
   ],
   "shortcuts": [
-    { "name": "Каталог",   "url": "/doors/entrance", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }], "description": "Входные двери" },
-    { "name": "Избранное", "url": "/wishlist",        "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }], "description": "Сохранённые двери" }
+    { "name": "Каталог входных",        "url": "/doors/entrance", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }], "description": "Входные двери" },
+    { "name": "Межкомнатные",           "url": "/doors/interior", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }], "description": "Межкомнатные двери" },
+    { "name": "Избранное",              "url": "/wishlist",        "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }], "description": "Сохранённые двери" }
   ],
   "related_applications": [],
   "prefer_related_applications": false

@@ -2655,6 +2655,24 @@ button { font: inherit; cursor: pointer; }
   line-height: 1; padding: 0 0 0 4px; flex-shrink: 0;
 }
 
+/* ── Catalog Sort Strip ─────────────────────────────────────────── */
+.catalog-sort-strip {
+  display: flex; gap: 8px; padding: 0 16px 10px; overflow-x: auto;
+  scrollbar-width: none;
+}
+.catalog-sort-strip::-webkit-scrollbar { display: none; }
+.catalog-sort-btn {
+  flex-shrink: 0; height: 32px; padding: 0 14px; border-radius: 20px;
+  font-size: 13px; font-weight: 500; border: 1.5px solid #e5e5ea;
+  background: transparent; color: #1a1a2e; cursor: pointer;
+  transition: background .15s, color .15s, border-color .15s;
+}
+.catalog-sort-btn.active {
+  background: #0071e3; color: #fff; border-color: #0071e3;
+}
+[data-theme="dark"] .catalog-sort-btn { color: var(--text); border-color: var(--border); }
+[data-theme="dark"] .catalog-sort-btn.active { background: #0a84ff; border-color: #0a84ff; }
+
 /* ── AR Not Supported message ──────────────────────────────────── */
 .ar-not-supported {
   display: flex; align-items: flex-start; gap: 10px;
