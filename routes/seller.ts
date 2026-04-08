@@ -58,6 +58,33 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
     }
   });
 
+  // POST /api/seller/products  — create product after 3D generation
+  router.post("/products", authenticate, requireSeller, (req: AuthRequest, res) => {
+    const { name, price, category, model_url, thumbnail_url, width_mm, height_mm, depth_mm } = req.body;
+    if (!name || typeof name !== "string") return res.status(400).json({ error: "name required" });
+    if (!model_url || typeof model_url !== "string") return res.status(400).json({ error: "model_url required" });
+    const priceNum = Number(price);
+    if (!priceNum || priceNum <= 0) return res.status(400).json({ error: "price must be positive" });
+    const cat = category === "entrance" || category === "interior" ? category : "interior";
+
+    const result = db.prepare(`
+      INSERT INTO products (name, price, category, model_url, thumbnail_url,
+        width_mm, height_mm, depth_mm, seller_id, is_active)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+    `).run(
+      name.trim(),
+      priceNum,
+      cat,
+      model_url,
+      thumbnail_url || null,
+      Number(width_mm) || 2000,
+      Number(height_mm) || 900,
+      Number(depth_mm) || 80,
+      req.user!.id,
+    );
+    res.json({ id: result.lastInsertRowid });
+  });
+
   // POST /api/referrals
   router.post("/referrals", authenticate, requireSeller, (req: AuthRequest, res) => {
     const modelId = parseId(req.body.model_id);

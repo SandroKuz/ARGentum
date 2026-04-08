@@ -1,9 +1,12 @@
-import { useState, useRef, type DragEvent } from "react";
+import { useState, useRef, useEffect, type DragEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 import { MetaTags } from "../components/MetaTags";
+import { generate3d, poll3d, createSellerProduct, isApiError } from "../lib/api";
+import { toast } from "../hooks/useToast";
 
 type Step = "upload" | "processing" | "done";
+type Category = "entrance" | "interior";
 
 const PIPELINE = [
   { key: "upload",   label: "Фото",       icon: "📸", desc: "Загрузка изображения" },
@@ -15,19 +18,35 @@ const PIPELINE = [
   { key: "ar",       label: "AR View",    icon: "◎",  desc: "Готово к примерке" },
 ];
 
+// Meshy status → pipeline step index
+const STATUS_TO_STEP: Record<string, number> = {
+  pending: 1, processing: 3, succeeded: 5,
+};
+
 export function AddProductPage() {
   useAuthGuard();
   const navigate = useNavigate();
   const inputRef = useRef<HTMLInputElement>(null);
+  const pollRef = useRef<number | null>(null);
   const [step, setStep] = useState<Step>("upload");
   const [preview, setPreview] = useState<string | null>(null);
+  const [imageDataUrl, setImageDataUrl] = useState<string | null>(null);
   const [pipelineStep, setPipelineStep] = useState(-1);
   const [productName, setProductName] = useState("");
   const [price, setPrice] = useState("");
+  const [category, setCategory] = useState<Category>("interior");
+  const [newProductId, setNewProductId] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  // Stop polling on unmount
+  useEffect(() => () => { if (pollRef.current) clearInterval(pollRef.current); }, []);
 
   const handleFile = (file: File) => {
     const url = URL.createObjectURL(file);
     setPreview(url);
+    const reader = new FileReader();
+    reader.onload = e => setImageDataUrl(e.target?.result as string);
+    reader.readAsDataURL(file);
   };
 
   const handleDrop = (e: DragEvent<HTMLDivElement>) => {
@@ -37,14 +56,65 @@ export function AddProductPage() {
   };
 
   const handleProcess = async () => {
-    if (!preview || !productName) return;
+    if (!imageDataUrl || !productName) return;
     setStep("processing");
-    // Simulate AI pipeline steps
-    for (let i = 0; i < PIPELINE.length; i++) {
-      await new Promise(r => setTimeout(r, 700 + Math.random() * 400));
-      setPipelineStep(i);
+    setError(null);
+    setPipelineStep(0); // upload done
+
+    try {
+      const { task_id } = await generate3d(imageDataUrl);
+      setPipelineStep(1); // ai started
+
+      // Poll Meshy for completion
+      await new Promise<string>((resolve, reject) => {
+        let attempts = 0;
+        pollRef.current = window.setInterval(async () => {
+          attempts++;
+          if (attempts > 120) { // 4 min timeout
+            clearInterval(pollRef.current!);
+            reject(new Error("Timeout: 3D generation took too long"));
+            return;
+          }
+          try {
+            const result = await poll3d(task_id);
+            const stepIdx = STATUS_TO_STEP[result.status] ?? 1;
+            setPipelineStep(stepIdx);
+
+            if (result.status === "succeeded" && result.model_url) {
+              clearInterval(pollRef.current!);
+              setPipelineStep(5);
+              // Create product in DB
+              const { id } = await createSellerProduct({
+                name: productName.trim(),
+                price: Number(price) || 0,
+                category,
+                model_url: result.model_url,
+                thumbnail_url: imageDataUrl,
+              });
+              setPipelineStep(6);
+              setNewProductId(id);
+              resolve(result.model_url);
+            } else if (result.status === "failed" || result.status === "expired") {
+              clearInterval(pollRef.current!);
+              reject(new Error("3D generation failed. Try a clearer photo."));
+            }
+          } catch (e) {
+            if (isApiError(e) && e.status >= 500) {
+              clearInterval(pollRef.current!);
+              reject(e);
+            }
+          }
+        }, 2000);
+      });
+
+      setStep("done");
+    } catch (e) {
+      const msg = isApiError(e) ? (e.body?.error as string) || e.message : (e as Error).message;
+      setError(msg);
+      toast.error(msg, "⚠");
+      setStep("upload");
+      setPipelineStep(-1);
     }
-    setStep("done");
   };
 
   return (
@@ -90,7 +160,7 @@ export function AddProductPage() {
             </div>
 
             {preview && (
-              <button className="add-change-btn" onClick={() => { setPreview(null); }}>
+              <button className="add-change-btn" onClick={() => { setPreview(null); setImageDataUrl(null); }}>
                 Выбрать другое фото
               </button>
             )}
@@ -112,7 +182,19 @@ export function AddProductPage() {
                 onChange={e => setPrice(e.target.value)}
                 inputMode="decimal"
               />
+              <div className="add-category-row">
+                <button
+                  className={`add-category-btn ${category === "interior" ? "active" : ""}`}
+                  onClick={() => setCategory("interior")}
+                >Межкомнатная</button>
+                <button
+                  className={`add-category-btn ${category === "entrance" ? "active" : ""}`}
+                  onClick={() => setCategory("entrance")}
+                >Входная</button>
+              </div>
             </div>
+
+            {error && <p className="add-error">{error}</p>}
 
             <button
               className="add-process-btn"
@@ -200,15 +282,24 @@ export function AddProductPage() {
             </div>
 
             <div className="add-done-actions">
-              <Link to="/doors/entrance" className="add-done-btn-primary">
-                Смотреть в каталоге
-              </Link>
+              {newProductId ? (
+                <button className="add-done-btn-primary" onClick={() => navigate(`/model/${newProductId}`)}>
+                  Открыть в AR
+                </button>
+              ) : (
+                <Link to={`/doors/${category}`} className="add-done-btn-primary">
+                  Смотреть в каталоге
+                </Link>
+              )}
               <button className="add-done-btn-secondary" onClick={() => {
                 setStep("upload");
                 setPreview(null);
+                setImageDataUrl(null);
                 setProductName("");
                 setPrice("");
                 setPipelineStep(-1);
+                setNewProductId(null);
+                setError(null);
               }}>
                 Добавить ещё
               </button>
