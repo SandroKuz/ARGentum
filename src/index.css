@@ -2107,6 +2107,7 @@ button { font: inherit; cursor: pointer; }
 }
 .ar-ai-style { font-size: 15px; color: #f5f5f7; margin-bottom: 10px; }
 .ar-ai-style strong { color: #fff; }
+.ar-ai-tip   { font-size: 12px; color: rgba(255,255,255,.75); margin: 4px 0 10px; font-style: italic; line-height: 1.4; }
 .ar-ai-label { font-size: 12px; color: rgba(255,255,255,.55); margin-bottom: 8px; }
 .ar-ai-colors { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
 .ar-ai-color-chip {
@@ -4117,3 +4118,14 @@ button { font: inherit; cursor: pointer; }
 .my-product-confirm-delete { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #ff3b30; font-weight: 600; }
 
 .btn-ghost { border: 1.5px solid #e0e0e8; border-radius: 10px; background: #fff; color: #6e6e7a; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer; }
+
+/* ── Billing banners ─────────────────────────────────────────── */
+.billing-banner {
+  display: flex; align-items: center; gap: 10px;
+  border-radius: 12px; padding: 12px 16px;
+  font-size: 14px; font-weight: 500; margin-bottom: 4px;
+}
+.billing-banner--success { background: rgba(52,199,89,.12); color: #1a7a35; }
+.billing-banner--error   { background: rgba(255,59,48,.10); color: #c0392b; }
+.billing-banner--info    { background: rgba(0,113,227,.08); color: #0055b3; }
+.billing-banner a { color: inherit; font-weight: 700; }

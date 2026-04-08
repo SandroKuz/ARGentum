@@ -204,6 +204,7 @@ export function ArPlacedBar({
           </button>
           <p className="ar-ai-title">✨ AI-дизайнер</p>
           <p className="ar-ai-style">{aiRec.emoji} Стиль интерьера: <strong>{aiRec.style}</strong></p>
+          {aiRec.tip && <p className="ar-ai-tip">{aiRec.tip}</p>}
           <p className="ar-ai-label">Рекомендуемые цвета:</p>
           <div className="ar-ai-colors">
             {aiRec.colors.map(c => (

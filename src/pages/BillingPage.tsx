@@ -1,8 +1,10 @@
-import { Link } from "react-router-dom";
+import { useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { useSession } from "../hooks/useSession";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 import { toast } from "../hooks/useToast";
 import { MetaTags } from "../components/MetaTags";
+import { apiFetch } from "../lib/api";
 
 const PLANS = [
   {
@@ -40,8 +42,34 @@ const PLANS = [
 
 export function BillingPage() {
   useAuthGuard();
-  const { quota } = useSession();
+  const { quota, user } = useSession();
+  const [searchParams] = useSearchParams();
+  const [paying, setPaying] = useState(false);
   const currentPlan = quota?.plan ?? "free";
+
+  // Handle BePaid return
+  const paySuccess = searchParams.get("success") === "1";
+  const payError   = searchParams.get("error") === "1";
+  const payDemo    = searchParams.get("demo") === "1";
+
+  const handleUpgrade = async () => {
+    setPaying(true);
+    try {
+      const data = await apiFetch<{ checkout_url: string; demo?: boolean; message?: string }>(
+        "/api/payments/create",
+        { method: "POST", body: JSON.stringify({ email: user?.email }) },
+      );
+      if (data.demo) {
+        toast.info(data.message ?? "Оплата скоро будет доступна", "📧");
+      } else {
+        window.location.href = data.checkout_url;
+      }
+    } catch {
+      toast.error("Ошибка соединения. Попробуйте позже.");
+    } finally {
+      setPaying(false);
+    }
+  };
 
   return (
     <div className="page billing-page">
@@ -57,6 +85,25 @@ export function BillingPage() {
       </header>
 
       <main className="page-body billing-body">
+        {/* Payment result banners */}
+        {paySuccess && (
+          <div className="billing-banner billing-banner--success">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" />
+            </svg>
+            <span>Оплата прошла успешно! Pro план активирован.</span>
+          </div>
+        )}
+        {payError && (
+          <div className="billing-banner billing-banner--error">
+            <span>Платёж не был завершён. Попробуйте снова.</span>
+          </div>
+        )}
+        {payDemo && (
+          <div className="billing-banner billing-banner--info">
+            <span>Оплата в тестовом режиме. Свяжитесь: <a href="mailto:pay@ardesign.by">pay@ardesign.by</a></span>
+          </div>
+        )}
         {/* Current usage */}
         {currentPlan === "free" && quota && (
           <div className="billing-usage-card">
@@ -108,13 +155,14 @@ export function BillingPage() {
               </ul>
               <button
                 className={`billing-plan-btn ${plan.key === currentPlan ? "disabled" : plan.highlight ? "primary" : "secondary"}`}
-                disabled={plan.key === currentPlan}
-                onClick={() => {
-                  if (plan.key !== currentPlan)
-                    toast.info("Оплата в разработке. Свяжитесь: pay@ardesign.by", "📧");
-                }}
+                disabled={plan.key === currentPlan || paying}
+                onClick={plan.key === "pro" && plan.key !== currentPlan ? handleUpgrade : undefined}
               >
-                {plan.key === currentPlan ? "✓ Текущий план" : plan.cta}
+                {plan.key === currentPlan
+                  ? "✓ Текущий план"
+                  : plan.key === "pro" && paying
+                  ? "Подключение..."
+                  : plan.cta}
               </button>
             </div>
           ))}

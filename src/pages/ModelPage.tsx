@@ -165,7 +165,7 @@ export function ModelPage() {
         aiState={aiState}
         setAiState={setAiState}
         aiRec={aiRec}
-        onAiDesigner={handleAiDesigner}
+        onAiDesigner={() => handleAiDesigner(product.name, product.category)}
         viewerRef={viewerRef}
       />
 
