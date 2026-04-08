@@ -430,6 +430,15 @@ button { font: inherit; cursor: pointer; }
 }
 .product-card-link:active .door-thumb { background: #e8e8ed; }
 
+/* Real product thumbnail */
+.product-thumb {
+  aspect-ratio: 2 / 3;
+  width: 100%;
+  object-fit: cover;
+  display: block;
+  background: #eaeaef;
+}
+
 /* Door silhouette thumbnail */
 .door-thumb {
   aspect-ratio: 2 / 3;
