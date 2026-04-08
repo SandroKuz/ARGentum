@@ -9,7 +9,9 @@ interface Props {
   arStarted: boolean;
   arSupported: boolean | null;
   arLoading: boolean;
+  arPlacement: "floor" | "wall";
   onArStart: () => void;
+  onArPlacementChange: (p: "floor" | "wall") => void;
   onMeasure: () => void;
   showBeforeAfter: boolean;
   onToggleBeforeAfter: () => void;
@@ -17,7 +19,7 @@ interface Props {
 
 export function ModelSheet({
   product, discount,
-  arStarted, arSupported, arLoading, onArStart,
+  arStarted, arSupported, arLoading, arPlacement, onArStart, onArPlacementChange,
   onMeasure, showBeforeAfter, onToggleBeforeAfter,
 }: Props) {
   return (
@@ -53,6 +55,31 @@ export function ModelSheet({
           До / После
         </button>
       </div>
+
+      {!arStarted && arSupported !== false && (
+        <div className="ar-placement-toggle">
+          <button
+            className={`ar-placement-btn ${arPlacement === "wall" ? "ar-placement-btn--active" : ""}`}
+            onClick={() => onArPlacementChange("wall")}
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="1" />
+              <line x1="3" y1="12" x2="21" y2="12" strokeDasharray="3 3" />
+            </svg>
+            На стену
+          </button>
+          <button
+            className={`ar-placement-btn ${arPlacement === "floor" ? "ar-placement-btn--active" : ""}`}
+            onClick={() => onArPlacementChange("floor")}
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M3 18 L12 6 L21 18" />
+              <line x1="3" y1="18" x2="21" y2="18" />
+            </svg>
+            На пол
+          </button>
+        </div>
+      )}
 
       {!arStarted && arSupported !== false && (
         <button

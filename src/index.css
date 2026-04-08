@@ -604,6 +604,44 @@ button { font: inherit; cursor: pointer; }
 }
 
 /* Primary AR CTA */
+/* AR placement toggle (floor / wall) */
+.ar-placement-toggle {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.ar-placement-btn {
+  flex: 1;
+  height: 38px;
+  border: 1.5px solid #e0e0e8;
+  border-radius: 10px;
+  background: #fff;
+  color: #6e6e7a;
+  font-size: 13px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: all .12s;
+  cursor: pointer;
+}
+.ar-placement-btn--active {
+  border-color: #1a1a2e;
+  background: #1a1a2e;
+  color: #fff;
+}
+[data-theme="dark"] .ar-placement-btn {
+  border-color: #333;
+  background: #1c1c1e;
+  color: #aeaeb2;
+}
+[data-theme="dark"] .ar-placement-btn--active {
+  border-color: #0a84ff;
+  background: rgba(10,132,255,.15);
+  color: #0a84ff;
+}
+
 .ar-cta-btn {
   width: 100%;
   height: 56px;

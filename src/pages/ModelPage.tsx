@@ -38,6 +38,7 @@ export function ModelPage() {
   const [similarProducts, setSimilarProducts] = useState<Product[]>([]);
   const [showMeasure, setShowMeasure] = useState(false);
   const [showBeforeAfter, setShowBeforeAfter] = useState(false);
+  const [arPlacement, setArPlacement] = useState<"floor" | "wall">("wall");
 
   const {
     arStatus, arWasPlaced, arSupported, arStarted, arLoading,
@@ -100,7 +101,7 @@ export function ModelPage() {
           ar=""
           ar-modes="webxr scene-viewer quick-look"
           ar-scale="fixed"
-          ar-placement="floor"
+          ar-placement={arPlacement}
           camera-controls=""
           auto-rotate=""
           shadow-intensity="1"
@@ -145,7 +146,9 @@ export function ModelPage() {
           arStarted={arStarted}
           arSupported={arSupported}
           arLoading={arLoading}
+          arPlacement={arPlacement}
           onArStart={handleArStart}
+          onArPlacementChange={setArPlacement}
           onMeasure={() => setShowMeasure(true)}
           showBeforeAfter={showBeforeAfter}
           onToggleBeforeAfter={() => setShowBeforeAfter(v => !v)}
