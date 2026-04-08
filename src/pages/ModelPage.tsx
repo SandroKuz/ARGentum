@@ -121,7 +121,9 @@ export function ModelPage() {
         {arStatus === "scanning" && (
           <div className="ar-scan-overlay">
             <div className="ar-scan-ring" />
-            <p className="ar-scan-hint">Наведите камеру на пол</p>
+            <p className="ar-scan-hint">
+              {arPlacement === "wall" ? "Наведите камеру на стену" : "Наведите камеру на пол"}
+            </p>
           </div>
         )}
 
