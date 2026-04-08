@@ -191,25 +191,26 @@ if (dbCount("SELECT count(*) as c FROM products") === 0) {
   `);
   const mfrs = db.prepare("SELECT id, slug FROM manufacturers").all() as { id: number; slug: string }[];
   const sellerId = (db.prepare("SELECT id FROM users WHERE email='seller@porta.by'").get() as { id: number }).id;
+  // Real GLB models from public/models/ — uploaded by seller
   const DEMO_MODELS = [
-    { name: "Армада Форт",    cat: "entrance", mfr: "porta-prima", w: 960,  h: 2050, d: 75,  price: 890  },
-    { name: "Армада Стайл",   cat: "entrance", mfr: "porta-prima", w: 860,  h: 2050, d: 75,  price: 750  },
-    { name: "Торекс Тренд",   cat: "entrance", mfr: "torex",       w: 960,  h: 2100, d: 100, price: 1150 },
-    { name: "Торекс Нео",     cat: "entrance", mfr: "torex",       w: 960,  h: 2050, d: 80,  price: 980  },
-    { name: "Металюкс М80",   cat: "entrance", mfr: "metalux",     w: 860,  h: 2050, d: 90,  price: 620  },
-    { name: "Металюкс М100",  cat: "entrance", mfr: "metalux",     w: 960,  h: 2100, d: 100, price: 780  },
-    { name: "Porta Econom",   cat: "interior", mfr: "porta-prima", w: 700,  h: 2000, d: 40,  price: 320  },
-    { name: "Porta Vintage",  cat: "interior", mfr: "porta-prima", w: 800,  h: 2000, d: 40,  price: 450  },
-    { name: "Torex Lite",     cat: "interior", mfr: "torex",       w: 700,  h: 2000, d: 35,  price: 290  },
-    { name: "Torex Premium",  cat: "interior", mfr: "torex",       w: 900,  h: 2100, d: 45,  price: 540  },
-    { name: "Металюкс Б4",    cat: "interior", mfr: "metalux",     w: 700,  h: 2000, d: 38,  price: 270  },
-    { name: "Металюкс Б7",    cat: "interior", mfr: "metalux",     w: 800,  h: 2000, d: 40,  price: 340  },
+    { name: "Армада Форт",    cat: "entrance", mfr: "porta-prima", w: 960,  h: 2050, d: 75,  price: 890,  model: "/models/russian_entrance_door.glb" },
+    { name: "Армада Стайл",   cat: "entrance", mfr: "porta-prima", w: 860,  h: 2050, d: 75,  price: 750,  model: "/models/door_with_frame.glb" },
+    { name: "Торекс Тренд",   cat: "entrance", mfr: "torex",       w: 960,  h: 2100, d: 100, price: 1150, model: "/models/russian_entrance_door.glb" },
+    { name: "Торекс Нео",     cat: "entrance", mfr: "torex",       w: 960,  h: 2050, d: 80,  price: 980,  model: "/models/wooden_door.glb" },
+    { name: "Металюкс М80",   cat: "entrance", mfr: "metalux",     w: 860,  h: 2050, d: 90,  price: 620,  model: "/models/wooden_door.glb" },
+    { name: "Металюкс М100",  cat: "entrance", mfr: "metalux",     w: 960,  h: 2100, d: 100, price: 780,  model: "/models/russian_entrance_door.glb" },
+    { name: "Porta Econom",   cat: "interior", mfr: "porta-prima", w: 700,  h: 2000, d: 40,  price: 320,  model: "/models/painted_wooden_door__gameready_pbr.glb" },
+    { name: "Porta Vintage",  cat: "interior", mfr: "porta-prima", w: 800,  h: 2000, d: 40,  price: 450,  model: "/models/door_with_frame.glb" },
+    { name: "Torex Lite",     cat: "interior", mfr: "torex",       w: 700,  h: 2000, d: 35,  price: 290,  model: "/models/low_poly_psx_hinged_door.glb" },
+    { name: "Torex Premium",  cat: "interior", mfr: "torex",       w: 900,  h: 2100, d: 45,  price: 540,  model: "/models/door_723.glb" },
+    { name: "Металюкс Б4",    cat: "interior", mfr: "metalux",     w: 700,  h: 2000, d: 38,  price: 270,  model: "/models/low_poly_psx_hinged_door.glb" },
+    { name: "Металюкс Б7",    cat: "interior", mfr: "metalux",     w: 800,  h: 2000, d: 40,  price: 340,  model: "/models/painted_wooden_door__gameready_pbr.glb" },
   ];
   const ins = db.prepare("INSERT INTO products (name,category,manufacturer_id,seller_id,width_mm,height_mm,depth_mm,price,model_url,description) VALUES (?,?,?,?,?,?,?,?,?,?)");
   for (const p of DEMO_MODELS) {
     const mfr = mfrs.find(m => m.slug === p.mfr);
     ins.run(p.name, p.cat, mfr?.id ?? null, sellerId, p.w, p.h, p.d, p.price,
-      "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
+      p.model,
       `${p.name} — надёжная ${p.cat === "entrance" ? "входная" : "межкомнатная"} дверь ${p.w}×${p.h}мм.`);
   }
   // Demo reviews
