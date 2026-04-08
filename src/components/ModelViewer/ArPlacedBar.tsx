@@ -2,6 +2,7 @@ import { useState, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "../../hooks/useToast";
 import { formatPrice } from "../../lib/utils";
+import { ScreenshotBtn } from "../ScreenshotBtn";
 import type { AiRecommendation } from "../../hooks/useAiDesigner";
 import type { ModelViewerElement } from "@google/model-viewer";
 import type { Product } from "../../types";
@@ -147,6 +148,8 @@ export function ArPlacedBar({
                   ? <span className="ar-action-spinner" />
                   : <span>✨</span>}
               </button>
+
+              <ScreenshotBtn productName={product.name} productPrice={formatPrice(product.price)} />
 
               <button className="ar-action-btn" onClick={handleShare} aria-label="Поделиться">
                 {shared
