@@ -1,6 +1,6 @@
 import { useState, useEffect, createContext, useContext } from "react";
 import type { User, Quota } from "../types";
-import { getMe, getQuota, clearToken } from "../lib/api";
+import { getMe, getQuota, clearToken, isApiError } from "../lib/api";
 
 interface SessionCtx {
   user: User | null;
@@ -32,8 +32,8 @@ export function useSessionProvider(): SessionCtx {
   const refreshQuota = async () => {
     try {
       setQuota(await getQuota());
-    } catch (e: any) {
-      if (e?.status === 401) { clearToken(); setUser(null); setQuota(null); }
+    } catch (e: unknown) {
+      if (isApiError(e) && e.status === 401) { clearToken(); setUser(null); setQuota(null); }
     }
   };
 

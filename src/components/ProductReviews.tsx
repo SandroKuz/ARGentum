@@ -5,7 +5,7 @@
 import { useEffect, useState } from "react";
 import { useSession } from "../hooks/useSession";
 import { toast } from "../hooks/useToast";
-import { apiFetch } from "../lib/api";
+import { apiFetch, isApiError } from "../lib/api";
 
 interface Review {
   id: number;
@@ -98,8 +98,8 @@ export function ProductReviews({ productId, arUsed = false }: { productId: numbe
       setSubmitted(true);
       setShowForm(false);
       fetchReviews();
-    } catch (e: any) {
-      if (e.status === 409) { toast.info("Вы уже оставили отзыв на этот товар", "ℹ️"); setShowForm(false); return; }
+    } catch (e: unknown) {
+      if (isApiError(e) && e.status === 409) { toast.info("Вы уже оставили отзыв на этот товар", "ℹ️"); setShowForm(false); return; }
       toast.error("Не удалось отправить отзыв", "❌");
     } finally {
       setSubmitting(false);

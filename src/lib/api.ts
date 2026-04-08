@@ -33,6 +33,12 @@ async function request<T>(url: string, opts?: RequestInit): Promise<T> {
 /** Re-export for components that need authenticated JSON fetch without a full API wrapper */
 export const apiFetch = request;
 
+/** Type guard for our API error shape thrown by request() */
+export interface ApiError extends Error { status: number; body: Record<string, unknown>; }
+export function isApiError(e: unknown): e is ApiError {
+  return e instanceof Error && "status" in e && typeof (e as ApiError).status === "number";
+}
+
 // ─── Auth ──────────────────────────────────────────────────────
 export async function login(email: string, password: string) {
   const data = await request<{ token: string; user: User }>("/api/auth/login", {
@@ -95,8 +101,8 @@ export async function trackArView(model_id: number): Promise<{ allowed: boolean;
       method: "POST",
       body: JSON.stringify({ model_id }),
     });
-  } catch (e: any) {
-    if (e.status === 402) return { allowed: false, ...e.body };
+  } catch (e: unknown) {
+    if (isApiError(e) && e.status === 402) return { allowed: false, ...(e.body as object) };
     throw e;
   }
 }
@@ -105,6 +111,39 @@ export async function trackArView(model_id: number): Promise<{ allowed: boolean;
 export async function deleteAccount(): Promise<void> {
   await request("/api/auth/account", { method: "DELETE" });
   clearToken();
+}
+
+// ─── Seller: stats + products ──────────────────────────────────
+export interface SellerStats {
+  total_products: number;
+  products_with_model: number;
+  ar_views_total: number;
+  ar_views_week: number;
+  ar_views_week_change: number;
+}
+
+export async function getSellerStats(): Promise<SellerStats> {
+  return request("/api/seller/stats");
+}
+
+// ─── Seller: 3D generation ─────────────────────────────────────
+export async function generate3d(image_url: string): Promise<{ task_id: string }> {
+  return request("/api/seller/generate-3d", {
+    method: "POST",
+    body: JSON.stringify({ image_url }),
+  });
+}
+
+export async function poll3d(task_id: string): Promise<{ status: string; model_url: string | null }> {
+  return request(`/api/seller/generate-3d/${encodeURIComponent(task_id)}`);
+}
+
+export async function createSellerProduct(data: {
+  name: string; price: number; category: string;
+  model_url: string; thumbnail_url?: string;
+  width_mm?: number; height_mm?: number; depth_mm?: number;
+}): Promise<{ id: number }> {
+  return request("/api/seller/products", { method: "POST", body: JSON.stringify(data) });
 }
 
 // ─── Payments (stub) ───────────────────────────────────────────

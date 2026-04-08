@@ -23,7 +23,6 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount }: RouteDeps) {
     }
     const is_active = req.body.is_active ? 1 : 0;
     db.prepare("UPDATE products SET is_active = ? WHERE id = ?").run(is_active, id);
-    console.info(`[ADMIN] user=${req.user!.id} toggled product=${id} is_active=${is_active}`);
     res.json({ ok: true });
   });
 

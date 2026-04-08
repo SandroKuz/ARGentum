@@ -1,8 +1,9 @@
 import { useCallback, useRef } from "react";
 import { LogoIcon } from "./Logo";
+import type { ModelViewerElement } from "@google/model-viewer";
 
 interface Props {
-  viewerRef: React.RefObject<any>;
+  viewerRef: React.RefObject<ModelViewerElement | null>;
   visible: boolean;
 }
 

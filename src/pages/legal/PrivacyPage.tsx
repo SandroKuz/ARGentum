@@ -4,7 +4,7 @@ import { MetaTags } from "../../components/MetaTags";
 export function PrivacyPage() {
   return (
     <div className="page legal-page">
-      <MetaTags title="Политика конфиденциальности — argentum.by" description="Как argentum.by собирает, использует и защищает ваши персональные данные" />
+      <MetaTags title="Политика конфиденциальности — ARdesign.by" description="Как ARdesign.by собирает, использует и защищает ваши персональные данные" />
       <header className="page-header">
         <Link to="/" className="back-btn" aria-label="Назад">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -25,8 +25,8 @@ export function PrivacyPage() {
         <section>
           <h2>1. Оператор персональных данных</h2>
           <p>
-            ИП «ARGentum», г. Минск, Республика Беларусь.<br />
-            Ответственное лицо: <strong>privacy@argentum.by</strong>
+            ИП «ARdesign», г. Минск, Республика Беларусь.<br />
+            Ответственное лицо: <strong>privacy@ardesign.by</strong>
           </p>
         </section>
 
@@ -58,10 +58,17 @@ export function PrivacyPage() {
         <section>
           <h2>4. Место хранения данных</h2>
           <p>
-            Персональные данные хранятся на серверах, расположенных на территории
-            Республики Беларусь, в соответствии с требованиями ст. 7 Закона №99-З.
+            Персональные данные пользователей (email, сессии, история AR) хранятся на
+            серверах на территории Республики Беларусь.
           </p>
-          <p>Трансграничная передача персональных данных не осуществляется.</p>
+          <p>
+            <strong>Трансграничная передача (ст. 19 Закона №99-З):</strong> при
+            использовании функции создания 3D-модели из фото загружаемые изображения
+            передаются сервису Meshy AI (США) исключительно для генерации 3D-модели.
+            Персональные данные (email, сессии) не передаются. Нажимая «Создать 3D
+            модель», продавец даёт явное согласие на такую передачу и принимает
+            условия использования Meshy AI.
+          </p>
         </section>
 
         <section>
@@ -87,8 +94,8 @@ export function PrivacyPage() {
           </ul>
           <p>
             Для реализации этих прав направьте запрос на&nbsp;
-            <strong>privacy@argentum.by</strong>. Ответ будет предоставлен
-            в течение 15 календарных дней.
+            <strong>privacy@ardesign.by</strong>. Ответ будет предоставлен
+            в течение 5 рабочих дней (ст. 17 Закона №99-З).
           </p>
         </section>
 

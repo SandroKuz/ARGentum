@@ -18,7 +18,7 @@ export function ARViewer({ product, arActive, onArStart }: Props) {
       // Small delay to ensure model is loaded
       const timer = setTimeout(() => {
         try {
-          ref.current.activateAR();
+          ref.current?.activateAR();
         } catch {
           // AR not available — activateAR is model-viewer's built-in method
         }

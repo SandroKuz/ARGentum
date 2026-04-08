@@ -345,7 +345,9 @@ export function CatalogPage() {
 
                   {/* Tap card → model detail */}
                   <Link to={`/model/${p.id}`} className="product-card-link">
-                    <DoorThumb category={p.category} />
+                    {p.thumbnail_url
+                      ? <img src={p.thumbnail_url} alt={p.name} className="product-thumb" loading="lazy" />
+                      : <DoorThumb category={p.category} />}
                     <div className="product-info">
                       <span className="product-name">{p.name}</span>
                       <span className="product-price">{formatPrice(p.price)}</span>
