@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useLocation, Link, useNavigate } from "react-router-dom";
-import { login, register } from "../lib/api";
+import { login, register, isApiError } from "../lib/api";
 import { useSession } from "../hooks/useSession";
 import { Logo } from "../components/Logo";
 import { MetaTags } from "../components/MetaTags";
@@ -45,8 +45,9 @@ export function AuthPage() {
         // Role-based redirect: sellers go to dashboard, buyers to catalog
         navigate(user.role === "seller" ? "/dashboard" : "/doors/entrance");
       }
-    } catch (err: any) {
-      setError(err.body?.error || err.message || "Ошибка");
+    } catch (err: unknown) {
+      const msg = isApiError(err) ? (err.body?.error as string | undefined) ?? err.message : (err instanceof Error ? err.message : "Ошибка");
+      setError(msg);
     } finally {
       setLoading(false);
     }

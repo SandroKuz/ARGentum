@@ -1,7 +1,7 @@
 # ARGentum — Claude Code Guide
 
 **Brand:** ARGentum (AR + Argentum, лат. серебро)  
-**Domain:** argentum.by | **GitHub:** SandroKuz/ARGentum  
+**Domain:** ardesign.by | **GitHub:** SandroKuz/ARGentum  
 **Tagline:** "Примерь интерьер до покупки"
 
 ## Stack
