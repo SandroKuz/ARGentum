@@ -161,6 +161,7 @@ export function ModelPage() {
         setAiState={setAiState}
         aiRec={aiRec}
         onAiDesigner={handleAiDesigner}
+        viewerRef={viewerRef}
       />
 
       {arWasPlaced && !inAr && (
