@@ -23,6 +23,37 @@ export function arRouter({ db, stmts, optionalAuth, authenticate, parseId, count
     });
   });
 
+  // GET /api/ar/recent — anonymized live activity feed for social proof (no auth required)
+  router.get("/ar/recent", (req, res) => {
+    // Return last 10 AR views with product name, anonymized city (from email domain, always "Беларусь")
+    // No personal data exposed — email is not returned
+    const rows = db.prepare(`
+      SELECT p.name as product_name, p.category,
+             av.created_at,
+             CASE WHEN u.email IS NOT NULL
+               THEN SUBSTR(u.email, 1, 1) || '***'
+               ELSE 'Гость'
+             END as user_hint
+      FROM ar_views av
+      JOIN products p ON p.id = av.model_id
+      LEFT JOIN users u ON u.id = av.user_id
+      WHERE p.is_active = 1
+        AND av.model_id > 0
+      ORDER BY av.created_at DESC
+      LIMIT 10
+    `).all() as { product_name: string; category: string; created_at: string; user_hint: string }[];
+
+    // Compute "minutes ago" server-side to avoid timezone issues
+    const now = Date.now();
+    const result = rows.map(r => ({
+      product_name: r.product_name,
+      category: r.category,
+      minutes_ago: Math.max(1, Math.round((now - new Date(r.created_at).getTime()) / 60000)),
+    }));
+
+    res.json(result);
+  });
+
   // POST /api/ar-view
   router.post("/ar-view", optionalAuth, (req: AuthRequest, res) => {
     const modelId = parseId(req.body.model_id);

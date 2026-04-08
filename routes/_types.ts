@@ -59,5 +59,8 @@ export interface RouteDeps {
   countArViews: (user: SafeUserRow | null, sessionId: string) => number;
   FREE_AR_LIMIT: number;
   MESHY_API_KEY: string | undefined;
+  GEMINI_API_KEY: string | undefined;
+  BEPAID_SHOP_ID: string | undefined;
+  BEPAID_SHOP_KEY: string | undefined;
   JWT_SECRET: string;
 }

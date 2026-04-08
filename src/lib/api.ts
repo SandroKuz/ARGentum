@@ -146,6 +146,38 @@ export async function createSellerProduct(data: {
   return request("/api/seller/products", { method: "POST", body: JSON.stringify(data) });
 }
 
+// ─── Seller: analytics ─────────────────────────────────────────
+export interface AnalyticsData {
+  days: number;
+  total: number;
+  trend: number;
+  daily: { day: string; views: number }[];
+  by_product: { id: number; name: string; thumbnail_url: string | null; views: number }[];
+}
+
+export async function getSellerAnalytics(period: "7d" | "30d" | "90d"): Promise<AnalyticsData> {
+  return request(`/api/seller/analytics?period=${period}`);
+}
+
+// ─── Seller: product management ────────────────────────────────
+export interface SellerProduct {
+  id: number; name: string; price: number; category: string;
+  thumbnail_url: string | null; model_url: string | null;
+  is_active: number; created_at: string; ar_views: number;
+}
+
+export async function getMyProducts(): Promise<SellerProduct[]> {
+  return request("/api/seller/my-products");
+}
+
+export async function updateMyProduct(id: number, data: Partial<{ name: string; price: number; is_active: boolean }>): Promise<void> {
+  await request(`/api/seller/my-products/${id}`, { method: "PATCH", body: JSON.stringify(data) });
+}
+
+export async function deleteMyProduct(id: number): Promise<void> {
+  await request(`/api/seller/my-products/${id}`, { method: "DELETE" });
+}
+
 // ─── Payments (stub) ───────────────────────────────────────────
 export async function createPayment() {
   return request("/api/payments/create", { method: "POST" });

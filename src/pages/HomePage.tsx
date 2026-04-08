@@ -59,40 +59,43 @@ function Stars({ n }: { n: number }) {
   return <span style={{ color: "#ff9500", fontSize: 14 }}>{"★".repeat(n)}</span>;
 }
 
-// Live activity notification — shows who just viewed in real-time (simulated)
-const LIVE_NAMES = ["Марина","Алексей","Светлана","Дмитрий","Ольга","Игорь","Анна","Павел","Юлия","Сергей"];
-const LIVE_CITIES = ["Минск","Гродно","Брест","Гомель","Витебск","Могилёв","Лида","Барановичи"];
-const LIVE_DOORS = ["Porta Prima Венге","Torex Delta","Casaporte T4","Profildoors X1","Berserker Nord"];
+// Live activity notification — real data from /api/ar/recent
+interface ArRecentItem { product_name: string; category: string; minutes_ago: number; }
 
 function LiveNotification() {
   const [visible, setVisible] = useState(false);
-  const [data, setData] = useState({ name: "", city: "", door: "" });
+  const [item, setItem] = useState<ArRecentItem | null>(null);
+  const feedRef = useRef<ArRecentItem[]>([]);
+  const idxRef  = useRef(0);
 
   useEffect(() => {
+    fetch("/api/ar/recent")
+      .then(r => r.ok ? r.json() : [])
+      .then((data: ArRecentItem[]) => { if (data.length) feedRef.current = data; })
+      .catch(() => {/* silent */});
+
     const show = () => {
-      setData({
-        name: LIVE_NAMES[Math.floor(Math.random() * LIVE_NAMES.length)],
-        city: LIVE_CITIES[Math.floor(Math.random() * LIVE_CITIES.length)],
-        door: LIVE_DOORS[Math.floor(Math.random() * LIVE_DOORS.length)],
-      });
+      const feed = feedRef.current;
+      if (!feed.length) return;
+      const entry = feed[idxRef.current % feed.length];
+      idxRef.current++;
+      setItem(entry);
       setVisible(true);
       setTimeout(() => setVisible(false), 4000);
     };
-    // Show first after 5s, then every 12-18s
+
     const t1 = setTimeout(show, 5000);
     const interval = setInterval(show, 12000 + Math.random() * 6000);
     return () => { clearTimeout(t1); clearInterval(interval); };
   }, []);
 
-  if (!visible) return null;
+  if (!visible || !item) return null;
   return (
     <div className="live-notification">
       <div className="live-notif-dot" />
       <div className="live-notif-body">
-        <p className="live-notif-text">
-          <strong>{data.name}</strong> из <strong>{data.city}</strong> только что примерила
-        </p>
-        <p className="live-notif-door">{data.door} в AR</p>
+        <p className="live-notif-text">Только что смотрели в AR</p>
+        <p className="live-notif-door">{item.product_name} — {item.minutes_ago} мин назад</p>
       </div>
     </div>
   );

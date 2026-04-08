@@ -1,5 +1,5 @@
 // ARdesign Service Worker — Cache-first for static assets, network-first for API
-const CACHE = "ardesign-v1";
+const CACHE = "argentum-v2";
 const STATIC = [
   "/",
   "/manifest.webmanifest",

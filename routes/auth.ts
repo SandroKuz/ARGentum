@@ -56,6 +56,16 @@ export function authRouter({ db, stmts, rotateSession, createAuthToken, authenti
     res.json({ ok: true });
   });
 
+  // POST /api/auth/become-seller — self-service seller role upgrade
+  router.post("/become-seller", authenticate, (req: AuthRequest, res) => {
+    const userId = req.user!.id;
+    if (req.user!.role !== "user") {
+      return res.status(400).json({ error: "Already a seller or admin" });
+    }
+    db.prepare("UPDATE users SET role = 'seller' WHERE id = ?").run(userId);
+    res.json({ ok: true });
+  });
+
   // DELETE /api/auth/account — right to erasure (Закон РБ №99-З, ст. 10)
   router.delete("/account", authenticate, (req: AuthRequest, res) => {
     const userId = req.user!.id;

@@ -2107,6 +2107,7 @@ button { font: inherit; cursor: pointer; }
 }
 .ar-ai-style { font-size: 15px; color: #f5f5f7; margin-bottom: 10px; }
 .ar-ai-style strong { color: #fff; }
+.ar-ai-tip   { font-size: 12px; color: rgba(255,255,255,.75); margin: 4px 0 10px; font-style: italic; line-height: 1.4; }
 .ar-ai-label { font-size: 12px; color: rgba(255,255,255,.55); margin-bottom: 8px; }
 .ar-ai-colors { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
 .ar-ai-color-chip {
@@ -2653,6 +2654,24 @@ button { font: inherit; cursor: pointer; }
   background: none; border: none; color: #8e8e93; font-size: 18px;
   line-height: 1; padding: 0 0 0 4px; flex-shrink: 0;
 }
+
+/* ── Catalog Sort Strip ─────────────────────────────────────────── */
+.catalog-sort-strip {
+  display: flex; gap: 8px; padding: 0 16px 10px; overflow-x: auto;
+  scrollbar-width: none;
+}
+.catalog-sort-strip::-webkit-scrollbar { display: none; }
+.catalog-sort-btn {
+  flex-shrink: 0; height: 32px; padding: 0 14px; border-radius: 20px;
+  font-size: 13px; font-weight: 500; border: 1.5px solid #e5e5ea;
+  background: transparent; color: #1a1a2e; cursor: pointer;
+  transition: background .15s, color .15s, border-color .15s;
+}
+.catalog-sort-btn.active {
+  background: #0071e3; color: #fff; border-color: #0071e3;
+}
+[data-theme="dark"] .catalog-sort-btn { color: var(--text); border-color: var(--border); }
+[data-theme="dark"] .catalog-sort-btn.active { background: #0a84ff; border-color: #0a84ff; }
 
 /* ── AR Not Supported message ──────────────────────────────────── */
 .ar-not-supported {
@@ -4065,3 +4084,66 @@ button { font: inherit; cursor: pointer; }
 .cookie-btn-secondary { background: rgba(255,255,255,0.1); color: #f5f5f7; }
 .cookie-btn-ghost    { background: transparent; color: #636366; padding-left: 8px; }
 .cookie-btn:hover    { opacity: .88; }
+
+/* ── Analytics: empty + thumb + link ─────────────────────────── */
+.an-empty { text-align: center; color: #aeaeb2; font-size: 13px; padding: 24px 0; }
+.an-product-thumb { width: 36px; height: 36px; border-radius: 8px; object-fit: cover; flex-shrink: 0; }
+.an-product-link { font-size: 18px; color: #aeaeb2; text-decoration: none; flex-shrink: 0; padding: 0 4px; }
+.an-product-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #f0f0f5; }
+.an-product-row:last-child { border-bottom: none; padding-bottom: 0; }
+
+/* ── My Products Page ─────────────────────────────────────────── */
+.my-products-page { background: #f5f5f7; }
+.my-products-body { padding: 16px 20px max(80px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 20px; }
+.my-products-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 50vh; text-align: center; gap: 8px; }
+.my-products-empty-title { font-size: 18px; font-weight: 700; color: #1a1a2e; }
+.my-products-empty-sub { font-size: 14px; color: #aeaeb2; }
+.my-products-section-title { font-size: 13px; font-weight: 700; color: #6e6e7a; letter-spacing: .04em; text-transform: uppercase; margin-bottom: 10px; }
+.my-products-section-title--hidden { color: #aeaeb2; }
+.my-products-list { display: flex; flex-direction: column; gap: 10px; }
+
+.my-product-card {
+  display: flex; gap: 12px;
+  background: #fff; border-radius: 16px; padding: 12px;
+  box-shadow: 0 1px 4px rgba(0,0,0,.06);
+}
+.my-product-card--hidden { opacity: .55; }
+.my-product-thumb-wrap { position: relative; flex-shrink: 0; width: 72px; cursor: pointer; }
+.my-product-thumb { width: 72px; height: 90px; border-radius: 10px; object-fit: cover; display: block; }
+.my-product-thumb-placeholder { width: 72px; height: 90px; border-radius: 10px; background: #f0f0f5; display: flex; align-items: center; justify-content: center; }
+.my-product-ar-badge { position: absolute; top: 4px; left: 4px; background: #0071e3; color: #fff; font-size: 9px; font-weight: 800; border-radius: 4px; padding: 1px 4px; letter-spacing: .06em; }
+
+.my-product-body { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; }
+.my-product-name { font-size: 14px; font-weight: 700; color: #1a1a2e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.my-product-meta { display: flex; align-items: center; gap: 8px; margin-top: 4px; flex-wrap: wrap; }
+.my-product-price { font-size: 13px; font-weight: 600; color: #1a1a2e; }
+.my-product-views { font-size: 11px; color: #0071e3; font-weight: 600; }
+.my-product-cat { font-size: 10px; font-weight: 600; border-radius: 5px; padding: 2px 6px; }
+.my-product-cat--interior { background: rgba(52,199,89,.12); color: #34c759; }
+.my-product-cat--entrance { background: rgba(255,149,0,.12); color: #ff9500; }
+
+.my-product-actions { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.my-product-btn { height: 32px; min-width: 32px; padding: 0 8px; border: 1.5px solid #e0e0e8; border-radius: 8px; background: #fff; color: #6e6e7a; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 12px; font-weight: 600; gap: 4px; transition: all .12s; }
+.my-product-btn:hover { border-color: #1a1a2e; color: #1a1a2e; }
+.my-product-btn--active { border-color: #34c759; color: #34c759; }
+.my-product-btn--danger { border-color: #ffccc9; color: #ff3b30; }
+.my-product-btn--danger:hover { border-color: #ff3b30; background: #ff3b30; color: #fff; }
+
+.my-product-edit-form { display: flex; flex-direction: column; gap: 8px; }
+.my-product-edit-actions { display: flex; gap: 8px; }
+.my-product-save-btn { height: 36px; font-size: 13px; }
+
+.my-product-confirm-delete { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #ff3b30; font-weight: 600; }
+
+.btn-ghost { border: 1.5px solid #e0e0e8; border-radius: 10px; background: #fff; color: #6e6e7a; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer; }
+
+/* ── Billing banners ─────────────────────────────────────────── */
+.billing-banner {
+  display: flex; align-items: center; gap: 10px;
+  border-radius: 12px; padding: 12px 16px;
+  font-size: 14px; font-weight: 500; margin-bottom: 4px;
+}
+.billing-banner--success { background: rgba(52,199,89,.12); color: #1a7a35; }
+.billing-banner--error   { background: rgba(255,59,48,.10); color: #c0392b; }
+.billing-banner--info    { background: rgba(0,113,227,.08); color: #0055b3; }
+.billing-banner a { color: inherit; font-weight: 700; }

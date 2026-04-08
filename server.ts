@@ -13,8 +13,10 @@ import { authRouter }    from "./routes/auth.js";
 import { catalogRouter } from "./routes/catalog.js";
 import { arRouter }      from "./routes/ar.js";
 import { sellerRouter }  from "./routes/seller.js";
-import { socialRouter }  from "./routes/social.js";
-import { adminRouter }   from "./routes/admin.js";
+import { socialRouter }   from "./routes/social.js";
+import { adminRouter }    from "./routes/admin.js";
+import { aiRouter }       from "./routes/ai.js";
+import { paymentsRouter } from "./routes/payments.js";
 import type { SafeUserRow, JwtPayload, AuthRequest } from "./routes/_types.js";
 
 // ─── Config ────────────────────────────────────────────────────────────────
@@ -270,6 +272,8 @@ async function startServer() {
   // Higher body limit for 3D generation and product creation (base64 thumbnails)
   app.use("/api/seller/generate-3d", express.json({ limit: "10mb" }));
   app.use("/api/seller/products", express.json({ limit: "10mb" }));
+  // BePaid webhook — raw body needed for HMAC verification
+  app.use("/api/payments/webhook", express.json({ limit: "50kb" }));
   app.use(express.json({ limit: "50kb" }));
   app.use(cookieParser());
 
@@ -344,6 +348,9 @@ async function startServer() {
     dbCount, countArViews,
     FREE_AR_LIMIT,
     MESHY_API_KEY: process.env.MESHY_API_KEY,
+    GEMINI_API_KEY: process.env.GEMINI_API_KEY,
+    BEPAID_SHOP_ID: process.env.BEPAID_SHOP_ID,
+    BEPAID_SHOP_KEY: process.env.BEPAID_SHOP_KEY,
     JWT_SECRET,
   };
 
@@ -351,9 +358,11 @@ async function startServer() {
   app.use("/api/auth",    authRouter(deps));
   app.use("/api",         readLimiter, catalogRouter(deps));
   app.use("/api",         arRouter(deps));
-  app.use("/api/seller",  sellerRouter(deps));
-  app.use("/api",         socialRouter(deps));
-  app.use("/api/admin",   adminRouter(deps));
+  app.use("/api/seller",   sellerRouter(deps));
+  app.use("/api",          socialRouter(deps));
+  app.use("/api/admin",    adminRouter(deps));
+  app.use("/api/ai",       aiRouter(deps));
+  app.use("/api/payments", paymentsRouter(deps));
 
   // ── Health check — Railway / uptime monitors (exempt from rate limits) ──
   app.get("/api/health", (_req, res) => {

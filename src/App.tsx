@@ -20,8 +20,9 @@ import { SellerPage }    from "./pages/SellerPage";
 
 // Lazy-load seller/dashboard/settings screens
 const DashboardPage  = lazy(() => import("./pages/DashboardPage").then(m => ({ default: m.DashboardPage })));
-const AddProductPage = lazy(() => import("./pages/AddProductPage").then(m => ({ default: m.AddProductPage })));
-const AnalyticsPage  = lazy(() => import("./pages/AnalyticsPage").then(m => ({ default: m.AnalyticsPage })));
+const AddProductPage  = lazy(() => import("./pages/AddProductPage").then(m => ({ default: m.AddProductPage })));
+const MyProductsPage  = lazy(() => import("./pages/MyProductsPage").then(m => ({ default: m.MyProductsPage })));
+const AnalyticsPage   = lazy(() => import("./pages/AnalyticsPage").then(m => ({ default: m.AnalyticsPage })));
 const BillingPage    = lazy(() => import("./pages/BillingPage").then(m => ({ default: m.BillingPage })));
 const SettingsPage   = lazy(() => import("./pages/SettingsPage").then(m => ({ default: m.SettingsPage })));
 const OnboardingPage = lazy(() => import("./pages/OnboardingPage").then(m => ({ default: m.OnboardingPage })));
@@ -64,6 +65,7 @@ export default function App() {
           {/* ── Lazy seller / dashboard ── */}
           <Route path="/dashboard"               element={<DashboardPage />} />
           <Route path="/add-product"             element={<AddProductPage />} />
+          <Route path="/my-products"             element={<MyProductsPage />} />
           <Route path="/analytics"               element={<AnalyticsPage />} />
           <Route path="/billing"                 element={<BillingPage />} />
           <Route path="/settings"                element={<SettingsPage />} />

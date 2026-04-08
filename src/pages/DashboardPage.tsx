@@ -113,23 +113,23 @@ export function DashboardPage() {
               <p className="dash-action-label">Добавить продукт</p>
               <p className="dash-action-sub">Фото → 3D за 2 мин</p>
             </Link>
-            <Link to="/analytics" className="dash-action-card">
+            <Link to="/my-products" className="dash-action-card">
               <div className="dash-action-icon" style={{ background: "rgba(52,199,89,.12)", color: "#34c759" }}>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="3" y="2" width="18" height="20" rx="2" /><path d="M9 22V2" /><circle cx="15" cy="12" r="1" />
+                </svg>
+              </div>
+              <p className="dash-action-label">Мои товары</p>
+              <p className="dash-action-sub">Редактировать, скрыть</p>
+            </Link>
+            <Link to="/analytics" className="dash-action-card">
+              <div className="dash-action-icon" style={{ background: "rgba(175,82,222,.12)", color: "#af52de" }}>
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
                 </svg>
               </div>
               <p className="dash-action-label">Аналитика</p>
-              <p className="dash-action-sub">Просмотры, конверсия</p>
-            </Link>
-            <Link to="/doors/entrance" className="dash-action-card">
-              <div className="dash-action-icon" style={{ background: "rgba(175,82,222,.12)", color: "#af52de" }}>
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <rect x="3" y="2" width="18" height="20" rx="2" /><path d="M9 22V2" /><circle cx="15" cy="12" r="1" />
-                </svg>
-              </div>
-              <p className="dash-action-label">Каталог</p>
-              <p className="dash-action-sub">Все двери в AR</p>
+              <p className="dash-action-sub">AR просмотры</p>
             </Link>
             <Link to="/billing" className="dash-action-card">
               <div className="dash-action-icon" style={{ background: "rgba(255,149,0,.12)", color: "#ff9500" }}>

@@ -1,82 +1,25 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 import { MetaTags } from "../components/MetaTags";
+import { getSellerAnalytics } from "../lib/api";
+import type { AnalyticsData } from "../lib/api";
 
-const PERIODS = ["7д", "30д", "90д", "Год"] as const;
-type Period = typeof PERIODS[number];
+const PERIODS = [
+  { key: "7d" as const,  label: "7 дней" },
+  { key: "30d" as const, label: "30 дней" },
+  { key: "90d" as const, label: "90 дней" },
+];
 
-// Different data slices per period
-const PERIOD_DATA: Record<Period, { views: number[]; conv: { label: string; value: number }[]; hero: { views: string; conv: string; trend: string; convTrend: string } }> = {
-  "7д": {
-    views: [42, 58, 73, 51, 89, 104, 97],
-    conv: [
-      { label: "Пн", value: 3.1 }, { label: "Вт", value: 2.8 }, { label: "Ср", value: 4.2 },
-      { label: "Чт", value: 3.7 }, { label: "Пт", value: 5.1 }, { label: "Сб", value: 6.4 }, { label: "Вс", value: 4.9 },
-    ],
-    hero: { views: "514", conv: "4.2%", trend: "↑ 18%", convTrend: "↑ 0.4 пп" },
-  },
-  "30д": {
-    views: [310, 280, 420, 390, 510, 640, 590, 480, 550, 620, 700, 680, 720, 690, 760, 810, 780, 830, 870, 900, 860, 910, 960, 1020, 980, 1050, 1100, 1080, 1150, 1240],
-    conv: [
-      { label: "Нед 1", value: 2.9 }, { label: "Нед 2", value: 3.4 }, { label: "Нед 3", value: 3.8 }, { label: "Нед 4", value: 4.5 },
-    ],
-    hero: { views: "1 240", conv: "3.7%", trend: "↑ 34%", convTrend: "↑ 0.8 пп" },
-  },
-  "90д": {
-    views: [820, 910, 980, 1050, 1120, 1240, 1310, 1180, 1350, 1420, 1560, 1680],
-    conv: [
-      { label: "Янв", value: 2.4 }, { label: "Фев", value: 3.1 }, { label: "Мар", value: 4.1 },
-    ],
-    hero: { views: "14 620", conv: "3.2%", trend: "↑ 62%", convTrend: "↑ 1.2 пп" },
-  },
-  "Год": {
-    views: [980, 1100, 1250, 1400, 1600, 1780, 1920, 2100, 2300, 2500, 2800, 3100],
-    conv: [
-      { label: "Q1", value: 2.1 }, { label: "Q2", value: 3.0 }, { label: "Q3", value: 3.8 }, { label: "Q4", value: 4.6 },
-    ],
-    hero: { views: "22 830", conv: "3.9%", trend: "↑ 118%", convTrend: "↑ 1.8 пп" },
-  },
-};
-
-// Sparkline component using inline SVG
-function Sparkline({ values, color }: { values: number[]; color: string }) {
-  const max = Math.max(...values);
-  const min = Math.min(...values);
-  const range = max - min || 1;
-  const w = 120;
-  const h = 40;
-  const pts = values.map((v, i) => {
-    const x = (i / (values.length - 1)) * w;
-    const y = h - ((v - min) / range) * (h - 4) - 2;
-    return `${x},${y}`;
-  });
-  return (
-    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} style={{ overflow: "visible" }}>
-      <polyline
-        points={pts.join(" ")}
-        fill="none"
-        stroke={color}
-        strokeWidth="2"
-        strokeLinejoin="round"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
-// Bar chart for AR views
+// Inline SVG bar chart
 function BarChart({ data }: { data: { label: string; value: number }[] }) {
-  const max = Math.max(...data.map(d => d.value));
+  const max = Math.max(...data.map(d => d.value), 1);
   return (
     <div className="bar-chart">
       {data.map((d, i) => (
         <div key={i} className="bar-col">
           <div className="bar-track">
-            <div
-              className="bar-fill"
-              style={{ height: `${(d.value / max) * 100}%` }}
-            />
+            <div className="bar-fill" style={{ height: `${(d.value / max) * 100}%` }} />
           </div>
           <p className="bar-label">{d.label}</p>
         </div>
@@ -85,22 +28,66 @@ function BarChart({ data }: { data: { label: string; value: number }[] }) {
   );
 }
 
+// Sparkline SVG
+function Sparkline({ values, color }: { values: number[]; color: string }) {
+  if (values.length < 2) return null;
+  const max = Math.max(...values);
+  const min = Math.min(...values);
+  const range = max - min || 1;
+  const w = 120; const h = 40;
+  const pts = values.map((v, i) => {
+    const x = (i / (values.length - 1)) * w;
+    const y = h - ((v - min) / range) * (h - 4) - 2;
+    return `${x},${y}`;
+  });
+  return (
+    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} style={{ overflow: "visible" }}>
+      <polyline points={pts.join(" ")} fill="none" stroke={color}
+        strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+// Format date to short day label
+function dayLabel(dateStr: string, totalDays: number): string {
+  const d = new Date(dateStr);
+  if (totalDays <= 7) return d.toLocaleDateString("ru-RU", { weekday: "short" }).slice(0, 2);
+  if (totalDays <= 30) return `${d.getDate()}/${d.getMonth() + 1}`;
+  return d.toLocaleDateString("ru-RU", { month: "short" });
+}
+
 export function AnalyticsPage() {
   useAuthGuard();
-  const [period, setPeriod] = useState<Period>("7д");
-  const data = PERIOD_DATA[period];
-  const weeklyViews = data.views;
-  const conversionData = data.conv;
-  const topProducts = [
-    { name: "Porta Prima 101 Венге", views: 234, conversion: "4.2%", trend: "+12%" },
-    { name: "Casaporte T4 Белая", views: 187, conversion: "3.8%", trend: "+8%" },
-    { name: "Torex Delta Антик", views: 156, conversion: "5.1%", trend: "+21%" },
-    { name: "Profildoors X1 Дуб", views: 132, conversion: "2.9%", trend: "-3%" },
-  ];
+  const [period, setPeriod] = useState<"7d" | "30d" | "90d">("7d");
+  const [data, setData] = useState<AnalyticsData | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    setLoading(true);
+    getSellerAnalytics(period)
+      .then(d => { setData(d); setLoading(false); })
+      .catch(() => setLoading(false));
+  }, [period]);
+
+  // Build bar chart data from daily rows, sampling for readability
+  const barData = (() => {
+    if (!data?.daily.length) return [];
+    const rows = data.daily;
+    // For 90d, sample ~12 points; for 30d ~10; for 7d all
+    const step = data.days >= 90 ? Math.ceil(rows.length / 12) :
+                 data.days >= 30 ? Math.ceil(rows.length / 10) : 1;
+    const sampled = rows.filter((_, i) => i % step === 0);
+    return sampled.map(r => ({ label: dayLabel(r.day, data.days), value: r.views }));
+  })();
+
+  const trendStr = data
+    ? `${data.trend >= 0 ? "↑" : "↓"} ${Math.abs(data.trend)}%`
+    : "—";
+  const trendPositive = (data?.trend ?? 0) >= 0;
 
   return (
     <div className="page analytics-page">
-      <MetaTags title="Аналитика — ARdesign.by" description="Статистика просмотров и конверсий ваших AR-моделей дверей" />
+      <MetaTags title="Аналитика — ARGentum" description="Статистика AR просмотров ваших товаров" />
       <header className="page-header">
         <Link to="/dashboard" className="back-btn" aria-label="Назад">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -115,68 +102,69 @@ export function AnalyticsPage() {
         {/* Period selector */}
         <div className="period-tabs">
           {PERIODS.map(p => (
-            <button key={p} className={`period-tab ${p === period ? "active" : ""}`} onClick={() => setPeriod(p)}>{p}</button>
+            <button key={p.key}
+              className={`period-tab ${p.key === period ? "active" : ""}`}
+              onClick={() => setPeriod(p.key)}
+            >{p.label}</button>
           ))}
         </div>
 
-        {/* Hero stats */}
-        <div className="an-hero-stats">
-          <div className="an-hero-stat">
-            <p className="an-hero-value">{data.hero.views}</p>
-            <p className="an-hero-label">AR просмотров</p>
-            <div className="an-trend positive">{data.hero.trend}</div>
-          </div>
-          <div className="an-hero-divider" />
-          <div className="an-hero-stat">
-            <p className="an-hero-value">{data.hero.conv}</p>
-            <p className="an-hero-label">Конверсия</p>
-            <div className="an-trend positive">{data.hero.convTrend}</div>
-          </div>
-        </div>
+        {loading && <div className="loading-spinner" style={{ margin: "40px auto" }} />}
 
-        {/* AR Views chart */}
-        <div className="an-card">
-          <div className="an-card-header">
-            <div>
-              <p className="an-card-title">AR просмотры</p>
-              <p className="an-card-sub">За последние 7 дней</p>
-            </div>
-            <Sparkline values={weeklyViews} color="#0071e3" />
-          </div>
-          <BarChart data={weeklyViews.map((v, i) => ({
-            label: ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"][i],
-            value: v,
-          }))} />
-        </div>
-
-        {/* Conversion chart */}
-        <div className="an-card">
-          <div className="an-card-header">
-            <div>
-              <p className="an-card-title">Конверсия</p>
-              <p className="an-card-sub">AR просмотр → интерес</p>
-            </div>
-            <Sparkline values={conversionData.map(d => d.value)} color="#34c759" />
-          </div>
-          <BarChart data={conversionData} />
-        </div>
-
-        {/* Top products */}
-        <div className="an-card">
-          <p className="an-card-title" style={{ marginBottom: 12 }}>Топ продуктов</p>
-          {topProducts.map((p, i) => (
-            <div key={i} className="an-product-row">
-              <div className="an-product-rank">{i + 1}</div>
-              <div className="an-product-info">
-                <p className="an-product-name">{p.name}</p>
-                <p className="an-product-sub">{p.views} просмотров · {p.conversion} конверсия</p>
+        {!loading && data && (
+          <>
+            {/* Hero stats */}
+            <div className="an-hero-stats">
+              <div className="an-hero-stat">
+                <p className="an-hero-value">{data.total.toLocaleString("ru-RU")}</p>
+                <p className="an-hero-label">AR просмотров</p>
+                <div className={`an-trend ${trendPositive ? "positive" : "negative"}`}>{trendStr}</div>
               </div>
-              <span className={`an-product-trend ${p.trend.startsWith("+") ? "positive" : "negative"}`}>
-                {p.trend}
-              </span>
+              <div className="an-hero-divider" />
+              <div className="an-hero-stat">
+                <p className="an-hero-value">{data.by_product.length}</p>
+                <p className="an-hero-label">Активных товаров</p>
+                <div className="an-trend positive">с AR</div>
+              </div>
             </div>
-          ))}
-        </div>
+
+            {/* AR Views bar chart */}
+            <div className="an-card">
+              <div className="an-card-header">
+                <div>
+                  <p className="an-card-title">AR просмотры</p>
+                  <p className="an-card-sub">За {data.days} дней</p>
+                </div>
+                <Sparkline values={data.daily.map(d => d.views)} color="#0071e3" />
+              </div>
+              {barData.length > 0
+                ? <BarChart data={barData} />
+                : <p className="an-empty">Нет данных за период</p>
+              }
+            </div>
+
+            {/* Top products */}
+            <div className="an-card">
+              <p className="an-card-title" style={{ marginBottom: 12 }}>Топ товаров</p>
+              {data.by_product.length === 0 && (
+                <p className="an-empty">Нет AR просмотров за период</p>
+              )}
+              {data.by_product.map((p, i) => (
+                <div key={p.id} className="an-product-row">
+                  <div className="an-product-rank">{i + 1}</div>
+                  {p.thumbnail_url && (
+                    <img src={p.thumbnail_url} alt={p.name} className="an-product-thumb" />
+                  )}
+                  <div className="an-product-info">
+                    <p className="an-product-name">{p.name}</p>
+                    <p className="an-product-sub">{p.views} AR просмотров</p>
+                  </div>
+                  <Link to={`/model/${p.id}`} className="an-product-link">→</Link>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
       </main>
     </div>
   );
