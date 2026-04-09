@@ -3355,9 +3355,70 @@ button { font: inherit; cursor: pointer; }
   font-size: 10px; font-weight: 700; border-radius: 6px; padding: 2px 7px;
   letter-spacing: .04em;
 }
-.admin-cat-entrance { background: rgba(255,149,0,.15); color: #8a5500; }
-.admin-cat-interior { background: rgba(0,113,227,.12); color: var(--accent, #0a84ff); }
-[data-theme="dark"] .admin-cat-entrance { color: #ff9f0a; }
+.admin-cat-entrance  { background: rgba(255,149,0,.15); color: #8a5500; }
+.admin-cat-interior  { background: rgba(0,113,227,.12); color: var(--accent, #0a84ff); }
+.admin-cat-furniture { background: rgba(175,82,222,.12); color: #7d3ebe; }
+.admin-cat-lighting  { background: rgba(255,59,48,.12);  color: #d92c21; }
+[data-theme="dark"] .admin-cat-entrance  { color: #ff9f0a; }
+[data-theme="dark"] .admin-cat-furniture { color: #bf5af2; }
+[data-theme="dark"] .admin-cat-lighting  { color: #ff453a; }
+
+/* ── Audit log ─────────────────────────────────────────────────────── */
+.admin-audit { padding: 0 16px 48px; }
+.admin-audit-controls { display: flex; gap: 10px; margin-bottom: 16px; align-items: center; }
+.admin-audit-filter {
+  padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border, rgba(0,0,0,.12));
+  background: var(--card-bg, #fff); color: var(--text, #1d1d1f); font-size: 14px; flex: 1; max-width: 220px;
+}
+.admin-audit-refresh {
+  padding: 8px 16px; border-radius: 10px; background: var(--accent, #0071e3); color: #fff;
+  font-size: 14px; font-weight: 600; border: none; cursor: pointer;
+}
+.admin-audit-table { display: flex; flex-direction: column; gap: 0; border-radius: 14px; overflow: hidden; border: 1px solid var(--border, rgba(0,0,0,.08)); }
+.admin-audit-head {
+  display: grid; grid-template-columns: 130px 130px 70px 1fr 110px;
+  gap: 8px; padding: 8px 12px; background: var(--bg-2, #f5f5f7);
+  font-size: 11px; font-weight: 700; color: var(--text-2, #6e6e73); text-transform: uppercase; letter-spacing: .05em;
+}
+.admin-audit-row {
+  display: grid; grid-template-columns: 130px 130px 70px 1fr 110px;
+  gap: 8px; padding: 8px 12px; font-size: 12px; border-top: 1px solid var(--border, rgba(0,0,0,.05));
+  align-items: center;
+}
+.admin-audit-row:nth-child(even) { background: var(--bg-2, rgba(0,0,0,.02)); }
+.admin-audit-row--login-fail .admin-audit-action { color: #ff3b30; font-weight: 700; }
+.admin-audit-row--plan-upgrade .admin-audit-action { color: #34c759; font-weight: 700; }
+.admin-audit-row--account-delete .admin-audit-action { color: #ff3b30; }
+.admin-audit-time { color: var(--text-2, #6e6e73); font-size: 11px; }
+.admin-audit-action { font-weight: 600; font-family: monospace; }
+.admin-audit-target { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2, #6e6e73); }
+.admin-audit-ip { font-size: 11px; color: var(--text-3, #aeaeb2); font-family: monospace; }
+@media (max-width: 600px) {
+  .admin-audit-head,
+  .admin-audit-row { grid-template-columns: 90px 1fr 50px; }
+  .admin-audit-head span:nth-child(3),
+  .admin-audit-head span:nth-child(5),
+  .admin-audit-row > span:nth-child(3),
+  .admin-audit-row > span:nth-child(5) { display: none; }
+}
+
+/* ── Cache stats ───────────────────────────────────────────────────── */
+.admin-cache { padding: 16px; }
+.admin-cache-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 600px; }
+@media (max-width: 480px) { .admin-cache-grid { grid-template-columns: 1fr; } }
+.admin-cache-card {
+  background: var(--card-bg, #fff); border-radius: 14px; padding: 20px;
+  box-shadow: 0 1px 8px rgba(0,0,0,.06);
+}
+.admin-cache-title { font-size: 14px; font-weight: 700; margin: 0 0 14px; color: var(--text, #1d1d1f); }
+.admin-cache-rows { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+.admin-cache-row {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 13px; color: var(--text-2, #6e6e73);
+}
+.admin-cache-row strong { color: var(--text, #1d1d1f); }
+.admin-cache-bar { height: 6px; background: var(--bg-2, #f5f5f7); border-radius: 3px; overflow: hidden; }
+.admin-cache-bar-fill { height: 100%; background: var(--accent, #0071e3); border-radius: 3px; transition: width .4s; }
 
 /* ══════════════════════════════════════════════════════════════════
    FIXES — AR CTA loading spinner, disabled state

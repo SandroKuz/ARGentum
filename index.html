@@ -11,34 +11,40 @@
     <!-- iOS PWA -->
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="ARdesign" />
+    <meta name="apple-mobile-web-app-title" content="ARGentum" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
     <link rel="icon" type="image/svg+xml" href="/logo.svg" />
 
     <!-- SEO -->
-    <title>ARdesign.by — Примерь дверь до покупки</title>
-    <meta name="description" content="Дополненная реальность для вашего дома — примерьте двери в своём интерьере прямо в браузере. Без приложений. WebAR в Беларуси." />
-    <meta name="keywords" content="AR двери, примерить дверь, WebAR Беларусь, ARdesign, дополненная реальность интерьер, ardesign.by" />
+    <title>ARGentum — Примерь интерьер до покупки</title>
+    <meta name="description" content="Дополненная реальность для вашего дома — примерьте мебель и двери в своём интерьере прямо в браузере. Без приложений. WebAR в Беларуси." />
+    <meta name="keywords" content="AR мебель, примерить дверь, WebAR Беларусь, ARGentum, дополненная реальность интерьер, ardesign.by" />
     <link rel="canonical" href="https://ardesign.by" />
 
     <!-- Open Graph -->
     <meta property="og:type"        content="website" />
     <meta property="og:url"         content="https://ardesign.by" />
-    <meta property="og:title"       content="ARdesign.by — Примерь дверь до покупки" />
-    <meta property="og:description" content="Без приложений. Без замерщика. Без ошибок. Наведи камеру — и дверь появится в твоей комнате." />
+    <meta property="og:title"       content="ARGentum — Примерь интерьер до покупки" />
+    <meta property="og:description" content="Без приложений. Без замерщика. Без ошибок. Наведи камеру — и мебель появится в твоей комнате." />
     <meta property="og:image"       content="https://ardesign.by/og-image.jpg" />
     <meta property="og:locale"      content="ru_BY" />
-    <meta property="og:site_name"   content="ARdesign.by" />
+    <meta property="og:site_name"   content="ARGentum" />
 
     <!-- Twitter Card -->
     <meta name="twitter:card"        content="summary_large_image" />
-    <meta name="twitter:title"       content="ARdesign.by — WebAR для дверей в Беларуси" />
-    <meta name="twitter:description" content="Дополненная реальность для дверей в Беларуси — примерь до покупки" />
+    <meta name="twitter:title"       content="ARGentum — WebAR интерьер в Беларуси" />
+    <meta name="twitter:description" content="Дополненная реальность для интерьера в Беларуси — примерь до покупки" />
     <meta name="twitter:image"       content="https://ardesign.by/og-image.jpg" />
 
-    <!-- Performance -->
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Performance: dns-prefetch + preconnect for external services -->
+    <link rel="preconnect"   href="https://fonts.gstatic.com" crossorigin />
+    <link rel="dns-prefetch" href="https://api.meshy.ai" />
+    <link rel="dns-prefetch" href="https://generativelanguage.googleapis.com" />
+    <link rel="dns-prefetch" href="https://pub-ar-r2.r2.dev" />
+    <!-- model-viewer loaded on demand — just prefetch DNS -->
     <link rel="dns-prefetch" href="https://modelviewer.dev" />
+    <!-- Preload app shell critical font if used -->
+    <link rel="preload" href="/logo.svg" as="image" type="image/svg+xml" />
   </head>
   <body>
     <div id="root"></div>

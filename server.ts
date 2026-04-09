@@ -24,6 +24,7 @@ import { paymentsRouter } from "./routes/payments.js";
 import { storageRouter }   from "./routes/storage.js";
 import { referralsRouter } from "./routes/referrals.js";
 import { importRouter }    from "./routes/import.js";
+import { pushRouter }      from "./routes/push.js";
 import type { SafeUserRow, JwtPayload, AuthRequest } from "./routes/_types.js";
 
 // ─── Config ────────────────────────────────────────────────────────────────
@@ -439,21 +440,13 @@ async function startServer() {
   app.use("/api/storage",   storageRouter(deps));
   app.use("/api/referrals", referralsRouter(deps));
   app.use("/api/import",    importRouter(deps));
+  app.use("/api/push",      pushRouter(deps));
 
   // ── Health check — Railway / uptime monitors (exempt from rate limits) ──
   app.get("/api/health", (_req, res) => {
     const uptime = process.uptime();
     const dbOk = !!db.prepare("SELECT 1").get();
     res.json({ ok: dbOk, uptime: Math.floor(uptime), env: isProd ? "production" : "development", ts: Date.now() });
-  });
-
-  // Payments stub (Sprint 2)
-  app.post("/api/payments/create", authenticate, (_req, res) => {
-    res.json({
-      stub: true,
-      message: "Оплата временно недоступна. Свяжитесь: pay@ardesign.by",  // Sprint 2
-      plans: { pro: { price: 20, currency: "BYN", period: "month", description: "Безлимитный AR" } },
-    });
   });
 
   // ── Vite dev / Static prod ───────────────────────────────────────────────

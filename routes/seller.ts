@@ -7,6 +7,7 @@ import path from "path";
 import type { RouteDeps, AuthRequest } from "./_types.js";
 import { validate, schemas } from "../lib/validate.js";
 import { catalogCache } from "../lib/cache.js";
+import { sendSellerNewProduct } from "../lib/email.js";
 
 const MESHY_API = "https://api.meshy.ai/openapi/v2";
 
@@ -123,6 +124,9 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
 
     const productId = Number(result.lastInsertRowid);
     res.json({ id: productId });
+
+    // Non-blocking email to seller
+    sendSellerNewProduct(req.user!.email, { name: name.trim(), id: productId }).catch(() => {});
 
     // Invalidate catalog cache so new product appears immediately
     catalogCache.delPrefix("cat:products:");

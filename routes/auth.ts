@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import type { RouteDeps, AuthRequest, UserRow } from "./_types.js";
 import { validate, schemas } from "../lib/validate.js";
 import { audit, clientIp } from "../lib/audit.js";
+import { sendWelcome } from "../lib/email.js";
 
 export function authRouter({ db, stmts, rotateSession, createAuthToken, authenticate }: RouteDeps) {
   const router = Router();
@@ -19,6 +20,7 @@ export function authRouter({ db, stmts, rotateSession, createAuthToken, authenti
       const token = createAuthToken(userId);
       const user = stmts.getUserById.get(userId);
       audit(db, { userId, action: "register", ip, requestId: req.requestId });
+      sendWelcome(email).catch(() => {/* non-blocking */});
       res.json({ token, user });
     } catch {
       res.status(409).json({ error: "Email already registered" });

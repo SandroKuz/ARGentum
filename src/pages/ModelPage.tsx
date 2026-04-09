@@ -80,6 +80,18 @@ export function ModelPage() {
       .catch(() => {});
   }, [product?.id, product?.category]);
 
+  // Preload GLB as soon as product data is available (improves AR start time)
+  useEffect(() => {
+    if (!product?.model_url || product.model_url.startsWith("pending:")) return;
+    const link = document.createElement("link");
+    link.rel = "preload";
+    link.as = "fetch";
+    link.href = product.model_url;
+    link.crossOrigin = "anonymous";
+    document.head.appendChild(link);
+    return () => { document.head.removeChild(link); };
+  }, [product?.model_url]);
+
   // Auto-start AR if ?ar=1
   useEffect(() => {
     if (autoAr && product && !loading) handleArStart();
