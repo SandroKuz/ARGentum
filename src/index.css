@@ -4200,3 +4200,27 @@ button { font: inherit; cursor: pointer; }
 [data-theme="dark"] .ref-create-card,
 [data-theme="dark"] .ref-card { background: var(--bg-2); }
 [data-theme="dark"] .ref-copy-btn { background: rgba(255,255,255,.08); color: var(--text); }
+
+
+/* ── Import Page ───────────────────────────────────────────────── */
+.import-tabs { display: flex; gap: 0; padding: 0 16px 0; border-bottom: 1.5px solid var(--border, #e5e5ea); }
+.import-tab { flex: 1; height: 44px; font-size: 14px; font-weight: 600; background: none; border: none; border-bottom: 2.5px solid transparent; margin-bottom: -1.5px; color: #8e8e93; cursor: pointer; transition: color .15s, border-color .15s; }
+.import-tab.active { color: #0071e3; border-bottom-color: #0071e3; }
+.import-hint { font-size: 13px; color: #8e8e93; line-height: 1.5; margin-bottom: 14px; }
+.import-url-row { display: flex; gap: 8px; align-items: center; margin-bottom: 16px; }
+.import-extracted-card { background: var(--bg-2, #f5f5f7); border-radius: 16px; padding: 16px; margin-top: 8px; }
+.import-extracted-title { font-size: 13px; font-weight: 600; color: #8e8e93; margin-bottom: 8px; }
+.import-extracted-thumb { width: 100%; max-height: 180px; object-fit: cover; border-radius: 10px; margin-bottom: 8px; }
+.import-template-link { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 600; color: #0071e3; text-decoration: none; margin-bottom: 4px; }
+.import-csv-result { margin-top: 16px; }
+.import-result-summary { font-size: 14px; font-weight: 600; color: #1a1a2e; margin-bottom: 10px; }
+.import-csv-jobs { display: flex; flex-direction: column; gap: 4px; }
+.import-csv-job { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 8px; font-size: 12px; }
+.import-csv-job-queued  { background: rgba(0,122,255,.08); }
+.import-csv-job-done    { background: rgba(52,199,89,.08); }
+.import-csv-job-skip    { background: rgba(255,149,0,.08); }
+.import-csv-row   { color: #8e8e93; width: 28px; flex-shrink: 0; }
+.import-csv-name  { flex: 1; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.import-csv-status { font-size: 11px; color: #8e8e93; flex-shrink: 0; }
+[data-theme="dark"] .import-extracted-card { background: var(--bg-2); }
+[data-theme="dark"] .import-result-summary { color: var(--text); }

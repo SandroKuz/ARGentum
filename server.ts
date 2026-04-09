@@ -1,5 +1,7 @@
 import express from "express";
 import { createServer as createViteServer } from "vite";
+import http from "http";
+import { WebSocketServer, WebSocket } from "ws";
 import path from "path";
 import Database from "better-sqlite3";
 import helmet from "helmet";
@@ -19,6 +21,7 @@ import { aiRouter }       from "./routes/ai.js";
 import { paymentsRouter } from "./routes/payments.js";
 import { storageRouter }   from "./routes/storage.js";
 import { referralsRouter } from "./routes/referrals.js";
+import { importRouter }    from "./routes/import.js";
 import type { SafeUserRow, JwtPayload, AuthRequest } from "./routes/_types.js";
 
 // ─── Config ────────────────────────────────────────────────────────────────
@@ -405,6 +408,7 @@ async function startServer() {
   app.use("/api/payments", paymentsRouter(deps));
   app.use("/api/storage",   storageRouter(deps));
   app.use("/api/referrals", referralsRouter(deps));
+  app.use("/api/import",    importRouter(deps));
 
   // ── Health check — Railway / uptime monitors (exempt from rate limits) ──
   app.get("/api/health", (_req, res) => {
@@ -431,8 +435,36 @@ async function startServer() {
     app.get("*", (_req, res) => res.sendFile(path.join(process.cwd(), "dist/index.html")));
   }
 
-  app.listen(PORT, "0.0.0.0", () => {
-    console.log(`ARdesign.by server running at http://localhost:${PORT}`);
+  // ── HTTP + WebSocket server ──────────────────────────────────────────────
+  const httpServer = http.createServer(app);
+  const wss = new WebSocketServer({ server: httpServer, path: "/ws" });
+
+  // Store active connections
+  const clients = new Set<WebSocket>();
+  wss.on("connection", (ws) => {
+    clients.add(ws);
+    ws.on("close", () => clients.delete(ws));
+    ws.on("error", () => clients.delete(ws));
+    // Send ping to keep alive
+    ws.send(JSON.stringify({ type: "connected" }));
+  });
+
+  // Broadcast helper — exported via deps for routes to use
+  function broadcast(event: { type: string; [k: string]: unknown }) {
+    const msg = JSON.stringify(event);
+    for (const client of clients) {
+      if (client.readyState === WebSocket.OPEN) client.send(msg);
+    }
+  }
+
+  // Intercept product creation/update to broadcast catalog changes
+  const origRun = db.prepare("SELECT 1").constructor.prototype.run;
+  // Lightweight approach: monkey-patch is risky; use a simpler event emitter instead
+  // Route handlers call broadcastCatalogUpdate() after mutations
+  app.locals.broadcast = broadcast;
+
+  httpServer.listen(PORT, "0.0.0.0", () => {
+    console.log(`ARGentum server running at http://localhost:${PORT} (WebSocket: /ws)`);
   });
 }
 

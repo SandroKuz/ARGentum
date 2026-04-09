@@ -16,9 +16,12 @@ export function clearToken() {
 
 async function request<T>(url: string, opts?: RequestInit): Promise<T> {
   const headers: Record<string, string> = {
-    "Content-Type": "application/json",
     ...(opts?.headers as Record<string, string>),
   };
+  // Don't set Content-Type for FormData — browser sets it with boundary automatically
+  if (!(opts?.body instanceof FormData)) {
+    headers["Content-Type"] = "application/json";
+  }
   const token = getToken();
   if (token) headers["Authorization"] = `Bearer ${token}`;
 
