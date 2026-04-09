@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import type { RouteDeps, AuthRequest } from "./_types.js";
+import { validate, schemas } from "../lib/validate.js";
 
 const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent";
 
@@ -22,8 +23,8 @@ export function aiRouter({ GEMINI_API_KEY, optionalAuth }: RouteDeps) {
   const router = Router();
 
   // POST /api/ai/design — AI interior style recommendation
-  router.post("/design", aiLimiter, optionalAuth, async (req: AuthRequest, res) => {
-    const { product_name, category, current_color } = req.body;
+  router.post("/design", aiLimiter, optionalAuth, validate(schemas.aiDesign), async (req: AuthRequest, res) => {
+    const { product_name, category, current_color } = req.body as { product_name?: string; category?: string; current_color?: string };
 
     // If no API key — use smart fallback
     if (!GEMINI_API_KEY) {

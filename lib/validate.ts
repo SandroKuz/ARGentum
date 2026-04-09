@@ -1,0 +1,111 @@
+/**
+ * Centralised Zod v4 schemas + validation middleware.
+ *
+ * Usage:
+ *   import { validate, schemas } from "../lib/validate.js";
+ *   router.post("/login", validate(schemas.login), handler);
+ */
+import { z } from "zod";
+import type { Request, Response, NextFunction } from "express";
+
+// ─── Re-usable primitives (Zod v4 API) ───────────────────────────────────
+
+const email    = z.string().trim().email().max(254).toLowerCase();
+const password = z.string().min(8).max(128);
+const nonEmpty = (max = 500) => z.string().trim().min(1).max(max);
+const price    = z.coerce.number().positive().max(9_999_999);
+const percent  = z.coerce.number().min(0).max(100).int().default(0);
+const category = z.enum(["entrance", "interior", "furniture", "lighting"]);
+const url      = z.string().url().max(2048);
+const optUrl   = z.union([url, z.literal(""), z.null(), z.undefined()]).optional();
+
+// ─── Schemas ──────────────────────────────────────────────────────────────
+
+export const schemas = {
+  register: z.object({
+    email,
+    password,
+    consent: z.literal(true, "Consent is required"),
+  }),
+
+  login: z.object({
+    email,
+    password: z.string().min(1).max(128),
+  }),
+
+  createProduct: z.object({
+    name:          nonEmpty(200),
+    price,
+    category,
+    model_url:     z.string().min(1).max(2048),
+    thumbnail_url: optUrl,
+    width_mm:      z.coerce.number().int().min(1).max(99999).optional(),
+    height_mm:     z.coerce.number().int().min(1).max(99999).optional(),
+    depth_mm:      z.coerce.number().int().min(1).max(9999).optional(),
+  }),
+
+  updateProduct: z.object({
+    name:      nonEmpty(200).optional(),
+    price:     price.optional(),
+    is_active: z.boolean().optional(),
+  }),
+
+  createReferral: z.object({
+    product_id:       z.coerce.number().int().positive(),
+    discount_percent: percent,
+  }),
+
+  createPayment: z.object({
+    email: email.optional(),
+  }),
+
+  importUrl: z.object({
+    url: z.string().url().max(2048),
+  }),
+
+  aiDesign: z.object({
+    product_name:  nonEmpty(200).optional(),
+    category:      category.optional(),
+    current_color: z.string().max(50).optional(),
+  }),
+
+  presign: z.object({
+    filename:     nonEmpty(255).refine(
+      (n: string) => /\.(glb|gltf|jpg|jpeg|png|webp)$/i.test(n),
+      "Allowed: GLB, GLTF, JPG, PNG, WEBP",
+    ),
+    content_type: z.string().max(100).optional(),
+  }),
+
+  review: z.object({
+    rating:  z.coerce.number().int().min(1).max(5),
+    text:    z.string().trim().max(2000).optional(),
+    ar_used: z.coerce.boolean().optional(),
+  }),
+
+  vote: z.object({
+    product_a: z.coerce.number().int().positive(),
+    product_b: z.coerce.number().int().positive(),
+    choice:    z.enum(["a", "b"]),
+  }),
+};
+
+export type SchemaName = keyof typeof schemas;
+
+// ─── Validation middleware ────────────────────────────────────────────────
+
+export function validate<T extends z.ZodTypeAny>(schema: T) {
+  return (req: Request, res: Response, next: NextFunction): void => {
+    const result = schema.safeParse(req.body);
+    if (!result.success) {
+      const details = result.error.issues.map((e: z.ZodIssue) => ({
+        path: e.path.join("."),
+        message: e.message,
+      }));
+      res.status(422).json({ error: "Validation failed", details });
+      return;
+    }
+    req.body = result.data;
+    next();
+  };
+}

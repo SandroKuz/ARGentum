@@ -1,33 +1,85 @@
 import { Router } from "express";
+import { createHash } from "crypto";
 import type { RouteDeps, AuthRequest, ProductRow, ManufacturerRow, ReferralRow } from "./_types.js";
+import { catalogCache } from "../lib/cache.js";
+
+const VALID_CATS = new Set(["entrance", "interior", "furniture", "lighting"]);
 
 export function catalogRouter({ db, stmts, optionalAuth, parseId }: RouteDeps) {
   const router = Router();
 
-  // GET /api/manufacturers?category=entrance
+  // ── Cache helpers ─────────────────────────────────────────────────────────
+  function cacheGet<T>(key: string): T | undefined {
+    return catalogCache.get(key) as T | undefined;
+  }
+  function cacheSet(key: string, value: unknown): void {
+    catalogCache.set(key, value);
+  }
+  /** Invalidate all cached data for a specific category or all catalog data */
+  function invalidate(scope?: string): void {
+    if (scope) catalogCache.delPrefix(`cat:${scope}`);
+    else catalogCache.delPrefix("cat:");
+  }
+
+  // ── ETag helper (hex of JSON length + content hash) ──────────────────────
+  function etag(data: unknown): string {
+    return `"${createHash("sha1").update(JSON.stringify(data)).digest("hex").slice(0, 16)}"`;
+  }
+  function sendCached(res: import("express").Response, data: unknown, ttl = 60): void {
+    const tag = etag(data);
+    res.setHeader("ETag", tag);
+    res.setHeader("Cache-Control", `public, max-age=${ttl}, stale-while-revalidate=30`);
+    res.json(data);
+  }
+
+  // GET /api/manufacturers?category=
   router.get("/manufacturers", (req, res) => {
     const { category } = req.query;
-    if (category === "entrance" || category === "interior") {
-      res.json(stmts.getManufacturersByCategory.all(category));
-    } else {
-      res.json(stmts.getManufacturers.all());
-    }
+    const cat = typeof category === "string" && VALID_CATS.has(category) ? category : null;
+    const key = cat ? `cat:mfr:${cat}` : "cat:mfr:all";
+
+    const cached = cacheGet(key);
+    if (cached) return res.json(cached);
+
+    const rows = cat
+      ? stmts.getManufacturersByCategory.all(cat)
+      : stmts.getManufacturers.all();
+    cacheSet(key, rows);
+    sendCached(res, rows);
   });
 
   // GET /api/products?category=&manufacturer=&seller=
   router.get("/products", (req, res) => {
     const { category, manufacturer, seller } = req.query;
+    const cat = typeof category === "string" && VALID_CATS.has(category) ? category : null;
+
+    // Seller-specific lists are not cached (personalised)
     if (seller) {
-      res.json(stmts.getProductsBySellerSlug.all(seller));
-    } else if (category && manufacturer) {
+      return res.json(stmts.getProductsBySellerSlug.all(seller));
+    }
+
+    const key = cat && manufacturer
+      ? `cat:products:${cat}:${manufacturer}`
+      : cat
+      ? `cat:products:${cat}`
+      : "cat:products:all";
+
+    const cached = cacheGet(key);
+    if (cached) return res.json(cached);
+
+    let rows: ProductRow[];
+    if (cat && manufacturer) {
       const mfr = stmts.getManufacturerBySlug.get(manufacturer) as ManufacturerRow | undefined;
       if (!mfr) return res.json([]);
-      res.json(stmts.getProductsByCategoryAndManufacturer.all(category, mfr.id));
-    } else if (category) {
-      res.json(stmts.getProductsByCategory.all(category));
+      rows = stmts.getProductsByCategoryAndManufacturer.all(cat, mfr.id) as ProductRow[];
+    } else if (cat) {
+      rows = stmts.getProductsByCategory.all(cat) as ProductRow[];
     } else {
-      res.json(stmts.getProducts.all());
+      rows = stmts.getProducts.all() as ProductRow[];
     }
+
+    cacheSet(key, rows);
+    sendCached(res, rows);
   });
 
   // GET /api/products/:id?ref=
@@ -35,21 +87,31 @@ export function catalogRouter({ db, stmts, optionalAuth, parseId }: RouteDeps) {
     const id = parseId(req.params.id);
     if (!id) return res.status(400).json({ error: "Invalid product id" });
 
-    const product = stmts.getProductById.get(id) as ProductRow | undefined;
-    if (!product) return res.status(404).json({ error: "Product not found" });
+    // Individual product cached 30s (price/name changes need fast propagation)
+    const key = `cat:product:${id}`;
+    let product = cacheGet<ProductRow>(key);
+    if (!product) {
+      product = stmts.getProductById.get(id) as ProductRow | undefined;
+      if (!product) return res.status(404).json({ error: "Product not found" });
+      cacheSet(key, product);
+    }
 
     const { ref } = req.query;
     let discount = null;
-    if (ref) {
+    if (ref && typeof ref === "string" && /^[a-z0-9]{6,32}$/i.test(ref)) {
       const refLink = stmts.getReferralBySlug.get(ref) as ReferralRow | undefined;
       if (refLink && refLink.model_id === product.id) {
         discount = { percent: refLink.discount_percent, seller_email: refLink.seller_email };
-        db.prepare("UPDATE sessions SET ref_seller_id = ? WHERE id = ?").run(refLink.seller_id, req.sessionId);
+        db.prepare("UPDATE sessions SET ref_seller_id = ? WHERE id = ?")
+          .run(refLink.seller_id, req.sessionId);
       }
     }
 
-    res.json({ product, discount });
+    sendCached(res, { product, discount }, 30);
   });
+
+  // Expose invalidation so seller mutations can clear stale cache
+  (router as typeof router & { invalidateCache: (scope?: string) => void }).invalidateCache = invalidate;
 
   return router;
 }

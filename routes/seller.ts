@@ -5,6 +5,8 @@ import { writeFile, mkdir, readFile } from "fs/promises";
 import { existsSync } from "fs";
 import path from "path";
 import type { RouteDeps, AuthRequest } from "./_types.js";
+import { validate, schemas } from "../lib/validate.js";
+import { catalogCache } from "../lib/cache.js";
 
 const MESHY_API = "https://api.meshy.ai/openapi/v2";
 
@@ -93,7 +95,7 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
   });
 
   // POST /api/seller/products  — create product after 3D generation
-  router.post("/products", authenticate, requireSeller, async (req: AuthRequest, res) => {
+  router.post("/products", authenticate, requireSeller, validate(schemas.createProduct), async (req: AuthRequest, res) => {
     const { name, price, category, model_url, thumbnail_url, width_mm, height_mm, depth_mm } = req.body;
     if (!name || typeof name !== "string") return res.status(400).json({ error: "name required" });
     if (!model_url || typeof model_url !== "string") return res.status(400).json({ error: "model_url required" });
@@ -121,6 +123,9 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
 
     const productId = Number(result.lastInsertRowid);
     res.json({ id: productId });
+
+    // Invalidate catalog cache so new product appears immediately
+    catalogCache.delPrefix("cat:products:");
 
     // Background: fetch + optimize GLB from external URL, store locally
     if (model_url.startsWith("http")) {
@@ -245,6 +250,8 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
 
     params.push(id);
     db.prepare(`UPDATE products SET ${updates.join(", ")} WHERE id = ?`).run(...params);
+    catalogCache.del(`cat:product:${id}`);
+    catalogCache.delPrefix("cat:products:");
     res.json({ ok: true });
   });
 
@@ -257,6 +264,8 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
       "UPDATE products SET is_active = 0 WHERE id = ? AND seller_id = ?"
     ).run(id, req.user!.id);
     if (result.changes === 0) return res.status(404).json({ error: "Product not found" });
+    catalogCache.del(`cat:product:${id}`);
+    catalogCache.delPrefix("cat:products:");
     res.json({ ok: true });
   });
 

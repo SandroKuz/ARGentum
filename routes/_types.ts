@@ -40,6 +40,7 @@ export interface JwtPayload { id: number; }
 export interface AuthRequest extends Request {
   user?: SafeUserRow;
   sessionId?: string;
+  requestId?: string;
 }
 
 // ─── Middleware signatures ────────────────────────────────────────────────

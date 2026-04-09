@@ -6,6 +6,8 @@ import path from "path";
 import Database from "better-sqlite3";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
+import compression from "compression";
+import hpp from "hpp";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import cookieParser from "cookie-parser";
@@ -118,6 +120,17 @@ db.exec(`
     ar_used    BOOLEAN DEFAULT 0,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
   );
+  CREATE TABLE IF NOT EXISTS audit_log (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id    INTEGER REFERENCES users(id),
+    action     TEXT NOT NULL,
+    target     TEXT,
+    ip         TEXT,
+    request_id TEXT,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE INDEX IF NOT EXISTS idx_audit_user ON audit_log(user_id, created_at DESC);
+  CREATE INDEX IF NOT EXISTS idx_audit_action ON audit_log(action, created_at DESC);
 `);
 
 // ─── Migrations (idempotent) ────────────────────────────────────────────────
@@ -282,6 +295,19 @@ async function startServer() {
     next();
   });
 
+  // ── Compression (gzip/br — ~60% bandwidth saving on API + static) ────────
+  app.use(compression({ level: 6, threshold: 512 }));
+
+  // ── HTTP Parameter Pollution guard ────────────────────────────────────────
+  app.use(hpp());
+
+  // ── X-Request-ID (tracing, audit log correlation) ─────────────────────────
+  app.use((req: AuthRequest, _res, next) => {
+    req.requestId = req.headers["x-request-id"] as string | undefined
+      ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+    next();
+  });
+
   // ── Security middleware ──────────────────────────────────────────────────
   app.use(helmet({
     contentSecurityPolicy: {
@@ -291,9 +317,13 @@ async function startServer() {
         scriptSrc:   ["'self'", "'wasm-unsafe-eval'", "unpkg.com", "cdn.jsdelivr.net",
                       ...(!isProd ? ["'unsafe-inline'"] : [])],
         styleSrc:    ["'self'", "'unsafe-inline'"],
-        imgSrc:      ["'self'", "data:", "blob:", "*.ardesign.by"],
-        // Dev: Vite HMR WebSocket + production API origin
-        connectSrc:  ["'self'", "blob:", ...(!isProd ? ["ws://localhost:*", "wss://localhost:*"] : [])],
+        imgSrc:      ["'self'", "data:", "blob:", "*.ardesign.by", "*.r2.dev",
+                      "assets.meshy.ai", "cdn.meshy.ai", "*.cloudflare.com"],
+        // Meshy GLB models + R2 objects loaded by model-viewer
+        connectSrc:  ["'self'", "blob:", "https://api.meshy.ai",
+                      "https://*.r2.dev", "https://*.r2.cloudflarestorage.com",
+                      "https://generativelanguage.googleapis.com",
+                      ...(!isProd ? ["ws://localhost:*", "wss://localhost:*"] : ["wss://*.ardesign.by"])],
         fontSrc:     ["'self'", "data:"],
         objectSrc:   ["'none'"],
         mediaSrc:    ["'self'", "blob:"],

@@ -17,8 +17,16 @@
 import { Router } from "express";
 import multer from "multer";
 import Papa from "papaparse";
+import { rateLimit } from "express-rate-limit";
 import type { RouteDeps, AuthRequest } from "./_types.js";
 import type { Response, NextFunction } from "express";
+import { validate, schemas } from "../lib/validate.js";
+
+const importLimiter = rateLimit({
+  windowMs: 60 * 1000, max: 5,
+  message: { error: "Import rate limit exceeded. Max 5 imports per minute." },
+  standardHeaders: true, legacyHeaders: false,
+});
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -46,7 +54,7 @@ export function importRouter({ db, authenticate, GEMINI_API_KEY, MESHY_API_KEY }
    * Upload a CSV file with columns: name, price, image_url, category
    * Each row gets a product inserted + Meshy 3D queued if MESHY_API_KEY set.
    */
-  router.post("/csv", authenticate, requireSeller, upload.single("file"), async (req: AuthRequest, res: Response) => {
+  router.post("/csv", importLimiter, authenticate, requireSeller, upload.single("file"), async (req: AuthRequest, res: Response) => {
     if (!req.file) return res.status(400).json({ error: "CSV file required (field: file)" });
 
     const csvText = req.file.buffer.toString("utf-8");
@@ -99,11 +107,8 @@ export function importRouter({ db, authenticate, GEMINI_API_KEY, MESHY_API_KEY }
    * POST /api/import/url
    * Gemini Vision extracts product data from any URL (smart "autoparsing").
    */
-  router.post("/url", authenticate, requireSeller, async (req: AuthRequest, res: Response) => {
-    const { url } = req.body;
-    if (!url || typeof url !== "string" || !url.startsWith("http")) {
-      return res.status(400).json({ error: "url must be a valid http/https URL" });
-    }
+  router.post("/url", importLimiter, authenticate, requireSeller, validate(schemas.importUrl), async (req: AuthRequest, res: Response) => {
+    const { url } = req.body as { url: string };
 
     if (!GEMINI_API_KEY) {
       return res.status(503).json({ error: "URL import requires Gemini API key (GEMINI_API_KEY)" });
