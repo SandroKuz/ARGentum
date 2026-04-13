@@ -120,7 +120,7 @@ function PhoneMockup() {
 
   return (
     <div className="phone-mockup">
-      <MetaTags title="ARGentum — примерьте дверь в AR" description="Визуализируйте двери в вашем интерьере с помощью дополненной реальности. Каталог входных и межкомнатных дверей." />
+      <MetaTags title="ARdesign — примерьте в AR" description="Визуализируйте двери в вашем интерьере с помощью дополненной реальности. Каталог входных и межкомнатных дверей." />
       <div className="phone-frame">
         <div className="phone-notch" />
         <div className="phone-screen">
@@ -276,7 +276,7 @@ export function HomePage() {
         <div className="pain-header">
           <p className="pain-eyebrow">Узнаёшь себя?</p>
           <h2 className="section-title">Покупка двери — это стресс</h2>
-          <p className="section-sub">ARGentum решает все три главных страха</p>
+          <p className="section-sub">ARdesign решает все три главных страха</p>
         </div>
         <div className="pain-cards">
           {PAIN_POINTS.map((p, i) => (
@@ -482,7 +482,7 @@ export function HomePage() {
           <Link to="/legal/seller-agreement">Продавцам</Link>
           <Link to="/login">Войти</Link>
         </div>
-        <p className="footer-v2-copy">&copy; 2026 ARGentum — Минск, Беларусь</p>
+        <p className="footer-v2-copy">&copy; 2026 ARdesign — Минск, Беларусь</p>
       </footer>
 
     </div>

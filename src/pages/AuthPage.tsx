@@ -55,7 +55,7 @@ export function AuthPage() {
 
   return (
     <div className="auth-v2-page">
-      <MetaTags title={isRegister ? "Регистрация — ARGentum" : "Вход — ARGentum"} description="Войдите или зарегистрируйтесь в ARGentum" />
+      <MetaTags title={isRegister ? "Регистрация — ARdesign" : "Вход — ARdesign"} description="Войдите или зарегистрируйтесь в ARdesign" />
       {/* Back */}
       <Link to="/" className="auth-v2-back">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -70,7 +70,7 @@ export function AuthPage() {
         {/* Title */}
         <h1 className="auth-v2-title">{isRegister ? "Создать аккаунт" : "Добро пожаловать"}</h1>
         <p className="auth-v2-sub">
-          {isRegister ? "Начните работу с ARGentum бесплатно" : "Войдите в свой аккаунт"}
+          {isRegister ? "Начните работу с ARdesign бесплатно" : "Войдите в свой аккаунт"}
         </p>
 
         <form className="auth-v2-form" onSubmit={handleSubmit}>

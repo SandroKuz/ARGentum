@@ -1,20 +1,21 @@
-# ARGentum — Claude Code Guide
+# ARdesign — Claude Code Guide
 
-**Brand:** ARGentum (AR + Argentum, лат. серебро)
-**Domain:** ardesign.by
-**GitHub:** SandroKuz/ARGentum (repo = "ARGentum", NOT "DesignAR")
-**Local dir:** /home/user/DesignAR (filesystem path — не название проекта!)
+**Brand:** ARdesign (бренд / логотип / UI)
+**Domain:** ardesign.by (домен, все URL)
+**GitHub repo:** ARGentum (SandroKuz/ARGentum — только для GitHub)
+**Local dir:** /home/user/DesignAR (путь файловой системы — не название проекта!)
 **Tagline:** "Примерь интерьер до покупки"
 **Prod URL:** https://ardesign.by
 **Emails:** admin@ardesign.by | privacy@ardesign.by | support@ardesign.by | pay@ardesign.by
 
 ## CRITICAL: Branding rules (NEVER violate)
-- Brand name → **ARGentum** everywhere in UI, titles, emails, docs
-- Domain → **ardesign.by** everywhere in URLs, configs, scripts
-- GitHub repo → **ARGentum** (SandroKuz/ARGentum)
-- Local working dir → /home/user/DesignAR (don't confuse with brand)
-- NEVER write: "argentum.by", "ARdesign.by", "DesignAR" in user-facing text
-- .env.example / deploy scripts → use ardesign.by, NOT argentum.by
+- **Brand/UI:** ARdesign (заголовки, MetaTags, кнопки, письма, логотип)
+- **Domain:** ardesign.by (все URL, ссылки, конфиги)
+- **GitHub:** SandroKuz/ARGentum (только repo name — не бренд!)
+- **Local dir:** /home/user/DesignAR (filesystem only, не название проекта)
+- НИКОГДА не писать: "argentum.by", "ARGentum" как бренд в UI, "DesignAR" в user-facing тексте
+- .env.example / deploy scripts → ardesign.by, service name = ardesign
+- Правило: если это видит пользователь в UI → ARdesign. Если это GitHub URL → ARGentum.
 
 ## Stack
 - Frontend: React 19 + TypeScript + Vite 6 + Tailwind 4
@@ -55,7 +56,7 @@
 - src/hooks/useArSession.ts  — AR session (model-viewer, paywall, credits)
 - src/hooks/useAiDesigner.ts — Gemini AI recommendations
 - public/sw.js        — Service Worker (cache + push handler)
-- public/manifest.webmanifest — PWA manifest (ARGentum branding)
+- public/manifest.webmanifest — PWA manifest (ARdesign branding)
 
 ## Dev commands
 ```bash
@@ -84,7 +85,8 @@ ab_impressions, product_votes
 - `apiFetch` from `src/lib/api.ts` — NEVER raw fetch with manual token
 - Never hardcode API keys — always process.env.XXX
 - Domain in frontend URLs: ardesign.by
-- Emails in code: ardesign.by domain
+- Emails in code: @ardesign.by domain
+- Brand in UI text: ARdesign (NOT ARGentum)
 
 ## Environment variables
 ```
@@ -147,3 +149,9 @@ Key routing rules:
 - Visual audit, design polish → invoke design-review
 - Architecture review → invoke plan-eng-review
 - Code simplification → invoke simplify
+- Playwright testing → invoke playwright
+- Marketing copy, SEO → invoke ai-marketing
+- PM tasks, roadmap, specs → invoke pm-skills
+- Presentations, slides → invoke revealjs
+- Writing, copywriting → invoke writing-guru
+- Visual diagrams → invoke visual-explainer

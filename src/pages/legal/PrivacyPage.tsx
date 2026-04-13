@@ -4,7 +4,7 @@ import { MetaTags } from "../../components/MetaTags";
 export function PrivacyPage() {
   return (
     <div className="page legal-page">
-      <MetaTags title="Политика конфиденциальности — ARGentum" description="Как ARGentum собирает, использует и защищает ваши персональные данные" />
+      <MetaTags title="Политика конфиденциальности — ARdesign" description="Как ARdesign собирает, использует и защищает ваши персональные данные" />
       <header className="page-header">
         <Link to="/" className="back-btn" aria-label="Назад">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -25,7 +25,7 @@ export function PrivacyPage() {
         <section>
           <h2>1. Оператор персональных данных</h2>
           <p>
-            ИП «ARGentum», г. Минск, Республика Беларусь.<br />
+            ИП «ARdesign», г. Минск, Республика Беларусь.<br />
             Ответственное лицо: <strong>privacy@ardesign.by</strong>
           </p>
         </section>

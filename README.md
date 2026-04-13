@@ -1,6 +1,6 @@
 <div align="center">
-  <img src="public/logo.svg" width="80" height="80" alt="ARGentum" />
-  <h1>ARGentum</h1>
+  <img src="public/logo.svg" width="80" height="80" alt="ARdesign" />
+  <h1>ARdesign</h1>
   <p><strong>Примерь интерьер до покупки — WebAR прямо в браузере</strong></p>
   <p>
     <a href="https://ardesign.by">ardesign.by</a> ·
@@ -13,12 +13,12 @@
 
 ## О проекте
 
-**ARGentum** — первая WebAR-платформа в Беларуси для примерки дверей и мебели в интерьере.  
+**ARdesign** — первая WebAR-платформа в Беларуси для примерки дверей и мебели в интерьере.  
 Без приложений. Без замерщика. Наведи камеру — и дверь появится в твоей комнате.
 
 ```
 Традиционный магазин: "Вот каталог, представьте сами"
-ARGentum:          "Вот ваша дверь в вашей квартире, прямо сейчас"
+ARdesign:          "Вот ваша дверь в вашей квартире, прямо сейчас"
 ```
 
 ## Стек
@@ -92,4 +92,4 @@ bash deploy/deploy-hoster.sh user@your-server.hoster.by
 
 ## Лицензия
 
-Proprietary — © 2026 ARGentum, Минск, Беларусь
+Proprietary — © 2026 ARdesign, Минск, Беларусь

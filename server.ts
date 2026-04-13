@@ -487,7 +487,7 @@ async function startServer() {
   app.locals.broadcast = broadcast;
 
   httpServer.listen(PORT, "0.0.0.0", () => {
-    console.log(`ARGentum server running at http://localhost:${PORT} (WebSocket: /ws)`);
+    console.log(`ARdesign server running at http://localhost:${PORT} (WebSocket: /ws)`);
   });
 }
 

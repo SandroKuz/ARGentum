@@ -140,7 +140,7 @@ export function pushRouter({ db, authenticate, requireAdmin }: RouteDeps) {
     // Send a welcome notification
     await sendToEndpoint(db,
       { id: 0, endpoint, p256dh: keys.p256dh, auth: keys.auth },
-      { title: "ARGentum уведомления включены ✓", body: "Вы будете получать уведомления о новых товарах и AR просмотрах.", url: "/" }
+      { title: "ARdesign уведомления включены ✓", body: "Вы будете получать уведомления о новых товарах и AR просмотрах.", url: "/" }
     );
 
     res.json({ ok: true });
@@ -158,7 +158,7 @@ export function pushRouter({ db, authenticate, requireAdmin }: RouteDeps) {
   /** POST /api/push/test — admin: send test to yourself */
   router.post("/test", authenticate, requireAdmin, async (req: AuthRequest, res: Response) => {
     await pushToUser(db, req.user!.id, {
-      title: "ARGentum тест",
+      title: "ARdesign тест",
       body: "Push уведомления работают корректно.",
       url: "/dashboard",
     });

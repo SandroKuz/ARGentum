@@ -48,7 +48,7 @@ export function SellerPage() {
           </div>
           <div>
             <h1 className="seller-page-name">{storeName}</h1>
-            <p className="seller-page-sub">Официальный магазин на ARGentum</p>
+            <p className="seller-page-sub">Официальный магазин на ARdesign</p>
           </div>
         </div>
       </header>

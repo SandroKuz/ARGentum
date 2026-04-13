@@ -84,7 +84,7 @@ export function DoorVote({ productA, productB }: Props) {
     const text = `Я выбрал «${myName}» — и ${myPct}% покупателей согласны! Посмотри сам →`;
     const url  = `${window.location.origin}/model/${voted === "a" ? productA.id : productB.id}`;
     if (navigator.share) {
-      navigator.share({ title: "Голосование ARGentum", text, url }).catch(() => {});
+      navigator.share({ title: "Голосование ARdesign", text, url }).catch(() => {});
     } else {
       navigator.clipboard.writeText(`${text} ${url}`).then(() =>
         toast.success("Ссылка скопирована", "✓")

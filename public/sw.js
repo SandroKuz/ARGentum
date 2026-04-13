@@ -90,7 +90,7 @@ self.addEventListener("fetch", (e) => {
 
 // ── Push notifications ───────────────────────────────────────────────────────
 self.addEventListener("push", (e) => {
-  let data = { title: "ARGentum", body: "Новое уведомление", url: "/", icon: "/icons/icon-192.png" };
+  let data = { title: "ARdesign", body: "Новое уведомление", url: "/", icon: "/icons/icon-192.png" };
   try { if (e.data) data = { ...data, ...e.data.json() }; } catch {}
   e.waitUntil(
     self.registration.showNotification(data.title, {
