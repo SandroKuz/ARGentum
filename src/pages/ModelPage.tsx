@@ -100,8 +100,15 @@ export function ModelPage() {
 
   if (loading || !product) {
     return (
-      <div className="page model-page model-loading">
-        <div className="loading-spinner" />
+      <div className="page model-page model-skeleton">
+        <div className="model-skeleton-viewer" />
+        <div className="model-skeleton-sheet">
+          <div className="skeleton model-skeleton-title" />
+          <div className="skeleton model-skeleton-price" />
+          <div className="skeleton model-skeleton-dims" />
+          <div className="skeleton model-skeleton-btn" />
+          <div className="skeleton model-skeleton-btn2" />
+        </div>
       </div>
     );
   }
@@ -131,6 +138,12 @@ export function ModelPage() {
           ar-scale="fixed"
           ar-placement={arPlacement}
           {...(depthSupported ? { "xr-environment": "" } : {})}
+          {...(product.width_mm && product.height_mm ? {
+            // Real-world scale: normalise so width_mm maps to 1 unit = 1 metre in model-viewer
+            // model-viewer "fixed" scale uses the GLB's internal units (assumed 1 unit = 1 metre)
+            // We pass a CSS-style scale string: "X Y Z"
+            scale: `${(product.width_mm / 1000).toFixed(4)} ${(product.height_mm / 1000).toFixed(4)} ${((product.depth_mm || product.width_mm * 0.1) / 1000).toFixed(4)}`,
+          } : {})}
           camera-controls=""
           auto-rotate=""
           shadow-intensity="1"

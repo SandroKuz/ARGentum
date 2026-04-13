@@ -82,6 +82,26 @@ export function catalogRouter({ db, stmts, optionalAuth, parseId }: RouteDeps) {
     sendCached(res, rows);
   });
 
+  // GET /api/products/search?q=&limit=
+  router.get("/products/search", (req, res) => {
+    const q = typeof req.query.q === "string" ? req.query.q.trim() : "";
+    if (!q || q.length < 2) return res.json([]);
+    const limit = Math.min(50, Number(req.query.limit) || 20);
+    const pattern = `%${q.replace(/[%_]/g, "\\$&")}%`;
+    const rows = db.prepare(`
+      SELECT p.id, p.name, p.price, p.category, p.thumbnail_url, p.model_url, p.is_active,
+             m.name as manufacturer_name
+      FROM products p LEFT JOIN manufacturers m ON m.id = p.manufacturer_id
+      WHERE p.is_active = 1
+        AND (p.name LIKE ? ESCAPE '\\' OR m.name LIKE ? ESCAPE '\\')
+      ORDER BY
+        CASE WHEN LOWER(p.name) LIKE LOWER(?) THEN 0 ELSE 1 END,
+        p.name ASC
+      LIMIT ?
+    `).all(pattern, pattern, `${q}%`, limit);
+    res.json(rows);
+  });
+
   // GET /api/products/:id?ref=
   router.get("/products/:id", optionalAuth, (req: AuthRequest, res) => {
     const id = parseId(req.params.id);

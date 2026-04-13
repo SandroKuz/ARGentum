@@ -4285,3 +4285,59 @@ button { font: inherit; cursor: pointer; }
 .import-csv-status { font-size: 11px; color: #8e8e93; flex-shrink: 0; }
 [data-theme="dark"] .import-extracted-card { background: var(--bg-2); }
 [data-theme="dark"] .import-result-summary { color: var(--text); }
+
+/* ═══════════════════════════════════════════════════════════════════
+   SKELETON SHIMMER — universal shimmer loader
+   ═══════════════════════════════════════════════════════════════════ */
+@keyframes shimmer {
+  0%   { background-position: -400px 0; }
+  100% { background-position:  400px 0; }
+}
+
+.skeleton {
+  background: linear-gradient(90deg, #e8e8ed 25%, #f2f2f7 50%, #e8e8ed 75%);
+  background-size: 800px 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+  border-radius: 8px;
+}
+[data-theme="dark"] .skeleton {
+  background: linear-gradient(90deg, #2c2c2e 25%, #3a3a3c 50%, #2c2c2e 75%);
+  background-size: 800px 100%;
+}
+
+/* ModelPage skeleton layout */
+.model-skeleton {
+  display: flex; flex-direction: column; height: 100%;
+  background: var(--bg, #fff);
+}
+.model-skeleton-viewer {
+  flex: 1; min-height: 55vh;
+  background: linear-gradient(90deg, #e8e8ed 25%, #f2f2f7 50%, #e8e8ed 75%);
+  background-size: 800px 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+[data-theme="dark"] .model-skeleton-viewer {
+  background: linear-gradient(90deg, #1c1c1e 25%, #2c2c2e 50%, #1c1c1e 75%);
+  background-size: 800px 100%;
+}
+.model-skeleton-sheet {
+  padding: 20px 20px max(24px, env(safe-area-inset-bottom));
+  display: flex; flex-direction: column; gap: 14px;
+  background: var(--bg, #fff);
+}
+.model-skeleton-title  { height: 26px; width: 65%; }
+.model-skeleton-price  { height: 20px; width: 35%; margin-top: -4px; }
+.model-skeleton-dims   { height: 16px; width: 50%; }
+.model-skeleton-btn    { height: 52px; width: 100%; border-radius: 14px; margin-top: 4px; }
+.model-skeleton-btn2   { height: 44px; width: 100%; border-radius: 14px; }
+
+/* ProductCard skeleton */
+.product-card-skeleton {
+  border-radius: 18px; overflow: hidden;
+  background: var(--card-bg, #fff);
+  box-shadow: var(--card-shadow, 0 2px 12px rgba(0,0,0,.08));
+}
+.product-card-skeleton-img  { width: 100%; aspect-ratio: 1; }
+.product-card-skeleton-body { padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.product-card-skeleton-name { height: 16px; width: 80%; }
+.product-card-skeleton-price { height: 14px; width: 45%; }

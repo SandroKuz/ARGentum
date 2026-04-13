@@ -2,13 +2,59 @@ import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import type { RouteDeps, AuthRequest, ReviewRow } from "./_types.js";
 
+// Ensure wishlist table
+function ensureWishlistTable(db: import("better-sqlite3").Database): void {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS wishlist (
+      id         INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE(user_id, product_id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_wishlist_user ON wishlist(user_id);
+  `);
+}
+
 interface ReviewStats { count: number; avg: number | null; ar_count: number; }
 
-export function socialRouter({ db, stmts, optionalAuth, parseId, dbCount }: RouteDeps) {
+export function socialRouter({ db, stmts, optionalAuth, authenticate, parseId, dbCount }: RouteDeps) {
   const router = Router();
+  ensureWishlistTable(db);
 
   const reviewLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 5, message: { error: "Too many reviews submitted" } });
   const voteLimiter   = rateLimit({ windowMs: 60 * 60 * 1000, max: 20, message: { error: "Too many votes" } });
+
+  // ── Wishlist (authenticated) ──────────────────────────────────────────────
+  // GET /api/wishlist
+  router.get("/wishlist", authenticate, (req: AuthRequest, res) => {
+    const rows = db.prepare(`
+      SELECT p.id, p.name, p.price, p.category, p.thumbnail_url, p.model_url, p.width_mm, p.height_mm
+      FROM wishlist w JOIN products p ON p.id = w.product_id
+      WHERE w.user_id = ? AND p.is_active = 1
+      ORDER BY w.created_at DESC
+    `).all(req.user!.id);
+    res.json({ items: rows });
+  });
+
+  // POST /api/wishlist  { product_id }
+  router.post("/wishlist", authenticate, (req: AuthRequest, res) => {
+    const productId = parseId(req.body.product_id);
+    if (!productId) return res.status(400).json({ error: "product_id required" });
+    if (!db.prepare("SELECT id FROM products WHERE id = ? AND is_active = 1").get(productId)) {
+      return res.status(404).json({ error: "Product not found" });
+    }
+    db.prepare("INSERT OR IGNORE INTO wishlist (user_id, product_id) VALUES (?, ?)").run(req.user!.id, productId);
+    res.json({ ok: true });
+  });
+
+  // DELETE /api/wishlist/:productId
+  router.delete("/wishlist/:productId", authenticate, (req: AuthRequest, res) => {
+    const productId = parseId(req.params.productId);
+    if (!productId) return res.status(400).json({ error: "Invalid product id" });
+    db.prepare("DELETE FROM wishlist WHERE user_id = ? AND product_id = ?").run(req.user!.id, productId);
+    res.json({ ok: true });
+  });
 
   // GET /api/products/:id/reviews
   router.get("/products/:id/reviews", (req, res) => {

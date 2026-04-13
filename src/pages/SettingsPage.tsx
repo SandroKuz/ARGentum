@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useSession } from "../hooks/useSession";
 import { useAuthGuard } from "../hooks/useAuthGuard";
@@ -6,6 +6,38 @@ import { useTheme, type Theme } from "../hooks/useTheme";
 import { toast } from "../hooks/useToast";
 import { MetaTags } from "../components/MetaTags";
 import { apiFetch, deleteAccount } from "../lib/api";
+
+// ── Push notification helpers ─────────────────────────────────────────────
+const PUSH_SUPPORTED = "serviceWorker" in navigator && "PushManager" in window;
+
+async function getVapidKey(): Promise<string> {
+  const data = await apiFetch<{ key: string }>("/api/push/vapid-public-key");
+  return data.key;
+}
+
+function urlBase64ToUint8Array(base64String: string): Uint8Array {
+  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const rawData = atob(base64);
+  return Uint8Array.from([...rawData].map(c => c.charCodeAt(0)));
+}
+
+async function subscribeToPush(): Promise<PushSubscription | null> {
+  if (!PUSH_SUPPORTED) return null;
+  const reg = await navigator.serviceWorker.ready;
+  const key = await getVapidKey();
+  return reg.pushManager.subscribe({
+    userVisibleOnly: true,
+    applicationServerKey: urlBase64ToUint8Array(key),
+  });
+}
+
+async function getCurrentPushSub(): Promise<PushSubscription | null> {
+  if (!PUSH_SUPPORTED) return null;
+  const reg = await navigator.serviceWorker.getRegistration("/");
+  if (!reg) return null;
+  return reg.pushManager.getSubscription();
+}
 
 const THEME_LABELS: Record<Theme, string> = {
   light:  "Светлая",
@@ -25,10 +57,57 @@ export function SettingsPage() {
   const [deleting, setDeleting] = useState(false);
   const [becomingSeller, setBecomingSeller] = useState(false);
 
+  // Push notifications state
+  const [pushEnabled, setPushEnabled] = useState(false);
+  const [pushLoading, setPushLoading] = useState(false);
+
   useEffect(() => {
     apiFetch<{ api_key: string }>("/api/seller/api-key")
       .then(d => setApiKey(d.api_key))
       .catch(() => {/* not a seller */});
+    // Check current push subscription status
+    getCurrentPushSub().then(sub => setPushEnabled(!!sub)).catch(() => {});
+  }, []);
+
+  const handleTogglePush = useCallback(async () => {
+    if (!PUSH_SUPPORTED) {
+      toast.error("Push-уведомления не поддерживаются в этом браузере");
+      return;
+    }
+    setPushLoading(true);
+    try {
+      const existing = await getCurrentPushSub();
+      if (existing) {
+        // Unsubscribe
+        await apiFetch("/api/push/subscribe", {
+          method: "DELETE",
+          body: JSON.stringify({ endpoint: existing.endpoint }),
+        });
+        await existing.unsubscribe();
+        setPushEnabled(false);
+        toast.success("Уведомления отключены", "🔕");
+      } else {
+        // Subscribe — request permission first
+        const perm = await Notification.requestPermission();
+        if (perm !== "granted") {
+          toast.error("Разрешение на уведомления отклонено");
+          return;
+        }
+        const sub = await subscribeToPush();
+        if (!sub) return;
+        const json = sub.toJSON() as { endpoint: string; keys: { p256dh: string; auth: string } };
+        await apiFetch("/api/push/subscribe", {
+          method: "POST",
+          body: JSON.stringify({ endpoint: json.endpoint, keys: json.keys }),
+        });
+        setPushEnabled(true);
+        toast.success("Уведомления включены!", "🔔");
+      }
+    } catch {
+      toast.error("Не удалось изменить настройки уведомлений");
+    } finally {
+      setPushLoading(false);
+    }
   }, []);
 
   const handleDeleteAccount = async () => {
@@ -217,26 +296,31 @@ export function SettingsPage() {
           </div>
         </div>
 
-        {/* Notifications */}
+        {/* Push Notifications */}
         <div className="settings-section">
           <p className="settings-section-label">Уведомления</p>
           <div className="settings-card">
-            {[
-              { label: "AR активность", sub: "Когда просматривают ваши двери", on: true },
-              { label: "Еженедельный отчёт", sub: "По пятницам на email", on: true },
-              { label: "Акции и новинки", sub: "Маркетинговые рассылки", on: false },
-            ].map((n, i) => (
-              <div key={i}>
-                {i > 0 && <div className="settings-divider" />}
-                <div className="settings-row">
-                  <div className="settings-row-info">
-                    <p className="settings-row-label">{n.label}</p>
-                    <p className="settings-row-value">{n.sub}</p>
-                  </div>
-                  <div className={`settings-toggle ${n.on ? "on" : ""}`} />
-                </div>
+            <div className="settings-row">
+              <div className="settings-row-icon" style={{ background: pushEnabled ? "rgba(52,199,89,.12)" : "rgba(0,0,0,.06)", color: pushEnabled ? "#34c759" : "var(--text-2,#6e6e73)" }}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0" />
+                </svg>
               </div>
-            ))}
+              <div className="settings-row-info">
+                <p className="settings-row-label">Push-уведомления</p>
+                <p className="settings-row-value">
+                  {!PUSH_SUPPORTED ? "Не поддерживаются в этом браузере" :
+                   pushEnabled ? "Включены — нажмите чтобы отключить" : "Новые товары, AR просмотры и акции"}
+                </p>
+              </div>
+              <button
+                className={`settings-toggle ${pushEnabled ? "on" : ""} ${pushLoading ? "loading" : ""}`}
+                onClick={handleTogglePush}
+                disabled={pushLoading || !PUSH_SUPPORTED}
+                aria-label="Toggle push notifications"
+                style={{ flexShrink: 0 }}
+              />
+            </div>
           </div>
         </div>
 
