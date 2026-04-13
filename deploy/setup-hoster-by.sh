@@ -6,9 +6,9 @@
 # ================================================================
 set -euo pipefail
 
-DOMAIN="argentum.by"
-APP_USER="argentum"
-APP_DIR="/var/www/argentum"
+DOMAIN="ardesign.by"
+APP_USER="ardesign"
+APP_DIR="/var/www/ardesign"
 NODE_VERSION="22"
 
 RED='\033[0;31m'; GREEN='\033[0;32m'; YELLOW='\033[1;33m'; NC='\033[0m'
@@ -80,7 +80,7 @@ systemctl enable fail2ban && systemctl restart fail2ban
 
 # ── 7. Nginx конфигурация ────────────────────────────────────────
 log "Настройка nginx..."
-cat > /etc/nginx/sites-available/argentum <<EOF
+cat > /etc/nginx/sites-available/ardesign <<EOF
 server {
     listen 80;
     server_name $DOMAIN www.$DOMAIN;
@@ -156,12 +156,12 @@ server {
     gzip_vary on;
     gzip_types text/plain text/css application/json application/javascript text/xml application/xml image/svg+xml;
     client_max_body_size 20m;
-    access_log /var/log/nginx/argentum-access.log;
-    error_log  /var/log/nginx/argentum-error.log;
+    access_log /var/log/nginx/ardesign-access.log;
+    error_log  /var/log/nginx/ardesign-error.log;
 }
 EOF
 
-ln -sf /etc/nginx/sites-available/argentum /etc/nginx/sites-enabled/
+ln -sf /etc/nginx/sites-available/ardesign /etc/nginx/sites-enabled/
 rm -f /etc/nginx/sites-enabled/default
 nginx -t && systemctl reload nginx
 
@@ -181,7 +181,7 @@ echo "0 12 * * * root certbot renew --quiet --post-hook 'systemctl reload nginx'
 
 # ── 9. Systemd сервис ────────────────────────────────────────────
 log "Настройка systemd-сервиса..."
-cat > /etc/systemd/system/argentum.service <<EOF
+cat > /etc/systemd/system/ardesign.service <<EOF
 [Unit]
 Description=ARGentum Node.js
 After=network.target
@@ -197,7 +197,7 @@ Environment=NODE_ENV=production
 EnvironmentFile=$APP_DIR/.env
 StandardOutput=journal
 StandardError=journal
-SyslogIdentifier=argentum
+SyslogIdentifier=ardesign
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
@@ -209,11 +209,11 @@ WantedBy=multi-user.target
 EOF
 
 systemctl daemon-reload
-systemctl enable argentum
+systemctl enable ardesign
 
 # ── 10. Логротация ───────────────────────────────────────────────
-cat > /etc/logrotate.d/argentum <<'EOF'
-/var/log/nginx/argentum-*.log {
+cat > /etc/logrotate.d/ardesign <<'EOF'
+/var/log/nginx/ardesign-*.log {
     daily
     missingok
     rotate 30
@@ -229,24 +229,24 @@ EOF
 
 # ── 11. Резервные копии БД ───────────────────────────────────────
 log "Настройка бэкапов SQLite..."
-mkdir -p /var/backups/argentum
-cat > /usr/local/bin/argentum-backup.sh <<EOF
+mkdir -p /var/backups/ardesign
+cat > /usr/local/bin/ardesign-backup.sh <<EOF
 #!/bin/bash
-BACKUP_DIR=/var/backups/argentum
+BACKUP_DIR=/var/backups/ardesign
 DB_FILE=$APP_DIR/database.db
 DATE=\$(date +%Y%m%d_%H%M)
 sqlite3 "\$DB_FILE" ".backup '\$BACKUP_DIR/db_\$DATE.sqlite'"
 find "\$BACKUP_DIR" -name "*.sqlite" -mtime +30 -delete
-echo "[\$DATE] Backup OK: \$BACKUP_DIR/db_\$DATE.sqlite" >> /var/log/argentum-backup.log
+echo "[\$DATE] Backup OK: \$BACKUP_DIR/db_\$DATE.sqlite" >> /var/log/ardesign-backup.log
 EOF
-chmod +x /usr/local/bin/argentum-backup.sh
-echo "0 3 * * * root /usr/local/bin/argentum-backup.sh" > /etc/cron.d/argentum-backup
+chmod +x /usr/local/bin/ardesign-backup.sh
+echo "0 3 * * * root /usr/local/bin/ardesign-backup.sh" > /etc/cron.d/ardesign-backup
 
 log "=== Настройка завершена ==="
 echo ""
 echo "Следующие шаги:"
 echo "  1. Скопируйте файлы: scp -r ./dist $APP_USER@$DOMAIN:$APP_DIR/"
 echo "  2. Создайте .env: cp .env.example $APP_DIR/.env && nano $APP_DIR/.env"
-echo "  3. Запустите сервис: systemctl start argentum"
-echo "  4. Проверьте: systemctl status argentum"
+echo "  3. Запустите сервис: systemctl start ardesign"
+echo "  4. Проверьте: systemctl status ardesign"
 echo "  5. Откройте: https://$DOMAIN"

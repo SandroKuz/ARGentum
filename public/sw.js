@@ -1,4 +1,4 @@
-// ARdesign Service Worker — Cache-first for static assets, network-first for API
+// ARGentum Service Worker — Cache-first for static assets, network-first for API
 const CACHE = "argentum-v2";
 const STATIC = [
   "/",

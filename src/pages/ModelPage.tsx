@@ -113,7 +113,7 @@ export function ModelPage() {
     <div className="page model-page">
       <MetaTags
         title={product.name}
-        description={`${product.name} — примерьте в AR у себя дома. ${product.width_mm}×${product.height_mm}мм. ${formatPrice(product.price)}. ARdesign.by`}
+        description={`${product.name} — примерьте в AR у себя дома. ${product.width_mm}×${product.height_mm}мм. ${formatPrice(product.price)}. ARGentum`}
         image={product.thumbnail_url ?? undefined}
         url={`https://ardesign.by/model/${product.id}`}
       />

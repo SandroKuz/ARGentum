@@ -4,7 +4,7 @@ import { MetaTags } from "../../components/MetaTags";
 export function OfertaPage() {
   return (
     <div className="page legal-page">
-      <MetaTags title="Публичная оферта — ARdesign.by" description="Условия использования сервиса ARdesign.by для покупателей и продавцов" />
+      <MetaTags title="Публичная оферта — ARGentum" description="Условия использования сервиса ARGentum для покупателей и продавцов" />
       <header className="page-header">
         <Link to="/" className="back-btn" aria-label="Назад">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -21,7 +21,7 @@ export function OfertaPage() {
         <section>
           <h2>1. Стороны</h2>
           <p>
-            <strong>Исполнитель:</strong> ИП «ARdesign», г. Минск,
+            <strong>Исполнитель:</strong> ИП «ARGentum», г. Минск,
             email:&nbsp;info@ardesign.by.
           </p>
           <p>
@@ -116,7 +116,7 @@ export function OfertaPage() {
         <section>
           <h2>10. Реквизиты оферента</h2>
           <p>
-            ИП «ARdesign»<br />
+            ИП «ARGentum»<br />
             г. Минск, Республика Беларусь<br />
             Email: info@ardesign.by
           </p>

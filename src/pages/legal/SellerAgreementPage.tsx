@@ -4,7 +4,7 @@ import { MetaTags } from "../../components/MetaTags";
 export function SellerAgreementPage() {
   return (
     <div className="page legal-page">
-      <MetaTags title="Соглашение продавца — ARdesign.by" description="Условия работы продавцов на платформе ARdesign.by" />
+      <MetaTags title="Соглашение продавца — ARGentum" description="Условия работы продавцов на платформе ARGentum" />
       <header className="page-header">
         <Link to="/" className="back-btn" aria-label="Назад">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -21,7 +21,7 @@ export function SellerAgreementPage() {
         <section>
           <h2>1. Стороны</h2>
           <p>
-            <strong>Платформа:</strong> ИП «ARdesign»,
+            <strong>Платформа:</strong> ИП «ARGentum»,
             г. Минск (далее — «Платформа»).
           </p>
           <p>

@@ -1,5 +1,5 @@
 /**
- * ARdesign.by Logo — faithful recreation of the brand mark.
+ * ARGentum Logo — faithful recreation of the brand mark.
  *
  * Eight-blade aperture vortex. Blade colours match the actual asset:
  *   • leading (bright) edge ≈ #9a9a9a  (mid-grey highlight)
@@ -34,7 +34,7 @@ export function LogoIcon({
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
-      aria-label="ARdesign.by"
+      aria-label="ARGentum"
       role="img"
     >
       <defs>

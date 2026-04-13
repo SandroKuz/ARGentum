@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ARdesign.by — Automated Health Check & Bug Monitor
+# ARGentum — Automated Health Check & Bug Monitor
 # Запуск: bash scripts/health-check.sh
 # Cron:   */15 * * * * cd /var/www/argentum && bash scripts/health-check.sh >> /var/log/argentum/health.log 2>&1
 
@@ -17,7 +17,7 @@ ok()    { echo "[$TS] ✅ $*" | tee -a "$LOG_FILE"; }
 warn()  { echo "[$TS] ⚠️  $*" | tee -a "$LOG_FILE"; WARNINGS=$((WARNINGS+1)); }
 error() { echo "[$TS] ❌ $*" | tee -a "$LOG_FILE"; ERRORS=$((ERRORS+1)); }
 
-log "=== ARdesign.by Health Check ==="
+log "=== ARGentum Health Check ==="
 
 # ─── 1. API Endpoints ─────────────────────────────────────────────
 check_endpoint() {
@@ -119,7 +119,7 @@ if [ "$ERRORS" -gt 0 ]; then
   log "STATUS: UNHEALTHY ❌"
   # Send alert (if mail configured)
   if command -v mail >/dev/null 2>&1 && [ -n "$ALERT_EMAIL" ]; then
-    tail -30 "$LOG_FILE" | mail -s "🚨 ARdesign.by Health Alert: $ERRORS errors" "$ALERT_EMAIL" 2>/dev/null || true
+    tail -30 "$LOG_FILE" | mail -s "🚨 ARGentum Health Alert: $ERRORS errors" "$ALERT_EMAIL" 2>/dev/null || true
   fi
   exit 1
 elif [ "$WARNINGS" -gt 0 ]; then

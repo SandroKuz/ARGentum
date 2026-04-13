@@ -3,7 +3,7 @@
 ## Brand Identity
 
 **Name:** ARGentum  
-**Domain:** argentum.by  
+**Domain:** ardesign.by  
 **Tagline:** "Примерь интерьер до покупки"  
 **Sub-tagline:** "Дополненная реальность для вашего дома"  
 **Persona:** Premium, modern, trusted Belarusian tech

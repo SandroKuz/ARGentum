@@ -1,4 +1,4 @@
-# ARdesign.by — Мастер-план проекта
+# ARGentum — Мастер-план проекта
 
 > Версия: 2026-04-07 | Ветка: claude/ar-furniture-placement-jGnxo
 
@@ -263,7 +263,7 @@ Frontend (React 19 + Vite)
 
 ---
 
-## 📐 Дизайн-система (ARdesign.by)
+## 📐 Дизайн-система (ARGentum)
 
 | Токен | Значение |
 |-------|---------|
@@ -271,7 +271,7 @@ Frontend (React 19 + Vite)
 | Background | `#0a0a12` (глубокий тёмный) |
 | Surface | `#ffffff` / `#f5f5f7` (Apple light) |
 | Text | `#1d1d1f` (не чёрный — Apple charcoal) |
-| Silver | `#8e9ab0` (ARdesign silver) |
+| Silver | `#8e9ab0` (ARGentum silver) |
 | Radius | 8px кнопки / 16px карточки / 24px модальные |
 | Shadow | 3-слойная (0px/2px/4px) как Airbnb |
 | Font | System-UI (SF Pro на iOS, Roboto на Android) |
