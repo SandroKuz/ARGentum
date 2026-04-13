@@ -34,7 +34,7 @@
 □ Заявление установленной формы
 □ Копия свидетельства о регистрации ООО
 □ Копия договора с хостинг-провайдером (hoster.by)
-□ Адрес сайта (https://argentum.by)
+□ Адрес сайта (https://ardesign.by)
 
 Куда подавать: Минский горисполком (или по месту регистрации ООО)
 Срок: до начала продаж
@@ -48,13 +48,13 @@
 ```
 Орган: НЦЭУ (Национальный центр электронных услуг)
 Сайт: https://nces.by
-Что регистрировать: argentum.by как информационный ресурс
+Что регистрировать: ardesign.by как информационный ресурс
 ```
 
 ### 3. Домен .by / .бел
 
 ```
-□ argentum.by — зарегистрировать через hoster.by (они же регистратор)
+□ ardesign.by — зарегистрировать через hoster.by (они же регистратор)
 □ Администратор домена = ООО (юрлицо)
 Цена: ~50-70 BYN/год
 ```
@@ -153,7 +153,7 @@ OS:    Ubuntu 22.04 / 24.04 LTS
 Статья                          | Цена (BYN/мес)
 ─────────────────────────────────────────────────
 VPS hoster.by (2vCPU/4GB)       | ~35-50
-Домен argentum.by               | ~5 (годовой)
+Домен ardesign.by               | ~5 (годовой)
 SSL Let's Encrypt               | 0 (бесплатно)
 Бэкап (hoster.by backup)        | ~5-10
 Виртуальная касса (iKassa)      | ~30
@@ -170,10 +170,10 @@ curl -s https://ipinfo.io/$(curl -s ifconfig.me) | grep '"country"'
 # Должно быть: "country": "BY"
 
 # Проверка SSL:
-openssl s_client -connect argentum.by:443 -status 2>/dev/null | grep "Verification"
+openssl s_client -connect ardesign.by:443 -status 2>/dev/null | grep "Verification"
 
 # Проверка nginx:
-curl -I https://argentum.by | grep -E "Server|Strict-Transport|X-Frame"
+curl -I https://ardesign.by | grep -E "Server|Strict-Transport|X-Frame"
 ```
 
 ---

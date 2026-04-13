@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ARdesign.by — Automated Improvement Pipeline
+# ARGentum — Automated Improvement Pipeline
 # Запуск вручную: bash scripts/auto-improve.sh
 # CI/CD: запускать на каждый push в main
 
@@ -16,7 +16,7 @@ fail()  { echo "  ❌ $*" | tee -a "$REPORT_FILE"; FAIL=$((FAIL+1)); }
 header(){ echo "" >> "$REPORT_FILE"; echo "## $*" >> "$REPORT_FILE"; echo ""; log "--- $* ---"; }
 
 cat > "$REPORT_FILE" << HEADER
-# ARdesign.by Auto-Improve Report
+# ARGentum Auto-Improve Report
 **Date:** $TS
 **Branch:** $(git branch --show-current 2>/dev/null || echo "unknown")
 **Commit:** $(git rev-parse --short HEAD 2>/dev/null || echo "unknown")

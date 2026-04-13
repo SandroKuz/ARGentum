@@ -1,9 +1,13 @@
 import express from "express";
 import { createServer as createViteServer } from "vite";
+import http from "http";
+import { WebSocketServer, WebSocket } from "ws";
 import path from "path";
 import Database from "better-sqlite3";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
+import compression from "compression";
+import hpp from "hpp";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import cookieParser from "cookie-parser";
@@ -17,6 +21,10 @@ import { socialRouter }   from "./routes/social.js";
 import { adminRouter }    from "./routes/admin.js";
 import { aiRouter }       from "./routes/ai.js";
 import { paymentsRouter } from "./routes/payments.js";
+import { storageRouter }   from "./routes/storage.js";
+import { referralsRouter } from "./routes/referrals.js";
+import { importRouter }    from "./routes/import.js";
+import { pushRouter }      from "./routes/push.js";
 import type { SafeUserRow, JwtPayload, AuthRequest } from "./routes/_types.js";
 
 // ─── Config ────────────────────────────────────────────────────────────────
@@ -113,10 +121,54 @@ db.exec(`
     ar_used    BOOLEAN DEFAULT 0,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
   );
+  CREATE TABLE IF NOT EXISTS audit_log (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id    INTEGER REFERENCES users(id),
+    action     TEXT NOT NULL,
+    target     TEXT,
+    ip         TEXT,
+    request_id TEXT,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE INDEX IF NOT EXISTS idx_audit_user ON audit_log(user_id, created_at DESC);
+  CREATE INDEX IF NOT EXISTS idx_audit_action ON audit_log(action, created_at DESC);
 `);
 
 // ─── Migrations (idempotent) ────────────────────────────────────────────────
 try { db.exec("ALTER TABLE users ADD COLUMN ar_credits INTEGER DEFAULT 0"); } catch { /* already exists */ }
+
+// Migrate products.category CHECK to include furniture + lighting
+{
+  const row = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='products'").get() as { sql: string } | undefined;
+  if (row && !row.sql.includes("furniture")) {
+    db.exec(`
+      PRAGMA foreign_keys = OFF;
+      BEGIN TRANSACTION;
+      ALTER TABLE products RENAME TO _products_old;
+      CREATE TABLE products (
+        id              INTEGER PRIMARY KEY AUTOINCREMENT,
+        name            TEXT NOT NULL,
+        description     TEXT,
+        model_url       TEXT NOT NULL,
+        thumbnail_url   TEXT,
+        price           REAL,
+        category        TEXT CHECK(category IN ('entrance','interior','furniture','lighting')) NOT NULL,
+        manufacturer_id INTEGER REFERENCES manufacturers(id),
+        seller_id       INTEGER REFERENCES users(id),
+        width_mm        INTEGER DEFAULT 900,
+        height_mm       INTEGER DEFAULT 2050,
+        depth_mm        INTEGER DEFAULT 40,
+        is_active       BOOLEAN DEFAULT 1,
+        created_at      DATETIME DEFAULT CURRENT_TIMESTAMP
+      );
+      INSERT INTO products SELECT * FROM _products_old;
+      DROP TABLE _products_old;
+      COMMIT;
+      PRAGMA foreign_keys = ON;
+    `);
+    console.log("✓ Migration: products.category expanded to include furniture + lighting");
+  }
+}
 
 // ─── Helpers ───────────────────────────────────────────────────────────────
 function dbCount(sql: string, ...params: unknown[]): number {
@@ -244,6 +296,19 @@ async function startServer() {
     next();
   });
 
+  // ── Compression (gzip/br — ~60% bandwidth saving on API + static) ────────
+  app.use(compression({ level: 6, threshold: 512 }));
+
+  // ── HTTP Parameter Pollution guard ────────────────────────────────────────
+  app.use(hpp());
+
+  // ── X-Request-ID (tracing, audit log correlation) ─────────────────────────
+  app.use((req: AuthRequest, _res, next) => {
+    req.requestId = req.headers["x-request-id"] as string | undefined
+      ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+    next();
+  });
+
   // ── Security middleware ──────────────────────────────────────────────────
   app.use(helmet({
     contentSecurityPolicy: {
@@ -253,9 +318,13 @@ async function startServer() {
         scriptSrc:   ["'self'", "'wasm-unsafe-eval'", "unpkg.com", "cdn.jsdelivr.net",
                       ...(!isProd ? ["'unsafe-inline'"] : [])],
         styleSrc:    ["'self'", "'unsafe-inline'"],
-        imgSrc:      ["'self'", "data:", "blob:", "*.ardesign.by"],
-        // Dev: Vite HMR WebSocket + production API origin
-        connectSrc:  ["'self'", "blob:", ...(!isProd ? ["ws://localhost:*", "wss://localhost:*"] : [])],
+        imgSrc:      ["'self'", "data:", "blob:", "*.ardesign.by", "*.r2.dev",
+                      "assets.meshy.ai", "cdn.meshy.ai", "*.cloudflare.com"],
+        // Meshy GLB models + R2 objects loaded by model-viewer
+        connectSrc:  ["'self'", "blob:", "https://api.meshy.ai",
+                      "https://*.r2.dev", "https://*.r2.cloudflarestorage.com",
+                      "https://generativelanguage.googleapis.com",
+                      ...(!isProd ? ["ws://localhost:*", "wss://localhost:*"] : ["wss://*.ardesign.by"])],
         fontSrc:     ["'self'", "data:"],
         objectSrc:   ["'none'"],
         mediaSrc:    ["'self'", "blob:"],
@@ -351,6 +420,11 @@ async function startServer() {
     GEMINI_API_KEY: process.env.GEMINI_API_KEY,
     BEPAID_SHOP_ID: process.env.BEPAID_SHOP_ID,
     BEPAID_SHOP_KEY: process.env.BEPAID_SHOP_KEY,
+    R2_ACCOUNT_ID:       process.env.R2_ACCOUNT_ID,
+    R2_ACCESS_KEY_ID:    process.env.R2_ACCESS_KEY_ID,
+    R2_SECRET_ACCESS_KEY: process.env.R2_SECRET_ACCESS_KEY,
+    R2_BUCKET:           process.env.R2_BUCKET,
+    R2_PUBLIC_URL:       process.env.R2_PUBLIC_URL,
     JWT_SECRET,
   };
 
@@ -363,21 +437,16 @@ async function startServer() {
   app.use("/api/admin",    adminRouter(deps));
   app.use("/api/ai",       aiRouter(deps));
   app.use("/api/payments", paymentsRouter(deps));
+  app.use("/api/storage",   storageRouter(deps));
+  app.use("/api/referrals", referralsRouter(deps));
+  app.use("/api/import",    importRouter(deps));
+  app.use("/api/push",      pushRouter(deps));
 
   // ── Health check — Railway / uptime monitors (exempt from rate limits) ──
   app.get("/api/health", (_req, res) => {
     const uptime = process.uptime();
     const dbOk = !!db.prepare("SELECT 1").get();
     res.json({ ok: dbOk, uptime: Math.floor(uptime), env: isProd ? "production" : "development", ts: Date.now() });
-  });
-
-  // Payments stub (Sprint 2)
-  app.post("/api/payments/create", authenticate, (_req, res) => {
-    res.json({
-      stub: true,
-      message: "Оплата временно недоступна. Свяжитесь: pay@ardesign.by",  // Sprint 2
-      plans: { pro: { price: 20, currency: "BYN", period: "month", description: "Безлимитный AR" } },
-    });
   });
 
   // ── Vite dev / Static prod ───────────────────────────────────────────────
@@ -389,8 +458,36 @@ async function startServer() {
     app.get("*", (_req, res) => res.sendFile(path.join(process.cwd(), "dist/index.html")));
   }
 
-  app.listen(PORT, "0.0.0.0", () => {
-    console.log(`ARdesign.by server running at http://localhost:${PORT}`);
+  // ── HTTP + WebSocket server ──────────────────────────────────────────────
+  const httpServer = http.createServer(app);
+  const wss = new WebSocketServer({ server: httpServer, path: "/ws" });
+
+  // Store active connections
+  const clients = new Set<WebSocket>();
+  wss.on("connection", (ws) => {
+    clients.add(ws);
+    ws.on("close", () => clients.delete(ws));
+    ws.on("error", () => clients.delete(ws));
+    // Send ping to keep alive
+    ws.send(JSON.stringify({ type: "connected" }));
+  });
+
+  // Broadcast helper — exported via deps for routes to use
+  function broadcast(event: { type: string; [k: string]: unknown }) {
+    const msg = JSON.stringify(event);
+    for (const client of clients) {
+      if (client.readyState === WebSocket.OPEN) client.send(msg);
+    }
+  }
+
+  // Intercept product creation/update to broadcast catalog changes
+  const origRun = db.prepare("SELECT 1").constructor.prototype.run;
+  // Lightweight approach: monkey-patch is risky; use a simpler event emitter instead
+  // Route handlers call broadcastCatalogUpdate() after mutations
+  app.locals.broadcast = broadcast;
+
+  httpServer.listen(PORT, "0.0.0.0", () => {
+    console.log(`ARdesign server running at http://localhost:${PORT} (WebSocket: /ws)`);
   });
 }
 

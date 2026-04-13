@@ -1,4 +1,4 @@
-// ARdesign Service Worker — Cache-first for static assets, network-first for API
+// ARGentum Service Worker — Cache-first for static assets, network-first for API
 const CACHE = "argentum-v2";
 const STATIC = [
   "/",
@@ -84,6 +84,33 @@ self.addEventListener("fetch", (e) => {
         return res;
       });
       return hit ?? fetchPromise;
+    })
+  );
+});
+
+// ── Push notifications ───────────────────────────────────────────────────────
+self.addEventListener("push", (e) => {
+  let data = { title: "ARdesign", body: "Новое уведомление", url: "/", icon: "/icons/icon-192.png" };
+  try { if (e.data) data = { ...data, ...e.data.json() }; } catch {}
+  e.waitUntil(
+    self.registration.showNotification(data.title, {
+      body: data.body,
+      icon: data.icon,
+      badge: "/icons/icon-96.png",
+      tag: data.tag || "argentum-push",
+      data: { url: data.url },
+    })
+  );
+});
+
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const url = e.notification.data?.url || "/";
+  e.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(clients => {
+      const focused = clients.find(c => c.url.includes(self.location.origin) && "focus" in c);
+      if (focused) { focused.focus(); focused.navigate(url); }
+      else if (self.clients.openWindow) self.clients.openWindow(url);
     })
   );
 });

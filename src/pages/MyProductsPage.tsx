@@ -70,7 +70,7 @@ export function MyProductsPage() {
 
   return (
     <div className="page my-products-page">
-      <MetaTags title="Мои товары — ARGentum" description="Управление вашими AR-товарами" />
+      <MetaTags title="Мои товары — ARdesign" description="Управление вашими AR-товарами" />
       <header className="page-header">
         <Link to="/dashboard" className="back-btn" aria-label="Назад">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">

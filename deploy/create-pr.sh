@@ -6,7 +6,7 @@
 set -euo pipefail
 
 OWNER="SandroKuz"
-REPO="DesignAR"
+REPO="ARGentum"
 HEAD="claude/ar-furniture-placement-jGnxo"
 BASE="main"
 

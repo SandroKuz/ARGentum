@@ -62,7 +62,7 @@ export function DashboardPage() {
 
   return (
     <div className="page dash-page">
-      <MetaTags title="Дашборд — ARdesign.by" description="Управляйте вашими товарами и просматривайте статистику в личном кабинете продавца" />
+      <MetaTags title="Дашборд — ARdesign" description="Управляйте вашими товарами и просматривайте статистику в личном кабинете продавца" />
       <header className="dash-header">
         <div>
           <p className="dash-greeting">Добрый день,</p>
@@ -139,6 +139,26 @@ export function DashboardPage() {
               </div>
               <p className="dash-action-label">Тариф</p>
               <p className="dash-action-sub">{quota?.plan === "pro" ? "Pro активен" : "Free план"}</p>
+            </Link>
+            <Link to="/referrals" className="dash-action-card">
+              <div className="dash-action-icon" style={{ background: "rgba(0,122,255,.12)", color: "#007aff" }}>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                </svg>
+              </div>
+              <p className="dash-action-label">Рефералы</p>
+              <p className="dash-action-sub">AR-ссылки клиентам</p>
+            </Link>
+            <Link to="/import" className="dash-action-card">
+              <div className="dash-action-icon" style={{ background: "rgba(88,86,214,.12)", color: "#5856d6" }}>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" />
+                </svg>
+              </div>
+              <p className="dash-action-label">Импорт</p>
+              <p className="dash-action-sub">URL или CSV файл</p>
             </Link>
           </div>
         </section>

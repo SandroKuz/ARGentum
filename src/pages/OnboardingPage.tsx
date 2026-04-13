@@ -5,7 +5,7 @@ import { MetaTags } from "../components/MetaTags";
 type Role = "buyer" | "seller";
 
 const STEPS = [
-  { key: "role",    title: "Добро пожаловать\nв ARdesign.by" },
+  { key: "role",    title: "Добро пожаловать\nв ARdesign" },
   { key: "action",  title: "Как вы хотите\nначать?" },
   { key: "ready",   title: "Всё готово!" },
 ];
@@ -26,7 +26,7 @@ export function OnboardingPage() {
 
   return (
     <div className="page onboard-page">
-      <MetaTags title="Добро пожаловать — ARdesign.by" description="Начните использовать AR-визуализацию дверей уже сегодня" />
+      <MetaTags title="Добро пожаловать — ARdesign" description="Начните использовать AR-визуализацию дверей уже сегодня" />
       {/* Progress dots */}
       <div className="onboard-dots">
         {STEPS.map((_, i) => (

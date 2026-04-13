@@ -1,49 +1,50 @@
 import { Router } from "express";
 import bcrypt from "bcryptjs";
 import type { RouteDeps, AuthRequest, UserRow } from "./_types.js";
+import { validate, schemas } from "../lib/validate.js";
+import { audit, clientIp } from "../lib/audit.js";
+import { sendWelcome } from "../lib/email.js";
 
 export function authRouter({ db, stmts, rotateSession, createAuthToken, authenticate }: RouteDeps) {
   const router = Router();
 
-  router.post("/register", async (req: AuthRequest, res) => {
-    const { email, password, role } = req.body;
-    if (!email || !password) return res.status(400).json({ error: "Email and password required" });
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email))) {
-      return res.status(400).json({ error: "Invalid email format" });
-    }
-    if (String(password).length < 8) return res.status(400).json({ error: "Password must be at least 8 characters" });
-
-    const userRole: "user" | "seller" = role === "seller" ? "seller" : "user";
+  router.post("/register", validate(schemas.register), async (req: AuthRequest, res) => {
+    const { email, password } = req.body as { email: string; password: string };
+    const ip = clientIp(req as Parameters<typeof clientIp>[0]);
     const hash = await bcrypt.hash(password, 12);
 
     try {
-      const clientIp = (req.headers["x-forwarded-for"] as string)?.split(",")[0].trim() || req.socket.remoteAddress || "";
-      const result = stmts.createUser.run(email, hash, userRole, new Date().toISOString(), clientIp, "1.0");
+      const result = stmts.createUser.run(email, hash, "user", new Date().toISOString(), ip, "1.0");
       const userId = result.lastInsertRowid as number;
       rotateSession(req, res, userId);
       const token = createAuthToken(userId);
       const user = stmts.getUserById.get(userId);
+      audit(db, { userId, action: "register", ip, requestId: req.requestId });
+      sendWelcome(email).catch(() => {/* non-blocking */});
       res.json({ token, user });
     } catch {
-      res.status(400).json({ error: "Registration failed. Check your data and try again." });
+      res.status(409).json({ error: "Email already registered" });
     }
   });
 
-  router.post("/login", async (req: AuthRequest, res) => {
-    const { email, password } = req.body;
-    if (!email || !password) return res.status(400).json({ error: "Email and password required" });
+  router.post("/login", validate(schemas.login), async (req: AuthRequest, res) => {
+    const { email, password } = req.body as { email: string; password: string };
+    const ip = clientIp(req as Parameters<typeof clientIp>[0]);
 
     const user = stmts.getUserByEmail.get(email) as UserRow | undefined;
     const fakeHash = "$2a$12$invalidhashfortimingnormalization.000000000000000000000";
     const passwordMatch = await bcrypt.compare(password, user?.password_hash ?? fakeHash);
 
     if (!user || !passwordMatch) {
+      // Log failed login attempt (throttle analysis, intrusion detection)
+      audit(db, { userId: user?.id, action: "login_fail", target: email, ip, requestId: req.requestId });
       return res.status(401).json({ error: "Invalid credentials" });
     }
 
     rotateSession(req, res, user.id);
     const token = createAuthToken(user.id);
     const safeUser = stmts.getUserById.get(user.id);
+    audit(db, { userId: user.id, action: "login", ip, requestId: req.requestId });
     res.json({ token, user: safeUser });
   });
 
@@ -51,7 +52,9 @@ export function authRouter({ db, stmts, rotateSession, createAuthToken, authenti
     res.json({ user: req.user });
   });
 
-  router.post("/logout", (req: AuthRequest, res) => {
+  router.post("/logout", authenticate, (req: AuthRequest, res) => {
+    const ip = clientIp(req as Parameters<typeof clientIp>[0]);
+    audit(db, { userId: req.user?.id, action: "logout", ip, requestId: req.requestId });
     res.clearCookie("sid");
     res.json({ ok: true });
   });
@@ -59,18 +62,22 @@ export function authRouter({ db, stmts, rotateSession, createAuthToken, authenti
   // POST /api/auth/become-seller — self-service seller role upgrade
   router.post("/become-seller", authenticate, (req: AuthRequest, res) => {
     const userId = req.user!.id;
+    const ip = clientIp(req as Parameters<typeof clientIp>[0]);
     if (req.user!.role !== "user") {
       return res.status(400).json({ error: "Already a seller or admin" });
     }
     db.prepare("UPDATE users SET role = 'seller' WHERE id = ?").run(userId);
+    audit(db, { userId, action: "role_change", target: "seller", ip, requestId: req.requestId });
     res.json({ ok: true });
   });
 
   // DELETE /api/auth/account — right to erasure (Закон РБ №99-З, ст. 10)
   router.delete("/account", authenticate, (req: AuthRequest, res) => {
     const userId = req.user!.id;
+    const ip = clientIp(req as Parameters<typeof clientIp>[0]);
+    // Write audit record BEFORE deleting user (foreign key may cascade)
+    audit(db, { userId, action: "account_delete", ip, requestId: req.requestId });
     db.transaction(() => {
-      // Anonymise reviews (keep rating/text for product quality) but unlink from user
       db.prepare("UPDATE reviews SET user_id = NULL WHERE user_id = ?").run(userId);
       db.prepare("DELETE FROM referral_links WHERE seller_id = ?").run(userId);
       db.prepare("DELETE FROM ar_views WHERE user_id = ?").run(userId);

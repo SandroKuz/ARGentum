@@ -4,7 +4,7 @@ import { MetaTags } from "../../components/MetaTags";
 export function PrivacyPage() {
   return (
     <div className="page legal-page">
-      <MetaTags title="Политика конфиденциальности — ARdesign.by" description="Как ARdesign.by собирает, использует и защищает ваши персональные данные" />
+      <MetaTags title="Политика конфиденциальности — ARdesign" description="Как ARdesign собирает, использует и защищает ваши персональные данные" />
       <header className="page-header">
         <Link to="/" className="back-btn" aria-label="Назад">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">

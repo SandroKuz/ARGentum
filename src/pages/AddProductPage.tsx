@@ -6,7 +6,7 @@ import { generate3d, poll3d, createSellerProduct, isApiError } from "../lib/api"
 import { toast } from "../hooks/useToast";
 
 type Step = "upload" | "processing" | "done";
-type Category = "entrance" | "interior";
+type Category = "entrance" | "interior" | "furniture" | "lighting";
 
 const PIPELINE = [
   { key: "upload",   label: "Фото",       icon: "📸", desc: "Загрузка изображения" },
@@ -119,7 +119,7 @@ export function AddProductPage() {
 
   return (
     <div className="page add-page">
-      <MetaTags title="Добавить товар — ARdesign.by" description="Загрузите фото двери и получите готовую AR-модель за несколько минут" />
+      <MetaTags title="Добавить товар — ARdesign" description="Загрузите фото и получите готовую AR-модель за несколько минут" />
       <header className="page-header">
         <Link to="/dashboard" className="back-btn" aria-label="Назад">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -183,14 +183,18 @@ export function AddProductPage() {
                 inputMode="decimal"
               />
               <div className="add-category-row">
-                <button
-                  className={`add-category-btn ${category === "interior" ? "active" : ""}`}
-                  onClick={() => setCategory("interior")}
-                >Межкомнатная</button>
-                <button
-                  className={`add-category-btn ${category === "entrance" ? "active" : ""}`}
-                  onClick={() => setCategory("entrance")}
-                >Входная</button>
+                {(["interior","entrance","furniture","lighting"] as const).map(c => {
+                  const labels: Record<Category, string> = {
+                    interior: "Межкомнатная", entrance: "Входная",
+                    furniture: "Мебель", lighting: "Освещение",
+                  };
+                  return (
+                    <button key={c}
+                      className={`add-category-btn ${category === c ? "active" : ""}`}
+                      onClick={() => setCategory(c)}
+                    >{labels[c]}</button>
+                  );
+                })}
               </div>
             </div>
 

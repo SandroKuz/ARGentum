@@ -40,6 +40,7 @@ export interface JwtPayload { id: number; }
 export interface AuthRequest extends Request {
   user?: SafeUserRow;
   sessionId?: string;
+  requestId?: string;
 }
 
 // ─── Middleware signatures ────────────────────────────────────────────────
@@ -62,5 +63,10 @@ export interface RouteDeps {
   GEMINI_API_KEY: string | undefined;
   BEPAID_SHOP_ID: string | undefined;
   BEPAID_SHOP_KEY: string | undefined;
+  R2_ACCOUNT_ID: string | undefined;
+  R2_ACCESS_KEY_ID: string | undefined;
+  R2_SECRET_ACCESS_KEY: string | undefined;
+  R2_BUCKET: string | undefined;
+  R2_PUBLIC_URL: string | undefined;
   JWT_SECRET: string;
 }

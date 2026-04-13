@@ -3,15 +3,20 @@ import { useParams, Link, useNavigate, useSearchParams } from "react-router-dom"
 import { getProducts, getManufacturers } from "../lib/api";
 import { formatPrice } from "../lib/utils";
 import { useWishlist } from "../hooks/useWishlist";
+import { useLiveCatalog } from "../hooks/useLiveCatalog";
 import { WishlistBtn } from "../components/WishlistBtn";
 import { DoorVote } from "../components/DoorVote";
 import { MetaTags } from "../components/MetaTags";
 import type { Product, Manufacturer } from "../types";
 
 const CATEGORY_LABELS: Record<string, string> = {
-  entrance: "Входные двери",
-  interior: "Межкомнатные двери",
+  entrance:  "Входные двери",
+  interior:  "Межкомнатные двери",
+  furniture: "Мебель",
+  lighting:  "Освещение",
 };
+
+const VALID_CATEGORIES = new Set(["entrance", "interior", "furniture", "lighting"]);
 
 // Door silhouette SVG placeholder (no heavy 3D model per card)
 function DoorThumb({ category }: { category: string }) {
@@ -148,7 +153,7 @@ export function CatalogPage() {
   const [showCompare, setShowCompare] = useState(false);
 
   useEffect(() => {
-    if (category !== "entrance" && category !== "interior") {
+    if (category && !VALID_CATEGORIES.has(category)) {
       navigate("/", { replace: true });
     }
   }, [category, navigate]);
@@ -161,16 +166,28 @@ export function CatalogPage() {
 
   // Load products (re-run on manufacturer filter change)
   // Also reset compare selection to avoid comparing across filters
-  useEffect(() => {
+  const reloadProducts = useCallback(() => {
     if (!category) return;
-    setCompareIds([]); // clear stale compare selection
-    setLoading(true);
     const mfr = selectedMfr === "all" ? undefined : selectedMfr;
     getProducts(category, mfr)
       .then(p => setProducts(p))
-      .catch(() => setProducts([]))
-      .finally(() => setLoading(false));
+      .catch(() => setProducts([]));
   }, [category, selectedMfr]);
+
+  useEffect(() => {
+    if (!category) return;
+    setCompareIds([]);
+    setLoading(true);
+    reloadProducts();
+    setLoading(false);
+  }, [category, selectedMfr]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Live catalog: refresh silently when server pushes catalog_update
+  useLiveCatalog((event) => {
+    if (event.type === "catalog_update" || event.type === "product_optimized") {
+      reloadProducts();
+    }
+  });
 
   const { ids: wishlistIds } = useWishlist();
   const title = CATEGORY_LABELS[category || ""] || "Двери";

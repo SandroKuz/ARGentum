@@ -1,6 +1,6 @@
 {
-  "name": "ARGentum — Примерь дверь до покупки",
-  "short_name": "ARGentum",
+  "name": "ARdesign — Примерь дверь до покупки",
+  "short_name": "ARdesign",
   "description": "AR-примерка дверей без приложения. Поставьте дверь в свою комнату прямо с телефона.",
   "start_url": "/",
   "display": "standalone",

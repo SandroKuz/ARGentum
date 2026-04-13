@@ -32,6 +32,20 @@ interface AdminStats {
   reviews_total: number;
 }
 
+interface AuditEntry {
+  id: number;
+  user_id: number | null;
+  action: string;
+  target: string | null;
+  ip: string | null;
+  created_at: string;
+}
+
+interface CacheStats {
+  catalog: { size: number; capacity: number; hits: number; misses: number };
+  feed:    { size: number; capacity: number; hits: number; misses: number };
+}
+
 function StatCard({ label, value, sub, color = "var(--accent,#0071e3)" }: {
   label: string; value: string | number; sub?: string; color?: string;
 }) {
@@ -45,9 +59,22 @@ function StatCard({ label, value, sub, color = "var(--accent,#0071e3)" }: {
 }
 
 function CategoryBadge({ cat }: { cat: string }) {
+  const labels: Record<string, string> = {
+    entrance: "Входная", interior: "Межкомнатная", furniture: "Мебель", lighting: "Освещение",
+  };
   return (
     <span className={`admin-cat-badge admin-cat-${cat}`}>
-      {cat === "entrance" ? "Входная" : "Межкомнатная"}
+      {labels[cat] ?? cat}
+    </span>
+  );
+}
+
+function HitRate({ hits, misses }: { hits: number; misses: number }) {
+  const total = hits + misses;
+  const rate = total ? Math.round((hits / total) * 100) : 0;
+  return (
+    <span style={{ color: rate > 70 ? "#34c759" : rate > 40 ? "#ff9500" : "#ff3b30", fontWeight: 600 }}>
+      {rate}%
     </span>
   );
 }
@@ -56,10 +83,13 @@ export function AdminPage() {
   const { user, loading } = useSession();
   const navigate = useNavigate();
   const [products, setProducts] = useState<AdminProduct[]>([]);
-  const [stats, setStats] = useState<AdminStats | null>(null);
-  const [tab, setTab] = useState<"products" | "stats">("products");
+  const [stats, setStats]   = useState<AdminStats | null>(null);
+  const [audit, setAudit]   = useState<AuditEntry[]>([]);
+  const [cache, setCache]   = useState<CacheStats | null>(null);
+  const [tab, setTab] = useState<"products" | "stats" | "audit" | "cache">("products");
   const [filter, setFilter] = useState<"all" | "active" | "hidden">("all");
   const [search, setSearch] = useState("");
+  const [auditAction, setAuditAction] = useState("");
   const [fetching, setFetching] = useState(true);
 
   useEffect(() => {
@@ -80,6 +110,23 @@ export function AdminPage() {
     }).catch(() => setFetching(false));
   }, [user]);
 
+  // Lazy-load audit log when tab is opened
+  useEffect(() => {
+    if (tab !== "audit" || audit.length) return;
+    const qs = auditAction ? `?action=${encodeURIComponent(auditAction)}&limit=200` : "?limit=200";
+    apiFetch<AuditEntry[]>(`/api/admin/audit${qs}`)
+      .then(rows => setAudit(rows))
+      .catch(() => toast.error("Ошибка загрузки лога", "❌"));
+  }, [tab, auditAction]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Lazy-load cache stats when tab is opened
+  useEffect(() => {
+    if (tab !== "cache") return;
+    apiFetch<CacheStats>("/api/admin/cache-stats")
+      .then(data => setCache(data))
+      .catch(() => toast.error("Ошибка загрузки кэша", "❌"));
+  }, [tab]);
+
   const toggleActive = async (id: number, current: number) => {
     try {
       await apiFetch(`/api/admin/products/${id}/toggle`, {
@@ -97,6 +144,17 @@ export function AdminPage() {
     .filter(p => filter === "all" ? true : filter === "active" ? p.is_active : !p.is_active)
     .filter(p => search ? p.name.toLowerCase().includes(search.toLowerCase()) : true);
 
+  const refreshAudit = () => {
+    setAudit([]);
+    // trigger re-fetch by resetting state; useEffect picks it up
+    setTimeout(() => {
+      const qs = auditAction ? `?action=${encodeURIComponent(auditAction)}&limit=200` : "?limit=200";
+      apiFetch<AuditEntry[]>(`/api/admin/audit${qs}`)
+        .then(rows => setAudit(rows))
+        .catch(() => {});
+    }, 0);
+  };
+
   if (loading || fetching) {
     return (
       <div className="page admin-page admin-loading">
@@ -107,7 +165,7 @@ export function AdminPage() {
 
   return (
     <div className="page admin-page">
-      <MetaTags title="Администрирование — ARdesign.by" description="Панель модерации товаров и статистики платформы" />
+      <MetaTags title="Администрирование — ARdesign" description="Панель модерации товаров и статистики платформы" />
       {/* Header */}
       <header className="admin-header">
         <Link to="/" className="admin-logo"><Logo size={24} withText={true} dark={true} layout="horizontal" /></Link>
@@ -117,34 +175,35 @@ export function AdminPage() {
 
       {/* Tabs */}
       <div className="admin-tabs">
-        <button
-          className={`admin-tab ${tab === "products" ? "admin-tab--active" : ""}`}
-          onClick={() => setTab("products")}
-        >
+        <button className={`admin-tab ${tab === "products" ? "admin-tab--active" : ""}`} onClick={() => setTab("products")}>
           Товары ({products.length})
         </button>
-        <button
-          className={`admin-tab ${tab === "stats" ? "admin-tab--active" : ""}`}
-          onClick={() => setTab("stats")}
-        >
+        <button className={`admin-tab ${tab === "stats" ? "admin-tab--active" : ""}`} onClick={() => setTab("stats")}>
           Статистика
+        </button>
+        <button className={`admin-tab ${tab === "audit" ? "admin-tab--active" : ""}`} onClick={() => setTab("audit")}>
+          Лог действий
+        </button>
+        <button className={`admin-tab ${tab === "cache" ? "admin-tab--active" : ""}`} onClick={() => setTab("cache")}>
+          Кэш
         </button>
       </div>
 
+      {/* ── Stats tab ─────────────────────────────────────────────────────── */}
       {tab === "stats" && stats && (
         <div className="admin-stats-grid">
-          <StatCard label="Всего товаров"   value={stats.total_products}  color="var(--accent,#0071e3)" />
-          <StatCard label="Активных"         value={stats.active_products} color="#34c759" />
-          <StatCard label="Пользователей"    value={stats.total_users}     color="var(--text,#1d1d1f)" />
-          <StatCard label="Продавцов"        value={stats.sellers}         color="#af52de" />
-          <StatCard label="AR просмотров сегодня" value={stats.ar_views_today} color="#ff9500" sub="сессий" />
-          <StatCard label="Отзывов"          value={stats.reviews_total}   color="#ff3b30" />
+          <StatCard label="Всего товаров"        value={stats.total_products}  color="var(--accent,#0071e3)" />
+          <StatCard label="Активных"              value={stats.active_products} color="#34c759" />
+          <StatCard label="Пользователей"         value={stats.total_users}     color="var(--text,#1d1d1f)" />
+          <StatCard label="Продавцов"             value={stats.sellers}         color="#af52de" />
+          <StatCard label="AR просмотров сегодня" value={stats.ar_views_today}  color="#ff9500" sub="сессий" />
+          <StatCard label="Отзывов"               value={stats.reviews_total}   color="#ff3b30" />
         </div>
       )}
 
+      {/* ── Products tab ───────────────────────────────────────────────────── */}
       {tab === "products" && (
         <div className="admin-products">
-          {/* Controls */}
           <div className="admin-controls">
             <input
               className="admin-search"
@@ -206,6 +265,99 @@ export function AdminPage() {
               </div>
             )}
           </div>
+        </div>
+      )}
+
+      {/* ── Audit log tab ─────────────────────────────────────────────────── */}
+      {tab === "audit" && (
+        <div className="admin-audit">
+          <div className="admin-audit-controls">
+            <select
+              className="admin-audit-filter"
+              value={auditAction}
+              onChange={e => { setAuditAction(e.target.value); setAudit([]); }}
+            >
+              <option value="">Все действия</option>
+              <option value="login">login</option>
+              <option value="login_fail">login_fail</option>
+              <option value="register">register</option>
+              <option value="logout">logout</option>
+              <option value="plan_upgrade">plan_upgrade</option>
+              <option value="role_change">role_change</option>
+              <option value="account_delete">account_delete</option>
+              <option value="ar_view">ar_view</option>
+            </select>
+            <button className="admin-audit-refresh" onClick={refreshAudit}>Обновить</button>
+          </div>
+
+          {audit.length === 0 ? (
+            <div className="admin-empty"><div className="loading-spinner" /></div>
+          ) : (
+            <div className="admin-audit-table">
+              <div className="admin-audit-head">
+                <span>Время</span>
+                <span>Действие</span>
+                <span>User ID</span>
+                <span>Цель</span>
+                <span>IP</span>
+              </div>
+              {audit.map(e => (
+                <div key={e.id} className={`admin-audit-row admin-audit-row--${e.action.replace("_", "-")}`}>
+                  <span className="admin-audit-time">
+                    {new Date(e.created_at).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" })}
+                  </span>
+                  <span className="admin-audit-action">{e.action}</span>
+                  <span className="admin-audit-uid">{e.user_id ?? "—"}</span>
+                  <span className="admin-audit-target" title={e.target ?? ""}>{e.target ? e.target.slice(0, 40) : "—"}</span>
+                  <span className="admin-audit-ip">{e.ip ?? "—"}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ── Cache tab ─────────────────────────────────────────────────────── */}
+      {tab === "cache" && (
+        <div className="admin-cache">
+          {!cache ? (
+            <div className="admin-empty"><div className="loading-spinner" /></div>
+          ) : (
+            <div className="admin-cache-grid">
+              {(["catalog", "feed"] as const).map(key => {
+                const s = cache[key];
+                return (
+                  <div key={key} className="admin-cache-card">
+                    <h3 className="admin-cache-title">{key === "catalog" ? "Catalog LRU" : "Feed LRU"}</h3>
+                    <div className="admin-cache-rows">
+                      <div className="admin-cache-row">
+                        <span>Заполнение</span>
+                        <strong>{s.size} / {s.capacity}</strong>
+                      </div>
+                      <div className="admin-cache-row">
+                        <span>Hit rate</span>
+                        <HitRate hits={s.hits} misses={s.misses} />
+                      </div>
+                      <div className="admin-cache-row">
+                        <span>Hits</span>
+                        <strong>{s.hits.toLocaleString("ru-RU")}</strong>
+                      </div>
+                      <div className="admin-cache-row">
+                        <span>Misses</span>
+                        <strong>{s.misses.toLocaleString("ru-RU")}</strong>
+                      </div>
+                    </div>
+                    <div className="admin-cache-bar">
+                      <div
+                        className="admin-cache-bar-fill"
+                        style={{ width: s.capacity ? `${Math.round((s.size / s.capacity) * 100)}%` : "0%" }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
     </div>

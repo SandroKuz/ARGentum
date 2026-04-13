@@ -38,5 +38,24 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount }: RouteDeps) {
     });
   });
 
+  // GET /api/admin/audit?action=&limit=100
+  router.get("/audit", requireAdmin, (req, res) => {
+    const action = typeof req.query.action === "string" ? req.query.action : null;
+    const limit  = Math.min(500, Number(req.query.limit) || 100);
+    const rows = action
+      ? db.prepare("SELECT * FROM audit_log WHERE action = ? ORDER BY created_at DESC LIMIT ?").all(action, limit)
+      : db.prepare("SELECT * FROM audit_log ORDER BY created_at DESC LIMIT ?").all(limit);
+    res.json(rows);
+  });
+
+  // GET /api/admin/cache-stats — LRU cache diagnostics
+  router.get("/cache-stats", requireAdmin, (_req, res) => {
+    const { catalogCache, feedCache } = require("../lib/cache.js") as typeof import("../lib/cache.js");
+    res.json({
+      catalog: catalogCache.stats(),
+      feed: feedCache.stats(),
+    });
+  });
+
   return router;
 }

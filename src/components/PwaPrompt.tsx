@@ -81,7 +81,7 @@ export function PwaPrompt() {
     <div className="pwa-prompt" role="dialog" aria-label="Установить приложение">
       <div className="pwa-prompt-icon">🚪</div>
       <div className="pwa-prompt-body">
-        <p className="pwa-prompt-title">Добавить ARdesign.by на экран</p>
+        <p className="pwa-prompt-title">Добавить ARdesign на экран</p>
         <p className="pwa-prompt-sub">
           {showIos
             ? 'Нажмите «Поделиться» → «На экран Домой»'

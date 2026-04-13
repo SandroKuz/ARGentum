@@ -14,6 +14,8 @@ import { Router } from "express";
 import { createHmac } from "crypto";
 import { rateLimit } from "express-rate-limit";
 import type { RouteDeps, AuthRequest } from "./_types.js";
+import { audit, clientIp } from "../lib/audit.js";
+import { sendPlanUpgrade } from "../lib/email.js";
 
 const payLimiter = rateLimit({ windowMs: 60 * 1000, max: 5, message: { error: "Too many payment requests" } });
 
@@ -128,7 +130,13 @@ export function paymentsRouter({ db, authenticate, BEPAID_SHOP_ID, BEPAID_SHOP_K
       WHERE id = ?
     `).run(planEndsAt.toISOString(), userId);
 
+    audit(db, { userId, action: "plan_upgrade", target: `pro:${planEndsAt.toISOString()}` });
     console.log(`[BePaid] ✅ User ${userId} upgraded to Pro until ${planEndsAt.toISOString()}`);
+
+    // Non-blocking welcome email
+    const userRow = db.prepare("SELECT email FROM users WHERE id = ?").get(userId) as { email: string } | undefined;
+    if (userRow) sendPlanUpgrade(userRow.email, planEndsAt.toISOString()).catch(() => {});
+
     res.sendStatus(200);
   });
 

@@ -1,7 +1,13 @@
 import { Router } from "express";
 import { createHmac } from "crypto";
 import { randomUUID } from "crypto";
+import { writeFile, mkdir, readFile } from "fs/promises";
+import { existsSync } from "fs";
+import path from "path";
 import type { RouteDeps, AuthRequest } from "./_types.js";
+import { validate, schemas } from "../lib/validate.js";
+import { catalogCache } from "../lib/cache.js";
+import { sendSellerNewProduct } from "../lib/email.js";
 
 const MESHY_API = "https://api.meshy.ai/openapi/v2";
 
@@ -90,13 +96,15 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
   });
 
   // POST /api/seller/products  — create product after 3D generation
-  router.post("/products", authenticate, requireSeller, (req: AuthRequest, res) => {
+  router.post("/products", authenticate, requireSeller, validate(schemas.createProduct), async (req: AuthRequest, res) => {
     const { name, price, category, model_url, thumbnail_url, width_mm, height_mm, depth_mm } = req.body;
     if (!name || typeof name !== "string") return res.status(400).json({ error: "name required" });
     if (!model_url || typeof model_url !== "string") return res.status(400).json({ error: "model_url required" });
     const priceNum = Number(price);
     if (!priceNum || priceNum <= 0) return res.status(400).json({ error: "price must be positive" });
-    const cat = category === "entrance" || category === "interior" ? category : "interior";
+
+    const VALID_CATS = new Set(["entrance", "interior", "furniture", "lighting"]);
+    const cat = VALID_CATS.has(category) ? category : "interior";
 
     const result = db.prepare(`
       INSERT INTO products (name, price, category, model_url, thumbnail_url,
@@ -113,7 +121,38 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
       Number(depth_mm) || 80,
       req.user!.id,
     );
-    res.json({ id: result.lastInsertRowid });
+
+    const productId = Number(result.lastInsertRowid);
+    res.json({ id: productId });
+
+    // Non-blocking email to seller
+    sendSellerNewProduct(req.user!.email, { name: name.trim(), id: productId }).catch(() => {});
+
+    // Invalidate catalog cache so new product appears immediately
+    catalogCache.delPrefix("cat:products:");
+
+    // Background: fetch + optimize GLB from external URL, store locally
+    if (model_url.startsWith("http")) {
+      void optimizeGlbInBackground(db, productId, model_url).catch(e =>
+        console.error(`[glb-optimizer] product ${productId}:`, (e as Error).message)
+      );
+    }
+  });
+
+  // POST /api/seller/optimize/:id — manually re-optimize a model
+  router.post("/optimize/:id", authenticate, requireSeller, async (req: AuthRequest, res) => {
+    const id = parseId(req.params.id);
+    if (!id) return res.status(400).json({ error: "invalid id" });
+
+    const product = db.prepare(
+      "SELECT id, model_url FROM products WHERE id = ? AND seller_id = ? AND is_active = 1"
+    ).get(id, req.user!.id) as { id: number; model_url: string } | undefined;
+    if (!product) return res.status(404).json({ error: "Not found" });
+
+    res.json({ ok: true, message: "Optimization started" });
+    void optimizeGlbInBackground(db, product.id, product.model_url).catch(e =>
+      console.error(`[glb-optimizer] re-optimize ${id}:`, (e as Error).message)
+    );
   });
 
   // GET /api/seller/analytics?period=7d|30d|90d
@@ -215,6 +254,8 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
 
     params.push(id);
     db.prepare(`UPDATE products SET ${updates.join(", ")} WHERE id = ?`).run(...params);
+    catalogCache.del(`cat:product:${id}`);
+    catalogCache.delPrefix("cat:products:");
     res.json({ ok: true });
   });
 
@@ -227,6 +268,8 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
       "UPDATE products SET is_active = 0 WHERE id = ? AND seller_id = ?"
     ).run(id, req.user!.id);
     if (result.changes === 0) return res.status(404).json({ error: "Product not found" });
+    catalogCache.del(`cat:product:${id}`);
+    catalogCache.delPrefix("cat:products:");
     res.json({ ok: true });
   });
 
@@ -252,4 +295,43 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
   });
 
   return router;
+}
+
+// ── GLB background optimizer ──────────────────────────────────────────────
+const MODELS_DIR = path.resolve("public/models/optimized");
+
+async function optimizeGlbInBackground(
+  db: import("better-sqlite3").Database,
+  productId: number,
+  sourceUrl: string,
+): Promise<void> {
+  // Fetch the GLB (supports both http(s) and local /models/ paths)
+  let inputBuffer: Uint8Array;
+  if (sourceUrl.startsWith("http")) {
+    const r = await fetch(sourceUrl);
+    if (!r.ok) throw new Error(`fetch ${sourceUrl}: ${r.status}`);
+    inputBuffer = new Uint8Array(await r.arrayBuffer());
+  } else {
+    // Local path like /models/door.glb
+    const localPath = path.resolve("public" + sourceUrl);
+    inputBuffer = new Uint8Array(await readFile(localPath));
+  }
+
+  // Dynamic import — keeps startup fast
+  const { optimizeGlb } = await import("../lib/glb-optimizer.js");
+  const { buffer, stats } = await optimizeGlb(inputBuffer, { simplifyRatio: 0.8 });
+
+  // Write optimized file
+  if (!existsSync(MODELS_DIR)) await mkdir(MODELS_DIR, { recursive: true });
+  const filename = `product_${productId}_opt.glb`;
+  const outPath = path.join(MODELS_DIR, filename);
+  await writeFile(outPath, buffer);
+
+  const newUrl = `/models/optimized/${filename}`;
+  db.prepare("UPDATE products SET model_url = ? WHERE id = ?").run(newUrl, productId);
+
+  console.log(
+    `[glb-optimizer] product ${productId}: ${stats.inputBytes}B → ${stats.outputBytes}B` +
+    ` (${Math.round(stats.compressionRatio * 100)}%, saved ${stats.savedKb}KB) → ${newUrl}`
+  );
 }
