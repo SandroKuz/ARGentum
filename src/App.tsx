@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState, useEffect } from "react";
 import { Routes, Route } from "react-router-dom";
 import { SessionContext, useSessionProvider } from "./hooks/useSession";
 import { useTheme } from "./hooks/useTheme";
@@ -8,6 +8,7 @@ import { ErrorBoundary } from "./components/ErrorBoundary";
 import { ToastContainer } from "./components/ToastContainer";
 import { BottomNav } from "./components/BottomNav";
 import { KeyboardHelp } from "./components/KeyboardHelp";
+import { GlobalSearch } from "./components/GlobalSearch";
 
 // Critical path — load immediately
 import { HomePage }      from "./pages/HomePage";
@@ -43,7 +44,21 @@ function PageLoader() {
 
 export default function App() {
   const session = useSessionProvider();
-  useTheme(); // Initialize dark mode from localStorage/system preference
+  useTheme();
+
+  const [searchOpen, setSearchOpen] = useState(false);
+
+  // Cmd/Ctrl+K → open global search
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === "k") {
+        e.preventDefault();
+        setSearchOpen(v => !v);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   return (
     <SessionContext.Provider value={session}>
@@ -85,7 +100,8 @@ export default function App() {
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </Suspense>
-      <BottomNav />
+      <BottomNav onSearchOpen={() => setSearchOpen(true)} />
+      <GlobalSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
       <KeyboardHelp />
       <CookieBanner />
       <PwaPrompt />

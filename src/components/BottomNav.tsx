@@ -3,7 +3,7 @@
  * Only renders for authenticated users (sellers) or on buyer-facing pages.
  */
 import { Link, useLocation } from "react-router-dom";
-import { Home, Heart, User, LayoutGrid, Plus, BarChart2, type LucideIcon } from "lucide-react";
+import { Home, Heart, User, LayoutGrid, Plus, BarChart2, Search, type LucideIcon } from "lucide-react";
 import { useSession } from "../hooks/useSession";
 import { useWishlist } from "../hooks/useWishlist";
 import type { ReactNode } from "react";
@@ -36,7 +36,11 @@ function NavIcon({ icon: Icon, size = 22 }: { icon: NavTab["icon"]; size?: numbe
   return <LI size={size} strokeWidth={2} />;
 }
 
-export function BottomNav() {
+interface BottomNavProps {
+  onSearchOpen?: () => void;
+}
+
+export function BottomNav({ onSearchOpen }: BottomNavProps = {}) {
   const { user } = useSession();
   const { count: wishCount } = useWishlist();
   const { pathname } = useLocation();
@@ -55,6 +59,7 @@ export function BottomNav() {
     { to: user ? "/settings" : "/login", label: user ? "Профиль" : "Войти", active: pathname === "/settings" || pathname === "/login", icon: User },
   ];
 
+
   const sellerTabs: NavTab[] = [
     { to: "/dashboard", label: "Дашборд", active: pathname === "/dashboard", icon: LayoutGrid },
     { to: "/doors/entrance", label: "Каталог", active: pathname.startsWith("/doors"), icon: DoorIcon },
@@ -71,6 +76,7 @@ export function BottomNav() {
         <Link
           key={tab.to}
           to={tab.to}
+          viewTransition
           className={`bottom-nav-item ${tab.active ? "bottom-nav-item-active" : ""} ${tab.primary ? "bottom-nav-item-primary" : ""}`}
           aria-current={tab.active ? "page" : undefined}
         >
@@ -83,6 +89,15 @@ export function BottomNav() {
           <span className="bottom-nav-label">{tab.label}</span>
         </Link>
       ))}
+      {/* Global search trigger */}
+      <button
+        className="bottom-nav-item bottom-nav-search"
+        onClick={onSearchOpen}
+        aria-label="Поиск"
+      >
+        <span className="bottom-nav-icon"><Search size={22} strokeWidth={2} /></span>
+        <span className="bottom-nav-label">Поиск</span>
+      </button>
     </nav>
   );
 }
