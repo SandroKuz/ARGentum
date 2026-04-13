@@ -105,16 +105,17 @@ export function socialRouter({ db, stmts, optionalAuth, authenticate, parseId, d
     res.json({ id: result.lastInsertRowid, ok: true });
   });
 
+  const voteCounts = (minId: number, maxId: number) => ({
+    a: dbCount("SELECT COUNT(*) as c FROM votes WHERE product_a=? AND product_b=? AND choice='a'", minId, maxId),
+    b: dbCount("SELECT COUNT(*) as c FROM votes WHERE product_a=? AND product_b=? AND choice='b'", minId, maxId),
+  });
+
   // GET /api/votes?a=&b=
   router.get("/votes", (req, res) => {
     const a = parseId(req.query.a);
     const b = parseId(req.query.b);
     if (!a || !b) return res.status(400).json({ error: "a and b must be positive integers" });
-    const [minId, maxId] = [Math.min(a, b), Math.max(a, b)];
-    res.json({
-      a: dbCount("SELECT COUNT(*) as c FROM votes WHERE product_a=? AND product_b=? AND choice='a'", minId, maxId),
-      b: dbCount("SELECT COUNT(*) as c FROM votes WHERE product_a=? AND product_b=? AND choice='b'", minId, maxId),
-    });
+    res.json(voteCounts(Math.min(a, b), Math.max(a, b)));
   });
 
   // POST /api/votes
@@ -129,11 +130,7 @@ export function socialRouter({ db, stmts, optionalAuth, authenticate, parseId, d
     const existing = db.prepare("SELECT id FROM votes WHERE product_a=? AND product_b=? AND session_id=?").get(minId, maxId, req.sessionId);
     if (existing) return res.status(409).json({ error: "already_voted" });
     db.prepare("INSERT INTO votes (product_a, product_b, choice, session_id) VALUES (?,?,?,?)").run(minId, maxId, choice, req.sessionId);
-    res.json({
-      ok: true,
-      a: dbCount("SELECT COUNT(*) as c FROM votes WHERE product_a=? AND product_b=? AND choice='a'", minId, maxId),
-      b: dbCount("SELECT COUNT(*) as c FROM votes WHERE product_a=? AND product_b=? AND choice='b'", minId, maxId),
-    });
+    res.json({ ok: true, ...voteCounts(minId, maxId) });
   });
 
   return router;

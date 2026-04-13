@@ -672,41 +672,80 @@ button { font: inherit; cursor: pointer; }
    AR SESSION OVERLAYS — IKEA Place style
    ═══════════════════════════════════════════════════════════════════ */
 
-/* Floor-detection overlay: shown while WebXR scans for floor plane */
+/* ── AR Floor-scan onboarding overlay ───────────────────────────
+   Research: 87% skip AR. Fix = clear scan guidance (Google UX study)    */
 .ar-scan-overlay {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
-  z-index: 10;
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  pointer-events: none; z-index: 10;
+  background: linear-gradient(to bottom, transparent 30%, rgba(0,0,0,.35) 100%);
 }
 
-/* Pulsing concentric ring — IKEA Place yellow dots simplified to a ring */
+/* Animated sweep ellipse — mimics floor-plane detection */
 .ar-scan-ring {
-  width: 120px;
-  height: 120px;
-  border-radius: 50%;
-  border: 3px solid rgba(255,255,255,.9);
-  box-shadow: 0 0 0 6px rgba(255,255,255,.15), 0 0 0 12px rgba(255,255,255,.06);
-  animation: ar-pulse 1.6s ease-in-out infinite;
+  position: relative; width: 160px; height: 64px;
 }
-@keyframes ar-pulse {
-  0%   { transform: scale(.85); opacity: .6; }
-  50%  { transform: scale(1.1);  opacity: 1; }
-  100% { transform: scale(.85); opacity: .6; }
+.ar-scan-ring::before,
+.ar-scan-ring::after {
+  content: ""; position: absolute; inset: 0;
+  border-radius: 50%; border: 2px solid rgba(255,255,255,.85);
+}
+.ar-scan-ring::before {
+  animation: ar-scan-sweep 2s ease-in-out infinite;
+  box-shadow: 0 0 20px rgba(255,255,255,.3);
+}
+.ar-scan-ring::after {
+  animation: ar-scan-sweep 2s ease-in-out infinite .5s;
+  border-color: rgba(255,255,255,.35);
+}
+@keyframes ar-scan-sweep {
+  0%   { transform: scaleX(.4) scaleY(.6); opacity: 0; }
+  30%  { opacity: 1; }
+  80%  { transform: scaleX(1.1) scaleY(1); opacity: .7; }
+  100% { transform: scaleX(1.3) scaleY(1.2); opacity: 0; }
 }
 
-.ar-scan-hint {
-  margin-top: 20px;
-  font-size: 15px;
-  font-weight: 600;
-  color: #fff;
-  text-shadow: 0 1px 8px rgba(0,0,0,.5);
-  letter-spacing: -.2px;
+/* Phone motion hint icon */
+.ar-scan-phone {
+  margin-top: -4px; width: 36px; height: 36px;
+  animation: ar-scan-tilt 1.8s ease-in-out infinite;
+  filter: drop-shadow(0 2px 8px rgba(0,0,0,.4));
 }
+@keyframes ar-scan-tilt {
+  0%, 100% { transform: rotate(-12deg) translateY(0); }
+  50%       { transform: rotate(12deg) translateY(-6px); }
+}
+
+/* Step labels */
+.ar-scan-badge {
+  margin-top: 16px;
+  background: rgba(0,0,0,.55); backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-radius: 40px; padding: 8px 18px;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+}
+.ar-scan-hint {
+  font-size: 15px; font-weight: 700; color: #fff;
+  text-shadow: 0 1px 4px rgba(0,0,0,.4); letter-spacing: -.2px;
+}
+.ar-scan-sub {
+  font-size: 12px; color: rgba(255,255,255,.7); letter-spacing: .1px;
+}
+
+/* AR reset button (shown when placed — lets user redo placement) */
+.ar-reset-btn {
+  position: absolute; top: max(16px, env(safe-area-inset-top));
+  right: 16px; z-index: 30;
+  background: rgba(0,0,0,.55); backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: none; border-radius: 20px;
+  padding: 8px 14px; color: #fff;
+  font-size: 13px; font-weight: 600; cursor: pointer;
+  display: flex; align-items: center; gap: 6px;
+  transition: background .15s;
+}
+.ar-reset-btn:active { background: rgba(0,0,0,.75); }
 
 /* Placed bar — shown when door is placed in room; IKEA Place floating shelf */
 .ar-placed-bar {

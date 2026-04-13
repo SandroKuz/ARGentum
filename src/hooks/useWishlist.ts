@@ -6,73 +6,58 @@
 import { useState, useCallback, useEffect } from "react";
 import { useSession } from "./useSession";
 import { apiFetch } from "../lib/api";
+import { getStorageJSON, setStorageJSON } from "../lib/storage";
 
 const KEY = "dsar_wishlist";
 
-function readIds(): number[] {
-  try { return JSON.parse(localStorage.getItem(KEY) ?? "[]"); }
-  catch { return []; }
-}
-
-function writeIds(ids: number[]) {
-  try { localStorage.setItem(KEY, JSON.stringify(ids)); } catch { /**/ }
-}
-
 export function useWishlist() {
   const { user } = useSession();
-  const [ids, setIds] = useState<number[]>(readIds);
+  const [ids, setIds] = useState<number[]>(() => getStorageJSON<number[]>(KEY, []));
 
   // Sync from localStorage on storage events (multi-tab)
   useEffect(() => {
-    const onStorage = () => setIds(readIds());
+    const onStorage = () => setIds(getStorageJSON<number[]>(KEY, []));
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
   }, []);
 
-  // When user logs in, fetch backend wishlist and merge with localStorage
+  // On login: fetch backend wishlist and merge with localStorage
   useEffect(() => {
     if (!user) return;
     apiFetch<{ items: { id: number }[] }>("/api/wishlist")
       .then(data => {
         const backendIds = data.items.map(i => i.id);
-        const merged = Array.from(new Set([...readIds(), ...backendIds]));
-        writeIds(merged);
+        const merged = Array.from(new Set([...getStorageJSON<number[]>(KEY, []), ...backendIds]));
+        setStorageJSON(KEY, merged);
         setIds(merged);
-        // Push any local-only ids to backend
-        const localOnly = merged.filter(id => !backendIds.includes(id));
-        localOnly.forEach(id => {
-          apiFetch("/api/wishlist", { method: "POST", body: JSON.stringify({ product_id: id }) }).catch(() => {});
-        });
+        // Push local-only ids to backend
+        merged
+          .filter(id => !backendIds.includes(id))
+          .forEach(id => {
+            apiFetch("/api/wishlist", { method: "POST", body: JSON.stringify({ product_id: id }) }).catch(() => {});
+          });
       })
       .catch(() => {});
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
 
   const toggle = useCallback((id: number) => {
     setIds(prev => {
       const inList = prev.includes(id);
       const next = inList ? prev.filter(x => x !== id) : [...prev, id];
-      writeIds(next);
-      // Sync to backend if authenticated
+      setStorageJSON(KEY, next);
       if (user) {
-        if (inList) {
-          apiFetch(`/api/wishlist/${id}`, { method: "DELETE" }).catch(() => {});
-        } else {
-          apiFetch("/api/wishlist", { method: "POST", body: JSON.stringify({ product_id: id }) }).catch(() => {});
-        }
+        const opts = inList
+          ? { method: "DELETE" as const }
+          : { method: "POST" as const, body: JSON.stringify({ product_id: id }) };
+        apiFetch(inList ? `/api/wishlist/${id}` : "/api/wishlist", opts).catch(() => {});
       }
       return next;
     });
   }, [user]);
 
   const has = useCallback((id: number) => ids.includes(id), [ids]);
-
-  const clear = useCallback(() => {
-    writeIds([]);
-    setIds([]);
-    if (user) {
-      // No bulk-delete endpoint; just clear local state (server items stay until toggle)
-    }
-  }, [user]);
+  const clear = useCallback(() => { setStorageJSON(KEY, []); setIds([]); }, []);
 
   return { ids, toggle, has, count: ids.length, clear };
 }
