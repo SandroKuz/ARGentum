@@ -10,3 +10,4 @@ node_modules/
 .gstack/
 database.db-shm
 database.db-wal
+.claude/

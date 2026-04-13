@@ -12,6 +12,7 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "../hooks/useToast";
 import { apiFetch } from "../lib/api";
+import { formatPrice } from "../lib/utils";
 import type { Product } from "../types";
 
 interface VoteResult {
@@ -95,7 +96,6 @@ export function DoorVote({ productA, productB }: Props) {
   const total = result.a + result.b;
   const pctA  = pct(result.a, total);
   const pctB  = pct(result.b, total);
-  const formatPrice = (p: number) => p > 0 ? `${p.toLocaleString("ru-RU")} BYN` : "Бесплатно";
 
   // className helpers — eliminates 3 ternaries per card (× 2 cards)
   const cardCls  = (id: "a" | "b") => ["vote-card", voted === id && "vote-card--winner", voted && voted !== id && "vote-card--loser", !voted && "vote-card--clickable"].filter(Boolean).join(" ");

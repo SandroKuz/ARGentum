@@ -100,8 +100,15 @@ export function ModelPage() {
 
   if (loading || !product) {
     return (
-      <div className="page model-page model-loading">
-        <div className="loading-spinner" />
+      <div className="page model-page model-skeleton">
+        <div className="model-skeleton-viewer" />
+        <div className="model-skeleton-sheet">
+          <div className="skeleton model-skeleton-title" />
+          <div className="skeleton model-skeleton-price" />
+          <div className="skeleton model-skeleton-dims" />
+          <div className="skeleton model-skeleton-btn" />
+          <div className="skeleton model-skeleton-btn2" />
+        </div>
       </div>
     );
   }
@@ -131,6 +138,12 @@ export function ModelPage() {
           ar-scale="fixed"
           ar-placement={arPlacement}
           {...(depthSupported ? { "xr-environment": "" } : {})}
+          {...(product.width_mm && product.height_mm ? {
+            // Real-world scale: normalise so width_mm maps to 1 unit = 1 metre in model-viewer
+            // model-viewer "fixed" scale uses the GLB's internal units (assumed 1 unit = 1 metre)
+            // We pass a CSS-style scale string: "X Y Z"
+            scale: `${(product.width_mm / 1000).toFixed(4)} ${(product.height_mm / 1000).toFixed(4)} ${((product.depth_mm || product.width_mm * 0.1) / 1000).toFixed(4)}`,
+          } : {})}
           camera-controls=""
           auto-rotate=""
           shadow-intensity="1"
@@ -151,10 +164,33 @@ export function ModelPage() {
         {arStatus === "scanning" && (
           <div className="ar-scan-overlay">
             <div className="ar-scan-ring" />
-            <p className="ar-scan-hint">
-              {arPlacement === "wall" ? "Наведите камеру на стену" : "Наведите камеру на пол"}
-            </p>
+            {/* Phone tilt icon */}
+            <svg className="ar-scan-phone" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="10" y="2" width="16" height="28" rx="4" stroke="white" strokeWidth="2.2" fill="none" />
+              <circle cx="18" cy="26" r="2" fill="white" fillOpacity=".7" />
+            </svg>
+            <div className="ar-scan-badge">
+              <span className="ar-scan-hint">
+                {arPlacement === "wall" ? "Медленно ведите к стене" : "Медленно ведите к полу"}
+              </span>
+              <span className="ar-scan-sub">Найдите поверхность — нажмите для установки</span>
+            </div>
           </div>
+        )}
+
+        {/* Reset placement button — fixes pain point #10: no undo/reset */}
+        {arStatus === "placed" && (
+          <button
+            className="ar-reset-btn"
+            onClick={() => viewerRef.current?.activateAR()}
+            aria-label="Переместить"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+              <path d="M3 3v5h5" />
+            </svg>
+            Переместить
+          </button>
         )}
 
         <ArOverlay viewerRef={viewerRef} visible={arStatus === "placed"} />

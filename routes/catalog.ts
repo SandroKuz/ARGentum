@@ -9,25 +9,19 @@ export function catalogRouter({ db, stmts, optionalAuth, parseId }: RouteDeps) {
   const router = Router();
 
   // ── Cache helpers ─────────────────────────────────────────────────────────
-  function cacheGet<T>(key: string): T | undefined {
-    return catalogCache.get(key) as T | undefined;
-  }
-  function cacheSet(key: string, value: unknown): void {
-    catalogCache.set(key, value);
-  }
-  /** Invalidate all cached data for a specific category or all catalog data */
-  function invalidate(scope?: string): void {
-    if (scope) catalogCache.delPrefix(`cat:${scope}`);
-    else catalogCache.delPrefix("cat:");
-  }
+  const cacheGet = <T>(key: string) => catalogCache.get(key) as T | undefined;
+  const cacheSet = (key: string, value: unknown) => catalogCache.set(key, value);
+  const invalidate = (scope?: string) =>
+    catalogCache.delPrefix(scope ? `cat:${scope}` : "cat:");
+  // Builds "prefix:cat:extra" | "prefix:cat" | "prefix:all"
+  const cacheKey = (prefix: string, cat?: string | null, extra?: string | null) =>
+    cat && extra ? `${prefix}:${cat}:${extra}` : cat ? `${prefix}:${cat}` : `${prefix}:all`;
 
-  // ── ETag helper (hex of JSON length + content hash) ──────────────────────
-  function etag(data: unknown): string {
-    return `"${createHash("sha1").update(JSON.stringify(data)).digest("hex").slice(0, 16)}"`;
-  }
+  // ── ETag + cached response ────────────────────────────────────────────────
+  const etag = (data: unknown) =>
+    `"${createHash("sha1").update(JSON.stringify(data)).digest("hex").slice(0, 16)}"`;
   function sendCached(res: import("express").Response, data: unknown, ttl = 60): void {
-    const tag = etag(data);
-    res.setHeader("ETag", tag);
+    res.setHeader("ETag", etag(data));
     res.setHeader("Cache-Control", `public, max-age=${ttl}, stale-while-revalidate=30`);
     res.json(data);
   }
@@ -36,7 +30,7 @@ export function catalogRouter({ db, stmts, optionalAuth, parseId }: RouteDeps) {
   router.get("/manufacturers", (req, res) => {
     const { category } = req.query;
     const cat = typeof category === "string" && VALID_CATS.has(category) ? category : null;
-    const key = cat ? `cat:mfr:${cat}` : "cat:mfr:all";
+    const key = cacheKey("cat:mfr", cat);
 
     const cached = cacheGet(key);
     if (cached) return res.json(cached);
@@ -58,18 +52,15 @@ export function catalogRouter({ db, stmts, optionalAuth, parseId }: RouteDeps) {
       return res.json(stmts.getProductsBySellerSlug.all(seller));
     }
 
-    const key = cat && manufacturer
-      ? `cat:products:${cat}:${manufacturer}`
-      : cat
-      ? `cat:products:${cat}`
-      : "cat:products:all";
+    const mfrSlug = typeof manufacturer === "string" ? manufacturer : null;
+    const key = cacheKey("cat:products", cat, mfrSlug);
 
     const cached = cacheGet(key);
     if (cached) return res.json(cached);
 
     let rows: ProductRow[];
-    if (cat && manufacturer) {
-      const mfr = stmts.getManufacturerBySlug.get(manufacturer) as ManufacturerRow | undefined;
+    if (cat && mfrSlug) {
+      const mfr = stmts.getManufacturerBySlug.get(mfrSlug) as ManufacturerRow | undefined;
       if (!mfr) return res.json([]);
       rows = stmts.getProductsByCategoryAndManufacturer.all(cat, mfr.id) as ProductRow[];
     } else if (cat) {
@@ -80,6 +71,26 @@ export function catalogRouter({ db, stmts, optionalAuth, parseId }: RouteDeps) {
 
     cacheSet(key, rows);
     sendCached(res, rows);
+  });
+
+  // GET /api/products/search?q=&limit=
+  router.get("/products/search", (req, res) => {
+    const q = typeof req.query.q === "string" ? req.query.q.trim() : "";
+    if (!q || q.length < 2) return res.json([]);
+    const limit = Math.min(50, Number(req.query.limit) || 20);
+    const pattern = `%${q.replace(/[%_]/g, "\\$&")}%`;
+    const rows = db.prepare(`
+      SELECT p.id, p.name, p.price, p.category, p.thumbnail_url, p.model_url, p.is_active,
+             m.name as manufacturer_name
+      FROM products p LEFT JOIN manufacturers m ON m.id = p.manufacturer_id
+      WHERE p.is_active = 1
+        AND (p.name LIKE ? ESCAPE '\\' OR m.name LIKE ? ESCAPE '\\')
+      ORDER BY
+        CASE WHEN LOWER(p.name) LIKE LOWER(?) THEN 0 ELSE 1 END,
+        p.name ASC
+      LIMIT ?
+    `).all(pattern, pattern, `${q}%`, limit);
+    res.json(rows);
   });
 
   // GET /api/products/:id?ref=

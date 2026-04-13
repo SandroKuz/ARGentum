@@ -201,3 +201,43 @@ export async function createReferralLink(product_id: number, discount_percent: n
 export async function deleteReferralLink(id: number): Promise<void> {
   await request(`/api/referrals/${id}`, { method: "DELETE" });
 }
+
+// ─── Search ────────────────────────────────────────────────────
+export interface SearchResult {
+  id: number; name: string; price: number; category: string;
+  thumbnail_url: string | null; model_url: string | null;
+  is_active: number; manufacturer_name: string | null;
+}
+
+export async function searchProducts(q: string, limit = 20): Promise<SearchResult[]> {
+  if (!q || q.length < 2) return [];
+  const params = new URLSearchParams({ q, limit: String(limit) });
+  return request(`/api/products/search?${params}`);
+}
+
+// ─── Wishlist ──────────────────────────────────────────────────
+export async function getWishlist(): Promise<{ items: Array<{ id: number; name: string; price: number; category: string; thumbnail_url: string | null; model_url: string | null; width_mm: number; height_mm: number }> }> {
+  return request("/api/wishlist");
+}
+
+export async function addToWishlist(product_id: number): Promise<void> {
+  await request("/api/wishlist", { method: "POST", body: JSON.stringify({ product_id }) });
+}
+
+export async function removeFromWishlist(product_id: number): Promise<void> {
+  await request(`/api/wishlist/${product_id}`, { method: "DELETE" });
+}
+
+// ─── Push Notifications ────────────────────────────────────────
+export async function getPushVapidKey(): Promise<string> {
+  const data = await request<{ vapid_public_key: string }>("/api/push/vapid-public-key");
+  return data.vapid_public_key;
+}
+
+export async function subscribePush(subscription: PushSubscriptionJSON): Promise<void> {
+  await request("/api/push/subscribe", { method: "POST", body: JSON.stringify({ subscription }) });
+}
+
+export async function unsubscribePush(endpoint: string): Promise<void> {
+  await request("/api/push/subscribe", { method: "DELETE", body: JSON.stringify({ endpoint }) });
+}
