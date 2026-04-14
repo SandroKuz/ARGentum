@@ -4,6 +4,7 @@ import { useSession } from "./useSession";
 import { incrementDemo, isDemoExhausted } from "./useDemoQuota";
 import { toast } from "./useToast";
 import { haptic } from "../lib/haptic";
+import { firePwaPromptEvent } from "../components/PwaPrompt";
 import type { ModelViewerElement } from "@google/model-viewer";
 import type { Product } from "../types";
 
@@ -59,6 +60,8 @@ export function useArSession(
           hasShownConfetti.current = true;
           setShowConfetti(true);
           toast.success("Дверь установлена! 🎉", "✓");
+          // Smart PWA prompt — best moment is right after first AR success
+          firePwaPromptEvent();
         }
       } else if (status === "not-presenting") {
         setArStatus("idle");

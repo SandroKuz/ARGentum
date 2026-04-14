@@ -25,6 +25,7 @@ import { storageRouter }   from "./routes/storage.js";
 import { referralsRouter } from "./routes/referrals.js";
 import { importRouter }    from "./routes/import.js";
 import { pushRouter }      from "./routes/push.js";
+import { inquiryRouter }   from "./routes/inquiries.js";
 import type { SafeUserRow, JwtPayload, AuthRequest } from "./routes/_types.js";
 
 // ─── Config ────────────────────────────────────────────────────────────────
@@ -441,6 +442,65 @@ async function startServer() {
   app.use("/api/referrals", referralsRouter(deps));
   app.use("/api/import",    importRouter(deps));
   app.use("/api/push",      pushRouter(deps));
+  app.use("/api/inquiries", inquiryRouter(deps));
+
+  // ── SEO: robots.txt ─────────────────────────────────────────────────────
+  app.get("/robots.txt", (_req, res) => {
+    res.type("text/plain").send([
+      "User-agent: *",
+      "Allow: /",
+      "Disallow: /api/",
+      "Disallow: /admin",
+      "Disallow: /dashboard",
+      "Disallow: /settings",
+      "Disallow: /billing",
+      "",
+      `Sitemap: ${process.env.APP_URL || "https://ardesign.by"}/sitemap.xml`,
+    ].join("\n"));
+  });
+
+  // ── SEO: dynamic sitemap.xml from active products ───────────────────────
+  app.get("/sitemap.xml", (_req, res) => {
+    const APP_URL = process.env.APP_URL || "https://ardesign.by";
+    const now = new Date().toISOString().split("T")[0];
+    const products = db.prepare(
+      "SELECT id, name, category, created_at FROM products WHERE is_active = 1 ORDER BY created_at DESC"
+    ).all() as { id: number; name: string; category: string; created_at: string }[];
+
+    const staticUrls: { loc: string; lastmod?: string; priority: string; changefreq: string }[] = [
+      { loc: APP_URL, priority: "1.0", changefreq: "daily" },
+      { loc: `${APP_URL}/doors/entrance`,  priority: "0.9", changefreq: "daily" },
+      { loc: `${APP_URL}/doors/interior`,  priority: "0.9", changefreq: "daily" },
+      { loc: `${APP_URL}/doors/furniture`, priority: "0.8", changefreq: "weekly" },
+      { loc: `${APP_URL}/doors/lighting`,  priority: "0.8", changefreq: "weekly" },
+    ];
+
+    const productUrls = products.map(p => ({
+      loc: `${APP_URL}/model/${p.id}`,
+      lastmod: p.created_at.split("T")[0] || now,
+      priority: "0.7",
+      changefreq: "monthly",
+    }));
+
+    const allUrls = [...staticUrls, ...productUrls];
+    const xml = [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+      ...allUrls.map(u => [
+        "  <url>",
+        `    <loc>${u.loc}</loc>`,
+        u.lastmod ? `    <lastmod>${u.lastmod}</lastmod>` : `    <lastmod>${now}</lastmod>`,
+        `    <changefreq>${u.changefreq}</changefreq>`,
+        `    <priority>${u.priority}</priority>`,
+        "  </url>",
+      ].join("\n")),
+      "</urlset>",
+    ].join("\n");
+
+    res.type("application/xml")
+      .setHeader("Cache-Control", "public, max-age=3600, stale-while-revalidate=86400")
+      .send(xml);
+  });
 
   // ── Health check — Railway / uptime monitors (exempt from rate limits) ──
   app.get("/api/health", (_req, res) => {

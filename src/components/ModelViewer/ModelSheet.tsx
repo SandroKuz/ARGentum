@@ -13,6 +13,7 @@ interface Props {
   onArStart: () => void;
   onArPlacementChange: (p: "floor" | "wall") => void;
   onMeasure: () => void;
+  onInquiry: () => void;
   showBeforeAfter: boolean;
   onToggleBeforeAfter: () => void;
 }
@@ -20,7 +21,7 @@ interface Props {
 export function ModelSheet({
   product, discount,
   arStarted, arSupported, arLoading, arPlacement, onArStart, onArPlacementChange,
-  onMeasure, showBeforeAfter, onToggleBeforeAfter,
+  onMeasure, onInquiry, showBeforeAfter, onToggleBeforeAfter,
 }: Props) {
   return (
     <div className="model-sheet">
@@ -113,6 +114,13 @@ export function ModelSheet({
           </div>
         </div>
       )}
+
+      <button className="inquiry-cta-btn" onClick={onInquiry}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+        </svg>
+        Узнать цену / заказать
+      </button>
 
       <QuotaBanner />
     </div>
