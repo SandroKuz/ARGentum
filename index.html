@@ -18,7 +18,7 @@
     <!-- SEO -->
     <title>ARdesign — Примерь интерьер до покупки</title>
     <meta name="description" content="Дополненная реальность для вашего дома — примерьте мебель и двери в своём интерьере прямо в браузере. Без приложений. WebAR в Беларуси." />
-    <meta name="keywords" content="AR мебель, примерить дверь, WebAR Беларусь, ARGentum, дополненная реальность интерьер, ardesign.by" />
+    <meta name="keywords" content="AR мебель, примерить дверь, WebAR Беларусь, дополненная реальность интерьер, ardesign.by" />
     <link rel="canonical" href="https://ardesign.by" />
 
     <!-- Open Graph -->
@@ -36,14 +36,18 @@
     <meta name="twitter:description" content="Дополненная реальность для интерьера в Беларуси — примерь до покупки" />
     <meta name="twitter:image"       content="https://ardesign.by/og-image.jpg" />
 
+    <!-- Dark mode theme color -->
+    <meta name="theme-color" content="#0071e3" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1a1a2e" media="(prefers-color-scheme: dark)" />
+
     <!-- Performance: dns-prefetch + preconnect for external services -->
     <link rel="preconnect"   href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preconnect"   href="https://pub-ar-r2.r2.dev" crossorigin />
     <link rel="dns-prefetch" href="https://api.meshy.ai" />
     <link rel="dns-prefetch" href="https://generativelanguage.googleapis.com" />
-    <link rel="dns-prefetch" href="https://pub-ar-r2.r2.dev" />
     <!-- model-viewer loaded on demand — just prefetch DNS -->
     <link rel="dns-prefetch" href="https://modelviewer.dev" />
-    <!-- Preload app shell critical font if used -->
+    <!-- Preload app shell critical assets -->
     <link rel="preload" href="/logo.svg" as="image" type="image/svg+xml" />
   </head>
   <body>

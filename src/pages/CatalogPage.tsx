@@ -6,6 +6,7 @@ import { useWishlist } from "../hooks/useWishlist";
 import { useLiveCatalog } from "../hooks/useLiveCatalog";
 import { WishlistBtn } from "../components/WishlistBtn";
 import { DoorVote } from "../components/DoorVote";
+import { LazyImg } from "../components/LazyImg";
 import { MetaTags } from "../components/MetaTags";
 import type { Product, Manufacturer } from "../types";
 
@@ -381,7 +382,7 @@ export function CatalogPage() {
                   {/* Tap card → model detail */}
                   <Link to={`/model/${p.id}`} className="product-card-link">
                     {p.thumbnail_url
-                      ? <img src={p.thumbnail_url} alt={p.name} className="product-thumb" loading="lazy" />
+                      ? <LazyImg src={p.thumbnail_url} alt={p.name} className="product-thumb" aspect="4 / 5" />
                       : <DoorThumb category={p.category} />}
                     <div className="product-info">
                       <span className="product-name">{p.name}</span>

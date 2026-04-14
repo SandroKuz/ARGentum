@@ -1527,6 +1527,20 @@ button { font: inherit; cursor: pointer; }
 }
 .dash-activity-action { font-size: 12px; color: #6e6e73; margin-top: 1px; }
 .dash-activity-time { font-size: 11px; color: #aeaeb2; flex-shrink: 0; }
+.dash-activity-row-link { text-decoration: none; transition: background 140ms; }
+.dash-activity-row-link:hover { background: rgba(0,0,0,.025); }
+.dash-activity-rank {
+  width: 20px; text-align: center; font-size: 12px; font-weight: 700;
+  color: var(--text-3, #aeaeb2); flex-shrink: 0;
+}
+.dash-activity-thumb {
+  width: 36px; height: 36px; border-radius: 8px;
+  object-fit: cover; flex-shrink: 0;
+}
+.dash-activity-thumb-placeholder { background: var(--bg-2, #f5f5f7); }
+.dash-section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.dash-section-header .dash-section-title { margin-bottom: 0; }
+.dash-section-link { font-size: 13px; color: #0071e3; font-weight: 600; text-decoration: none; }
 
 /* ═══════════════════════════════════════════════════════════════════
    ADD PRODUCT

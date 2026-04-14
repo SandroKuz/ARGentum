@@ -120,7 +120,6 @@ function PhoneMockup() {
 
   return (
     <div className="phone-mockup">
-      <MetaTags title="ARdesign — примерьте в AR" description="Визуализируйте двери в вашем интерьере с помощью дополненной реальности. Каталог входных и межкомнатных дверей." />
       <div className="phone-frame">
         <div className="phone-notch" />
         <div className="phone-screen">
