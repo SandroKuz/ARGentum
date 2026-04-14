@@ -6,8 +6,16 @@
  */
 import { Router } from "express";
 import { createHmac, createHash } from "crypto";
+import { rateLimit } from "express-rate-limit";
 import type { RouteDeps, AuthRequest } from "./_types.js";
 import type { Response } from "express";
+
+const presignLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 15,
+  message: { error: "Too many upload requests" },
+  standardHeaders: true, legacyHeaders: false,
+});
 
 // HMAC-SHA256 hex helper
 function hmac(key: string | Buffer, data: string): Buffer {
@@ -98,14 +106,19 @@ export function storageRouter(deps: RouteDeps) {
    * Returns: { upload_url, public_url, key, method: "r2" | "local" }
    * Requires auth (seller or admin).
    */
-  router.post("/presign", authenticate, (req: AuthRequest, res: Response) => {
+  router.post("/presign", presignLimiter, authenticate, (req: AuthRequest, res: Response) => {
     const user = req.user!;
     if (user.role !== "seller" && user.role !== "admin") {
       return res.status(403).json({ error: "Sellers only" });
     }
 
     const filename = String(req.body?.filename || "").trim();
-    if (!filename) return res.status(400).json({ error: "filename required" });
+    if (!filename || filename.length > 255) return res.status(400).json({ error: "filename required (max 255 chars)" });
+
+    // Prevent path traversal — no dots-in-sequence or path separators
+    if (filename.includes("..") || filename.includes("/") || filename.includes("\\")) {
+      return res.status(400).json({ error: "Invalid filename" });
+    }
 
     const ext = filename.split(".").pop()?.toLowerCase() ?? "";
     const contentType = req.body?.content_type || ALLOWED_TYPES[ext];

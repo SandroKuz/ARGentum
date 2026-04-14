@@ -1,15 +1,18 @@
 import { useState } from "react";
 import { toast } from "../hooks/useToast";
+import { useArHistory } from "../hooks/useArHistory";
 import type { ModelViewerElement } from "@google/model-viewer";
 
 interface Props {
+  productId?: number;
   productName?: string;
   productPrice?: string;
 }
 
-export function ScreenshotBtn({ productName, productPrice }: Props = {}) {
+export function ScreenshotBtn({ productId, productName, productPrice }: Props = {}) {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
+  const { save: saveToHistory } = useArHistory();
 
   const capture = async () => {
     const viewer = document.getElementById("ar-viewer") as ModelViewerElement | null;
@@ -86,6 +89,11 @@ export function ScreenshotBtn({ productName, productPrice }: Props = {}) {
       );
       const fname = `ARdesign-${(productName ?? "door").replace(/\s+/g, "-")}.jpg`;
       const shareFile = new File([shareBlob], fname, { type: "image/jpeg" });
+
+      // Auto-save to AR History (silent, non-blocking)
+      if (productId && productName) {
+        saveToHistory(productId, productName, shareBlob).catch(() => {});
+      }
 
       if (navigator.share && navigator.canShare?.({ files: [shareFile] })) {
         await navigator.share({

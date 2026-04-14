@@ -5,8 +5,8 @@ import { useState, useEffect } from "react";
 import { toast } from "../hooks/useToast";
 import { MetaTags } from "../components/MetaTags";
 import { emailToSlug } from "../lib/utils";
-import { getProducts, getSellerStats } from "../lib/api";
-import type { SellerStats } from "../lib/api";
+import { getProducts, getSellerStats, getMyProducts } from "../lib/api";
+import type { SellerStats, SellerProduct } from "../lib/api";
 import type { Product } from "../types";
 
 export function DashboardPage() {
@@ -17,6 +17,7 @@ export function DashboardPage() {
   const [sellerStats, setSellerStats] = useState<SellerStats | null>(null);
 
   const sellerSlug = user ? emailToSlug(user.email) : "my-store";
+  const [recentProducts, setRecentProducts] = useState<SellerProduct[]>([]);
 
   useEffect(() => {
     if (!user) return;
@@ -25,6 +26,9 @@ export function DashboardPage() {
       .catch(() => {});
     if (user.role === "seller" || user.role === "admin") {
       getSellerStats().then(setSellerStats).catch(() => {});
+      getMyProducts()
+        .then(ps => setRecentProducts(ps.sort((a, b) => b.ar_views - a.ar_views).slice(0, 4)))
+        .catch(() => {});
     }
   }, [user, sellerSlug]);
 
@@ -53,12 +57,6 @@ export function DashboardPage() {
     { value: "—", label: "BYN продаж", sub: "скоро", color: "#ff9500" },
   ];
 
-  const recent = [
-    { name: "Дверь Porta Prima 101", action: "AR просмотр", time: "5 мин назад", icon: "👁" },
-    { name: "Межкомнатная Casaporte T4", action: "Добавлена в избранное", time: "2 ч назад", icon: "♡" },
-    { name: "Входная Torex Delta", action: "Новая 3D модель", time: "вчера", icon: "✦" },
-    { name: "Дверь Profildoors X1", action: "AR просмотр", time: "вчера", icon: "👁" },
-  ];
 
   return (
     <div className="page dash-page">
@@ -203,22 +201,33 @@ export function DashboardPage() {
           </div>
         </section>
 
-        {/* Recent activity */}
-        <section className="dash-section">
-          <h2 className="dash-section-title">Активность</h2>
-          <div className="dash-activity">
-            {recent.map((item, i) => (
-              <div key={i} className="dash-activity-row">
-                <div className="dash-activity-icon">{item.icon}</div>
-                <div className="dash-activity-info">
-                  <p className="dash-activity-name">{item.name}</p>
-                  <p className="dash-activity-action">{item.action}</p>
-                </div>
-                <p className="dash-activity-time">{item.time}</p>
-              </div>
-            ))}
-          </div>
-        </section>
+        {/* Top AR products — real data */}
+        {recentProducts.length > 0 && (
+          <section className="dash-section">
+            <div className="dash-section-header">
+              <h2 className="dash-section-title">Топ по AR просмотрам</h2>
+              <Link to="/analytics" className="dash-section-link">Все →</Link>
+            </div>
+            <div className="dash-activity">
+              {recentProducts.map((p, i) => (
+                <Link key={p.id} to={`/model/${p.id}`} className="dash-activity-row dash-activity-row-link">
+                  <div className="dash-activity-rank">{i + 1}</div>
+                  {p.thumbnail_url
+                    ? <img src={p.thumbnail_url} alt={p.name} className="dash-activity-thumb" />
+                    : <div className="dash-activity-thumb dash-activity-thumb-placeholder" />
+                  }
+                  <div className="dash-activity-info">
+                    <p className="dash-activity-name">{p.name}</p>
+                    <p className="dash-activity-action">{p.ar_views} AR просмотров</p>
+                  </div>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ color: "var(--text-3,#aeaeb2)", flexShrink: 0 }}>
+                    <path d="M9 18l6-6-6-6" />
+                  </svg>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
       </main>
     </div>
   );

@@ -12,6 +12,9 @@ import { BeforeAfter } from "../components/BeforeAfter";
 import { ShareBonus } from "../components/ShareBonus";
 import { ProductReviews } from "../components/ProductReviews";
 import { InquiryModal } from "../components/InquiryModal";
+import { ArOnboarding } from "../components/ArOnboarding";
+import { MaterialFactsSheet } from "../components/MaterialFactsSheet";
+import { ArPushNudge } from "../components/ArPushNudge";
 import { ModelHeader } from "../components/ModelViewer/ModelHeader";
 import { ModelSheet } from "../components/ModelViewer/ModelSheet";
 import { ArPlacedBar } from "../components/ModelViewer/ArPlacedBar";
@@ -40,6 +43,7 @@ export function ModelPage() {
   const [showMeasure, setShowMeasure] = useState(false);
   const [showBeforeAfter, setShowBeforeAfter] = useState(false);
   const [showInquiry, setShowInquiry] = useState(false);
+  const [showMaterialFacts, setShowMaterialFacts] = useState(false);
   const [arPlacement, setArPlacement] = useState<"floor" | "wall">("wall");
 
   const {
@@ -180,6 +184,10 @@ export function ModelPage() {
         </model-viewer>
 
         {arStatus === "scanning" && (
+          <ArOnboarding visible={true} onDismiss={() => {}} />
+        )}
+
+        {arStatus === "scanning" && (
           <div className="ar-scan-overlay">
             <div className="ar-scan-ring" />
             {/* Phone tilt icon */}
@@ -237,6 +245,7 @@ export function ModelPage() {
           onArPlacementChange={setArPlacement}
           onMeasure={() => setShowMeasure(true)}
           onInquiry={() => setShowInquiry(true)}
+          onMaterialFacts={() => setShowMaterialFacts(true)}
           showBeforeAfter={showBeforeAfter}
           onToggleBeforeAfter={() => setShowBeforeAfter(v => !v)}
         />
@@ -276,6 +285,8 @@ export function ModelPage() {
         </div>
       )}
 
+      <ArPushNudge arPlaced={arWasPlaced} productName={product.name} />
+
       {showConfetti && <ArConfetti onDone={() => setShowConfetti(false)} />}
       {showPaywall && <PaywallModal onClose={() => setShowPaywall(false)} />}
       {showMeasure && (
@@ -289,6 +300,12 @@ export function ModelPage() {
           productId={product.id}
           productName={product.name}
           onClose={() => setShowInquiry(false)}
+        />
+      )}
+      {showMaterialFacts && (
+        <MaterialFactsSheet
+          product={product}
+          onClose={() => setShowMaterialFacts(false)}
         />
       )}
     </div>

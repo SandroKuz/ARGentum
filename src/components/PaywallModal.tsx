@@ -1,9 +1,33 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useSession } from "../hooks/useSession";
 import { toast } from "../hooks/useToast";
+import { apiFetch } from "../lib/api";
 
 export function PaywallModal({ onClose }: { onClose: () => void }) {
   const { user } = useSession();
+  const [paying, setPaying] = useState(false);
+
+  const handleUpgrade = async () => {
+    if (!user) { onClose(); window.location.href = "/login"; return; }
+    setPaying(true);
+    try {
+      const data = await apiFetch<{ checkout_url: string; demo?: boolean; message?: string }>(
+        "/api/payments/create",
+        { method: "POST", body: JSON.stringify({ email: user.email }) },
+      );
+      if (data.demo) {
+        toast.info(data.message ?? "Оплата скоро будет доступна. Напишите: pay@ardesign.by", "📧");
+        onClose();
+      } else {
+        window.location.href = data.checkout_url;
+      }
+    } catch {
+      toast.error("Ошибка соединения. Попробуйте позже или напишите pay@ardesign.by");
+    } finally {
+      setPaying(false);
+    }
+  };
 
   return (
     <div className="modal-overlay" onClick={onClose}>
@@ -27,11 +51,8 @@ export function PaywallModal({ onClose }: { onClose: () => void }) {
           <span className="plan-desc">Безлимитные AR-просмотры</span>
         </div>
 
-        <button
-          className="submit-btn"
-          onClick={() => toast.info("Оплата в разработке. Свяжитесь: pay@ardesign.by", "📧")}
-        >
-          Оформить Pro
+        <button className="submit-btn" onClick={handleUpgrade} disabled={paying}>
+          {paying ? "Переход к оплате..." : "Оформить Pro"}
         </button>
 
         {!user && (

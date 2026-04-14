@@ -14,6 +14,7 @@ interface Props {
   onArPlacementChange: (p: "floor" | "wall") => void;
   onMeasure: () => void;
   onInquiry: () => void;
+  onMaterialFacts: () => void;
   showBeforeAfter: boolean;
   onToggleBeforeAfter: () => void;
 }
@@ -21,7 +22,7 @@ interface Props {
 export function ModelSheet({
   product, discount,
   arStarted, arSupported, arLoading, arPlacement, onArStart, onArPlacementChange,
-  onMeasure, onInquiry, showBeforeAfter, onToggleBeforeAfter,
+  onMeasure, onInquiry, onMaterialFacts, showBeforeAfter, onToggleBeforeAfter,
 }: Props) {
   return (
     <div className="model-sheet">
@@ -54,6 +55,12 @@ export function ModelSheet({
             <line x1="12" y1="3" x2="12" y2="21" />
           </svg>
           До / После
+        </button>
+        <button className="model-quick-btn" onClick={onMaterialFacts}>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" />
+          </svg>
+          О двери
         </button>
       </div>
 

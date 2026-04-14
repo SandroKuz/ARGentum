@@ -53,7 +53,7 @@ export function paymentsRouter({ db, authenticate, BEPAID_SHOP_ID, BEPAID_SHOP_K
             id: orderId,
             currency: "BYR",
             amount: PRO_PRICE_BYN,
-            description: "ARGentum Pro — 30 дней безлимитных AR просмотров",
+            description: "ARdesign Pro — 30 дней безлимитных AR просмотров",
           },
           settings: {
             success_url: `${returnBase}/billing?success=1`,
@@ -93,21 +93,28 @@ export function paymentsRouter({ db, authenticate, BEPAID_SHOP_ID, BEPAID_SHOP_K
   });
 
   // POST /api/payments/webhook — BePaid payment confirmation (no rate limit — external service)
+  // NOTE: Express is configured to pass raw Buffer body for this route (see server.ts)
+  //       so that HMAC is verified against exact bytes received, not re-serialised JSON.
   router.post("/webhook", async (req, res) => {
     if (!BEPAID_SHOP_KEY) return res.sendStatus(200);
 
-    // BePaid sends { transaction: { ... }, signature: "..." }
-    const body = req.body as {
+    // req.body is a raw Buffer (express.raw middleware in server.ts)
+    const rawBody = req.body as Buffer;
+    let body: {
       transaction?: {
         uid: string; status: string; amount: number; currency: string;
         order?: { id: string };
       };
       signature?: string;
     };
+    try {
+      body = JSON.parse(rawBody.toString("utf-8"));
+    } catch {
+      return res.sendStatus(400);
+    }
 
-    // Verify HMAC signature
-    const raw = JSON.stringify(req.body);
-    const expected = createHmac("sha256", BEPAID_SHOP_KEY).update(raw).digest("hex");
+    // Verify HMAC against raw bytes — prevents non-deterministic re-serialisation bypass
+    const expected = createHmac("sha256", BEPAID_SHOP_KEY).update(rawBody).digest("hex");
     if (body.signature !== expected) {
       console.error("[BePaid] Webhook signature mismatch");
       return res.sendStatus(422);
@@ -116,22 +123,32 @@ export function paymentsRouter({ db, authenticate, BEPAID_SHOP_ID, BEPAID_SHOP_K
     const tx = body.transaction;
     if (!tx || tx.status !== "successful") return res.sendStatus(200);
 
+    // Idempotency: prevent replay attacks — one UID processed exactly once
+    const eventUid = tx.uid;
+    if (!eventUid) return res.sendStatus(400);
+    const alreadyProcessed = db.prepare(
+      "SELECT 1 FROM webhook_received WHERE event_uid = ?"
+    ).get(eventUid);
+    if (alreadyProcessed) return res.sendStatus(200); // idempotent
+
     // Extract user id from orderId: "pro_{userId}_{timestamp}"
     const orderParts = tx.order?.id?.split("_");
     const userId = orderParts && orderParts.length >= 2 ? Number(orderParts[1]) : null;
     if (!userId || isNaN(userId)) return res.sendStatus(200);
 
-    // Upgrade user plan for 30 days
+    // Upgrade user plan atomically — record event UID + update plan in one transaction
     const planEndsAt = new Date();
     planEndsAt.setDate(planEndsAt.getDate() + PRO_DAYS);
 
-    db.prepare(`
-      UPDATE users SET plan = 'pro', plan_ends_at = ?, ar_credits = ar_credits + 999
-      WHERE id = ?
-    `).run(planEndsAt.toISOString(), userId);
+    db.transaction(() => {
+      db.prepare("INSERT INTO webhook_received (event_uid) VALUES (?)").run(eventUid);
+      db.prepare(`
+        UPDATE users SET plan = 'pro', plan_ends_at = ?, ar_credits = ar_credits + 999
+        WHERE id = ?
+      `).run(planEndsAt.toISOString(), userId);
+    })();
 
     audit(db, { userId, action: "plan_upgrade", target: `pro:${planEndsAt.toISOString()}` });
-    console.log(`[BePaid] ✅ User ${userId} upgraded to Pro until ${planEndsAt.toISOString()}`);
 
     // Non-blocking welcome email
     const userRow = db.prepare("SELECT email FROM users WHERE id = ?").get(userId) as { email: string } | undefined;

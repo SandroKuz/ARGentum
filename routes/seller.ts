@@ -68,6 +68,11 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
     const { image_url } = req.body;
     if (!image_url || typeof image_url !== "string") return res.status(400).json({ error: "image_url required" });
 
+    // Validate image_url is a public https URL (not localhost, not file://, etc.)
+    let parsedImgUrl: URL;
+    try { parsedImgUrl = new URL(image_url); } catch { return res.status(400).json({ error: "image_url must be a valid URL" }); }
+    if (parsedImgUrl.protocol !== "https:") return res.status(400).json({ error: "image_url must use https://" });
+
     try {
       const r = await fetch(`${MESHY_API}/image-to-3d`, {
         method: "POST",
@@ -84,8 +89,15 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
   // GET /api/seller/generate-3d/:task_id
   router.get("/generate-3d/:task_id", authenticate, requireSeller, async (req: AuthRequest, res) => {
     if (!MESHY_API_KEY) return res.status(503).json({ error: "3D generation not configured" });
+
+    // Path traversal guard — task_id must be alphanumeric + hyphens/underscores only
+    const taskId = req.params.task_id;
+    if (!/^[a-zA-Z0-9_-]{1,80}$/.test(taskId)) {
+      return res.status(400).json({ error: "Invalid task_id" });
+    }
+
     try {
-      const r = await fetch(`${MESHY_API}/image-to-3d/${req.params.task_id}`, {
+      const r = await fetch(`${MESHY_API}/image-to-3d/${taskId}`, {
         headers: { "Authorization": `Bearer ${MESHY_API_KEY}` },
       });
       const data = await r.json() as { status: string; model_urls?: { glb: string } };
@@ -100,6 +112,12 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
     const { name, price, category, model_url, thumbnail_url, width_mm, height_mm, depth_mm } = req.body;
     if (!name || typeof name !== "string") return res.status(400).json({ error: "name required" });
     if (!model_url || typeof model_url !== "string") return res.status(400).json({ error: "model_url required" });
+
+    // model_url must be a relative path OR a public https URL (never javascript:, file://, etc.)
+    const isRelative = model_url.startsWith("/");
+    const isHttps    = model_url.startsWith("https://");
+    if (!isRelative && !isHttps) return res.status(400).json({ error: "model_url must be https:// or a relative path" });
+
     const priceNum = Number(price);
     if (!priceNum || priceNum <= 0) return res.status(400).json({ error: "price must be positive" });
 
