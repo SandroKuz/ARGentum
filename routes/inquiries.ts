@@ -6,6 +6,7 @@ import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import type { RouteDeps, AuthRequest } from "./_types.js";
 import { sendInquiry } from "../lib/email.js";
+import { notifyInquiry } from "../lib/telegram.js";
 
 export function inquiryRouter({ db, parseId }: RouteDeps) {
   const router = Router();
@@ -36,14 +37,17 @@ export function inquiryRouter({ db, parseId }: RouteDeps) {
 
     if (!product) return res.status(404).json({ error: "Product not found" });
 
-    // Fire and forget — don't block response on email delivery
-    sendInquiry(product.seller_email, {
+    const inquiryData = {
       productName: product.name,
       productId: product.id,
       buyerName: name,
       buyerContact: contact,
       message: message || "Покупатель не оставил сообщение",
-    }).catch(() => {});
+    };
+
+    // Fire and forget — email + Telegram, neither blocks the response
+    sendInquiry(product.seller_email, inquiryData).catch(() => {});
+    notifyInquiry(inquiryData).catch(() => {});
 
     res.json({ ok: true });
   });

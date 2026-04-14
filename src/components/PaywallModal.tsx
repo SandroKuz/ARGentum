@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useSession } from "../hooks/useSession";
 import { toast } from "../hooks/useToast";
 import { apiFetch } from "../lib/api";
+import { metrica } from "../lib/metrica";
 
 export function PaywallModal({ onClose }: { onClose: () => void }) {
   const { user } = useSession();
@@ -20,6 +21,7 @@ export function PaywallModal({ onClose }: { onClose: () => void }) {
         toast.info(data.message ?? "Оплата скоро будет доступна. Напишите: pay@ardesign.by", "📧");
         onClose();
       } else {
+        metrica.paymentInitiated();
         window.location.href = data.checkout_url;
       }
     } catch {
