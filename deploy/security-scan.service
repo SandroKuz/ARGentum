@@ -1,0 +1,23 @@
+[Unit]
+Description=ARdesign Full OWASP Security Scan
+After=network.target
+
+[Service]
+Type=oneshot
+User=ardesign
+Group=ardesign
+WorkingDirectory=/var/www/ardesign
+EnvironmentFile=/var/www/ardesign/.env
+
+# Run full scan, save JSON report, exit non-zero if CRITICAL found
+ExecStart=/usr/bin/npx tsx scripts/security-scan.ts --json
+StandardOutput=append:/var/www/ardesign/logs/security-daily.jsonl
+StandardError=journal
+SyslogIdentifier=ardesign-security-scan
+
+# On CRITICAL findings — send alert via wall (shows in all terminals)
+# Replace with email/Telegram notification for prod
+ExecStartPost=/bin/sh -c 'if [ $EXIT_STATUS -eq 2 ]; then wall "ARDESIGN SECURITY ALERT: CRITICAL finding in daily scan! Check /var/www/ardesign/logs/security-daily.jsonl"; fi'
+
+[Install]
+WantedBy=multi-user.target

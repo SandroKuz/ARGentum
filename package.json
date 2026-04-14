@@ -9,7 +9,9 @@
     "preview": "vite preview",
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
-    "scan:security": "npx tsx scripts/security-scan.ts"
+    "scan:security": "npx tsx scripts/security-scan.ts",
+    "watch:security": "npx tsx scripts/security-watch.ts",
+    "hooks:install": "bash scripts/install-hooks.sh"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.88.0",
