@@ -82,6 +82,32 @@ export async function sendSellerNewProduct(
   });
 }
 
+export async function sendInquiry(
+  sellerEmail: string,
+  inquiry: { productName: string; productId: number; buyerName: string; buyerContact: string; message: string },
+): Promise<void> {
+  await send({
+    to: sellerEmail,
+    subject: `Запрос от покупателя — «${inquiry.productName}»`,
+    html: `
+      <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:32px">
+        <h2 style="color:#1a1a2e">Новый запрос по товару</h2>
+        <p>Покупатель интересуется вашим товаром <strong>${inquiry.productName}</strong>.</p>
+        <table style="width:100%;border-collapse:collapse;margin:16px 0">
+          <tr><td style="padding:8px;color:#666;width:120px">Имя</td><td style="padding:8px;font-weight:600">${inquiry.buyerName}</td></tr>
+          <tr style="background:#f9f9f9"><td style="padding:8px;color:#666">Контакт</td><td style="padding:8px;font-weight:600">${inquiry.buyerContact}</td></tr>
+          <tr><td style="padding:8px;color:#666;vertical-align:top">Сообщение</td><td style="padding:8px">${inquiry.message}</td></tr>
+        </table>
+        <p>
+          <a href="${APP_URL}/model/${inquiry.productId}" style="display:inline-block;background:#0a84ff;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600">
+            Посмотреть товар →
+          </a>
+        </p>
+        <p style="color:#999;font-size:12px">Ответьте покупателю напрямую на указанный контакт.</p>
+      </div>`,
+  });
+}
+
 export async function sendPlanUpgrade(to: string, planEndsAt: string): Promise<void> {
   const expires = new Date(planEndsAt).toLocaleDateString("ru-RU", {
     day: "numeric", month: "long", year: "numeric",

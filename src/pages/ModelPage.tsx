@@ -11,6 +11,7 @@ import { ArOverlay } from "../components/ArOverlay";
 import { BeforeAfter } from "../components/BeforeAfter";
 import { ShareBonus } from "../components/ShareBonus";
 import { ProductReviews } from "../components/ProductReviews";
+import { InquiryModal } from "../components/InquiryModal";
 import { ModelHeader } from "../components/ModelViewer/ModelHeader";
 import { ModelSheet } from "../components/ModelViewer/ModelSheet";
 import { ArPlacedBar } from "../components/ModelViewer/ArPlacedBar";
@@ -38,6 +39,7 @@ export function ModelPage() {
   const [similarProducts, setSimilarProducts] = useState<Product[]>([]);
   const [showMeasure, setShowMeasure] = useState(false);
   const [showBeforeAfter, setShowBeforeAfter] = useState(false);
+  const [showInquiry, setShowInquiry] = useState(false);
   const [arPlacement, setArPlacement] = useState<"floor" | "wall">("wall");
 
   const {
@@ -123,6 +125,22 @@ export function ModelPage() {
         description={`${product.name} — примерьте в AR у себя дома. ${product.width_mm}×${product.height_mm}мм. ${formatPrice(product.price)}. ARdesign`}
         image={product.thumbnail_url ?? undefined}
         url={`https://ardesign.by/model/${product.id}`}
+        jsonLd={{
+          "@context": "https://schema.org",
+          "@type": "Product",
+          name: product.name,
+          image: product.thumbnail_url ?? undefined,
+          description: `${product.name} — примерьте в AR. ${product.width_mm}×${product.height_mm}мм`,
+          brand: product.manufacturer_name ? { "@type": "Brand", name: product.manufacturer_name } : undefined,
+          offers: {
+            "@type": "Offer",
+            priceCurrency: "BYN",
+            price: product.price,
+            availability: "https://schema.org/InStock",
+            url: `https://ardesign.by/model/${product.id}`,
+            seller: { "@type": "Organization", name: "ARdesign" },
+          },
+        }}
       />
 
       {!inAr && <ModelHeader product={product} backUrl={backUrl} />}
@@ -218,6 +236,7 @@ export function ModelPage() {
           onArStart={handleArStart}
           onArPlacementChange={setArPlacement}
           onMeasure={() => setShowMeasure(true)}
+          onInquiry={() => setShowInquiry(true)}
           showBeforeAfter={showBeforeAfter}
           onToggleBeforeAfter={() => setShowBeforeAfter(v => !v)}
         />
@@ -263,6 +282,13 @@ export function ModelPage() {
         <MeasurementGuide
           spec={{ width_mm: product.width_mm, height_mm: product.height_mm, depth_mm: product.depth_mm, name: product.name }}
           onClose={() => setShowMeasure(false)}
+        />
+      )}
+      {showInquiry && (
+        <InquiryModal
+          productId={product.id}
+          productName={product.name}
+          onClose={() => setShowInquiry(false)}
         />
       )}
     </div>
