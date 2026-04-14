@@ -1,9 +1,17 @@
 import { Router } from "express";
 import { createHash } from "crypto";
+import { rateLimit } from "express-rate-limit";
 import type { RouteDeps, AuthRequest, ProductRow, ManufacturerRow, ReferralRow } from "./_types.js";
 import { catalogCache } from "../lib/cache.js";
 
 const VALID_CATS = new Set(["entrance", "interior", "furniture", "lighting"]);
+
+const searchLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 120,
+  message: { error: "Too many search requests" },
+  standardHeaders: true, legacyHeaders: false,
+});
 
 export function catalogRouter({ db, stmts, optionalAuth, parseId }: RouteDeps) {
   const router = Router();
@@ -74,7 +82,7 @@ export function catalogRouter({ db, stmts, optionalAuth, parseId }: RouteDeps) {
   });
 
   // GET /api/products/search?q=&limit=
-  router.get("/products/search", (req, res) => {
+  router.get("/products/search", searchLimiter, (req, res) => {
     const q = typeof req.query.q === "string" ? req.query.q.trim() : "";
     if (!q || q.length < 2) return res.json([]);
     const limit = Math.min(50, Number(req.query.limit) || 20);

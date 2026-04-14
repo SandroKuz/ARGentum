@@ -26,6 +26,7 @@ import { referralsRouter } from "./routes/referrals.js";
 import { importRouter }    from "./routes/import.js";
 import { pushRouter }      from "./routes/push.js";
 import { inquiryRouter }   from "./routes/inquiries.js";
+import { arHistoryRouter }  from "./routes/arHistory.js";
 import type { SafeUserRow, JwtPayload, AuthRequest } from "./routes/_types.js";
 
 // ─── Config ────────────────────────────────────────────────────────────────
@@ -133,6 +134,20 @@ db.exec(`
   );
   CREATE INDEX IF NOT EXISTS idx_audit_user ON audit_log(user_id, created_at DESC);
   CREATE INDEX IF NOT EXISTS idx_audit_action ON audit_log(action, created_at DESC);
+  CREATE TABLE IF NOT EXISTS webhook_received (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    event_uid    TEXT UNIQUE NOT NULL,
+    received_at  DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE TABLE IF NOT EXISTS ar_history (
+    id          TEXT PRIMARY KEY,
+    user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    product_id  INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+    thumbnail   TEXT NOT NULL,
+    ar_state    TEXT NOT NULL DEFAULT '{}',
+    created_at  DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE INDEX IF NOT EXISTS idx_ar_history_user ON ar_history(user_id, created_at DESC);
 `);
 
 // ─── Migrations (idempotent) ────────────────────────────────────────────────
@@ -278,10 +293,15 @@ if (dbCount("SELECT count(*) as c FROM products") === 0) {
 async function startServer() {
   const app = express();
 
-  // ── CORS — allow configured origins (needed when API and frontend are on different subdomains) ──
+  // ── CORS — strict origin whitelist; dev defaults to localhost only ──────────
+  const _rawOrigins = process.env.ALLOWED_ORIGINS || "";
   const ALLOWED_ORIGINS = new Set(
-    (process.env.ALLOWED_ORIGINS || "http://localhost:5173,http://localhost:3000").split(",").map(s => s.trim()),
+    (_rawOrigins ? _rawOrigins : "http://localhost:5173,http://localhost:3000")
+      .split(",").map(s => s.trim()).filter(Boolean),
   );
+  if (isProd && !process.env.ALLOWED_ORIGINS) {
+    throw new Error("FATAL: ALLOWED_ORIGINS env var not set in production");
+  }
   app.use((req, res, next) => {
     const origin = req.headers.origin;
     if (origin && ALLOWED_ORIGINS.has(origin)) {
@@ -342,8 +362,9 @@ async function startServer() {
   // Higher body limit for 3D generation and product creation (base64 thumbnails)
   app.use("/api/seller/generate-3d", express.json({ limit: "10mb" }));
   app.use("/api/seller/products", express.json({ limit: "10mb" }));
-  // BePaid webhook — raw body needed for HMAC verification
-  app.use("/api/payments/webhook", express.json({ limit: "50kb" }));
+  // BePaid webhook — MUST use raw body for correct HMAC-SHA256 verification.
+  // JSON.stringify(parsed body) has non-deterministic key order → signature mismatch.
+  app.use("/api/payments/webhook", express.raw({ type: "application/json", limit: "50kb" }));
   app.use(express.json({ limit: "50kb" }));
   app.use(cookieParser());
 
@@ -442,7 +463,8 @@ async function startServer() {
   app.use("/api/referrals", referralsRouter(deps));
   app.use("/api/import",    importRouter(deps));
   app.use("/api/push",      pushRouter(deps));
-  app.use("/api/inquiries", inquiryRouter(deps));
+  app.use("/api/inquiries",   inquiryRouter(deps));
+  app.use("/api/ar-history",  arHistoryRouter(deps));
 
   // ── SEO: robots.txt ─────────────────────────────────────────────────────
   app.get("/robots.txt", (_req, res) => {

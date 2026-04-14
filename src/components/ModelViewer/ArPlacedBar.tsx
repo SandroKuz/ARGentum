@@ -149,7 +149,7 @@ export function ArPlacedBar({
                   : <span>✨</span>}
               </button>
 
-              <ScreenshotBtn productName={product.name} productPrice={formatPrice(product.price)} />
+              <ScreenshotBtn productId={product.id} productName={product.name} productPrice={formatPrice(product.price)} />
 
               <button className="ar-action-btn" onClick={handleShare} aria-label="Поделиться">
                 {shared

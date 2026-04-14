@@ -78,10 +78,16 @@ export function authRouter({ db, stmts, rotateSession, createAuthToken, authenti
     // Write audit record BEFORE deleting user (foreign key may cascade)
     audit(db, { userId, action: "account_delete", ip, requestId: req.requestId });
     db.transaction(() => {
+      // Anonymise — do not hard-delete records that break referential integrity
       db.prepare("UPDATE reviews SET user_id = NULL WHERE user_id = ?").run(userId);
-      db.prepare("DELETE FROM referral_links WHERE seller_id = ?").run(userId);
-      db.prepare("DELETE FROM ar_views WHERE user_id = ?").run(userId);
+      db.prepare("UPDATE ar_views SET user_id = NULL WHERE user_id = ?").run(userId);
+      // Soft-delete referral links (preserve click history/analytics)
+      db.prepare("UPDATE referral_links SET is_active = 0 WHERE seller_id = ?").run(userId);
+      // Anonymise AR history thumbnails
+      db.prepare("DELETE FROM ar_history WHERE user_id = ?").run(userId);
+      // Remove active sessions
       db.prepare("DELETE FROM sessions WHERE user_id = ?").run(userId);
+      // Finally remove the user row
       db.prepare("DELETE FROM users WHERE id = ?").run(userId);
     })();
     res.clearCookie("sid");
