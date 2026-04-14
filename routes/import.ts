@@ -18,9 +18,56 @@ import { Router } from "express";
 import multer from "multer";
 import Papa from "papaparse";
 import { rateLimit } from "express-rate-limit";
+import { lookup as dnsLookup } from "dns";
+import { promisify } from "util";
 import type { RouteDeps, AuthRequest } from "./_types.js";
 import type { Response, NextFunction } from "express";
 import { validate, schemas } from "../lib/validate.js";
+
+const dnsResolve = promisify(dnsLookup);
+
+/**
+ * SSRF guard: blocks fetch to private/loopback/link-local addresses.
+ * Throws if the URL is disallowed.
+ */
+async function assertPublicUrl(rawUrl: string): Promise<void> {
+  let parsed: URL;
+  try { parsed = new URL(rawUrl); } catch { throw new Error("Invalid URL"); }
+
+  if (!["http:", "https:"].includes(parsed.protocol)) {
+    throw new Error("Only http/https URLs allowed");
+  }
+
+  const host = parsed.hostname;
+
+  // Literal private ranges (no DNS needed)
+  const PRIVATE = [
+    /^127\./,
+    /^10\./,
+    /^172\.(1[6-9]|2[0-9]|3[01])\./,
+    /^192\.168\./,
+    /^169\.254\./,   // link-local / AWS EC2 metadata
+    /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./,  // CGNAT
+    /^::1$/,
+    /^fc[0-9a-f]{2}:/i,
+    /^fd[0-9a-f]{2}:/i,
+  ];
+  const isPrivateLiteral = PRIVATE.some(r => r.test(host));
+  if (isPrivateLiteral || host === "localhost" || host === "0.0.0.0") {
+    throw new Error("Private/loopback addresses are not allowed");
+  }
+
+  // DNS-based check — resolve the hostname and verify the IP is public
+  try {
+    const { address } = await dnsResolve(host, 4);
+    const isPrivateIp = PRIVATE.some(r => r.test(address)) ||
+      address === "127.0.0.1" || address === "0.0.0.0";
+    if (isPrivateIp) throw new Error("Resolved IP is in private range");
+  } catch (e) {
+    if ((e as Error).message.includes("private")) throw e;
+    // DNS failure is acceptable — let fetch fail naturally
+  }
+}
 
 const importLimiter = rateLimit({
   windowMs: 60 * 1000, max: 5,
@@ -115,9 +162,12 @@ export function importRouter({ db, authenticate, GEMINI_API_KEY, MESHY_API_KEY }
     }
 
     try {
+      // SSRF guard — block private/loopback/metadata IPs before fetching
+      await assertPublicUrl(url);
+
       // Fetch page HTML (text only, no JS rendering — works for most catalog sites)
       const pageRes = await fetch(url, {
-        headers: { "User-Agent": "Mozilla/5.0 (compatible; ARGentumBot/1.0; +https://ardesign.by)" },
+        headers: { "User-Agent": "Mozilla/5.0 (compatible; ARDesignBot/1.0; +https://ardesign.by)" },
         signal: AbortSignal.timeout(8000),
       });
       const html = await pageRes.text();
@@ -176,7 +226,13 @@ Return JSON with these exact fields:
         height_mm: extracted.height_mm || null,
       });
     } catch (e) {
-      res.status(500).json({ error: "Failed to extract product data", detail: (e as Error).message });
+      const msg = (e as Error).message ?? "";
+      // Distinguish SSRF guard rejection from generic fetch failure
+      if (msg.includes("private") || msg.includes("loopback") || msg.includes("not allowed") || msg.includes("Invalid URL")) {
+        return res.status(400).json({ error: "URL not allowed" });
+      }
+      console.error("[import/url] extract failed:", msg);
+      res.status(500).json({ error: "Failed to extract product data" });
     }
   });
 

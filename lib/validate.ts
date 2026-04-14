@@ -60,7 +60,9 @@ export const schemas = {
   }),
 
   importUrl: z.object({
-    url: z.string().url().max(2048),
+    // Only allow public http/https — SSRF guard at schema layer (defence in depth)
+    url: z.string().url().max(2048)
+      .refine(u => /^https?:\/\//i.test(u), "Only http/https URLs allowed"),
   }),
 
   aiDesign: z.object({
