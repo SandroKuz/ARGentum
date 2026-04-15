@@ -155,13 +155,29 @@ try { db.exec("ALTER TABLE users ADD COLUMN ar_credits INTEGER DEFAULT 0"); } ca
 
 // Migrate products.category CHECK to include furniture + lighting
 {
+  // Recovery: if a previous migration was interrupted, _products_old may still exist
+  const orphan = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='_products_old'").get();
+  if (orphan) {
+    const productsExists = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='products'").get();
+    if (!productsExists) {
+      // Migration was interrupted after RENAME but before CREATE — rename back
+      db.exec("ALTER TABLE _products_old RENAME TO products");
+    } else {
+      // Migration completed but DROP was missed — clean up
+      db.exec("DROP TABLE _products_old");
+    }
+  }
+
   const row = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='products'").get() as { sql: string } | undefined;
   if (row && !row.sql.includes("furniture")) {
-    db.exec(`
-      PRAGMA foreign_keys = OFF;
-      BEGIN TRANSACTION;
-      ALTER TABLE products RENAME TO _products_old;
-      CREATE TABLE products (
+    // legacy_alter_table = ON prevents SQLite 3.26+ from auto-rewriting
+    // foreign-key references in other tables (ar_views, etc.) during RENAME,
+    // which would leave them pointing at the dropped _products_old table.
+    db.pragma("legacy_alter_table = ON");
+    db.pragma("foreign_keys = OFF");
+    try {
+      db.exec("ALTER TABLE products RENAME TO _products_old");
+      db.exec(`CREATE TABLE products (
         id              INTEGER PRIMARY KEY AUTOINCREMENT,
         name            TEXT NOT NULL,
         description     TEXT,
@@ -176,13 +192,14 @@ try { db.exec("ALTER TABLE users ADD COLUMN ar_credits INTEGER DEFAULT 0"); } ca
         depth_mm        INTEGER DEFAULT 40,
         is_active       BOOLEAN DEFAULT 1,
         created_at      DATETIME DEFAULT CURRENT_TIMESTAMP
-      );
-      INSERT INTO products SELECT * FROM _products_old;
-      DROP TABLE _products_old;
-      COMMIT;
-      PRAGMA foreign_keys = ON;
-    `);
-    console.log("✓ Migration: products.category expanded to include furniture + lighting");
+      )`);
+      db.exec("INSERT INTO products SELECT * FROM _products_old");
+      db.exec("DROP TABLE _products_old");
+      console.log("✓ Migration: products.category expanded to include furniture + lighting");
+    } finally {
+      db.pragma("foreign_keys = ON");
+      db.pragma("legacy_alter_table = OFF");
+    }
   }
 }
 
