@@ -481,7 +481,16 @@ export function HomePage() {
           <Link to="/legal/seller-agreement">Продавцам</Link>
           <Link to="/login">Войти</Link>
         </div>
-        <p className="footer-v2-copy">&copy; 2026 ARdesign — Минск, Беларусь</p>
+        {/* Обязательное раскрытие по Закону РБ об электронной торговле */}
+        <address className="footer-v2-legal">
+          ИП Кузнецов А.С. · УНП 193XXXXXX · г. Минск, Республика Беларусь<br />
+          <a href="mailto:support@ardesign.by">support@ardesign.by</a>
+          {" · "}
+          <a href="tel:+375000000000">+375 (00) 000-00-00</a>
+        </address>
+        <p className="footer-v2-copy">&copy; 2026 ARdesign. Все права защищены.<br />
+          Платежи обрабатываются через BePaid (WebPay). Оплата также через ЕРИП.
+        </p>
       </footer>
 
     </div>

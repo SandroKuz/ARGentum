@@ -153,6 +153,55 @@ db.exec(`
 // ─── Migrations (idempotent) ────────────────────────────────────────────────
 try { db.exec("ALTER TABLE users ADD COLUMN ar_credits INTEGER DEFAULT 0"); } catch { /* already exists */ }
 
+// Ensure tables that are lazily created by routes exist at startup
+// (prevents prepared-statement failures on first boot before routes mount)
+db.exec(`
+  CREATE TABLE IF NOT EXISTS wishlist (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(user_id, product_id)
+  );
+  CREATE INDEX IF NOT EXISTS idx_wishlist_user ON wishlist(user_id);
+  CREATE TABLE IF NOT EXISTS push_subscriptions (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    endpoint   TEXT NOT NULL,
+    p256dh     TEXT NOT NULL,
+    auth       TEXT NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(user_id, endpoint)
+  );
+  CREATE INDEX IF NOT EXISTS idx_push_user ON push_subscriptions(user_id);
+`);
+
+// Recovery: fix ar_views if it has a stale REFERENCES "_products_old" FK
+// (caused by a prior migration that ran without legacy_alter_table=ON)
+{
+  const avRow = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='ar_views'").get() as { sql: string } | undefined;
+  if (avRow && avRow.sql.includes("_products_old")) {
+    db.pragma("foreign_keys = OFF");
+    try {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS ar_views_new (
+          id         INTEGER PRIMARY KEY AUTOINCREMENT,
+          session_id TEXT REFERENCES sessions(id),
+          user_id    INTEGER REFERENCES users(id),
+          model_id   INTEGER REFERENCES products(id),
+          created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        );
+        INSERT INTO ar_views_new SELECT * FROM ar_views;
+        DROP TABLE ar_views;
+        ALTER TABLE ar_views_new RENAME TO ar_views;
+      `);
+      console.log("✓ Migration: repaired ar_views foreign key (was pointing at _products_old)");
+    } finally {
+      db.pragma("foreign_keys = ON");
+    }
+  }
+}
+
 // Migrate products.category CHECK to include furniture + lighting
 {
   // Recovery: if a previous migration was interrupted, _products_old may still exist
@@ -387,8 +436,9 @@ async function startServer() {
 
   // ── Rate limiters ────────────────────────────────────────────────────────
   // /api/health is mounted before these limiters and is exempt
-  app.use("/api/", rateLimit({ windowMs: 15 * 60 * 1000, max: 300, standardHeaders: true, legacyHeaders: false, message: { error: "Too many requests" }, skip: (req) => req.path === "/health" }));
-  app.use("/api/auth/", rateLimit({ windowMs: 15 * 60 * 1000, max: 20, message: { error: "Too many login attempts, try again later" } }));
+  const isTest = process.env.NODE_ENV === "test";
+  app.use("/api/", rateLimit({ windowMs: 15 * 60 * 1000, max: isTest ? 5000 : 300, standardHeaders: true, legacyHeaders: false, message: { error: "Too many requests" }, skip: (req) => req.path === "/health" }));
+  app.use("/api/auth/", rateLimit({ windowMs: 15 * 60 * 1000, max: isTest ? 500 : 20, message: { error: "Too many login attempts, try again later" } }));
   const readLimiter = rateLimit({ windowMs: 60 * 1000, max: 60, message: { error: "Too many requests" } });
 
   // ── Session middleware ───────────────────────────────────────────────────
