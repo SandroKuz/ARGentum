@@ -5,6 +5,7 @@ import { incrementDemo, isDemoExhausted } from "./useDemoQuota";
 import { toast } from "./useToast";
 import { haptic } from "../lib/haptic";
 import { firePwaPromptEvent } from "../components/PwaPrompt";
+import { metrica } from "../lib/metrica";
 import type { ModelViewerElement } from "@google/model-viewer";
 import type { Product } from "../types";
 
@@ -60,8 +61,8 @@ export function useArSession(
           hasShownConfetti.current = true;
           setShowConfetti(true);
           toast.success("Дверь установлена! 🎉", "✓");
-          // Smart PWA prompt — best moment is right after first AR success
           firePwaPromptEvent();
+          if (product) metrica.arPlaced(product.id);
         }
       } else if (status === "not-presenting") {
         setArStatus("idle");
@@ -77,13 +78,22 @@ export function useArSession(
     setArLoading(true);
     try {
       if (!quota) {
-        if (!isReferral && isDemoExhausted()) { setShowPaywall(true); return; }
+        if (!isReferral && isDemoExhausted()) {
+          setShowPaywall(true);
+          metrica.paywallShown();
+          return;
+        }
         if (!isReferral) incrementDemo();
       } else {
         const result = await trackArView(product.id);
         await refreshQuota();
-        if (!result.allowed) { setShowPaywall(true); return; }
+        if (!result.allowed) {
+          setShowPaywall(true);
+          metrica.paywallShown();
+          return;
+        }
       }
+      metrica.arStart(product.id, product.category);
       setArStarted(true);
       requestAnimationFrame(() => {
         try { viewerRef.current?.activateAR(); }

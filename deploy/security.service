@@ -1,0 +1,46 @@
+# ─────────────────────────────────────────────────────────────────────────────
+#  ARdesign Security Watcher — systemd service
+#  Runs 24/7 on production, monitors all route changes via Claude Opus 4.6
+#
+#  Install:
+#    sudo cp deploy/security.service /etc/systemd/system/ardesign-security.service
+#    sudo systemctl daemon-reload
+#    sudo systemctl enable --now ardesign-security
+#    sudo systemctl status ardesign-security
+# ─────────────────────────────────────────────────────────────────────────────
+
+[Unit]
+Description=ARdesign Security Watcher (Claude Opus 4.6)
+After=network.target ardesign.service
+PartOf=ardesign.service
+
+[Service]
+Type=simple
+User=ardesign
+Group=ardesign
+WorkingDirectory=/var/www/ardesign
+
+# Load secrets from the same env file as the main app
+EnvironmentFile=/var/www/ardesign/.env
+
+ExecStart=/usr/bin/npx tsx scripts/security-watch.ts
+Restart=on-failure
+RestartSec=15s
+
+# Rate-limit restarts to avoid API key hammering
+StartLimitIntervalSec=300
+StartLimitBurst=3
+
+# Logging — journald captures stdout/stderr
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=ardesign-security
+
+# Security hardening for the watcher process itself
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/var/www/ardesign/logs
+
+[Install]
+WantedBy=multi-user.target

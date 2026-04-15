@@ -11,3 +11,4 @@ node_modules/
 database.db-shm
 database.db-wal
 .claude/
+logs/

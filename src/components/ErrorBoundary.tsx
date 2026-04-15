@@ -26,9 +26,16 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   override componentDidCatch(error: Error, info: { componentStack?: string }) {
-    // In production, send to an error-tracking service (Sentry, etc.)
     if (import.meta.env.DEV) {
       console.error("[ErrorBoundary]", error.message, info?.componentStack ?? "");
+    }
+    // Report to Sentry in production (graceful — works even if @sentry/react not installed)
+    if (import.meta.env.PROD) {
+      import("@sentry/react")
+        .then(Sentry => Sentry.captureException(error, {
+          extra: { componentStack: info?.componentStack },
+        }))
+        .catch(() => {/* Sentry not configured — safe no-op */});
     }
   }
 

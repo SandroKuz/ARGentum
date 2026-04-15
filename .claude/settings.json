@@ -9,6 +9,12 @@
             "command": "jq -r '.tool_input.file_path // .tool_response.filePath // \"\"' | { read -r f; echo \"[$(date '+%H:%M:%S')] EDIT: $f\" >> /tmp/argentum-activity.log; echo \"$f\" | grep -qE '\\.(ts|tsx|js|jsx)$' && (cd /home/user/DesignAR && bash scripts/monitor.sh >> /tmp/argentum-monitor.log 2>&1 &) || true; } 2>/dev/null || true",
             "timeout": 5,
             "statusMessage": "Running quality monitor..."
+          },
+          {
+            "type": "command",
+            "command": "jq -r '.tool_input.file_path // .tool_response.filePath // \"\"' | { read -r f; echo \"$f\" | grep -qE '^(/home/user/DesignAR/)?(routes/|server\\.ts|lib/validate\\.ts)' && bash /home/user/DesignAR/scripts/pre-commit-security.sh 2>/dev/null | tee -a /tmp/ardesign-security.log || true; } 2>/dev/null || true",
+            "timeout": 10,
+            "statusMessage": "Security scanning changed route..."
           }
         ]
       },
@@ -31,6 +37,12 @@
             "type": "command",
             "command": "echo \"[$(date '+%Y-%m-%d %H:%M:%S')] === SESSION START === branch=$(cd /home/user/DesignAR && git branch --show-current 2>/dev/null)\" >> /tmp/argentum-activity.log 2>/dev/null || true",
             "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "cd /home/user/DesignAR && bash scripts/pre-commit-security.sh 2>/dev/null | tee /tmp/ardesign-security-startup.log || true",
+            "timeout": 15,
+            "statusMessage": "Running startup security check..."
           }
         ]
       }
@@ -44,7 +56,9 @@
       "Bash(bun:*)",
       "Bash(mkdir:*)",
       "Bash(ls:*)",
-      "Bash(cat:*)"
+      "Bash(cat:*)",
+      "Bash(bash scripts/pre-commit-security.sh*)",
+      "Bash(bash scripts/install-hooks.sh*)"
     ]
   }
 }
