@@ -12,3 +12,5 @@ database.db-shm
 database.db-wal
 .claude/
 logs/
+test-results/
+playwright-report/

@@ -26,7 +26,7 @@
     <meta property="og:url"         content="https://ardesign.by" />
     <meta property="og:title"       content="ARdesign — Примерь интерьер до покупки" />
     <meta property="og:description" content="Без приложений. Без замерщика. Без ошибок. Наведи камеру — и мебель появится в твоей комнате." />
-    <meta property="og:image"       content="https://ardesign.by/og-image.jpg" />
+    <meta property="og:image"       content="https://ardesign.by/og-image.svg" />
     <meta property="og:locale"      content="ru_BY" />
     <meta property="og:site_name"   content="ARdesign" />
 
@@ -34,7 +34,7 @@
     <meta name="twitter:card"        content="summary_large_image" />
     <meta name="twitter:title"       content="ARdesign — WebAR интерьер в Беларуси" />
     <meta name="twitter:description" content="Дополненная реальность для интерьера в Беларуси — примерь до покупки" />
-    <meta name="twitter:image"       content="https://ardesign.by/og-image.jpg" />
+    <meta name="twitter:image"       content="https://ardesign.by/og-image.svg" />
 
     <!-- Dark mode theme color -->
     <meta name="theme-color" content="#0071e3" media="(prefers-color-scheme: light)" />
@@ -53,8 +53,6 @@
         ym(_ymId,"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:false,ecommerce:"dataLayer"});
       }
     </script>
-    <noscript><div><img src="https://mc.yandex.ru/watch/%VITE_METRICA_ID%" style="position:absolute;left:-9999px;" alt="" /></div></noscript>
-
     <!-- Performance: dns-prefetch + preconnect for external services -->
     <link rel="preconnect"   href="https://fonts.gstatic.com" crossorigin />
     <link rel="preconnect"   href="https://pub-ar-r2.r2.dev" crossorigin />
@@ -67,6 +65,8 @@
   </head>
   <body>
     <div id="root"></div>
+    <!-- Yandex Metrica noscript pixel — must be in <body>, not <head> -->
+    <noscript><div><img src="https://mc.yandex.ru/watch/%VITE_METRICA_ID%" style="position:absolute;left:-9999px;" alt="" /></div></noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

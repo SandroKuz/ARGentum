@@ -1,5 +1,5 @@
-// ARGentum Service Worker — Cache-first for static assets, network-first for API
-const CACHE = "argentum-v2";
+// ARdesign Service Worker — Cache-first for static assets, network-first for API
+const CACHE = "ardesign-v3";
 const STATIC = [
   "/",
   "/manifest.webmanifest",
@@ -97,7 +97,7 @@ self.addEventListener("push", (e) => {
       body: data.body,
       icon: data.icon,
       badge: "/icons/icon-96.png",
-      tag: data.tag || "argentum-push",
+      tag: data.tag || "ardesign-push",
       data: { url: data.url },
     })
   );
