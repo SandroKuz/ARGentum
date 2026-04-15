@@ -10,7 +10,7 @@ if (import.meta.env.PROD && import.meta.env.VITE_SENTRY_DSN) {
     Sentry.init({
       dsn: import.meta.env.VITE_SENTRY_DSN as string,
       environment: "production",
-      release: import.meta.env.VITE_APP_VERSION as string | undefined,
+      release: (globalThis as Record<string, unknown>).__APP_VERSION__ as string | undefined,
       tracesSampleRate: 0.1,
       replaysOnErrorSampleRate: 0,
       integrations: [],

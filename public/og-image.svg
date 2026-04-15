@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0a0a1a"/>
+      <stop offset="100%" stop-color="#0d1f3c"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0071e3"/>
+      <stop offset="100%" stop-color="#34aadc"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1200" height="630" fill="url(#bg)"/>
+
+  <!-- Decorative grid lines -->
+  <g stroke="#ffffff08" stroke-width="1">
+    <line x1="0" y1="105" x2="1200" y2="105"/>
+    <line x1="0" y1="210" x2="1200" y2="210"/>
+    <line x1="0" y1="315" x2="1200" y2="315"/>
+    <line x1="0" y1="420" x2="1200" y2="420"/>
+    <line x1="0" y1="525" x2="1200" y2="525"/>
+    <line x1="150" y1="0" x2="150" y2="630"/>
+    <line x1="400" y1="0" x2="400" y2="630"/>
+    <line x1="800" y1="0" x2="800" y2="630"/>
+    <line x1="1050" y1="0" x2="1050" y2="630"/>
+  </g>
+
+  <!-- AR glow orb -->
+  <circle cx="920" cy="315" r="280" fill="#0071e315"/>
+  <circle cx="920" cy="315" r="180" fill="#0071e320"/>
+  <circle cx="920" cy="315" r="90"  fill="#0071e330"/>
+
+  <!-- Door outline (simplified) -->
+  <rect x="820" y="115" width="200" height="280" rx="4" fill="none" stroke="url(#accent)" stroke-width="2.5" opacity="0.7"/>
+  <rect x="840" y="135" width="160" height="240" rx="2" fill="none" stroke="#ffffff20" stroke-width="1"/>
+  <circle cx="995" cy="255" r="6" fill="url(#accent)" opacity="0.9"/>
+
+  <!-- AR corner brackets -->
+  <g stroke="url(#accent)" stroke-width="2.5" fill="none" opacity="0.8">
+    <path d="M790 85 L790 105 L810 105"/>
+    <path d="M1050 85 L1050 105 L1030 105"/>
+    <path d="M790 545 L790 525 L810 525"/>
+    <path d="M1050 545 L1050 525 L1030 525"/>
+  </g>
+
+  <!-- Brand name -->
+  <text x="100" y="270" font-family="-apple-system,BlinkMacSystemFont,'SF Pro Display',sans-serif"
+        font-size="96" font-weight="700" fill="#ffffff" letter-spacing="-2">AR</text>
+  <text x="100" y="270" font-family="-apple-system,BlinkMacSystemFont,'SF Pro Display',sans-serif"
+        font-size="96" font-weight="300" fill="#ffffffbb" letter-spacing="-2" dx="162">design</text>
+
+  <!-- Accent line -->
+  <rect x="100" y="292" width="280" height="3" rx="1.5" fill="url(#accent)"/>
+
+  <!-- Tagline -->
+  <text x="100" y="360" font-family="-apple-system,BlinkMacSystemFont,'SF Pro Text',sans-serif"
+        font-size="32" font-weight="400" fill="#ffffffaa" letter-spacing="0.2">
+    Примерь интерьер до покупки
+  </text>
+
+  <!-- URL -->
+  <text x="100" y="550" font-family="-apple-system,BlinkMacSystemFont,monospace"
+        font-size="22" font-weight="500" fill="#0071e3" letter-spacing="0.5">ardesign.by</text>
+
+  <!-- AR badge -->
+  <rect x="100" y="430" width="120" height="42" rx="21" fill="#0071e3"/>
+  <text x="160" y="459" font-family="-apple-system,BlinkMacSystemFont,'SF Pro Text',sans-serif"
+        font-size="18" font-weight="700" fill="#ffffff" text-anchor="middle">WebAR</text>
+  <rect x="234" y="430" width="180" height="42" rx="21" fill="#ffffff0f" stroke="#ffffff20" stroke-width="1"/>
+  <text x="324" y="459" font-family="-apple-system,BlinkMacSystemFont,'SF Pro Text',sans-serif"
+        font-size="18" font-weight="600" fill="#ffffffcc" text-anchor="middle">Без приложений</text>
+</svg>

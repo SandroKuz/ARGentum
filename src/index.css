@@ -4967,7 +4967,6 @@ button { font: inherit; cursor: pointer; }
 }
 
 /* Dark mode */
-[data-theme="dark"] .ar-push-nudge,
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .ar-push-nudge {
     background: var(--bg-2, #1c1c1e);
