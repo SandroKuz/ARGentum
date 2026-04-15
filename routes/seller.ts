@@ -8,6 +8,8 @@ import type { RouteDeps, AuthRequest } from "./_types.js";
 import { validate, schemas } from "../lib/validate.js";
 import { catalogCache } from "../lib/cache.js";
 import { sendSellerNewProduct } from "../lib/email.js";
+import { pushToUser, type PushPayload } from "./push.js";
+import { notifyNewProduct } from "../lib/telegram.js";
 
 const MESHY_API = "https://api.meshy.ai/openapi/v2";
 
@@ -143,8 +145,17 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
     const productId = Number(result.lastInsertRowid);
     res.json({ id: productId });
 
-    // Non-blocking email to seller
-    sendSellerNewProduct(req.user!.email, { name: name.trim(), id: productId }).catch(() => {});
+    // Non-blocking: email + Telegram + push notification to the seller
+    const productName = name.trim();
+    sendSellerNewProduct(req.user!.email, { name: productName, id: productId }).catch(() => {});
+    notifyNewProduct({ productName, productId, sellerEmail: req.user!.email }).catch(() => {});
+    const push: PushPayload = {
+      title: "Новый товар опубликован!",
+      body: `«${productName}» успешно добавлен в каталог ARdesign`,
+      url: `/model/${productId}`,
+      tag: `product-${productId}`,
+    };
+    pushToUser(db, req.user!.id, push).catch(() => {});
 
     // Invalidate catalog cache so new product appears immediately
     catalogCache.delPrefix("cat:products:");

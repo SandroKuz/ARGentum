@@ -16,6 +16,7 @@ import { rateLimit } from "express-rate-limit";
 import type { RouteDeps, AuthRequest } from "./_types.js";
 import { audit, clientIp } from "../lib/audit.js";
 import { sendPlanUpgrade } from "../lib/email.js";
+import { notifyPayment } from "../lib/telegram.js";
 
 const payLimiter = rateLimit({ windowMs: 60 * 1000, max: 5, message: { error: "Too many payment requests" } });
 
@@ -150,9 +151,12 @@ export function paymentsRouter({ db, authenticate, BEPAID_SHOP_ID, BEPAID_SHOP_K
 
     audit(db, { userId, action: "plan_upgrade", target: `pro:${planEndsAt.toISOString()}` });
 
-    // Non-blocking welcome email
+    // Non-blocking email + Telegram alert
     const userRow = db.prepare("SELECT email FROM users WHERE id = ?").get(userId) as { email: string } | undefined;
-    if (userRow) sendPlanUpgrade(userRow.email, planEndsAt.toISOString()).catch(() => {});
+    if (userRow) {
+      sendPlanUpgrade(userRow.email, planEndsAt.toISOString()).catch(() => {});
+      notifyPayment({ email: userRow.email, amount: tx.amount, currency: tx.currency ?? "BYN" }).catch(() => {});
+    }
 
     res.sendStatus(200);
   });

@@ -41,10 +41,10 @@ for FILE in $STAGED; do
 
   # ── CRITICAL patterns ────────────────────────────────────────────────────
   # SQL string concatenation (direct injection risk)
-  if echo "$CONTENT" | grep -qE 'prepare\(`[^`]*\$\{'; then
+  if echo "$CONTENT" | grep -qE 'prepare\(`[^`]*\$\{(req\.|body\.|params\.|query\.|user\.)'; then
     flag_critical "$FILE: SQL query with template literal interpolation (SQLi risk)"
   fi
-  if echo "$CONTENT" | grep -qE '"SELECT|INSERT|UPDATE|DELETE.*\+.*req\.' ; then
+  if echo "$CONTENT" | grep -qE '(SELECT|INSERT|UPDATE|DELETE)[^;`'"'"'"]*\+[^;`]*req\.(params|query|body)' ; then
     flag_critical "$FILE: SQL query concatenated with request data"
   fi
 

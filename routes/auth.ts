@@ -4,6 +4,7 @@ import type { RouteDeps, AuthRequest, UserRow } from "./_types.js";
 import { validate, schemas } from "../lib/validate.js";
 import { audit, clientIp } from "../lib/audit.js";
 import { sendWelcome } from "../lib/email.js";
+import { notifyNewSeller } from "../lib/telegram.js";
 
 export function authRouter({ db, stmts, rotateSession, createAuthToken, authenticate }: RouteDeps) {
   const router = Router();
@@ -68,6 +69,7 @@ export function authRouter({ db, stmts, rotateSession, createAuthToken, authenti
     }
     db.prepare("UPDATE users SET role = 'seller' WHERE id = ?").run(userId);
     audit(db, { userId, action: "role_change", target: "seller", ip, requestId: req.requestId });
+    notifyNewSeller(req.user!.email).catch(() => {});
     res.json({ ok: true });
   });
 
