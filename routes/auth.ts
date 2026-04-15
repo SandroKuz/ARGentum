@@ -73,6 +73,31 @@ export function authRouter({ db, stmts, rotateSession, createAuthToken, authenti
     res.json({ ok: true });
   });
 
+  // GET /api/auth/export — right to data portability (Закон РБ №99-З, ст. 10, пп. 1.3)
+  // Returns all personal data held for this user as a JSON object.
+  router.get("/export", authenticate, (req: AuthRequest, res) => {
+    const userId = req.user!.id;
+    const ip = clientIp(req as Parameters<typeof clientIp>[0]);
+    audit(db, { userId, action: "data_export", ip, requestId: req.requestId });
+
+    const user    = db.prepare("SELECT id, email, role, consent_given_at, consent_version, created_at FROM users WHERE id = ?").get(userId);
+    const arViews = db.prepare("SELECT model_id, created_at FROM ar_views WHERE user_id = ?").all(userId);
+    const reviews = db.prepare("SELECT product_id, rating, text, created_at FROM reviews WHERE user_id = ?").all(userId);
+    const wishlist = db.prepare("SELECT product_id, created_at FROM wishlist WHERE user_id = ?").all(userId);
+    const referrals = db.prepare("SELECT slug, model_id, discount_percent, created_at FROM referral_links WHERE seller_id = ?").all(userId);
+
+    res.setHeader("Content-Disposition", `attachment; filename="ardesign-data-${userId}.json"`);
+    res.json({
+      exported_at: new Date().toISOString(),
+      legal_basis: "Закон РБ №99-З от 07.05.2021, ст. 10 (право субъекта персональных данных)",
+      account: user,
+      ar_views: arViews,
+      reviews,
+      wishlist,
+      referral_links: referrals,
+    });
+  });
+
   // DELETE /api/auth/account — right to erasure (Закон РБ №99-З, ст. 10)
   router.delete("/account", authenticate, (req: AuthRequest, res) => {
     const userId = req.user!.id;
