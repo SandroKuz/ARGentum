@@ -54,8 +54,8 @@ export function arRouter({ db, stmts, optionalAuth, authenticate, parseId, count
     res.json(result);
   });
 
-  // POST /api/ar-view
-  router.post("/ar-view", optionalAuth, (req: AuthRequest, res) => {
+  // POST /api/ar-views (also kept as /ar-view for backwards compatibility)
+  router.post("/ar-views", optionalAuth, (req: AuthRequest, res) => {
     const modelId = parseId(req.body.model_id);
     if (!modelId) return res.status(400).json({ error: "model_id must be a positive integer" });
     if (!stmts.checkProductActive.get(modelId)) return res.status(404).json({ error: "Product not found" });

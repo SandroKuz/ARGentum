@@ -90,13 +90,13 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
 
   // GET /api/seller/generate-3d/:task_id
   router.get("/generate-3d/:task_id", authenticate, requireSeller, async (req: AuthRequest, res) => {
-    if (!MESHY_API_KEY) return res.status(503).json({ error: "3D generation not configured" });
-
-    // Path traversal guard — task_id must be alphanumeric + hyphens/underscores only
+    // Path traversal guard runs BEFORE API key check
     const taskId = req.params.task_id;
     if (!/^[a-zA-Z0-9_-]{1,80}$/.test(taskId)) {
       return res.status(400).json({ error: "Invalid task_id" });
     }
+
+    if (!MESHY_API_KEY) return res.status(503).json({ error: "3D generation not configured" });
 
     try {
       const r = await fetch(`${MESHY_API}/image-to-3d/${taskId}`, {

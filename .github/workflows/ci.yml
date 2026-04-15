@@ -30,6 +30,7 @@ jobs:
       CI: "true"
       JWT_SECRET: "test-secret-for-ci-only-64-chars-padding-1234567890abcdef"
       BASE_URL: "http://127.0.0.1:3000"
+      BEPAID_SHOP_KEY: "test-bepaid-key-for-ci"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
