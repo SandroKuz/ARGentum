@@ -3,7 +3,7 @@
  * Only renders for authenticated users (sellers) or on buyer-facing pages.
  */
 import { Link, useLocation } from "react-router-dom";
-import { Home, Heart, User, LayoutGrid, Plus, BarChart2, Search, type LucideIcon } from "lucide-react";
+import { Home, Heart, User, LayoutGrid, Plus, BarChart2, Search, History, type LucideIcon } from "lucide-react";
 import { useSession } from "../hooks/useSession";
 import { useWishlist } from "../hooks/useWishlist";
 import type { ReactNode } from "react";
@@ -56,6 +56,7 @@ export function BottomNav({ onSearchOpen }: BottomNavProps = {}) {
     { to: "/", label: "Главная", active: pathname === "/", icon: Home },
     { to: "/doors/entrance", label: "Каталог", active: pathname.startsWith("/doors"), icon: DoorIcon },
     { to: "/wishlist", label: "Избранное", active: pathname === "/wishlist", badge: wishCount > 0 ? wishCount : undefined, icon: Heart },
+    { to: "/ar-history", label: "История AR", active: pathname === "/ar-history", icon: History },
     { to: user ? "/settings" : "/login", label: user ? "Профиль" : "Войти", active: pathname === "/settings" || pathname === "/login", icon: User },
   ];
 

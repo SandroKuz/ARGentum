@@ -468,16 +468,27 @@ async function startServer() {
 
   // ── SEO: robots.txt ─────────────────────────────────────────────────────
   app.get("/robots.txt", (_req, res) => {
+    const APP_URL = process.env.APP_URL || "https://ardesign.by";
     res.type("text/plain").send([
       "User-agent: *",
       "Allow: /",
+      "",
+      "# Private / authenticated areas",
       "Disallow: /api/",
       "Disallow: /admin",
       "Disallow: /dashboard",
       "Disallow: /settings",
       "Disallow: /billing",
+      "Disallow: /add-product",
+      "Disallow: /my-products",
+      "Disallow: /referrals",
+      "Disallow: /import",
+      "Disallow: /login",
+      "Disallow: /register",
+      "Disallow: /onboarding",
+      "Disallow: /ar-history",
       "",
-      `Sitemap: ${process.env.APP_URL || "https://ardesign.by"}/sitemap.xml`,
+      `Sitemap: ${APP_URL}/sitemap.xml`,
     ].join("\n"));
   });
 

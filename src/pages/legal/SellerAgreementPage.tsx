@@ -86,7 +86,7 @@ export function SellerAgreementPage() {
           <p>
             Комиссия платформы и дополнительные условия согласовываются
             индивидуально с администрацией платформы. Для подключения
-            свяжитесь: <strong>sellers@ardesign.by</strong>
+            свяжитесь: <strong>support@ardesign.by</strong>
           </p>
         </section>
 
