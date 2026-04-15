@@ -27,6 +27,8 @@ export default defineConfig({
           JWT_SECRET: "test-secret-for-ci-only-64-chars-padding-1234567890abcdef",
           // Fresh in-memory DB per CI run — no migration conflicts, no stale state
           DATABASE_URL: ":memory:",
+          // Required for webhook HMAC tests — without it webhook accepts everything
+          BEPAID_SHOP_KEY: "test-bepaid-key-for-ci",
         },
       }
     : undefined,

@@ -473,7 +473,7 @@ async function startServer() {
   app.use("/api",         arRouter(deps));
   app.use("/api/seller",   sellerRouter(deps));
   app.use("/api",          socialRouter(deps));
-  app.use("/api/admin",    adminRouter(deps));
+  app.use("/api/admin",    requireAdmin, adminRouter(deps));
   app.use("/api/ai",       aiRouter(deps));
   app.use("/api/payments", paymentsRouter(deps));
   app.use("/api/storage",   storageRouter(deps));

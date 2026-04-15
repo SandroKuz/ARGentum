@@ -118,7 +118,7 @@ export function paymentsRouter({ db, authenticate, BEPAID_SHOP_ID, BEPAID_SHOP_K
     const expected = createHmac("sha256", BEPAID_SHOP_KEY).update(rawBody).digest("hex");
     if (body.signature !== expected) {
       console.error("[BePaid] Webhook signature mismatch");
-      return res.sendStatus(422);
+      return res.sendStatus(401);
     }
 
     const tx = body.transaction;

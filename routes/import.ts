@@ -157,14 +157,20 @@ export function importRouter({ db, authenticate, GEMINI_API_KEY, MESHY_API_KEY }
   router.post("/url", importLimiter, authenticate, requireSeller, validate(schemas.importUrl), async (req: AuthRequest, res: Response) => {
     const { url } = req.body as { url: string };
 
+    // SSRF guard runs first — before API key check — so private URLs are
+    // always rejected regardless of whether Gemini is configured.
+    try {
+      await assertPublicUrl(url);
+    } catch (e) {
+      const msg = (e as Error).message ?? "";
+      return res.status(400).json({ error: msg.includes("Invalid URL") ? "Invalid URL" : "URL not allowed" });
+    }
+
     if (!GEMINI_API_KEY) {
       return res.status(503).json({ error: "URL import requires Gemini API key (GEMINI_API_KEY)" });
     }
 
     try {
-      // SSRF guard — block private/loopback/metadata IPs before fetching
-      await assertPublicUrl(url);
-
       // Fetch page HTML (text only, no JS rendering — works for most catalog sites)
       const pageRes = await fetch(url, {
         headers: { "User-Agent": "Mozilla/5.0 (compatible; ARDesignBot/1.0; +https://ardesign.by)" },
@@ -227,10 +233,6 @@ Return JSON with these exact fields:
       });
     } catch (e) {
       const msg = (e as Error).message ?? "";
-      // Distinguish SSRF guard rejection from generic fetch failure
-      if (msg.includes("private") || msg.includes("loopback") || msg.includes("not allowed") || msg.includes("Invalid URL")) {
-        return res.status(400).json({ error: "URL not allowed" });
-      }
       console.error("[import/url] extract failed:", msg);
       res.status(500).json({ error: "Failed to extract product data" });
     }
