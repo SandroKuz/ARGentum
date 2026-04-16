@@ -55,6 +55,33 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
     });
   });
 
+  // GET /api/seller/trending — seller's products ranked by AR view growth this week
+  router.get("/trending", authenticate, requireSeller, (req: AuthRequest, res) => {
+    const sellerId = req.user!.id;
+    const rows = db.prepare(`
+      SELECT
+        p.id, p.name, p.thumbnail_url,
+        COALESCE(SUM(CASE WHEN av.created_at >= datetime('now', '-7 days') THEN 1 ELSE 0 END), 0) AS views_this_week,
+        COALESCE(SUM(CASE WHEN av.created_at >= datetime('now', '-14 days')
+                           AND av.created_at < datetime('now', '-7 days') THEN 1 ELSE 0 END), 0) AS views_prev_week
+      FROM products p
+      LEFT JOIN ar_views av ON av.model_id = p.id
+      WHERE p.seller_id = ? AND p.is_active = 1
+      GROUP BY p.id
+      HAVING views_this_week > 0 OR views_prev_week > 0
+      ORDER BY views_this_week DESC
+      LIMIT 5
+    `).all(sellerId) as { id: number; name: string; thumbnail_url: string | null; views_this_week: number; views_prev_week: number }[];
+
+    const result = rows.map(r => ({
+      ...r,
+      growth: r.views_prev_week > 0
+        ? Math.round(((r.views_this_week - r.views_prev_week) / r.views_prev_week) * 100)
+        : r.views_this_week > 0 ? 100 : 0,
+    }));
+    res.json(result);
+  });
+
   // GET /api/seller/api-key
   router.get("/api-key", authenticate, requireSeller, (req: AuthRequest, res) => {
     const key = "dsar_live_" + createHmac("sha256", JWT_SECRET)

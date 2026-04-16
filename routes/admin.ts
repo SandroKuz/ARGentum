@@ -48,6 +48,43 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount }: RouteDeps) {
     res.json(rows);
   });
 
+  // GET /api/admin/security — threat summary: blocked IPs, login fail clusters
+  router.get("/security", requireAdmin, (_req, res) => {
+    const blockedIps = db.prepare(`
+      SELECT target as ip, COUNT(*) as block_count, MAX(created_at) as last_seen
+      FROM audit_log
+      WHERE action = 'ip_blocked'
+        AND created_at >= datetime('now', '-24 hours')
+      GROUP BY target
+      ORDER BY block_count DESC
+      LIMIT 20
+    `).all() as { ip: string; block_count: number; last_seen: string }[];
+
+    const failClusters = db.prepare(`
+      SELECT ip, COUNT(*) as fail_count, MAX(created_at) as last_seen
+      FROM audit_log
+      WHERE action = 'login_fail'
+        AND created_at >= datetime('now', '-1 hour')
+        AND ip IS NOT NULL
+      GROUP BY ip
+      HAVING fail_count >= 3
+      ORDER BY fail_count DESC
+      LIMIT 20
+    `).all() as { ip: string; fail_count: number; last_seen: string }[];
+
+    const totalFails24h = (db.prepare(`
+      SELECT COUNT(*) as c FROM audit_log
+      WHERE action = 'login_fail' AND created_at >= datetime('now', '-24 hours')
+    `).get() as { c: number }).c;
+
+    const totalBlocks24h = (db.prepare(`
+      SELECT COUNT(*) as c FROM audit_log
+      WHERE action = 'ip_blocked' AND created_at >= datetime('now', '-24 hours')
+    `).get() as { c: number }).c;
+
+    res.json({ blocked_ips: blockedIps, fail_clusters: failClusters, total_fails_24h: totalFails24h, total_blocks_24h: totalBlocks24h });
+  });
+
   // GET /api/admin/cache-stats — LRU cache diagnostics
   router.get("/cache-stats", requireAdmin, (_req, res) => {
     const { catalogCache, feedCache } = require("../lib/cache.js") as typeof import("../lib/cache.js");

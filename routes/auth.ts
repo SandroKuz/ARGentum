@@ -32,12 +32,25 @@ export function authRouter({ db, stmts, rotateSession, createAuthToken, authenti
     const { email, password } = req.body as { email: string; password: string };
     const ip = clientIp(req as Parameters<typeof clientIp>[0]);
 
+    // ── Anomaly detection: IP-based failed login counter ────────────────────
+    // Counts audit_log entries for this IP in last 15 min.
+    // Blocks at 5+ failures — more targeted than the global rate limiter.
+    const recentFails = (db.prepare(`
+      SELECT COUNT(*) as c FROM audit_log
+      WHERE action = 'login_fail' AND ip = ?
+        AND created_at >= datetime('now', '-15 minutes')
+    `).get(ip) as { c: number }).c;
+
+    if (recentFails >= 5) {
+      audit(db, { action: "ip_blocked", target: ip, ip, requestId: req.requestId });
+      return res.status(429).json({ error: "Too many failed attempts. Try again in 15 minutes." });
+    }
+
     const user = stmts.getUserByEmail.get(email) as UserRow | undefined;
     const fakeHash = "$2a$12$invalidhashfortimingnormalization.000000000000000000000";
     const passwordMatch = await bcrypt.compare(password, user?.password_hash ?? fakeHash);
 
     if (!user || !passwordMatch) {
-      // Log failed login attempt (throttle analysis, intrusion detection)
       audit(db, { userId: user?.id, action: "login_fail", target: email, ip, requestId: req.requestId });
       return res.status(401).json({ error: "Invalid credentials" });
     }

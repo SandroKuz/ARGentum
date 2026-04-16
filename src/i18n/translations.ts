@@ -55,6 +55,8 @@ const ru = {
     pain_eyebrow: "Узнаёшь себя?",
     pain_title: "Покупка двери — это стресс",
     pain_sub: "ARdesign решает все три главных страха",
+    trending_title: "Популярно на этой неделе",
+    trending_sub: "Смотрят прямо сейчас",
   },
   catalog: {
     title: "Каталог дверей",
@@ -232,6 +234,8 @@ const en: DeepPartial<Translations> = {
     pain_eyebrow: "Sound familiar?",
     pain_title: "Buying a door is stressful",
     pain_sub: "ARdesign solves all three major fears",
+    trending_title: "Popular this week",
+    trending_sub: "Trending right now",
   },
   catalog: {
     title: "Door catalog",

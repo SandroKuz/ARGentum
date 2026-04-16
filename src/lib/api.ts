@@ -93,6 +93,14 @@ export async function getProduct(id: number | string, ref?: string): Promise<{ p
   return request(url);
 }
 
+export async function getSimilarProducts(id: number | string): Promise<Product[]> {
+  return request(`/api/products/${id}/similar`);
+}
+
+export async function getTrendingProducts(limit = 8): Promise<Product[]> {
+  return request(`/api/products/trending?limit=${limit}`);
+}
+
 // ─── Quota ─────────────────────────────────────────────────────
 export async function getQuota(): Promise<Quota> {
   return request("/api/quota");
@@ -127,6 +135,15 @@ export interface SellerStats {
 
 export async function getSellerStats(): Promise<SellerStats> {
   return request("/api/seller/stats");
+}
+
+export interface SellerTrendingProduct {
+  id: number; name: string; thumbnail_url: string | null;
+  views_this_week: number; views_prev_week: number; growth: number;
+}
+
+export async function getSellerTrending(): Promise<SellerTrendingProduct[]> {
+  return request("/api/seller/trending");
 }
 
 // ─── Seller: 3D generation ─────────────────────────────────────

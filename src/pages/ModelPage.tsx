@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useParams, useSearchParams, useNavigate } from "react-router-dom";
-import { getProduct, getProducts } from "../lib/api";
+import { getProduct, getSimilarProducts } from "../lib/api";
 import { useLocale } from "../hooks/useLocale";
 import { useArSession } from "../hooks/useArSession";
 import { useAiDesigner } from "../hooks/useAiDesigner";
@@ -83,10 +83,10 @@ export function ModelPage() {
 
   useEffect(() => {
     if (!product) return;
-    getProducts(product.category)
-      .then(all => setSimilarProducts(all.filter(p => p.id !== product.id)))
+    getSimilarProducts(product.id)
+      .then(setSimilarProducts)
       .catch(() => {});
-  }, [product?.id, product?.category]);
+  }, [product?.id]);
 
   // Preload GLB as soon as product data is available (improves AR start time)
   useEffect(() => {

@@ -5,8 +5,8 @@ import { useState, useEffect } from "react";
 import { toast } from "../hooks/useToast";
 import { MetaTags } from "../components/MetaTags";
 import { emailToSlug } from "../lib/utils";
-import { getProducts, getSellerStats, getMyProducts } from "../lib/api";
-import type { SellerStats, SellerProduct } from "../lib/api";
+import { getProducts, getSellerStats, getMyProducts, getSellerTrending } from "../lib/api";
+import type { SellerStats, SellerProduct, SellerTrendingProduct } from "../lib/api";
 import type { Product } from "../types";
 
 export function DashboardPage() {
@@ -15,6 +15,7 @@ export function DashboardPage() {
   const [copiedId, setCopiedId] = useState<number | null>(null);
   const [myProducts, setMyProducts] = useState<Product[]>([]);
   const [sellerStats, setSellerStats] = useState<SellerStats | null>(null);
+  const [trendingProducts, setTrendingProducts] = useState<SellerTrendingProduct[]>([]);
 
   const sellerSlug = user ? emailToSlug(user.email) : "my-store";
   const [recentProducts, setRecentProducts] = useState<SellerProduct[]>([]);
@@ -29,6 +30,7 @@ export function DashboardPage() {
       getMyProducts()
         .then(ps => setRecentProducts(ps.sort((a, b) => b.ar_views - a.ar_views).slice(0, 4)))
         .catch(() => {});
+      getSellerTrending().then(setTrendingProducts).catch(() => {});
     }
   }, [user, sellerSlug]);
 
@@ -223,6 +225,33 @@ export function DashboardPage() {
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ color: "var(--text-3,#aeaeb2)", flexShrink: 0 }}>
                     <path d="M9 18l6-6-6-6" />
                   </svg>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Trending this week — growth rate */}
+        {trendingProducts.length > 0 && (
+          <section className="dash-section">
+            <div className="dash-section-header">
+              <h2 className="dash-section-title">🔥 Растут на этой неделе</h2>
+              <Link to="/analytics" className="dash-section-link">Аналитика →</Link>
+            </div>
+            <div className="dash-trending-list">
+              {trendingProducts.map(p => (
+                <Link key={p.id} to={`/model/${p.id}`} className="dash-trending-row">
+                  {p.thumbnail_url
+                    ? <img src={p.thumbnail_url} alt={p.name} className="dash-activity-thumb" />
+                    : <div className="dash-activity-thumb dash-activity-thumb-placeholder" />
+                  }
+                  <div className="dash-activity-info">
+                    <p className="dash-activity-name">{p.name}</p>
+                    <p className="dash-activity-action">{p.views_this_week} просм. за 7 дней</p>
+                  </div>
+                  <span className={`dash-growth-badge ${p.growth > 0 ? "dash-growth-up" : p.growth < 0 ? "dash-growth-down" : "dash-growth-flat"}`}>
+                    {p.growth > 0 ? "+" : ""}{p.growth}%
+                  </span>
                 </Link>
               ))}
             </div>
