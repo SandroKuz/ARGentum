@@ -1485,6 +1485,31 @@ button { font: inherit; cursor: pointer; }
   padding: 14px 16px; border-bottom: 1px solid rgba(0,0,0,.05);
 }
 .dash-activity-row:last-child { border-bottom: none; }
+
+/* Trending growth widget */
+.dash-trending-list { display: flex; flex-direction: column; }
+.dash-trending-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 16px; border-bottom: 1px solid rgba(0,0,0,.05);
+  text-decoration: none; color: inherit;
+  transition: background .12s;
+}
+.dash-trending-row:last-child { border-bottom: none; }
+.dash-trending-row:active { background: rgba(0,0,0,.03); }
+.dash-growth-badge {
+  flex-shrink: 0; font-size: 12px; font-weight: 700;
+  padding: 3px 8px; border-radius: 8px;
+}
+.dash-growth-up   { background: rgba(52,199,89,.12); color: #34c759; }
+.dash-growth-down { background: rgba(255,59,48,.10); color: #ff3b30; }
+.dash-growth-flat { background: rgba(174,174,178,.15); color: #8e8e93; }
+
+@media (prefers-color-scheme: dark) {
+  .dash-trending-row:active { background: rgba(255,255,255,.04); }
+  .dash-growth-up   { background: rgba(52,199,89,.18); }
+  .dash-growth-down { background: rgba(255,59,48,.18); }
+  .dash-growth-flat { background: rgba(255,255,255,.08); }
+}
 .dash-activity-icon {
   width: 36px; height: 36px; border-radius: 10px;
   background: #f5f5f7; display: flex; align-items: center; justify-content: center;
@@ -3329,6 +3354,21 @@ button { font: inherit; cursor: pointer; }
   text-align: center; padding: 48px; color: var(--text-2, #6e6e73);
   display: flex; flex-direction: column; align-items: center; gap: 12px;
 }
+
+/* Security tab */
+.admin-security { padding: 16px; display: flex; flex-direction: column; gap: 20px; }
+.admin-security-summary {
+  display: flex; gap: 12px;
+}
+.admin-security-stat {
+  flex: 1; background: var(--card-bg, #fff); border-radius: 14px;
+  padding: 16px; text-align: center;
+  box-shadow: 0 1px 4px rgba(0,0,0,.06);
+}
+.admin-security-val { font-size: 32px; font-weight: 700; margin-bottom: 4px; }
+.admin-security-label { font-size: 11px; color: var(--text-2, #6e6e73); font-weight: 500; }
+.admin-security-section { display: flex; flex-direction: column; gap: 8px; }
+.admin-security-title { font-size: 14px; font-weight: 600; color: var(--text, #1d1d1f); }
 
 .admin-cat-badge {
   font-size: 10px; font-weight: 700; border-radius: 6px; padding: 2px 7px;

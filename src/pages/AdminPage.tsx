@@ -46,6 +46,13 @@ interface CacheStats {
   feed:    { size: number; capacity: number; hits: number; misses: number };
 }
 
+interface SecurityData {
+  blocked_ips: { ip: string; block_count: number; last_seen: string }[];
+  fail_clusters: { ip: string; fail_count: number; last_seen: string }[];
+  total_fails_24h: number;
+  total_blocks_24h: number;
+}
+
 function StatCard({ label, value, sub, color = "var(--accent,#0071e3)" }: {
   label: string; value: string | number; sub?: string; color?: string;
 }) {
@@ -86,7 +93,8 @@ export function AdminPage() {
   const [stats, setStats]   = useState<AdminStats | null>(null);
   const [audit, setAudit]   = useState<AuditEntry[]>([]);
   const [cache, setCache]   = useState<CacheStats | null>(null);
-  const [tab, setTab] = useState<"products" | "stats" | "audit" | "cache">("products");
+  const [security, setSecurity] = useState<SecurityData | null>(null);
+  const [tab, setTab] = useState<"products" | "stats" | "audit" | "cache" | "security">("products");
   const [filter, setFilter] = useState<"all" | "active" | "hidden">("all");
   const [search, setSearch] = useState("");
   const [auditAction, setAuditAction] = useState("");
@@ -125,6 +133,14 @@ export function AdminPage() {
     apiFetch<CacheStats>("/api/admin/cache-stats")
       .then(data => setCache(data))
       .catch(() => toast.error("Ошибка загрузки кэша", "❌"));
+  }, [tab]);
+
+  // Lazy-load security data when tab is opened
+  useEffect(() => {
+    if (tab !== "security") return;
+    apiFetch<SecurityData>("/api/admin/security")
+      .then(data => setSecurity(data))
+      .catch(() => toast.error("Ошибка загрузки данных безопасности", "❌"));
   }, [tab]);
 
   const toggleActive = async (id: number, current: number) => {
@@ -186,6 +202,9 @@ export function AdminPage() {
         </button>
         <button className={`admin-tab ${tab === "cache" ? "admin-tab--active" : ""}`} onClick={() => setTab("cache")}>
           Кэш
+        </button>
+        <button className={`admin-tab ${tab === "security" ? "admin-tab--active" : ""}`} onClick={() => setTab("security")}>
+          🛡 Безопасность
         </button>
       </div>
 
@@ -286,6 +305,7 @@ export function AdminPage() {
               <option value="role_change">role_change</option>
               <option value="account_delete">account_delete</option>
               <option value="ar_view">ar_view</option>
+              <option value="ip_blocked">ip_blocked</option>
             </select>
             <button className="admin-audit-refresh" onClick={refreshAudit}>Обновить</button>
           </div>
@@ -313,6 +333,79 @@ export function AdminPage() {
                 </div>
               ))}
             </div>
+          )}
+        </div>
+      )}
+
+      {/* ── Security tab ─────────────────────────────────────────────────── */}
+      {tab === "security" && (
+        <div className="admin-security">
+          {!security ? (
+            <div className="admin-empty"><div className="loading-spinner" /></div>
+          ) : (
+            <>
+              <div className="admin-security-summary">
+                <div className="admin-security-stat">
+                  <p className="admin-security-val" style={{ color: security.total_blocks_24h > 0 ? "#ff3b30" : "#34c759" }}>
+                    {security.total_blocks_24h}
+                  </p>
+                  <p className="admin-security-label">Блокировок за 24ч</p>
+                </div>
+                <div className="admin-security-stat">
+                  <p className="admin-security-val" style={{ color: security.total_fails_24h > 10 ? "#ff9500" : "#34c759" }}>
+                    {security.total_fails_24h}
+                  </p>
+                  <p className="admin-security-label">Неудач. входов за 24ч</p>
+                </div>
+              </div>
+
+              {security.fail_clusters.length > 0 && (
+                <div className="admin-security-section">
+                  <h3 className="admin-security-title">⚠️ Подозрительные IP (≥3 неудачи за 1ч)</h3>
+                  <div className="admin-audit-table">
+                    <div className="admin-audit-head">
+                      <span>IP</span><span>Неудачи</span><span>Последняя активность</span>
+                    </div>
+                    {security.fail_clusters.map(c => (
+                      <div key={c.ip} className="admin-audit-row admin-audit-row--login-fail">
+                        <span className="admin-audit-ip" style={{ fontWeight: 600 }}>{c.ip}</span>
+                        <span className="admin-audit-action" style={{ color: "#ff3b30" }}>{c.fail_count}×</span>
+                        <span className="admin-audit-time">
+                          {new Date(c.last_seen).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {security.blocked_ips.length > 0 && (
+                <div className="admin-security-section">
+                  <h3 className="admin-security-title">🚫 Заблокированные IP (за 24ч)</h3>
+                  <div className="admin-audit-table">
+                    <div className="admin-audit-head">
+                      <span>IP</span><span>Блокировок</span><span>Последний раз</span>
+                    </div>
+                    {security.blocked_ips.map(b => (
+                      <div key={b.ip} className="admin-audit-row admin-audit-row--ip-blocked">
+                        <span className="admin-audit-ip" style={{ fontWeight: 600 }}>{b.ip}</span>
+                        <span className="admin-audit-action">{b.block_count}×</span>
+                        <span className="admin-audit-time">
+                          {new Date(b.last_seen).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {security.blocked_ips.length === 0 && security.fail_clusters.length === 0 && (
+                <div className="admin-empty">
+                  <span style={{ fontSize: 32 }}>✅</span>
+                  <p>Угроз не обнаружено</p>
+                </div>
+              )}
+            </>
           )}
         </div>
       )}

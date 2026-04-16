@@ -137,6 +137,15 @@ export async function getSellerStats(): Promise<SellerStats> {
   return request("/api/seller/stats");
 }
 
+export interface SellerTrendingProduct {
+  id: number; name: string; thumbnail_url: string | null;
+  views_this_week: number; views_prev_week: number; growth: number;
+}
+
+export async function getSellerTrending(): Promise<SellerTrendingProduct[]> {
+  return request("/api/seller/trending");
+}
+
 // ─── Seller: 3D generation ─────────────────────────────────────
 export async function generate3d(image_url: string): Promise<{ task_id: string }> {
   return request("/api/seller/generate-3d", {
