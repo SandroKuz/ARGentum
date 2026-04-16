@@ -81,6 +81,30 @@ export function catalogRouter({ db, stmts, optionalAuth, parseId }: RouteDeps) {
     sendCached(res, rows);
   });
 
+  // GET /api/products/trending?limit=8
+  // Top products by AR views in last 7 days — "what's hot this week"
+  router.get("/products/trending", (req, res) => {
+    const limit = Math.min(20, Number(req.query.limit) || 8);
+    const key = `cat:trending:${limit}`;
+    const cached = cacheGet(key);
+    if (cached) return sendCached(res, cached, 300);
+
+    const rows = db.prepare(`
+      SELECT p.*, m.name as manufacturer_name, COUNT(av.id) as ar_views_7d
+      FROM products p
+      LEFT JOIN manufacturers m ON m.id = p.manufacturer_id
+      LEFT JOIN ar_views av ON av.model_id = p.id
+        AND av.created_at >= datetime('now', '-7 days')
+      WHERE p.is_active = 1
+      GROUP BY p.id
+      ORDER BY ar_views_7d DESC, p.id DESC
+      LIMIT ?
+    `).all(limit);
+
+    cacheSet(key, rows);
+    sendCached(res, rows, 300); // 5-min cache
+  });
+
   // GET /api/products/search?q=&limit=
   router.get("/products/search", searchLimiter, (req, res) => {
     const q = typeof req.query.q === "string" ? req.query.q.trim() : "";
@@ -127,6 +151,56 @@ export function catalogRouter({ db, stmts, optionalAuth, parseId }: RouteDeps) {
     }
 
     sendCached(res, { product, discount }, 30);
+  });
+
+  // GET /api/products/:id/similar — collaborative filtering recommendations
+  // "Users who viewed this also viewed..." + same-category fallback
+  router.get("/products/:id/similar", (req, res) => {
+    const id = parseId(req.params.id);
+    if (!id) return res.status(400).json({ error: "Invalid product id" });
+
+    const key = `cat:similar:${id}`;
+    const cached = cacheGet(key);
+    if (cached) return sendCached(res, cached, 120);
+
+    const product = stmts.getProductById.get(id) as ProductRow | undefined;
+    if (!product) return res.status(404).json({ error: "Not found" });
+
+    // Collaborative filtering: users who viewed this also viewed...
+    const collaborative = db.prepare(`
+      SELECT p.*, m.name as manufacturer_name, COUNT(*) as score
+      FROM ar_views av1
+      JOIN ar_views av2 ON av1.user_id = av2.user_id
+        AND av2.model_id != av1.model_id
+      JOIN products p ON p.id = av2.model_id
+      LEFT JOIN manufacturers m ON m.id = p.manufacturer_id
+      WHERE av1.model_id = ? AND p.is_active = 1
+        AND av1.user_id IS NOT NULL
+      GROUP BY p.id
+      ORDER BY score DESC
+      LIMIT 6
+    `).all(id) as (ProductRow & { score: number })[];
+
+    // Fallback to same-category if not enough collaborative data
+    let results = collaborative;
+    if (results.length < 4) {
+      const needed = 6 - results.length;
+      const existingIds = [id, ...results.map(r => r.id)];
+      const placeholders = existingIds.map(() => "?").join(",");
+      const fallback = db.prepare(`
+        SELECT p.*, m.name as manufacturer_name, 0 as score
+        FROM products p
+        LEFT JOIN manufacturers m ON m.id = p.manufacturer_id
+        WHERE p.category = ? AND p.is_active = 1
+          AND p.id NOT IN (${placeholders})
+        ORDER BY p.id DESC
+        LIMIT ?
+      `).all(product.category, ...existingIds, needed) as (ProductRow & { score: number })[];
+      results = [...results, ...fallback];
+    }
+
+    cacheSet(key, results);
+    sendCached(res, results, 120);
   });
 
   // Expose invalidation so seller mutations can clear stale cache

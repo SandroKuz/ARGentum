@@ -2,8 +2,11 @@ import React, { useEffect, useState, useRef } from "react";
 import { Link } from "react-router-dom";
 import { useSession } from "../hooks/useSession";
 import { useLocale } from "../hooks/useLocale";
+import { getTrendingProducts } from "../lib/api";
+import { formatPrice } from "../lib/utils";
 import { Logo } from "../components/Logo";
 import { MetaTags } from "../components/MetaTags";
+import type { Product } from "../types";
 
 const PIPELINE = [
   { icon: "📸", label: "Фото",        desc: "Снимок вашей двери" },
@@ -182,6 +185,37 @@ function PhoneMockup() {
   );
 }
 
+// ── Trending this week row ─────────────────────────────────────────────────
+function TrendingRow() {
+  const { t } = useLocale();
+  const [items, setItems] = useState<Product[]>([]);
+  useEffect(() => {
+    getTrendingProducts(6).then(setItems).catch(() => {});
+  }, []);
+  if (!items.length) return null;
+  return (
+    <section className="trending-section">
+      <div className="trending-header">
+        <span className="trending-badge">🔥</span>
+        <h2 className="trending-title">{t("home.trending_title")}</h2>
+        <span className="trending-sub">{t("home.trending_sub")}</span>
+      </div>
+      <div className="trending-scroll">
+        {items.map(p => (
+          <Link key={p.id} to={`/model/${p.id}`} className="trending-card">
+            {p.thumbnail_url
+              ? <img src={p.thumbnail_url} alt={p.name} className="trending-thumb" />
+              : <div className="trending-thumb trending-thumb-placeholder" />}
+            <p className="trending-name">{p.name}</p>
+            <p className="trending-price">{formatPrice(p.price)}</p>
+            <Link to={`/model/${p.id}?ar=1`} className="trending-ar-btn">AR →</Link>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export function HomePage() {
   const { user, logout } = useSession();
   const { t } = useLocale();
@@ -306,6 +340,11 @@ export function HomePage() {
           ))}
         </div>
       </section>
+
+      {/* ══════════════════════════════════════════════════
+          TRENDING THIS WEEK
+      ══════════════════════════════════════════════════ */}
+      <TrendingRow />
 
       {/* ══════════════════════════════════════════════════
           HOW IT WORKS — 3 steps
