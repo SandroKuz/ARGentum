@@ -540,6 +540,7 @@ async function startServer() {
     FREE_AR_LIMIT,
     MESHY_API_KEY: process.env.MESHY_API_KEY,
     GEMINI_API_KEY: process.env.GEMINI_API_KEY,
+    ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY,
     BEPAID_SHOP_ID: process.env.BEPAID_SHOP_ID,
     BEPAID_SHOP_KEY: process.env.BEPAID_SHOP_KEY,
     R2_ACCOUNT_ID:       process.env.R2_ACCOUNT_ID,

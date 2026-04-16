@@ -1,9 +1,25 @@
 import { Router } from "express";
 import type { RouteDeps, AuthRequest } from "./_types.js";
+import { askClaude } from "../lib/claude.js";
 
 const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent";
 
-export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY }: RouteDeps) {
+async function fetchGemini(apiKey: string, prompt: string): Promise<string> {
+  const r = await fetch(`${GEMINI_URL}?key=${apiKey}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0.5, maxOutputTokens: 512 },
+    }),
+    signal: AbortSignal.timeout(12000),
+  });
+  if (!r.ok) throw new Error(`Gemini ${r.status}`);
+  const data = await r.json() as { candidates: { content: { parts: { text: string }[] } }[] };
+  return data.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+}
+
+export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY, ANTHROPIC_API_KEY }: RouteDeps) {
   const router = Router();
 
   // GET /api/admin/products
@@ -58,9 +74,9 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
     res.json(rows);
   });
 
-  // POST /api/admin/ar-scout/run — trigger Gemini AR market analysis
+  // POST /api/admin/ar-scout/run — trigger Claude AR market analysis
   router.post("/ar-scout/run", requireAdmin, async (_req: AuthRequest, res) => {
-    if (!GEMINI_API_KEY) {
+    if (!ANTHROPIC_API_KEY && !GEMINI_API_KEY) {
       const seed = [
         { insight_type: "improvement", title: "Instant AR без установки приложения", description: "IKEA Place и Wayfair используют WebXR — нужен более заметный CTA «Открыть в AR» прямо на карточке товара в каталоге.", priority: "high", source_app: "IKEA Place / Wayfair" },
         { insight_type: "improvement", title: "AI размерный помощник", description: "Houzz AR показывает, помещается ли мебель по замерам комнаты. Добавить шаг 'замерь стену' перед AR с AI-определением размеров.", priority: "high", source_app: "Houzz" },
@@ -94,20 +110,11 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
 ]`;
 
     try {
-      const r = await fetch(`${GEMINI_URL}?key=${GEMINI_API_KEY}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.7, maxOutputTokens: 1024 },
-        }),
-        signal: AbortSignal.timeout(15000),
-      });
-      if (!r.ok) throw new Error(`Gemini ${r.status}`);
-      const data = await r.json() as { candidates: { content: { parts: { text: string }[] } }[] };
-      const text = data.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+      const text = ANTHROPIC_API_KEY
+        ? await askClaude(ANTHROPIC_API_KEY, prompt, 1024)
+        : await fetchGemini(GEMINI_API_KEY!, prompt);
       const match = text.match(/\[[\s\S]*\]/);
-      if (!match) throw new Error("No JSON array in Gemini response");
+      if (!match) throw new Error("No JSON array in AI response");
       const insights = JSON.parse(match[0]) as { insight_type: string; title: string; description: string; priority: string; source_app: string }[];
 
       const insert = db.prepare("INSERT INTO ar_insights (insight_type, title, description, priority, source_app) VALUES (?, ?, ?, ?, ?)");
@@ -119,7 +126,7 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
           insert.run(type, String(ins.title).slice(0,100), String(ins.description).slice(0,300), prio, String(ins.source_app).slice(0,80));
         }
       })();
-      res.json({ ok: true, source: "gemini", count: insights.length });
+      res.json({ ok: true, source: ANTHROPIC_API_KEY ? "claude" : "gemini", count: insights.length });
     } catch (e) {
       res.status(502).json({ error: (e as Error).message });
     }
@@ -330,9 +337,9 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
       LIMIT 20
     `).all() as { text: string; product_name: string }[];
 
-    // If Gemini available — summarize pain patterns
+    // If AI available — summarize pain patterns
     let painSummary: string | null = null;
-    if (GEMINI_API_KEY && oneStarReviews.length > 0) {
+    if ((ANTHROPIC_API_KEY || GEMINI_API_KEY) && oneStarReviews.length > 0) {
       const reviewText = oneStarReviews.map(r => `${r.product_name}: "${r.text}"`).join("\n");
       const prompt = `Ты аналитик UX для AR-платформы продажи мебели и дверей. Проанализируй отзывы с оценкой 1 звезда и выяви 3 основные боли клиентов. Отвечай на русском языке, кратко (до 300 символов всего).
 
@@ -342,19 +349,9 @@ ${reviewText}
 Ответ: "Боль 1: ... | Боль 2: ... | Боль 3: ..."`;
 
       try {
-        const r = await fetch(`${GEMINI_URL}?key=${GEMINI_API_KEY}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: { temperature: 0.3, maxOutputTokens: 150 },
-          }),
-          signal: AbortSignal.timeout(8000),
-        });
-        if (r.ok) {
-          const data = await r.json() as { candidates: { content: { parts: { text: string }[] } }[] };
-          painSummary = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() ?? null;
-        }
+        painSummary = ANTHROPIC_API_KEY
+          ? (await askClaude(ANTHROPIC_API_KEY, prompt, 256)).trim()
+          : await fetchGemini(GEMINI_API_KEY!, prompt);
       } catch { /* silent */ }
     }
 

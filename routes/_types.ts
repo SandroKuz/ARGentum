@@ -61,6 +61,7 @@ export interface RouteDeps {
   FREE_AR_LIMIT: number;
   MESHY_API_KEY: string | undefined;
   GEMINI_API_KEY: string | undefined;
+  ANTHROPIC_API_KEY: string | undefined;
   BEPAID_SHOP_ID: string | undefined;
   BEPAID_SHOP_KEY: string | undefined;
   R2_ACCOUNT_ID: string | undefined;
