@@ -11,7 +11,10 @@ import { LazyImg } from "../components/LazyImg";
 import { MetaTags } from "../components/MetaTags";
 import type { Product, Manufacturer } from "../types";
 
-const VALID_CATEGORIES = new Set(["entrance", "interior", "furniture", "lighting"]);
+const VALID_CATEGORIES = new Set([
+  "entrance", "interior", "furniture", "lighting",
+  "bathroom", "kitchen", "bedroom", "office", "outdoor", "decor",
+]);
 
 // Door silhouette SVG placeholder (no heavy 3D model per card)
 function DoorThumb({ category }: { category: string }) {
@@ -134,6 +137,12 @@ export function CatalogPage() {
     interior:  t("catalog.interior"),
     furniture: t("catalog.furniture"),
     lighting:  t("catalog.lighting"),
+    bathroom:  t("catalog.bathroom"),
+    kitchen:   t("catalog.kitchen"),
+    bedroom:   t("catalog.bedroom"),
+    office:    t("catalog.office"),
+    outdoor:   t("catalog.outdoor"),
+    decor:     t("catalog.decor"),
   };
 
   const [products, setProducts] = useState<Product[]>([]);

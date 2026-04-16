@@ -152,6 +152,22 @@ db.exec(`
 
 // ─── Migrations (idempotent) ────────────────────────────────────────────────
 try { db.exec("ALTER TABLE users ADD COLUMN ar_credits INTEGER DEFAULT 0"); } catch { /* already exists */ }
+try { db.exec("ALTER TABLE users ADD COLUMN company_name TEXT"); } catch { /* already exists */ }
+try { db.exec("ALTER TABLE users ADD COLUMN company_country TEXT DEFAULT 'BY'"); } catch { /* already exists */ }
+
+// ar_insights — AR Scout market intelligence entries
+db.exec(`
+  CREATE TABLE IF NOT EXISTS ar_insights (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    insight_type TEXT NOT NULL DEFAULT 'improvement',
+    title        TEXT NOT NULL,
+    description  TEXT NOT NULL,
+    priority     TEXT CHECK(priority IN ('high','medium','low')) DEFAULT 'medium',
+    source_app   TEXT,
+    created_at   DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE INDEX IF NOT EXISTS idx_insights_priority ON ar_insights(priority, created_at DESC);
+`);
 
 // Ensure tables that are lazily created by routes exist at startup
 // (prevents prepared-statement failures on first boot before routes mount)

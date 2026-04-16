@@ -53,6 +53,11 @@ interface SecurityData {
   total_blocks_24h: number;
 }
 
+interface ArInsight {
+  id: number; insight_type: string; title: string; description: string;
+  priority: "high" | "medium" | "low"; source_app: string | null; created_at: string;
+}
+
 function StatCard({ label, value, sub, color = "var(--accent,#0071e3)" }: {
   label: string; value: string | number; sub?: string; color?: string;
 }) {
@@ -94,7 +99,9 @@ export function AdminPage() {
   const [audit, setAudit]   = useState<AuditEntry[]>([]);
   const [cache, setCache]   = useState<CacheStats | null>(null);
   const [security, setSecurity] = useState<SecurityData | null>(null);
-  const [tab, setTab] = useState<"products" | "stats" | "audit" | "cache" | "security">("products");
+  const [arInsights, setArInsights] = useState<ArInsight[] | null>(null);
+  const [scoutRunning, setScoutRunning] = useState(false);
+  const [tab, setTab] = useState<"products" | "stats" | "audit" | "cache" | "security" | "scout">("products");
   const [filter, setFilter] = useState<"all" | "active" | "hidden">("all");
   const [search, setSearch] = useState("");
   const [auditAction, setAuditAction] = useState("");
@@ -142,6 +149,28 @@ export function AdminPage() {
       .then(data => setSecurity(data))
       .catch(() => toast.error("Ошибка загрузки данных безопасности", "❌"));
   }, [tab]);
+
+  // Lazy-load AR Scout insights
+  useEffect(() => {
+    if (tab !== "scout") return;
+    apiFetch<ArInsight[]>("/api/admin/ar-scout")
+      .then(data => setArInsights(data))
+      .catch(() => toast.error("Ошибка загрузки AR Scout", "❌"));
+  }, [tab]);
+
+  const runArScout = async () => {
+    setScoutRunning(true);
+    try {
+      await apiFetch("/api/admin/ar-scout/run", { method: "POST" });
+      const data = await apiFetch<ArInsight[]>("/api/admin/ar-scout");
+      setArInsights(data);
+      toast.success("AR Scout обновлён", "🔍");
+    } catch {
+      toast.error("Ошибка AR Scout", "❌");
+    } finally {
+      setScoutRunning(false);
+    }
+  };
 
   const toggleActive = async (id: number, current: number) => {
     try {
@@ -205,6 +234,9 @@ export function AdminPage() {
         </button>
         <button className={`admin-tab ${tab === "security" ? "admin-tab--active" : ""}`} onClick={() => setTab("security")}>
           🛡 Безопасность
+        </button>
+        <button className={`admin-tab ${tab === "scout" ? "admin-tab--active" : ""}`} onClick={() => setTab("scout")}>
+          🔍 AR Scout
         </button>
       </div>
 
@@ -406,6 +438,49 @@ export function AdminPage() {
                 </div>
               )}
             </>
+          )}
+        </div>
+      )}
+
+      {/* ── AR Scout tab ──────────────────────────────────────────────────── */}
+      {tab === "scout" && (
+        <div className="admin-scout">
+          <div className="admin-scout-header">
+            <div>
+              <p className="admin-scout-title">Мировой AR рынок — аналитика</p>
+              <p className="admin-scout-sub">Gemini анализирует лучшие AR приложения и предлагает улучшения</p>
+            </div>
+            <button className="admin-scout-run-btn" onClick={runArScout} disabled={scoutRunning}>
+              {scoutRunning ? "Анализ..." : "🔄 Обновить"}
+            </button>
+          </div>
+          {arInsights === null ? (
+            <div className="admin-empty"><div className="loading-spinner" /></div>
+          ) : arInsights.length === 0 ? (
+            <div className="admin-empty">
+              <span style={{ fontSize: 32 }}>🔍</span>
+              <p>Нажмите «Обновить» для запуска анализа</p>
+            </div>
+          ) : (
+            <div className="admin-scout-list">
+              {arInsights.map(ins => (
+                <div key={ins.id} className={`admin-scout-card admin-scout-card--${ins.priority}`}>
+                  <div className="admin-scout-card-header">
+                    <span className={`admin-scout-badge admin-scout-badge--${ins.priority}`}>
+                      {ins.priority === "high" ? "🔴 Высокий" : ins.priority === "medium" ? "🟡 Средний" : "🟢 Низкий"}
+                    </span>
+                    <span className="admin-scout-type">
+                      {ins.insight_type === "improvement" ? "💡 Улучшение" : ins.insight_type === "trend" ? "📈 Тренд" : "⚠️ Предупреждение"}
+                    </span>
+                  </div>
+                  <p className="admin-scout-card-title">{ins.title}</p>
+                  <p className="admin-scout-card-desc">{ins.description}</p>
+                  {ins.source_app && (
+                    <p className="admin-scout-source">Источник: {ins.source_app}</p>
+                  )}
+                </div>
+              ))}
+            </div>
           )}
         </div>
       )}

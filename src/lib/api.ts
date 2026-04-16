@@ -198,9 +198,24 @@ export async function deleteMyProduct(id: number): Promise<void> {
   await request(`/api/seller/my-products/${id}`, { method: "DELETE" });
 }
 
-// ─── Payments (stub) ───────────────────────────────────────────
+// ─── Payments ──────────────────────────────────────────────────
 export async function createPayment() {
   return request("/api/payments/create", { method: "POST" });
+}
+
+export interface CreditPack {
+  id: string; views: number; label: string; price_byn: number;
+}
+
+export async function getCreditPacks(): Promise<CreditPack[]> {
+  return request("/api/payments/packs");
+}
+
+export async function buyCredits(pack_id: string, email?: string): Promise<{ checkout_url: string; demo?: boolean; message?: string }> {
+  return request("/api/payments/buy-credits", {
+    method: "POST",
+    body: JSON.stringify({ pack_id, email }),
+  });
 }
 
 // ─── Referrals ─────────────────────────────────────────────────

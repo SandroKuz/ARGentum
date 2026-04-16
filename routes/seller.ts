@@ -150,8 +150,11 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
     const priceNum = Number(price);
     if (!priceNum || priceNum <= 0) return res.status(400).json({ error: "price must be positive" });
 
-    const VALID_CATS = new Set(["entrance", "interior", "furniture", "lighting"]);
-    const cat = VALID_CATS.has(category) ? category : "interior";
+    const VALID_CATS = new Set([
+      "entrance", "interior", "furniture", "lighting",
+      "bathroom", "kitchen", "bedroom", "office", "outdoor", "decor",
+    ]);
+    const cat = VALID_CATS.has(category) ? category : "furniture";
 
     const result = db.prepare(`
       INSERT INTO products (name, price, category, model_url, thumbnail_url,

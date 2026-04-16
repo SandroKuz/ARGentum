@@ -27,8 +27,74 @@ const BEPAID_API_URL = process.env.NODE_ENV === "production"
 const PRO_PRICE_BYN = 20_00; // in kopecks (20.00 BYN)
 const PRO_DAYS = 30;
 
+// Credit packs — pay once, get N AR views (SaaS access model, not subscription)
+const CREDIT_PACKS = [
+  { id: "s", views: 20,  price_byn: 3_00,  label: "Старт" },
+  { id: "m", views: 100, price_byn: 10_00, label: "Стандарт" },
+  { id: "l", views: 500, price_byn: 35_00, label: "Бизнес" },
+] as const;
+
 export function paymentsRouter({ db, authenticate, BEPAID_SHOP_ID, BEPAID_SHOP_KEY }: RouteDeps) {
   const router = Router();
+
+  // GET /api/payments/packs — available credit packs
+  router.get("/packs", (_req, res) => {
+    res.json(CREDIT_PACKS.map(p => ({
+      id: p.id, views: p.views, label: p.label,
+      price_byn: p.price_byn / 100,
+    })));
+  });
+
+  // POST /api/payments/buy-credits — buy a credit pack
+  router.post("/buy-credits", payLimiter, authenticate, async (req: AuthRequest, res) => {
+    const user = req.user!;
+    const pack = CREDIT_PACKS.find(p => p.id === req.body.pack_id);
+    if (!pack) return res.status(400).json({ error: "Неверный пакет" });
+
+    const returnBase = process.env.APP_URL || "http://localhost:5173";
+    if (!BEPAID_SHOP_ID || !BEPAID_SHOP_KEY) {
+      return res.json({
+        checkout_url: `${returnBase}/billing?demo=1`,
+        demo: true,
+        message: `Пакет «${pack.label}» (${pack.views} AR просмотров) скоро будет доступен. Свяжитесь: pay@ardesign.by`,
+      });
+    }
+
+    const orderId = `credits_${pack.views}_${user.id}_${Date.now()}`;
+    try {
+      const payload = {
+        checkout: {
+          transaction_type: "payment",
+          order: {
+            id: orderId,
+            currency: "BYR",
+            amount: pack.price_byn,
+            description: `ARdesign ${pack.label} — ${pack.views} AR просмотров`,
+          },
+          settings: {
+            success_url: `${returnBase}/billing?success=credits&n=${pack.views}`,
+            decline_url:  `${returnBase}/billing?error=1`,
+            fail_url:     `${returnBase}/billing?error=1`,
+            notification_url: `${process.env.API_URL || "http://localhost:3000"}/api/payments/webhook`,
+            language: "ru",
+          },
+          customer: { email: req.body.email || undefined },
+        },
+      };
+      const credentials = Buffer.from(`${BEPAID_SHOP_ID}:${BEPAID_SHOP_KEY}`).toString("base64");
+      const r = await fetch(BEPAID_API_URL, {
+        method: "POST",
+        headers: { "Authorization": `Basic ${credentials}`, "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!r.ok) return res.status(502).json({ error: "Платёжная система недоступна. Попробуйте позже." });
+      const data = await r.json() as { checkout: { redirect_url: string } };
+      res.json({ checkout_url: data.checkout.redirect_url });
+    } catch {
+      res.status(502).json({ error: "Платёжная система недоступна. Попробуйте позже." });
+    }
+  });
 
   // POST /api/payments/create — initiate Pro subscription checkout
   router.post("/create", payLimiter, authenticate, async (req: AuthRequest, res) => {
@@ -132,30 +198,50 @@ export function paymentsRouter({ db, authenticate, BEPAID_SHOP_ID, BEPAID_SHOP_K
     ).get(eventUid);
     if (alreadyProcessed) return res.sendStatus(200); // idempotent
 
-    // Extract user id from orderId: "pro_{userId}_{timestamp}"
-    const orderParts = tx.order?.id?.split("_");
-    const userId = orderParts && orderParts.length >= 2 ? Number(orderParts[1]) : null;
+    // Parse orderId — two formats:
+    //   "pro_{userId}_{ts}"          → Pro plan upgrade
+    //   "credits_{views}_{userId}_{ts}" → Credit pack purchase
+    const orderId = tx.order?.id ?? "";
+    let userId: number | null = null;
+    let creditsToAdd = 0;
+    let isPro = false;
+
+    if (orderId.startsWith("credits_")) {
+      const parts = orderId.split("_"); // ["credits", views, userId, ts]
+      creditsToAdd = Number(parts[1]);
+      userId = Number(parts[2]);
+    } else if (orderId.startsWith("pro_")) {
+      const parts = orderId.split("_"); // ["pro", userId, ts]
+      userId = Number(parts[1]);
+      isPro = true;
+    }
+
     if (!userId || isNaN(userId)) return res.sendStatus(200);
 
-    // Upgrade user plan atomically — record event UID + update plan in one transaction
-    const planEndsAt = new Date();
-    planEndsAt.setDate(planEndsAt.getDate() + PRO_DAYS);
-
-    db.transaction(() => {
-      db.prepare("INSERT INTO webhook_received (event_uid) VALUES (?)").run(eventUid);
-      db.prepare(`
-        UPDATE users SET plan = 'pro', plan_ends_at = ?, ar_credits = ar_credits + 999
-        WHERE id = ?
-      `).run(planEndsAt.toISOString(), userId);
-    })();
-
-    audit(db, { userId, action: "plan_upgrade", target: `pro:${planEndsAt.toISOString()}` });
-
-    // Non-blocking email + Telegram alert
-    const userRow = db.prepare("SELECT email FROM users WHERE id = ?").get(userId) as { email: string } | undefined;
-    if (userRow) {
-      sendPlanUpgrade(userRow.email, planEndsAt.toISOString()).catch(() => {});
-      notifyPayment({ email: userRow.email, amount: tx.amount, currency: tx.currency ?? "BYN" }).catch(() => {});
+    if (isPro) {
+      const planEndsAt = new Date();
+      planEndsAt.setDate(planEndsAt.getDate() + PRO_DAYS);
+      db.transaction(() => {
+        db.prepare("INSERT INTO webhook_received (event_uid) VALUES (?)").run(eventUid);
+        db.prepare("UPDATE users SET plan = 'pro', plan_ends_at = ?, ar_credits = ar_credits + 999 WHERE id = ?")
+          .run(planEndsAt.toISOString(), userId);
+      })();
+      audit(db, { userId, action: "plan_upgrade", target: `pro:${planEndsAt.toISOString()}` });
+      const userRow = db.prepare("SELECT email FROM users WHERE id = ?").get(userId) as { email: string } | undefined;
+      if (userRow) {
+        sendPlanUpgrade(userRow.email, planEndsAt.toISOString()).catch(() => {});
+        notifyPayment({ email: userRow.email, amount: tx.amount, currency: tx.currency ?? "BYN" }).catch(() => {});
+      }
+    } else if (creditsToAdd > 0) {
+      db.transaction(() => {
+        db.prepare("INSERT INTO webhook_received (event_uid) VALUES (?)").run(eventUid);
+        db.prepare("UPDATE users SET ar_credits = ar_credits + ? WHERE id = ?").run(creditsToAdd, userId);
+      })();
+      audit(db, { userId, action: "credits_purchased", target: `${creditsToAdd}` });
+      const userRow = db.prepare("SELECT email FROM users WHERE id = ?").get(userId) as { email: string } | undefined;
+      if (userRow) {
+        notifyPayment({ email: userRow.email, amount: tx.amount, currency: tx.currency ?? "BYN" }).catch(() => {});
+      }
     }
 
     res.sendStatus(200);
