@@ -27,6 +27,7 @@ import { importRouter }    from "./routes/import.js";
 import { pushRouter }      from "./routes/push.js";
 import { inquiryRouter }   from "./routes/inquiries.js";
 import { arHistoryRouter }  from "./routes/arHistory.js";
+import { startAgents }      from "./lib/agents.js";
 import type { SafeUserRow, JwtPayload, AuthRequest } from "./routes/_types.js";
 
 // ─── Config ────────────────────────────────────────────────────────────────
@@ -154,6 +155,7 @@ db.exec(`
 try { db.exec("ALTER TABLE users ADD COLUMN ar_credits INTEGER DEFAULT 0"); } catch { /* already exists */ }
 try { db.exec("ALTER TABLE users ADD COLUMN company_name TEXT"); } catch { /* already exists */ }
 try { db.exec("ALTER TABLE users ADD COLUMN company_country TEXT DEFAULT 'BY'"); } catch { /* already exists */ }
+try { db.exec("ALTER TABLE products ADD COLUMN forecast_views_next_week INTEGER DEFAULT 0"); } catch { /* already exists */ }
 
 // ar_insights — AR Scout market intelligence entries
 db.exec(`
@@ -698,6 +700,8 @@ async function startServer() {
 
   httpServer.listen(PORT, "0.0.0.0", () => {
     console.log(`ARdesign server running at http://localhost:${PORT} (WebSocket: /ws)`);
+    // Start background agents after server is fully up
+    startAgents(db);
   });
 }
 

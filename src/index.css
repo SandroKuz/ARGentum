@@ -1828,6 +1828,52 @@ button { font: inherit; cursor: pointer; }
 .admin-scout-card-desc { font-size: 13px; color: var(--text-2, #6e6e73); line-height: 1.5; margin-bottom: 6px; }
 .admin-scout-source { font-size: 11px; color: var(--text-3, #aeaeb2); font-style: italic; }
 
+/* Health check tab */
+.admin-health { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.admin-health-status {
+  font-size: 16px; font-weight: 700; text-align: center; padding: 16px;
+  border-radius: 14px;
+}
+.admin-health-status--ok   { background: rgba(52,199,89,.12); color: #34c759; }
+.admin-health-status--warn { background: rgba(255,149,0,.12); color: #ff9500; }
+.admin-health-checks { display: flex; flex-direction: column; gap: 4px; }
+.admin-health-row {
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+  background: var(--card-bg, #fff); border-radius: 10px;
+  border-left: 3px solid transparent;
+}
+.admin-health-row--ok   { border-left-color: #34c759; }
+.admin-health-row--fail { border-left-color: #ff3b30; }
+.admin-health-icon { font-size: 14px; flex-shrink: 0; }
+.admin-health-name { font-size: 13px; font-weight: 600; flex: 1; color: var(--text, #1d1d1f); }
+.admin-health-detail { font-size: 12px; color: var(--text-2, #6e6e73); }
+.admin-health-ts { font-size: 11px; color: var(--text-3, #aeaeb2); text-align: center; }
+
+/* Consumer pain tab */
+.admin-pain { padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+.admin-pain-summary {
+  background: linear-gradient(135deg, #5856d6, #af52de);
+  border-radius: 14px; padding: 14px;
+}
+.admin-pain-summary-label { font-size: 11px; font-weight: 700; color: rgba(255,255,255,.75); margin-bottom: 6px; }
+.admin-pain-summary-text { font-size: 13px; color: #fff; line-height: 1.5; }
+.admin-pain-section { display: flex; flex-direction: column; gap: 8px; }
+.admin-pain-title { font-size: 14px; font-weight: 700; color: var(--text, #1d1d1f); }
+.admin-pain-sub { font-size: 12px; color: var(--text-2, #6e6e73); margin-bottom: 4px; }
+.admin-pain-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: var(--card-bg, #fff); border-radius: 10px; padding: 10px 12px;
+}
+.admin-pain-row-info { flex: 1; min-width: 0; }
+.admin-pain-row-name { font-size: 13px; font-weight: 600; color: var(--text, #1d1d1f); }
+.admin-pain-row-meta { font-size: 11px; color: var(--text-2, #6e6e73); margin-top: 1px; }
+.admin-pain-tag {
+  flex-shrink: 0; font-size: 12px; font-weight: 700;
+  padding: 3px 8px; border-radius: 8px;
+}
+.admin-pain-tag--red    { background: rgba(255,59,48,.12); color: #ff3b30; }
+.admin-pain-tag--orange { background: rgba(255,149,0,.12); color: #ff9500; }
+
 .billing-faq { background: #fff; border-radius: 20px; padding: 18px; }
 .billing-faq-title { font-size: 16px; font-weight: 700; color: #1a1a2e; margin-bottom: 14px; }
 .billing-faq-item { padding: 12px 0; border-bottom: 1px solid rgba(0,0,0,.05); }

@@ -58,6 +58,21 @@ interface ArInsight {
   priority: "high" | "medium" | "low"; source_app: string | null; created_at: string;
 }
 
+interface HealthCheck {
+  name: string; ok: boolean; detail: string;
+}
+
+interface HealthDeep {
+  status: "healthy" | "degraded"; checks: HealthCheck[]; ts: string;
+}
+
+interface PainAnalysis {
+  conversion_gap: { id: number; name: string; category: string; thumbnail_url: string | null; ar_views: number; review_count: number; avg_rating: number | null }[];
+  low_rated: { id: number; name: string; avg_rating: number; review_count: number }[];
+  pain_summary: string;
+  one_star_count: number;
+}
+
 function StatCard({ label, value, sub, color = "var(--accent,#0071e3)" }: {
   label: string; value: string | number; sub?: string; color?: string;
 }) {
@@ -101,7 +116,9 @@ export function AdminPage() {
   const [security, setSecurity] = useState<SecurityData | null>(null);
   const [arInsights, setArInsights] = useState<ArInsight[] | null>(null);
   const [scoutRunning, setScoutRunning] = useState(false);
-  const [tab, setTab] = useState<"products" | "stats" | "audit" | "cache" | "security" | "scout">("products");
+  const [health, setHealth] = useState<HealthDeep | null>(null);
+  const [pain, setPain] = useState<PainAnalysis | null>(null);
+  const [tab, setTab] = useState<"products" | "stats" | "audit" | "cache" | "security" | "scout" | "health" | "pain">("products");
   const [filter, setFilter] = useState<"all" | "active" | "hidden">("all");
   const [search, setSearch] = useState("");
   const [auditAction, setAuditAction] = useState("");
@@ -156,6 +173,20 @@ export function AdminPage() {
     apiFetch<ArInsight[]>("/api/admin/ar-scout")
       .then(data => setArInsights(data))
       .catch(() => toast.error("Ошибка загрузки AR Scout", "❌"));
+  }, [tab]);
+
+  useEffect(() => {
+    if (tab !== "health") return;
+    apiFetch<HealthDeep>("/api/admin/health-deep")
+      .then(data => setHealth(data))
+      .catch(() => toast.error("Ошибка health check", "❌"));
+  }, [tab]);
+
+  useEffect(() => {
+    if (tab !== "pain") return;
+    apiFetch<PainAnalysis>("/api/admin/pain-analysis")
+      .then(data => setPain(data))
+      .catch(() => toast.error("Ошибка анализа болей", "❌"));
   }, [tab]);
 
   const runArScout = async () => {
@@ -237,6 +268,12 @@ export function AdminPage() {
         </button>
         <button className={`admin-tab ${tab === "scout" ? "admin-tab--active" : ""}`} onClick={() => setTab("scout")}>
           🔍 AR Scout
+        </button>
+        <button className={`admin-tab ${tab === "health" ? "admin-tab--active" : ""}`} onClick={() => setTab("health")}>
+          💊 Health
+        </button>
+        <button className={`admin-tab ${tab === "pain" ? "admin-tab--active" : ""}`} onClick={() => setTab("pain")}>
+          😣 Боли
         </button>
       </div>
 
@@ -525,6 +562,81 @@ export function AdminPage() {
                 );
               })}
             </div>
+          )}
+        </div>
+      )}
+
+      {/* ── Health tab ─────────────────────────────────────────────────────── */}
+      {tab === "health" && (
+        <div className="admin-health">
+          {!health ? (
+            <div className="admin-empty"><div className="loading-spinner" /></div>
+          ) : (
+            <>
+              <div className={`admin-health-status ${health.status === "healthy" ? "admin-health-status--ok" : "admin-health-status--warn"}`}>
+                {health.status === "healthy" ? "✅ Система здорова" : "⚠️ Требует внимания"}
+              </div>
+              <div className="admin-health-checks">
+                {health.checks.map(c => (
+                  <div key={c.name} className={`admin-health-row ${c.ok ? "admin-health-row--ok" : "admin-health-row--fail"}`}>
+                    <span className="admin-health-icon">{c.ok ? "✅" : "❌"}</span>
+                    <span className="admin-health-name">{c.name}</span>
+                    <span className="admin-health-detail">{c.detail}</span>
+                  </div>
+                ))}
+              </div>
+              <p className="admin-health-ts">Проверено: {new Date(health.ts).toLocaleString("ru-RU")}</p>
+            </>
+          )}
+        </div>
+      )}
+
+      {/* ── Pain analysis tab ─────────────────────────────────────────────── */}
+      {tab === "pain" && (
+        <div className="admin-pain">
+          {!pain ? (
+            <div className="admin-empty"><div className="loading-spinner" /></div>
+          ) : (
+            <>
+              {pain.pain_summary && pain.pain_summary !== "Нет отзывов с оценкой 1 звезда" && (
+                <div className="admin-pain-summary">
+                  <p className="admin-pain-summary-label">🤖 AI Анализ болей (Gemini)</p>
+                  <p className="admin-pain-summary-text">{pain.pain_summary}</p>
+                </div>
+              )}
+
+              <div className="admin-pain-section">
+                <h3 className="admin-pain-title">📉 Конверсионный разрыв</h3>
+                <p className="admin-pain-sub">Высокий интерес в AR — но нет отзывов</p>
+                {pain.conversion_gap.length === 0 ? (
+                  <p style={{ color: "#6e6e73", fontSize: 13 }}>Нет данных</p>
+                ) : pain.conversion_gap.map(p => (
+                  <div key={p.id} className="admin-pain-row">
+                    <div className="admin-pain-row-info">
+                      <p className="admin-pain-row-name">{p.name}</p>
+                      <p className="admin-pain-row-meta">{p.category} · {p.ar_views} AR · {p.review_count} отзывов</p>
+                    </div>
+                    <span className={`admin-pain-tag ${p.review_count === 0 ? "admin-pain-tag--red" : "admin-pain-tag--orange"}`}>
+                      {p.review_count === 0 ? "0 отзывов" : `★ ${(p.avg_rating ?? 0).toFixed(1)}`}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              {pain.low_rated.length > 0 && (
+                <div className="admin-pain-section">
+                  <h3 className="admin-pain-title">⭐ Низкий рейтинг</h3>
+                  {pain.low_rated.map(p => (
+                    <div key={p.id} className="admin-pain-row">
+                      <p className="admin-pain-row-name">{p.name}</p>
+                      <span className="admin-pain-tag admin-pain-tag--red">
+                        ★ {p.avg_rating.toFixed(1)} ({p.review_count})
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </>
           )}
         </div>
       )}

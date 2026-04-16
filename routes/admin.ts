@@ -171,5 +171,200 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
     });
   });
 
+  // GET /api/admin/health-deep — deep security + integrity check
+  router.get("/health-deep", requireAdmin, (req, res) => {
+    const checks: { name: string; ok: boolean; detail: string }[] = [];
+
+    // 1. DB integrity
+    try {
+      const dbOk = (db.prepare("PRAGMA integrity_check").get() as { integrity_check: string }).integrity_check === "ok";
+      checks.push({ name: "db_integrity", ok: dbOk, detail: dbOk ? "ok" : "FAIL" });
+    } catch (e) { checks.push({ name: "db_integrity", ok: false, detail: String(e) }); }
+
+    // 2. Foreign keys enforced
+    try {
+      const fk = (db.prepare("PRAGMA foreign_keys").get() as { foreign_keys: number }).foreign_keys;
+      checks.push({ name: "foreign_keys", ok: fk === 1, detail: fk === 1 ? "ON" : "OFF" });
+    } catch (e) { checks.push({ name: "foreign_keys", ok: false, detail: String(e) }); }
+
+    // 3. JWT_SECRET is non-default in prod
+    const isProd = process.env.NODE_ENV === "production";
+    const jwtDefault = !process.env.JWT_SECRET;
+    checks.push({
+      name: "jwt_secret",
+      ok: !isProd || !jwtDefault,
+      detail: isProd && jwtDefault ? "INSECURE: using dev default in production!" : "ok",
+    });
+
+    // 4. WAL mode active
+    try {
+      const wal = (db.prepare("PRAGMA journal_mode").get() as { journal_mode: string }).journal_mode;
+      checks.push({ name: "wal_mode", ok: wal === "wal", detail: wal });
+    } catch (e) { checks.push({ name: "wal_mode", ok: false, detail: String(e) }); }
+
+    // 5. No orphaned sessions (> 30 days old)
+    try {
+      const orphans = (db.prepare("SELECT COUNT(*) as c FROM sessions WHERE created_at < datetime('now', '-30 days')").get() as { c: number }).c;
+      checks.push({ name: "stale_sessions", ok: orphans < 1000, detail: `${orphans} stale sessions` });
+    } catch (e) { checks.push({ name: "stale_sessions", ok: false, detail: String(e) }); }
+
+    // 6. Audit log reachable
+    try {
+      const logSize = (db.prepare("SELECT COUNT(*) as c FROM audit_log").get() as { c: number }).c;
+      checks.push({ name: "audit_log", ok: true, detail: `${logSize} entries` });
+    } catch (e) { checks.push({ name: "audit_log", ok: false, detail: String(e) }); }
+
+    // 7. Recent agent activity (agents running?)
+    try {
+      const lastAgent = db.prepare(
+        "SELECT created_at FROM audit_log WHERE action LIKE 'agent:%' ORDER BY created_at DESC LIMIT 1"
+      ).get() as { created_at: string } | undefined;
+      const agentsOk = !!lastAgent;
+      checks.push({ name: "background_agents", ok: agentsOk, detail: lastAgent ? `last: ${lastAgent.created_at}` : "no agent activity yet" });
+    } catch (e) { checks.push({ name: "background_agents", ok: false, detail: String(e) }); }
+
+    // 8. CSP header present
+    const cspHeader = res.getHeader("Content-Security-Policy");
+    checks.push({ name: "csp_header", ok: !!cspHeader, detail: cspHeader ? "set by helmet" : "missing" });
+
+    const allOk = checks.every(c => c.ok);
+    res.status(allOk ? 200 : 207).json({
+      status: allOk ? "healthy" : "degraded",
+      checks,
+      ts: new Date().toISOString(),
+    });
+  });
+
+  // POST /api/admin/seed-synthetic — generate synthetic test data
+  router.post("/seed-synthetic", requireAdmin, (req: AuthRequest, res) => {
+    if (process.env.NODE_ENV === "production") {
+      return res.status(403).json({ error: "Synthetic seeding disabled in production" });
+    }
+
+    const n = Math.min(50, Number(req.body.count) || 20);
+    const CATEGORIES = ["furniture", "lighting", "bathroom", "kitchen", "bedroom", "decor"];
+    const NAMES = ["Nordic Chair", "Oslo Sofa", "Bergen Table", "Fjord Lamp", "Stockholm Shelf",
+      "Malmö Bed", "Lund Desk", "Uppsala Mirror", "Kiruna Rug", "Gothenburg Wardrobe"];
+    const MODELS = ["/models/russian_entrance_door.glb", "/models/wooden_door.glb", "/models/door_with_frame.glb"];
+
+    // Get or create synthetic seller
+    let syntheticSeller = db.prepare("SELECT id FROM users WHERE email = 'synthetic@ardesign.by'").get() as { id: number } | undefined;
+    if (!syntheticSeller) {
+      db.prepare("INSERT OR IGNORE INTO users (email, password_hash, role, consent_given_at, consent_version) VALUES (?, ?, 'seller', datetime('now'), '1.0')")
+        .run("synthetic@ardesign.by", "$2b$10$fakehashforsyntheticseller00000000");
+      syntheticSeller = db.prepare("SELECT id FROM users WHERE email = 'synthetic@ardesign.by'").get() as { id: number };
+    }
+    const sellerId = syntheticSeller!.id;
+
+    const insertProduct = db.prepare(`
+      INSERT INTO products (name, category, price, model_url, seller_id, is_active, width_mm, height_mm, depth_mm)
+      VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?)
+    `);
+    const insertView = db.prepare(
+      "INSERT INTO ar_views (session_id, model_id, created_at) VALUES (?, ?, datetime('now', ? || ' days'))"
+    );
+
+    const created: number[] = [];
+    db.transaction(() => {
+      for (let i = 0; i < n; i++) {
+        const name = NAMES[i % NAMES.length] + " " + (i + 1);
+        const cat = CATEGORIES[i % CATEGORIES.length];
+        const price = Math.round((Math.random() * 900 + 100) * 10) / 10;
+        const model = MODELS[i % MODELS.length];
+        const w = 400 + Math.floor(Math.random() * 800);
+        const h = 400 + Math.floor(Math.random() * 1000);
+        const d = 40 + Math.floor(Math.random() * 200);
+        const result = insertProduct.run(name, cat, price, model, sellerId, w, h, d);
+        const pid = Number(result.lastInsertRowid);
+        created.push(pid);
+
+        // Synthetic AR views: realistic distribution (Poisson-like, with recency bias)
+        const totalViews = Math.floor(Math.pow(Math.random(), 0.5) * 80);
+        for (let v = 0; v < totalViews; v++) {
+          const daysAgo = -(Math.random() < 0.6 ? Math.random() * 7 : Math.random() * 28);
+          insertView.run(`syn-${pid}-${v}`, pid, String(Math.floor(daysAgo)));
+        }
+      }
+    })();
+
+    res.json({ ok: true, created: created.length, product_ids: created.slice(0, 10) });
+  });
+
+  // GET /api/admin/pain-analysis — consumer pain points from reviews + conversion data
+  router.get("/pain-analysis", requireAdmin, async (_req, res) => {
+    // Products with high AR views but zero reviews (conversion gap)
+    const conversionGap = db.prepare(`
+      SELECT p.id, p.name, p.category, p.thumbnail_url,
+             COUNT(av.id) as ar_views,
+             COUNT(r.id)  as review_count,
+             AVG(r.rating) as avg_rating
+      FROM products p
+      LEFT JOIN ar_views av ON av.model_id = p.id
+      LEFT JOIN reviews r ON r.product_id = p.id
+      WHERE p.is_active = 1
+      GROUP BY p.id
+      HAVING ar_views >= 3
+      ORDER BY ar_views DESC, review_count ASC
+      LIMIT 10
+    `).all() as { id: number; name: string; category: string; thumbnail_url: string | null; ar_views: number; review_count: number; avg_rating: number | null }[];
+
+    // Low-rated products (avg < 3.5) with significant review volume
+    const lowRated = db.prepare(`
+      SELECT p.id, p.name, AVG(r.rating) as avg_rating, COUNT(r.id) as review_count
+      FROM products p
+      JOIN reviews r ON r.product_id = p.id
+      WHERE p.is_active = 1
+      GROUP BY p.id
+      HAVING avg_rating < 3.5 AND review_count >= 2
+      ORDER BY avg_rating ASC
+      LIMIT 5
+    `).all() as { id: number; name: string; avg_rating: number; review_count: number }[];
+
+    // Most common complaint patterns from recent 1-star reviews
+    const oneStarReviews = db.prepare(`
+      SELECT r.text, p.name as product_name
+      FROM reviews r
+      JOIN products p ON p.id = r.product_id
+      WHERE r.rating = 1 AND r.text IS NOT NULL AND r.text != ''
+      ORDER BY r.created_at DESC
+      LIMIT 20
+    `).all() as { text: string; product_name: string }[];
+
+    // If Gemini available — summarize pain patterns
+    let painSummary: string | null = null;
+    if (GEMINI_API_KEY && oneStarReviews.length > 0) {
+      const reviewText = oneStarReviews.map(r => `${r.product_name}: "${r.text}"`).join("\n");
+      const prompt = `Ты аналитик UX для AR-платформы продажи мебели и дверей. Проанализируй отзывы с оценкой 1 звезда и выяви 3 основные боли клиентов. Отвечай на русском языке, кратко (до 300 символов всего).
+
+Отзывы:
+${reviewText}
+
+Ответ: "Боль 1: ... | Боль 2: ... | Боль 3: ..."`;
+
+      try {
+        const r = await fetch(`${GEMINI_URL}?key=${GEMINI_API_KEY}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { temperature: 0.3, maxOutputTokens: 150 },
+          }),
+          signal: AbortSignal.timeout(8000),
+        });
+        if (r.ok) {
+          const data = await r.json() as { candidates: { content: { parts: { text: string }[] } }[] };
+          painSummary = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() ?? null;
+        }
+      } catch { /* silent */ }
+    }
+
+    res.json({
+      conversion_gap: conversionGap,
+      low_rated: lowRated,
+      pain_summary: painSummary ?? (oneStarReviews.length === 0 ? "Нет отзывов с оценкой 1 звезда" : "Gemini не настроен"),
+      one_star_count: oneStarReviews.length,
+    });
+  });
+
   return router;
 }
