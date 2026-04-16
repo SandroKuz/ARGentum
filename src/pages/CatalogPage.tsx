@@ -4,18 +4,12 @@ import { getProducts, getManufacturers } from "../lib/api";
 import { formatPrice } from "../lib/utils";
 import { useWishlist } from "../hooks/useWishlist";
 import { useLiveCatalog } from "../hooks/useLiveCatalog";
+import { useLocale } from "../hooks/useLocale";
 import { WishlistBtn } from "../components/WishlistBtn";
 import { DoorVote } from "../components/DoorVote";
 import { LazyImg } from "../components/LazyImg";
 import { MetaTags } from "../components/MetaTags";
 import type { Product, Manufacturer } from "../types";
-
-const CATEGORY_LABELS: Record<string, string> = {
-  entrance:  "Входные двери",
-  interior:  "Межкомнатные двери",
-  furniture: "Мебель",
-  lighting:  "Освещение",
-};
 
 const VALID_CATEGORIES = new Set(["entrance", "interior", "furniture", "lighting"]);
 
@@ -56,11 +50,12 @@ interface CompareOverlayProps {
 }
 
 function CompareOverlay({ a, b, onClose }: CompareOverlayProps) {
+  const { t } = useLocale();
   const rows: { label: string; valA: string; valB: string }[] = [
-    { label: "Производитель", valA: a.manufacturer_name ?? "—", valB: b.manufacturer_name ?? "—" },
-    { label: "Ширина, мм",    valA: String(a.width_mm),           valB: String(b.width_mm) },
-    { label: "Высота, мм",    valA: String(a.height_mm),          valB: String(b.height_mm) },
-    { label: "Цена",          valA: formatPrice(a.price),         valB: formatPrice(b.price) },
+    { label: t("catalog.manufacturer"), valA: a.manufacturer_name ?? "—", valB: b.manufacturer_name ?? "—" },
+    { label: t("catalog.width_mm"),    valA: String(a.width_mm),           valB: String(b.width_mm) },
+    { label: t("catalog.height_mm"),   valA: String(a.height_mm),          valB: String(b.height_mm) },
+    { label: t("catalog.price"),       valA: formatPrice(a.price),         valB: formatPrice(b.price) },
   ];
 
   return (
@@ -68,8 +63,8 @@ function CompareOverlay({ a, b, onClose }: CompareOverlayProps) {
       <div className="compare-sheet">
         {/* Header */}
         <div className="compare-header">
-          <span className="compare-title">Сравнение</span>
-          <button className="compare-close" onClick={onClose} aria-label="Закрыть">
+          <span className="compare-title">{t("catalog.compare_title")}</span>
+          <button className="compare-close" onClick={onClose} aria-label={t("catalog.compare_close")}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
               <path d="M18 6 6 18M6 6l12 12" />
             </svg>
@@ -131,6 +126,15 @@ export function CatalogPage() {
   const { category } = useParams<{ category: string }>();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const { t } = useLocale();
+
+  // Category label map — uses t() for locale-aware labels
+  const CATEGORY_LABELS: Record<string, string> = {
+    entrance:  t("catalog.entrance"),
+    interior:  t("catalog.interior"),
+    furniture: t("catalog.furniture"),
+    lighting:  t("catalog.lighting"),
+  };
 
   const [products, setProducts] = useState<Product[]>([]);
   const [manufacturers, setManufacturers] = useState<Manufacturer[]>([]);
@@ -191,7 +195,7 @@ export function CatalogPage() {
   });
 
   const { ids: wishlistIds } = useWishlist();
-  const title = CATEGORY_LABELS[category || ""] || "Двери";
+  const title = CATEGORY_LABELS[category || ""] || t("catalog.title");
 
   // Memoized search filter + sort
   const filtered = useMemo(() => {
@@ -223,13 +227,13 @@ export function CatalogPage() {
       <MetaTags title={title} description={`${title} в AR — примерьте в своей комнате до покупки. Без приложений, прямо в браузере.`} />
       {/* Header */}
       <header className="page-header">
-        <Link to="/" className="back-btn" aria-label="Назад">
+        <Link to="/" className="back-btn" aria-label={t("catalog.back")}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
             <path d="M15 18l-6-6 6-6" />
           </svg>
         </Link>
         <h1 className="page-title">{title}</h1>
-        <Link to="/wishlist" className="icon-btn" aria-label="Избранное" style={{ position: "relative" }}>
+        <Link to="/wishlist" className="icon-btn" aria-label={t("catalog.wishlist")} style={{ position: "relative" }}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
           </svg>
@@ -248,7 +252,7 @@ export function CatalogPage() {
             value={selectedMfr}
             onChange={e => setSelectedMfr(e.target.value)}
           >
-            <option value="all">Все производители</option>
+            <option value="all">{t("catalog.all_manufacturers")}</option>
             {manufacturers.map(m => (
               <option key={m.id} value={m.slug}>{m.name}</option>
             ))}
@@ -268,12 +272,12 @@ export function CatalogPage() {
           <input
             className="catalog-search-input"
             type="search"
-            placeholder="Поиск по названию или производителю..."
+            placeholder={t("catalog.search")}
             value={search}
             onChange={e => setSearch(e.target.value)}
           />
           {search && (
-            <button className="catalog-search-clear" onClick={() => setSearch("")} aria-label="Очистить">×</button>
+            <button className="catalog-search-clear" onClick={() => setSearch("")} aria-label={t("catalog.clear")}>×</button>
           )}
         </div>
       </div>
@@ -286,7 +290,7 @@ export function CatalogPage() {
             className={`catalog-sort-btn ${sort === s ? "active" : ""}`}
             onClick={() => setSort(s)}
           >
-            {s === "default" ? "Популярные" : s === "price_asc" ? "Дешевле" : "Дороже"}
+            {s === "default" ? t("catalog.sort_popular") : s === "price_asc" ? t("catalog.sort_cheaper") : t("catalog.sort_pricier")}
           </button>
         ))}
       </div>
@@ -302,10 +306,10 @@ export function CatalogPage() {
                   {p ? (
                     <>
                       <span className="compare-slot-name">{p.name}</span>
-                      <button className="compare-slot-remove" onClick={() => toggleCompare(p.id)} aria-label="Убрать">×</button>
+                      <button className="compare-slot-remove" onClick={() => toggleCompare(p.id)} aria-label={t("catalog.remove_compare")}>×</button>
                     </>
                   ) : (
-                    <span className="compare-slot-empty">+ Дверь {i + 1}</span>
+                    <span className="compare-slot-empty">{t("catalog.door_slot", { n: String(i + 1) })}</span>
                   )}
                 </div>
               );
@@ -316,7 +320,7 @@ export function CatalogPage() {
             disabled={!canOpenCompare}
             onClick={() => setShowCompare(true)}
           >
-            {canOpenCompare ? "Сравнить" : `Выберите ещё ${2 - compareIds.length}`}
+            {canOpenCompare ? t("catalog.compare") : t("catalog.choose_more", { n: String(2 - compareIds.length) })}
           </button>
         </div>
       )}
@@ -332,11 +336,11 @@ export function CatalogPage() {
             {search ? (
               <>
                 <p style={{ fontSize: 40, marginBottom: 8 }}>🔍</p>
-                <p>Ничего не найдено по запросу «{search}»</p>
-                <button className="btn-ghost" style={{ marginTop: 12 }} onClick={() => setSearch("")}>Сбросить поиск</button>
+                <p>{t("catalog.not_found", { q: search })}</p>
+                <button className="btn-ghost" style={{ marginTop: 12 }} onClick={() => setSearch("")}>{t("catalog.reset_search")}</button>
               </>
             ) : (
-              <p>Нет моделей по выбранному фильтру</p>
+              <p>{t("catalog.no_models")}</p>
             )}
           </div>
         ) : (
@@ -346,8 +350,8 @@ export function CatalogPage() {
               const compareDisabled = compareIds.length >= 2 && !inCompare;
               return (
                 <div key={p.id} className={`product-card product-card-v2 ${inCompare ? "product-card-comparing" : ""}`}>
-                  {idx === 0 && <span className="product-badge hit">Хит</span>}
-                  {idx === 1 && <span className="product-badge new">Новинка</span>}
+                  {idx === 0 && <span className="product-badge hit">{t("catalog.hit")}</span>}
+                  {idx === 1 && <span className="product-badge new">{t("catalog.new")}</span>}
                   <WishlistBtn productId={p.id} className="product-wishlist-btn" />
 
                   {/* Compare toggle — bottom-left of card */}
@@ -355,8 +359,8 @@ export function CatalogPage() {
                     className={`product-compare-btn ${inCompare ? "product-compare-btn-active" : ""}`}
                     onClick={e => { e.preventDefault(); e.stopPropagation(); toggleCompare(p.id); }}
                     disabled={compareDisabled}
-                    aria-label={inCompare ? "Убрать из сравнения" : "Добавить в сравнение"}
-                    title={inCompare ? "Убрать из сравнения" : "Сравнить"}
+                    aria-label={inCompare ? t("catalog.remove_compare") : t("catalog.add_compare")}
+                    title={inCompare ? t("catalog.remove_compare") : t("catalog.add_compare")}
                   >
                     {inCompare ? (
                       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -370,7 +374,7 @@ export function CatalogPage() {
                   </button>
 
                   {/* AR pill — top right */}
-                  <Link to={`/model/${p.id}?ar=1`} className="product-ar-pill" aria-label="Примерить в AR">
+                  <Link to={`/model/${p.id}?ar=1`} className="product-ar-pill" aria-label={t("catalog.try_ar")}>
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M3 7V5a2 2 0 0 1 2-2h2" /><path d="M17 3h2a2 2 0 0 1 2 2v2" />
                       <path d="M21 17v2a2 2 0 0 1-2 2h-2" /><path d="M7 21H5a2 2 0 0 1-2-2v-2" />

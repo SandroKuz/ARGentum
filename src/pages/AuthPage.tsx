@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { useLocation, Link, useNavigate } from "react-router-dom";
 import { login, register, isApiError } from "../lib/api";
 import { useSession } from "../hooks/useSession";
+import { useLocale } from "../hooks/useLocale";
 import { Logo } from "../components/Logo";
 import { MetaTags } from "../components/MetaTags";
 
@@ -9,6 +10,7 @@ export function AuthPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const { setUser, refreshQuota } = useSession();
+  const { t } = useLocale();
   const isRegister = location.pathname === "/register";
 
   const [email, setEmail] = useState("");
@@ -27,7 +29,7 @@ export function AuthPage() {
     e.preventDefault();
     setError("");
     if (isRegister && !consent) {
-      setError("Необходимо принять условия использования и политику конфиденциальности");
+      setError(t("auth.consent_error"));
       return;
     }
     setLoading(true);
@@ -46,7 +48,7 @@ export function AuthPage() {
         navigate(user.role === "seller" ? "/dashboard" : "/doors/entrance");
       }
     } catch (err: unknown) {
-      const msg = isApiError(err) ? (err.body?.error as string | undefined) ?? err.message : (err instanceof Error ? err.message : "Ошибка");
+      const msg = isApiError(err) ? (err.body?.error as string | undefined) ?? err.message : (err instanceof Error ? err.message : t("auth.error_generic"));
       setError(msg);
     } finally {
       setLoading(false);
@@ -55,7 +57,10 @@ export function AuthPage() {
 
   return (
     <div className="auth-v2-page">
-      <MetaTags title={isRegister ? "Регистрация — ARdesign" : "Вход — ARdesign"} description="Войдите или зарегистрируйтесь в ARdesign" />
+      <MetaTags
+        title={isRegister ? t("auth.meta_register") : t("auth.meta_login")}
+        description={t("auth.meta_desc")}
+      />
       {/* Back */}
       <Link to="/" className="auth-v2-back">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -68,14 +73,14 @@ export function AuthPage() {
         <div className="auth-v2-logo"><Logo size={40} withText={true} /></div>
 
         {/* Title */}
-        <h1 className="auth-v2-title">{isRegister ? "Создать аккаунт" : "Добро пожаловать"}</h1>
+        <h1 className="auth-v2-title">{isRegister ? t("auth.register_title") : t("auth.login_title")}</h1>
         <p className="auth-v2-sub">
-          {isRegister ? "Начните работу с ARdesign бесплатно" : "Войдите в свой аккаунт"}
+          {isRegister ? t("auth.register_sub") : t("auth.login_sub")}
         </p>
 
         <form className="auth-v2-form" onSubmit={handleSubmit}>
           <div className="auth-v2-field">
-            <label className="auth-v2-label">Email</label>
+            <label className="auth-v2-label">{t("auth.email")}</label>
             <input
               type="email"
               className="auth-v2-input"
@@ -88,11 +93,11 @@ export function AuthPage() {
           </div>
 
           <div className="auth-v2-field">
-            <label className="auth-v2-label">Пароль</label>
+            <label className="auth-v2-label">{t("auth.password")}</label>
             <input
               type="password"
               className="auth-v2-input"
-              placeholder={isRegister ? "Минимум 6 символов" : "••••••••"}
+              placeholder={isRegister ? t("auth.password_hint") : "••••••••"}
               value={password}
               onChange={e => setPassword(e.target.value)}
               required
@@ -103,21 +108,21 @@ export function AuthPage() {
 
           {isRegister && (
             <div className="auth-v2-field">
-              <label className="auth-v2-label">Вы</label>
+              <label className="auth-v2-label">{t("auth.role_label")}</label>
               <div className="auth-v2-role">
                 <button
                   type="button"
                   className={`auth-v2-role-btn ${role === "user" ? "active" : ""}`}
                   onClick={() => setRole("user")}
                 >
-                  🏠 Покупатель
+                  {t("auth.role_buyer")}
                 </button>
                 <button
                   type="button"
                   className={`auth-v2-role-btn ${role === "seller" ? "active" : ""}`}
                   onClick={() => setRole("seller")}
                 >
-                  🏪 Продавец
+                  {t("auth.role_seller")}
                 </button>
               </div>
             </div>
@@ -140,10 +145,10 @@ export function AuthPage() {
                 onChange={e => setConsent(e.target.checked)}
               />
               <span>
-                Принимаю{" "}
-                <Link to="/legal/oferta" target="_blank">публичную оферту</Link>
-                {" "}и{" "}
-                <Link to="/legal/privacy" target="_blank">политику конфиденциальности</Link>
+                {t("auth.consent")}{" "}
+                <Link to="/legal/oferta" target="_blank">{t("auth.consent_oferta")}</Link>
+                {" "}{t("auth.consent_and")}{" "}
+                <Link to="/legal/privacy" target="_blank">{t("auth.consent_privacy")}</Link>
               </span>
             </label>
           )}
@@ -152,16 +157,16 @@ export function AuthPage() {
             {loading ? (
               <span className="auth-v2-spinner" />
             ) : (
-              isRegister ? "Создать аккаунт" : "Войти"
+              isRegister ? t("auth.register_btn") : t("auth.login_btn")
             )}
           </button>
         </form>
 
         <p className="auth-v2-switch">
           {isRegister ? (
-            <>Уже есть аккаунт? <Link to="/login">Войти</Link></>
+            <>{t("auth.have_account")} <Link to="/login">{t("auth.sign_in")}</Link></>
           ) : (
-            <>Нет аккаунта? <Link to="/register">Создать бесплатно</Link></>
+            <>{t("auth.no_account")} <Link to="/register">{t("auth.create_free")}</Link></>
           )}
         </p>
       </div>

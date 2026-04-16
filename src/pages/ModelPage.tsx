@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useParams, useSearchParams, useNavigate } from "react-router-dom";
 import { getProduct, getProducts } from "../lib/api";
+import { useLocale } from "../hooks/useLocale";
 import { useArSession } from "../hooks/useArSession";
 import { useAiDesigner } from "../hooks/useAiDesigner";
 import { MetaTags } from "../components/MetaTags";
@@ -54,6 +55,7 @@ export function ModelPage() {
   } = useArSession(product, viewerRef, isReferral);
 
   const { aiState, setAiState, aiRec, handleAiDesigner } = useAiDesigner();
+  const { t } = useLocale();
   const [depthSupported, setDepthSupported] = useState(false);
 
   // Detect WebXR Depth API (Chrome Android 90+)
@@ -178,8 +180,8 @@ export function ModelPage() {
               <path d="M3 7V5a2 2 0 0 1 2-2h2" /><path d="M17 3h2a2 2 0 0 1 2 2v2" />
               <path d="M21 17v2a2 2 0 0 1-2 2h-2" /><path d="M7 21H5a2 2 0 0 1-2-2v-2" />
             </svg>
-            Поставить в комнату
-            {depthSupported && <span className="mv-depth-badge">Depth AR</span>}
+            {t("product.ar_view")}
+            {depthSupported && <span className="mv-depth-badge">{t("product.depth_badge")}</span>}
           </button>
         </model-viewer>
 
@@ -197,9 +199,9 @@ export function ModelPage() {
             </svg>
             <div className="ar-scan-badge">
               <span className="ar-scan-hint">
-                {arPlacement === "wall" ? "Медленно ведите к стене" : "Медленно ведите к полу"}
+                {arPlacement === "wall" ? t("product.ar_scan_wall") : t("product.ar_scan_floor")}
               </span>
-              <span className="ar-scan-sub">Найдите поверхность — нажмите для установки</span>
+              <span className="ar-scan-sub">{t("product.ar_scan_sub")}</span>
             </div>
           </div>
         )}
@@ -209,13 +211,13 @@ export function ModelPage() {
           <button
             className="ar-reset-btn"
             onClick={() => viewerRef.current?.activateAR()}
-            aria-label="Переместить"
+            aria-label={t("product.ar_reset")}
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
               <path d="M3 3v5h5" />
             </svg>
-            Переместить
+            {t("product.ar_reset")}
           </button>
         )}
 
@@ -228,8 +230,8 @@ export function ModelPage() {
             <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
             <polyline points="9 22 9 12 15 12 15 22" />
           </svg>
-          <span>Рекомендовано магазином <strong>{sellerName(sellerSlug!)}</strong></span>
-          <span className="seller-ref-free">AR бесплатно</span>
+          <span>{t("product.recommended")} <strong>{sellerName(sellerSlug!)}</strong></span>
+          <span className="seller-ref-free">{t("product.ar_free")}</span>
         </div>
       )}
 

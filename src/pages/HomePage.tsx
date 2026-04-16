@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from "react";
 import { Link } from "react-router-dom";
 import { useSession } from "../hooks/useSession";
+import { useLocale } from "../hooks/useLocale";
 import { Logo } from "../components/Logo";
 import { MetaTags } from "../components/MetaTags";
 
@@ -67,6 +68,7 @@ function LiveNotification() {
   const [item, setItem] = useState<ArRecentItem | null>(null);
   const feedRef = useRef<ArRecentItem[]>([]);
   const idxRef  = useRef(0);
+  const { t } = useLocale();
 
   useEffect(() => {
     fetch("/api/ar/recent")
@@ -94,8 +96,8 @@ function LiveNotification() {
     <div className="live-notification">
       <div className="live-notif-dot" />
       <div className="live-notif-body">
-        <p className="live-notif-text">Только что смотрели в AR</p>
-        <p className="live-notif-door">{item.product_name} — {item.minutes_ago} мин назад</p>
+        <p className="live-notif-text">{t("home.live_just_viewed")}</p>
+        <p className="live-notif-door">{item.product_name} — {item.minutes_ago} {t("home.live_min_ago")}</p>
       </div>
     </div>
   );
@@ -182,6 +184,7 @@ function PhoneMockup() {
 
 export function HomePage() {
   const { user, logout } = useSession();
+  const { t } = useLocale();
   // Stable random value — no re-init on re-renders
   const viewCount = useRef(1240 + Math.floor(Math.random() * 30)).current;
 
@@ -198,13 +201,13 @@ export function HomePage() {
           <div className="hero-nav-actions">
             {user ? (
               <>
-                <Link to="/dashboard" className="hero-nav-link">Дашборд</Link>
-                <button className="hero-nav-link" onClick={logout}>Выйти</button>
+                <Link to="/dashboard" className="hero-nav-link">{t("nav.dashboard")}</Link>
+                <button className="hero-nav-link" onClick={logout}>{t("nav.logout")}</button>
               </>
             ) : (
               <>
-                <Link to="/login" className="hero-nav-link">Войти</Link>
-                <Link to="/register" className="hero-nav-pill">Начать бесплатно</Link>
+                <Link to="/login" className="hero-nav-link">{t("nav.login")}</Link>
+                <Link to="/register" className="hero-nav-pill">{t("nav.start_free")}</Link>
               </>
             )}
           </div>
@@ -246,14 +249,14 @@ export function HomePage() {
                 <path d="M21 17v2a2 2 0 0 1-2 2h-2" /><path d="M7 21H5a2 2 0 0 1-2-2v-2" />
                 <circle cx="12" cy="12" r="3" />
               </svg>
-              Примерить бесплатно
+              {t("home.cta_try")}
             </Link>
             <a href="#how-it-works" className="btn-ghost hero-btn-ghost">
-              Как это работает ↓
+              {t("home.cta_how")}
             </a>
           </div>
 
-          <p className="hero-demo-hint">✓ Без регистрации · 3 примерки бесплатно</p>
+          <p className="hero-demo-hint">{t("home.hint_no_reg")}</p>
         </div>
 
         {/* Phone mockup — visual demo */}
@@ -323,7 +326,7 @@ export function HomePage() {
           ))}
         </div>
         <Link to="/doors/entrance" className="btn-primary how-cta">
-          Попробовать сейчас — бесплатно
+          {t("home.how_cta")}
         </Link>
       </section>
 
@@ -445,12 +448,9 @@ export function HomePage() {
       ══════════════════════════════════════════════════ */}
       <section className="seller-section">
         <div className="seller-card">
-          <p className="seller-eyebrow">Для продавцов дверей</p>
-          <h2 className="seller-title">Дайте клиентам примерить ваши двери дома</h2>
-          <p className="seller-desc">
-            Загрузите фото — AI создаст 3D. Покупатели сразу примерят в своей комнате.
-            64% меньше возвратов. Современный имидж. Больше продаж.
-          </p>
+          <p className="seller-eyebrow">{t("home.seller_eyebrow")}</p>
+          <h2 className="seller-title">{t("home.seller_title")}</h2>
+          <p className="seller-desc">{t("home.seller_desc")}</p>
           <div className="seller-stats-row">
             <div className="seller-stat"><p className="seller-stat-num">64%</p><p className="seller-stat-lbl">меньше возвратов</p></div>
             <div className="seller-stat"><p className="seller-stat-num">2×</p><p className="seller-stat-lbl">конверсия</p></div>
@@ -458,10 +458,10 @@ export function HomePage() {
           </div>
           <div className="seller-actions">
             <Link to="/register" className="btn-primary seller-btn">
-              Подключить свой магазин
+              {t("home.seller_cta")}
             </Link>
             <Link to="/legal/seller-agreement" className="seller-link">
-              Условия для продавцов →
+              {t("home.seller_link")}
             </Link>
           </div>
         </div>
@@ -473,13 +473,13 @@ export function HomePage() {
       <footer className="home-footer-v2">
         <div className="footer-v2-top">
           <Logo size={28} withText={true} dark={true} layout="horizontal" />
-          <p className="footer-v2-tagline">WebAR для дверей · Беларусь · СНГ</p>
+          <p className="footer-v2-tagline">{t("footer.tagline")}</p>
         </div>
         <div className="footer-v2-links">
-          <Link to="/legal/oferta">Оферта</Link>
-          <Link to="/legal/privacy">Конфиденциальность</Link>
-          <Link to="/legal/seller-agreement">Продавцам</Link>
-          <Link to="/login">Войти</Link>
+          <Link to="/legal/oferta">{t("footer.terms")}</Link>
+          <Link to="/legal/privacy">{t("footer.privacy")}</Link>
+          <Link to="/legal/seller-agreement">{t("footer.sellers")}</Link>
+          <Link to="/login">{t("footer.login")}</Link>
         </div>
         {/* Обязательное раскрытие по Закону РБ об электронной торговле */}
         <address className="footer-v2-legal">
@@ -488,8 +488,8 @@ export function HomePage() {
           {" · "}
           <a href="tel:+375000000000">+375 (00) 000-00-00</a>
         </address>
-        <p className="footer-v2-copy">&copy; 2026 ARdesign. Все права защищены.<br />
-          Платежи обрабатываются через BePaid (WebPay). Оплата также через ЕРИП.
+        <p className="footer-v2-copy">&copy; 2026 ARdesign. {t("footer.rights")}<br />
+          {t("footer.payments")}
         </p>
       </footer>
 

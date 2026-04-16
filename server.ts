@@ -176,6 +176,21 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_push_user ON push_subscriptions(user_id);
 `);
 
+// ─── Performance indexes (idempotent — IF NOT EXISTS) ─────────────────────
+db.exec(`
+  CREATE INDEX IF NOT EXISTS idx_products_seller     ON products(seller_id, is_active);
+  CREATE INDEX IF NOT EXISTS idx_products_category   ON products(category, is_active);
+  CREATE INDEX IF NOT EXISTS idx_products_mfr        ON products(manufacturer_id);
+  CREATE INDEX IF NOT EXISTS idx_ar_views_user       ON ar_views(user_id, created_at DESC);
+  CREATE INDEX IF NOT EXISTS idx_ar_views_model      ON ar_views(model_id);
+  CREATE INDEX IF NOT EXISTS idx_ar_views_session    ON ar_views(session_id);
+  CREATE INDEX IF NOT EXISTS idx_reviews_product     ON reviews(product_id);
+  CREATE INDEX IF NOT EXISTS idx_reviews_user        ON reviews(user_id);
+  CREATE INDEX IF NOT EXISTS idx_referrals_seller    ON referral_links(seller_id);
+  CREATE INDEX IF NOT EXISTS idx_sessions_user       ON sessions(user_id);
+  CREATE INDEX IF NOT EXISTS idx_votes_products      ON votes(product_a, product_b);
+`);
+
 // Recovery: fix ar_views if it has a stale REFERENCES "_products_old" FK
 // (caused by a prior migration that ran without legacy_alter_table=ON)
 {
@@ -532,6 +547,25 @@ async function startServer() {
   app.use("/api/push",      pushRouter(deps));
   app.use("/api/inquiries",   inquiryRouter(deps));
   app.use("/api/ar-history",  arHistoryRouter(deps));
+
+  // ── Health endpoint ──────────────────────────────────────────────────────
+  app.get("/api/health", (_req, res) => {
+    try {
+      const dbOk = (db.prepare("SELECT 1 as ok").get() as { ok: number }).ok === 1;
+      const productCount = (db.prepare("SELECT COUNT(*) as c FROM products WHERE is_active=1").get() as { c: number }).c;
+      const mem = process.memoryUsage();
+      res.json({
+        status: dbOk ? "ok" : "degraded",
+        uptime: Math.floor(process.uptime()),
+        db: dbOk ? "ok" : "error",
+        products: productCount,
+        mem_mb: Math.round(mem.rss / 1024 / 1024),
+        ts: new Date().toISOString(),
+      });
+    } catch (e) {
+      res.status(503).json({ status: "error", error: String(e) });
+    }
+  });
 
   // ── SEO: robots.txt ─────────────────────────────────────────────────────
   app.get("/robots.txt", (_req, res) => {

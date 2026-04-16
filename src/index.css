@@ -4010,58 +4010,34 @@ button { font: inherit; cursor: pointer; }
 .cookie-btn:hover    { opacity: .88; }
 
 /* ─── Language Switcher ──────────────────────────────────────────────────── */
-.lang-switcher-btn {
+/* ─── Language switcher (2-button toggle) ─── */
+.lang-switcher-row {
+  display: flex;
+  gap: 6px;
+}
+.lang-tab {
   display: flex;
   align-items: center;
-  gap: 5px;
-  padding: 6px 10px;
-  border: none;
-  border-radius: 10px;
-  background: var(--color-card, rgba(0,0,0,.05));
-  color: var(--color-text, #1c1c1e);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background .15s;
-}
-.lang-switcher-btn:hover { background: var(--color-border, rgba(0,0,0,.1)); }
-.lang-code { font-size: 11px; letter-spacing: .04em; opacity: .8; }
-
-.lang-dropdown {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  z-index: 100;
-  min-width: 180px;
-  background: var(--color-card, #fff);
-  border: 1px solid var(--color-border, rgba(0,0,0,.08));
-  border-radius: 14px;
-  box-shadow: 0 8px 32px rgba(0,0,0,.14);
-  overflow: hidden;
-  padding: 4px;
-}
-
-.lang-option {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 9px 12px;
-  border: none;
+  gap: 6px;
+  padding: 7px 14px;
+  border: 1.5px solid var(--color-border, rgba(0,0,0,.1));
   border-radius: 10px;
   background: transparent;
   color: var(--color-text, #1c1c1e);
   font-size: 14px;
+  font-weight: 500;
   cursor: pointer;
-  text-align: left;
-  transition: background .12s;
+  transition: all .15s;
+  opacity: .6;
 }
-.lang-option:hover { background: var(--color-bg, rgba(0,0,0,.05)); }
-.lang-option.active { font-weight: 600; color: #0071e3; }
-
-[data-theme="dark"] .lang-dropdown {
-  background: #1c1c1e;
-  border-color: rgba(255,255,255,.1);
+.lang-tab:hover { opacity: .85; background: var(--color-card, rgba(0,0,0,.04)); }
+.lang-tab.active {
+  opacity: 1;
+  background: #0071e3;
+  border-color: #0071e3;
+  color: #fff;
+  font-weight: 600;
 }
-[data-theme="dark"] .lang-option:hover { background: rgba(255,255,255,.08); }
-[data-theme="dark"] .lang-switcher-btn { background: rgba(255,255,255,.1); color: #f5f5f7; }
+[data-theme="dark"] .lang-tab { border-color: rgba(255,255,255,.15); color: #f5f5f7; }
+[data-theme="dark"] .lang-tab:hover { background: rgba(255,255,255,.08); }
+[data-theme="dark"] .lang-tab.active { background: #0071e3; border-color: #0071e3; color: #fff; }
