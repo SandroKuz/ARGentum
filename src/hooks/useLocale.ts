@@ -1,15 +1,11 @@
 import { createContext, useContext, useState, useCallback } from "react";
-import {
-  type Lang, type SUPPORTED_LANGS,
-  RTL_LANGS, getTranslations, detectLang, saveLang,
-} from "../i18n/translations";
+import { type Lang, getTranslations, detectLang, saveLang } from "../i18n/translations";
 
 // ─── Context ──────────────────────────────────────────────────────────────────
 export interface LocaleContextValue {
   lang: Lang;
   setLang: (lang: Lang) => void;
   t: (key: string, vars?: Record<string, string | number>) => string;
-  isRTL: boolean;
 }
 
 export const LocaleContext = createContext<LocaleContextValue | null>(null);
@@ -28,8 +24,6 @@ export function createLocaleState() {
   const setLang = useCallback((newLang: Lang) => {
     saveLang(newLang);
     setLangState(newLang);
-    // Update dir for RTL support
-    document.documentElement.dir = RTL_LANGS.has(newLang) ? "rtl" : "ltr";
     document.documentElement.lang = newLang;
   }, []);
 
@@ -54,10 +48,5 @@ export function createLocaleState() {
     return str;
   }, [lang]);
 
-  return {
-    lang,
-    setLang,
-    t,
-    isRTL: RTL_LANGS.has(lang),
-  };
+  return { lang, setLang, t };
 }

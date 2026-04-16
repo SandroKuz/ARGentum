@@ -1,29 +1,20 @@
 // ─── Lightweight i18n — zero dependencies ────────────────────────────────────
-// Supports: RU, EN, PL, DE, ZH, AR, FR, ES
+// Supports: RU (primary), EN (international)
 // Usage: const { t, lang, setLang } = useLocale();
 //        t("nav.home") → "Главная"
 
-export const SUPPORTED_LANGS = ["ru", "en", "pl", "de", "zh", "ar", "fr", "es"] as const;
+export const SUPPORTED_LANGS = ["ru", "en"] as const;
 export type Lang = (typeof SUPPORTED_LANGS)[number];
 
 export const LANG_LABELS: Record<Lang, string> = {
   ru: "Русский",
   en: "English",
-  pl: "Polski",
-  de: "Deutsch",
-  zh: "中文",
-  ar: "العربية",
-  fr: "Français",
-  es: "Español",
 };
 
 export const LANG_FLAGS: Record<Lang, string> = {
-  ru: "🇷🇺", en: "🇬🇧", pl: "🇵🇱", de: "🇩🇪",
-  zh: "🇨🇳", ar: "🇸🇦", fr: "🇫🇷", es: "🇪🇸",
+  ru: "🇷🇺",
+  en: "🇬🇧",
 };
-
-// RTL languages
-export const RTL_LANGS = new Set<Lang>(["ar"]);
 
 // ─── Translation map ──────────────────────────────────────────────────────────
 type DeepPartial<T> = { [K in keyof T]?: T[K] extends object ? DeepPartial<T[K]> : T[K] };
@@ -36,33 +27,76 @@ const ru = {
     dashboard: "Дашборд",
     settings: "Настройки",
     billing: "Тариф",
+    login: "Войти",
+    logout: "Выйти",
+    start_free: "Начать бесплатно",
   },
   home: {
     hero_title: "Примерь дверь до покупки",
     hero_sub: "AR-визуализация прямо в вашем интерьере. Без приложения.",
-    cta_catalog: "Открыть каталог",
-    cta_ar: "Попробовать AR",
-    features_title: "Почему ARdesign?",
-    f1_title: "Без приложения",
-    f1_desc: "Работает в браузере на любом смартфоне",
-    f2_title: "Реальный масштаб",
-    f2_desc: "Дверь в точных размерах прямо у вашего проёма",
-    f3_title: "Быстро",
-    f3_desc: "3D-модель загружается за секунды",
+    cta_try: "Примерить бесплатно",
+    cta_how: "Как это работает ↓",
+    hint_no_reg: "✓ Без регистрации · 3 примерки бесплатно",
+    how_title: "Три шага до AR примерки",
+    how_sub: "От открытия сайта до результата — меньше 15 секунд",
+    how_cta: "Попробовать сейчас — бесплатно",
+    catalog_title: "Каталог",
+    catalog_sub: "Примерьте любой предмет в своём интерьере",
+    reviews_title: "Что говорят покупатели",
+    pipeline_title: "Как работает AI-генерация",
+    pipeline_sub: "Загрузите фото двери — получите 3D модель за 2 минуты",
+    seller_eyebrow: "Для продавцов дверей",
+    seller_title: "Дайте клиентам примерить ваши двери дома",
+    seller_desc: "Загрузите фото — AI создаст 3D. Покупатели сразу примерят в своей комнате. 64% меньше возвратов. Современный имидж. Больше продаж.",
+    seller_cta: "Подключить свой магазин",
+    seller_link: "Условия для продавцов →",
+    live_just_viewed: "Только что смотрели в AR",
+    live_min_ago: "мин назад",
+    pain_eyebrow: "Узнаёшь себя?",
+    pain_title: "Покупка двери — это стресс",
+    pain_sub: "ARdesign решает все три главных страха",
   },
   catalog: {
     title: "Каталог дверей",
-    search: "Поиск...",
-    filter_all: "Все",
-    filter_entrance: "Входные",
-    filter_interior: "Межкомнатные",
-    no_results: "Ничего не найдено",
-    view_ar: "Примерить AR",
+    search: "Поиск по названию или производителю...",
+    all_manufacturers: "Все производители",
+    sort_popular: "Популярные",
+    sort_cheaper: "Дешевле",
+    sort_pricier: "Дороже",
+    clear: "Очистить",
+    compare: "Сравнить",
+    choose_more: "Выберите ещё {{n}}",
+    hit: "Хит",
+    new: "Новинка",
+    not_found: "Ничего не найдено по запросу «{{q}}»",
+    reset_search: "Сбросить поиск",
+    no_models: "Нет моделей по выбранному фильтру",
+    compare_title: "Сравнение",
+    compare_close: "Закрыть",
+    manufacturer: "Производитель",
+    width_mm: "Ширина, мм",
+    height_mm: "Высота, мм",
     price: "Цена",
-    from: "от",
+    add_compare: "Добавить в сравнение",
+    remove_compare: "Убрать из сравнения",
+    door_slot: "+ Дверь {{n}}",
+    back: "Назад",
+    wishlist: "Избранное",
+    try_ar: "Примерить в AR",
+    entrance: "Входные двери",
+    interior: "Межкомнатные двери",
+    furniture: "Мебель",
+    lighting: "Освещение",
   },
   product: {
-    ar_view: "Примерить в AR",
+    ar_view: "Поставить в комнату",
+    ar_reset: "Переместить",
+    ar_scan_wall: "Медленно ведите к стене",
+    ar_scan_floor: "Медленно ведите к полу",
+    ar_scan_sub: "Найдите поверхность — нажмите для установки",
+    depth_badge: "Depth AR",
+    recommended: "Рекомендовано магазином",
+    ar_free: "AR бесплатно",
     reviews: "Отзывы",
     no_reviews: "Нет отзывов",
     add_review: "Оставить отзыв",
@@ -72,15 +106,31 @@ const ru = {
     manufacturer: "Производитель",
   },
   auth: {
-    login: "Войти",
-    register: "Зарегистрироваться",
-    logout: "Выйти",
+    login_title: "Добро пожаловать",
+    login_sub: "Войдите в свой аккаунт",
+    register_title: "Создать аккаунт",
+    register_sub: "Начните работу с ARdesign бесплатно",
+    login_btn: "Войти",
+    register_btn: "Создать аккаунт",
     email: "Email",
     password: "Пароль",
-    forgot: "Забыли пароль?",
-    no_account: "Нет аккаунта?",
+    password_hint: "Минимум 6 символов",
+    role_label: "Вы",
+    role_buyer: "🏠 Покупатель",
+    role_seller: "🏪 Продавец",
+    consent: "Принимаю",
+    consent_oferta: "публичную оферту",
+    consent_and: "и",
+    consent_privacy: "политику конфиденциальности",
+    consent_error: "Необходимо принять условия использования и политику конфиденциальности",
     have_account: "Уже есть аккаунт?",
-    consent: "Я принимаю условия оферты и политику конфиденциальности",
+    no_account: "Нет аккаунта?",
+    sign_in: "Войти",
+    create_free: "Создать бесплатно",
+    error_generic: "Ошибка",
+    meta_register: "Регистрация — ARdesign",
+    meta_login: "Вход — ARdesign",
+    meta_desc: "Войдите или зарегистрируйтесь в ARdesign",
   },
   settings: {
     title: "Настройки",
@@ -137,41 +187,93 @@ const ru = {
     upgrade_to_pro: "Перейти на Pro",
   },
   footer: {
-    privacy: "Политика конфиденциальности",
+    privacy: "Конфиденциальность",
     terms: "Оферта",
-    contact: "Контакты",
+    sellers: "Продавцам",
+    login: "Войти",
+    tagline: "WebAR для дверей · Беларусь · СНГ",
     rights: "Все права защищены",
+    payments: "Платежи обрабатываются через BePaid (WebPay). Оплата также через ЕРИП.",
   },
 };
 
 const en: DeepPartial<Translations> = {
-  nav: { home: "Home", catalog: "Catalog", dashboard: "Dashboard", settings: "Settings", billing: "Billing" },
+  nav: {
+    home: "Home",
+    catalog: "Catalog",
+    dashboard: "Dashboard",
+    settings: "Settings",
+    billing: "Billing",
+    login: "Sign in",
+    logout: "Sign out",
+    start_free: "Start free",
+  },
   home: {
     hero_title: "Try the door before you buy",
     hero_sub: "AR visualization right in your interior. No app needed.",
-    cta_catalog: "Open catalog",
-    cta_ar: "Try AR",
-    features_title: "Why ARdesign?",
-    f1_title: "No app needed",
-    f1_desc: "Works in any smartphone browser",
-    f2_title: "True scale",
-    f2_desc: "Door in exact dimensions at your doorway",
-    f3_title: "Fast",
-    f3_desc: "3D model loads in seconds",
+    cta_try: "Try for free",
+    cta_how: "How it works ↓",
+    hint_no_reg: "✓ No sign-up · 3 free AR views",
+    how_title: "Three steps to AR try-on",
+    how_sub: "From opening the site to result — under 15 seconds",
+    how_cta: "Try now — free",
+    catalog_title: "Catalog",
+    catalog_sub: "Try any item in your interior",
+    reviews_title: "What customers say",
+    pipeline_title: "How AI generation works",
+    pipeline_sub: "Upload a door photo — get a 3D model in 2 minutes",
+    seller_eyebrow: "For door sellers",
+    seller_title: "Let customers try your doors at home",
+    seller_desc: "Upload a photo — AI creates 3D. Buyers try it in their room. 64% fewer returns. Modern brand. More sales.",
+    seller_cta: "Connect your store",
+    seller_link: "Seller terms →",
+    live_just_viewed: "Just viewed in AR",
+    live_min_ago: "min ago",
+    pain_eyebrow: "Sound familiar?",
+    pain_title: "Buying a door is stressful",
+    pain_sub: "ARdesign solves all three major fears",
   },
   catalog: {
     title: "Door catalog",
-    search: "Search...",
-    filter_all: "All",
-    filter_entrance: "Entrance",
-    filter_interior: "Interior",
-    no_results: "Nothing found",
-    view_ar: "Try in AR",
+    search: "Search by name or manufacturer...",
+    all_manufacturers: "All manufacturers",
+    sort_popular: "Popular",
+    sort_cheaper: "Cheaper",
+    sort_pricier: "Pricier",
+    clear: "Clear",
+    compare: "Compare",
+    choose_more: "Choose {{n}} more",
+    hit: "Hot",
+    new: "New",
+    not_found: "Nothing found for «{{q}}»",
+    reset_search: "Clear search",
+    no_models: "No models for the selected filter",
+    compare_title: "Comparison",
+    compare_close: "Close",
+    manufacturer: "Manufacturer",
+    width_mm: "Width, mm",
+    height_mm: "Height, mm",
     price: "Price",
-    from: "from",
+    add_compare: "Add to comparison",
+    remove_compare: "Remove from comparison",
+    door_slot: "+ Door {{n}}",
+    back: "Back",
+    wishlist: "Wishlist",
+    try_ar: "Try in AR",
+    entrance: "Entrance doors",
+    interior: "Interior doors",
+    furniture: "Furniture",
+    lighting: "Lighting",
   },
   product: {
-    ar_view: "Try in AR",
+    ar_view: "Place in room",
+    ar_reset: "Move",
+    ar_scan_wall: "Slowly point at the wall",
+    ar_scan_floor: "Slowly point at the floor",
+    ar_scan_sub: "Find a surface — tap to place",
+    depth_badge: "Depth AR",
+    recommended: "Recommended by store",
+    ar_free: "AR free",
     reviews: "Reviews",
     no_reviews: "No reviews yet",
     add_review: "Leave a review",
@@ -181,15 +283,31 @@ const en: DeepPartial<Translations> = {
     manufacturer: "Manufacturer",
   },
   auth: {
-    login: "Sign in",
-    register: "Create account",
-    logout: "Sign out",
+    login_title: "Welcome back",
+    login_sub: "Sign in to your account",
+    register_title: "Create account",
+    register_sub: "Start with ARdesign for free",
+    login_btn: "Sign in",
+    register_btn: "Create account",
     email: "Email",
     password: "Password",
-    forgot: "Forgot password?",
-    no_account: "Don't have an account?",
+    password_hint: "Minimum 6 characters",
+    role_label: "You are",
+    role_buyer: "🏠 Buyer",
+    role_seller: "🏪 Seller",
+    consent: "I accept the",
+    consent_oferta: "terms of service",
+    consent_and: "and",
+    consent_privacy: "privacy policy",
+    consent_error: "Please accept the terms of service and privacy policy",
     have_account: "Already have an account?",
-    consent: "I accept the terms of service and privacy policy",
+    no_account: "Don't have an account?",
+    sign_in: "Sign in",
+    create_free: "Create for free",
+    error_generic: "Error",
+    meta_register: "Register — ARdesign",
+    meta_login: "Sign in — ARdesign",
+    meta_desc: "Sign in or register at ARdesign",
   },
   settings: {
     title: "Settings",
@@ -247,106 +365,17 @@ const en: DeepPartial<Translations> = {
   },
   footer: {
     privacy: "Privacy Policy",
-    terms: "Terms of Service",
-    contact: "Contact",
+    terms: "Terms",
+    sellers: "Sellers",
+    login: "Sign in",
+    tagline: "WebAR for doors · Belarus · CIS",
     rights: "All rights reserved",
+    payments: "Payments processed via BePaid (WebPay). Also available via ERIP.",
   },
-};
-
-const pl: DeepPartial<Translations> = {
-  nav: { home: "Strona główna", catalog: "Katalog", dashboard: "Panel", settings: "Ustawienia", billing: "Abonament" },
-  home: {
-    hero_title: "Wypróbuj drzwi przed zakupem",
-    hero_sub: "Wizualizacja AR w Twoim wnętrzu. Bez aplikacji.",
-    cta_catalog: "Otwórz katalog",
-    cta_ar: "Wypróbuj AR",
-  },
-  catalog: { title: "Katalog drzwi", search: "Szukaj...", filter_all: "Wszystkie", filter_entrance: "Wejściowe", filter_interior: "Wewnętrzne", no_results: "Nic nie znaleziono", view_ar: "Wypróbuj AR" },
-  auth: { login: "Zaloguj się", register: "Utwórz konto", logout: "Wyloguj", email: "Email", password: "Hasło", consent: "Akceptuję regulamin i politykę prywatności" },
-  settings: { title: "Ustawienia", language: "Język", theme_light: "Jasny", theme_dark: "Ciemny", theme_system: "Systemowy", delete_account: "Usuń konto", cancel: "Anuluj", download_data: "Pobierz moje dane" },
-  errors: { not_found: "Strona nie znaleziona", go_home: "Strona główna" },
-  footer: { privacy: "Polityka prywatności", terms: "Regulamin", contact: "Kontakt", rights: "Wszelkie prawa zastrzeżone" },
-};
-
-const de: DeepPartial<Translations> = {
-  nav: { home: "Startseite", catalog: "Katalog", dashboard: "Dashboard", settings: "Einstellungen", billing: "Tarif" },
-  home: {
-    hero_title: "Türe vor dem Kauf ausprobieren",
-    hero_sub: "AR-Visualisierung in Ihrem Interieur. Keine App nötig.",
-    cta_catalog: "Katalog öffnen",
-    cta_ar: "AR ausprobieren",
-  },
-  catalog: { title: "Türenkatalog", search: "Suchen...", filter_all: "Alle", filter_entrance: "Eingangstüren", filter_interior: "Innentüren", no_results: "Nichts gefunden", view_ar: "AR ansehen" },
-  auth: { login: "Anmelden", register: "Registrieren", logout: "Abmelden", email: "E-Mail", password: "Passwort", consent: "Ich akzeptiere die AGB und Datenschutzerklärung" },
-  settings: { title: "Einstellungen", language: "Sprache", theme_light: "Hell", theme_dark: "Dunkel", theme_system: "System", delete_account: "Konto löschen", cancel: "Abbrechen", download_data: "Meine Daten herunterladen" },
-  errors: { not_found: "Seite nicht gefunden", go_home: "Zur Startseite" },
-  footer: { privacy: "Datenschutzerklärung", terms: "AGB", contact: "Kontakt", rights: "Alle Rechte vorbehalten" },
-};
-
-const zh: DeepPartial<Translations> = {
-  nav: { home: "首页", catalog: "目录", dashboard: "仪表板", settings: "设置", billing: "套餐" },
-  home: {
-    hero_title: "购买前试门",
-    hero_sub: "直接在您的室内AR可视化。无需安装应用。",
-    cta_catalog: "打开目录",
-    cta_ar: "试用AR",
-  },
-  catalog: { title: "门目录", search: "搜索...", filter_all: "全部", filter_entrance: "入户门", filter_interior: "室内门", no_results: "未找到结果", view_ar: "AR试用" },
-  auth: { login: "登录", register: "注册", logout: "退出", email: "邮箱", password: "密码", consent: "我接受服务条款和隐私政策" },
-  settings: { title: "设置", language: "语言", theme_light: "亮色", theme_dark: "深色", theme_system: "系统", delete_account: "删除账户", cancel: "取消", download_data: "下载我的数据" },
-  errors: { not_found: "页面未找到", go_home: "返回首页" },
-  footer: { privacy: "隐私政策", terms: "服务条款", contact: "联系我们", rights: "版权所有" },
-};
-
-const ar: DeepPartial<Translations> = {
-  nav: { home: "الرئيسية", catalog: "الكتالوج", dashboard: "لوحة التحكم", settings: "الإعدادات", billing: "الاشتراك" },
-  home: {
-    hero_title: "جرّب الباب قبل الشراء",
-    hero_sub: "تصور الواقع المعزز في غرفتك. بدون تطبيق.",
-    cta_catalog: "فتح الكتالوج",
-    cta_ar: "تجربة AR",
-  },
-  catalog: { title: "كتالوج الأبواب", search: "بحث...", filter_all: "الكل", filter_entrance: "أبواب خارجية", filter_interior: "أبواب داخلية", no_results: "لا توجد نتائج", view_ar: "عرض AR" },
-  auth: { login: "تسجيل الدخول", register: "إنشاء حساب", logout: "تسجيل الخروج", email: "البريد الإلكتروني", password: "كلمة المرور", consent: "أوافق على الشروط وسياسة الخصوصية" },
-  settings: { title: "الإعدادات", language: "اللغة", theme_light: "فاتح", theme_dark: "داكن", theme_system: "النظام", delete_account: "حذف الحساب", cancel: "إلغاء", download_data: "تنزيل بياناتي" },
-  errors: { not_found: "الصفحة غير موجودة", go_home: "الصفحة الرئيسية" },
-  footer: { privacy: "سياسة الخصوصية", terms: "شروط الخدمة", contact: "اتصل بنا", rights: "جميع الحقوق محفوظة" },
-};
-
-const fr: DeepPartial<Translations> = {
-  nav: { home: "Accueil", catalog: "Catalogue", dashboard: "Tableau de bord", settings: "Paramètres", billing: "Abonnement" },
-  home: {
-    hero_title: "Essayez la porte avant d'acheter",
-    hero_sub: "Visualisation AR dans votre intérieur. Sans application.",
-    cta_catalog: "Ouvrir le catalogue",
-    cta_ar: "Essayer l'AR",
-  },
-  catalog: { title: "Catalogue de portes", search: "Rechercher...", filter_all: "Tout", filter_entrance: "Portes d'entrée", filter_interior: "Portes intérieures", no_results: "Aucun résultat", view_ar: "Voir en AR" },
-  auth: { login: "Se connecter", register: "Créer un compte", logout: "Se déconnecter", email: "E-mail", password: "Mot de passe", consent: "J'accepte les CGU et la politique de confidentialité" },
-  settings: { title: "Paramètres", language: "Langue", theme_light: "Clair", theme_dark: "Sombre", theme_system: "Système", delete_account: "Supprimer le compte", cancel: "Annuler", download_data: "Télécharger mes données" },
-  errors: { not_found: "Page introuvable", go_home: "Accueil" },
-  footer: { privacy: "Politique de confidentialité", terms: "CGU", contact: "Contact", rights: "Tous droits réservés" },
-};
-
-const es: DeepPartial<Translations> = {
-  nav: { home: "Inicio", catalog: "Catálogo", dashboard: "Panel", settings: "Ajustes", billing: "Suscripción" },
-  home: {
-    hero_title: "Prueba la puerta antes de comprar",
-    hero_sub: "Visualización AR en tu interior. Sin aplicación.",
-    cta_catalog: "Abrir catálogo",
-    cta_ar: "Probar AR",
-  },
-  catalog: { title: "Catálogo de puertas", search: "Buscar...", filter_all: "Todo", filter_entrance: "Puertas de entrada", filter_interior: "Puertas interiores", no_results: "Sin resultados", view_ar: "Ver en AR" },
-  auth: { login: "Iniciar sesión", register: "Crear cuenta", logout: "Cerrar sesión", email: "Correo", password: "Contraseña", consent: "Acepto los términos y la política de privacidad" },
-  settings: { title: "Ajustes", language: "Idioma", theme_light: "Claro", theme_dark: "Oscuro", theme_system: "Sistema", delete_account: "Eliminar cuenta", cancel: "Cancelar", download_data: "Descargar mis datos" },
-  errors: { not_found: "Página no encontrada", go_home: "Inicio" },
-  footer: { privacy: "Política de privacidad", terms: "Términos de servicio", contact: "Contacto", rights: "Todos los derechos reservados" },
 };
 
 // ─── Merged translation table ─────────────────────────────────────────────────
-export const translations: Record<Lang, DeepPartial<Translations>> = {
-  ru, en, pl, de, zh, ar, fr, es,
-};
+export const translations: Record<Lang, DeepPartial<Translations>> = { ru, en };
 
 // ─── Helper: deeply merge fallback (ru) with partial lang ────────────────────
 function merge<T extends object>(base: T, over: DeepPartial<T>): T {
@@ -371,15 +400,10 @@ export function getTranslations(lang: Lang): Translations {
 
 // ─── Language detection ───────────────────────────────────────────────────────
 export function detectLang(): Lang {
-  // 1. localStorage preference
   const stored = localStorage.getItem("lang") as Lang | null;
   if (stored && SUPPORTED_LANGS.includes(stored)) return stored;
-
-  // 2. Browser language
   const nav = navigator.language?.slice(0, 2).toLowerCase() as Lang;
   if (nav && SUPPORTED_LANGS.includes(nav)) return nav;
-
-  // 3. Default to Russian (primary market)
   return "ru";
 }
 
