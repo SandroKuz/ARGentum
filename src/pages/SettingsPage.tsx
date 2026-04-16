@@ -3,8 +3,10 @@ import { Link, useNavigate } from "react-router-dom";
 import { useSession } from "../hooks/useSession";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 import { useTheme, type Theme } from "../hooks/useTheme";
+import { useLocale } from "../hooks/useLocale";
 import { toast } from "../hooks/useToast";
 import { MetaTags } from "../components/MetaTags";
+import { LanguageSwitcher } from "../components/LanguageSwitcher";
 import { apiFetch, deleteAccount } from "../lib/api";
 
 // ── Push notification helpers ─────────────────────────────────────────────
@@ -49,6 +51,7 @@ export function SettingsPage() {
   useAuthGuard();
   const { user, logout } = useSession();
   const { theme, setTheme } = useTheme();
+  const { t } = useLocale();
   const navigate = useNavigate();
   const [apiKeyVisible, setApiKeyVisible] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -320,6 +323,24 @@ export function SettingsPage() {
                 aria-label="Toggle push notifications"
                 style={{ flexShrink: 0 }}
               />
+            </div>
+          </div>
+        </div>
+
+        {/* Language */}
+        <div className="settings-section">
+          <p className="settings-section-label">{t("settings.language")}</p>
+          <div className="settings-card">
+            <div className="settings-row" style={{ justifyContent: "space-between" }}>
+              <div className="settings-row-icon" style={{ background: "rgba(0,113,227,.12)", color: "#0071e3" }}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="10" /><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+                </svg>
+              </div>
+              <div className="settings-row-info" style={{ flex: 1 }}>
+                <p className="settings-row-label">{t("settings.language")}</p>
+              </div>
+              <LanguageSwitcher />
             </div>
           </div>
         </div>
