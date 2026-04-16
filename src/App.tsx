@@ -2,6 +2,7 @@ import { lazy, Suspense, useState, useEffect } from "react";
 import { Routes, Route } from "react-router-dom";
 import { SessionContext, useSessionProvider } from "./hooks/useSession";
 import { useTheme } from "./hooks/useTheme";
+import { LocaleContext, createLocaleState } from "./hooks/useLocale";
 import { PwaPrompt } from "./components/PwaPrompt";
 import { CookieBanner } from "./components/CookieBanner";
 import { ErrorBoundary } from "./components/ErrorBoundary";
@@ -45,6 +46,7 @@ function PageLoader() {
 
 export default function App() {
   const session = useSessionProvider();
+  const locale = createLocaleState();
   useTheme();
 
   const [searchOpen, setSearchOpen] = useState(false);
@@ -62,6 +64,7 @@ export default function App() {
   }, []);
 
   return (
+    <LocaleContext.Provider value={locale}>
     <SessionContext.Provider value={session}>
       <ErrorBoundary>
       <Suspense fallback={<PageLoader />}>
@@ -110,5 +113,6 @@ export default function App() {
       <ToastContainer />
       </ErrorBoundary>
     </SessionContext.Provider>
+    </LocaleContext.Provider>
   );
 }
