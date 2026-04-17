@@ -476,6 +476,7 @@ async function startServer() {
   // Higher body limit for 3D generation and product creation (base64 thumbnails)
   app.use("/api/seller/generate-3d", express.json({ limit: "10mb" }));
   app.use("/api/seller/products", express.json({ limit: "10mb" }));
+  app.use("/api/ar/try-object", express.json({ limit: "10mb" }));
   // BePaid webhook — MUST use raw body for correct HMAC-SHA256 verification.
   // JSON.stringify(parsed body) has non-deterministic key order → signature mismatch.
   app.use("/api/payments/webhook", express.raw({ type: "application/json", limit: "50kb" }));

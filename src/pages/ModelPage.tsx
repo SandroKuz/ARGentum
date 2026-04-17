@@ -236,6 +236,33 @@ export function ModelPage() {
           </button>
         )}
 
+        {/* Share button — viral loop: user shares AR screenshot with friends */}
+        {arStatus === "placed" && (
+          <button
+            className="ar-share-fab"
+            aria-label="Поделиться"
+            onClick={async () => {
+              const shareData: ShareData = {
+                title: `${product?.name} — примерь у себя дома`,
+                text: `Смотри как выглядит "${product?.name}" у меня в комнате! Примерь сам — без приложения.`,
+                url: window.location.href,
+              };
+              if (navigator.canShare?.(shareData)) {
+                try { await navigator.share(shareData); } catch { /* cancelled */ }
+              } else {
+                await navigator.clipboard.writeText(window.location.href).catch(() => {});
+                import("../hooks/useToast").then(({ toast }) => toast.info("Ссылка скопирована!", "🔗"));
+              }
+            }}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" />
+              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" /><line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+            </svg>
+            <span>Поделиться</span>
+          </button>
+        )}
+
         <ArOverlay viewerRef={viewerRef} visible={arStatus === "placed"} />
       </div>
 
