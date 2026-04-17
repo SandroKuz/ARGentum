@@ -52,6 +52,7 @@ export function ModelPage() {
     arStatus, arWasPlaced, arSupported, arStarted, arLoading,
     showPaywall, setShowPaywall,
     showConfetti, setShowConfetti,
+    showScanHint,
     handleArStart,
   } = useArSession(product, viewerRef, isReferral);
 
@@ -154,10 +155,17 @@ export function ModelPage() {
 
       {/* Full-height 3D viewer */}
       <div className="model-viewer-fill">
+        {product.model_url?.startsWith("pending:") && (
+          <div className="model-pending-overlay">
+            <div className="model-pending-spinner" />
+            <p className="model-pending-title">3D модель генерируется</p>
+            <p className="model-pending-sub">Обычно занимает 1–2 минуты. Обновите страницу чуть позже.</p>
+          </div>
+        )}
         <model-viewer
           ref={viewerRef}
           id="ar-viewer"
-          src={product.model_url}
+          src={product.model_url?.startsWith("pending:") ? undefined : product.model_url}
           ar=""
           ar-modes="webxr scene-viewer quick-look"
           ar-scale="fixed"
@@ -198,11 +206,17 @@ export function ModelPage() {
               <rect x="10" y="2" width="16" height="28" rx="4" stroke="white" strokeWidth="2.2" fill="none" />
               <circle cx="18" cy="26" r="2" fill="white" fillOpacity=".7" />
             </svg>
-            <div className="ar-scan-badge">
+            <div className={`ar-scan-badge ${showScanHint ? "ar-scan-badge--hint" : ""}`}>
               <span className="ar-scan-hint">
-                {arPlacement === "wall" ? t("product.ar_scan_wall") : t("product.ar_scan_floor")}
+                {showScanHint
+                  ? "Поверхность не найдена"
+                  : arPlacement === "wall" ? t("product.ar_scan_wall") : t("product.ar_scan_floor")}
               </span>
-              <span className="ar-scan-sub">{t("product.ar_scan_sub")}</span>
+              <span className="ar-scan-sub">
+                {showScanHint
+                  ? "Отойдите от объектов, медленно наведите камеру на пол при хорошем освещении"
+                  : t("product.ar_scan_sub")}
+              </span>
             </div>
           </div>
         )}

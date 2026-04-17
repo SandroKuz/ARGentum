@@ -110,15 +110,25 @@ export function ModelSheet({
 
       {arSupported === false && (
         <div className="ar-not-supported">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ff9500" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="12" cy="12" r="10" />
-            <line x1="12" y1="8" x2="12" y2="12" />
-            <line x1="12" y1="16" x2="12.01" y2="16" />
-          </svg>
-          <div>
-            <p className="ar-ns-title">AR недоступен на этом устройстве</p>
-            <p className="ar-ns-sub">Для AR примерки используйте iPhone или Android-смартфон</p>
+          <div className="ar-ns-text">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ff9500" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="8" x2="12" y2="12" />
+              <line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+            <div>
+              <p className="ar-ns-title">AR работает только на смартфоне</p>
+              <p className="ar-ns-sub">Отсканируйте QR-код телефоном — откроется сразу на эту страницу</p>
+            </div>
           </div>
+          <img
+            className="ar-ns-qr"
+            src={`https://api.qrserver.com/v1/create-qr-code/?size=112x112&data=${encodeURIComponent(window.location.href)}&bgcolor=ffffff&color=000000&margin=6`}
+            alt="QR-код для открытия на смартфоне"
+            width={112}
+            height={112}
+            loading="lazy"
+          />
         </div>
       )}
 

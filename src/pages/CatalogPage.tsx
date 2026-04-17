@@ -400,9 +400,14 @@ export function CatalogPage() {
 
                   {/* Tap card → model detail */}
                   <Link to={`/model/${p.id}`} className="product-card-link">
-                    {p.thumbnail_url
-                      ? <LazyImg src={p.thumbnail_url} alt={p.name} className="product-thumb" aspect="4 / 5" />
-                      : <DoorThumb category={p.category} />}
+                    <div className="product-thumb-wrap">
+                      {p.thumbnail_url
+                        ? <LazyImg src={p.thumbnail_url} alt={p.name} className="product-thumb" aspect="4 / 5" />
+                        : <DoorThumb category={p.category} />}
+                      {p.model_url && !p.model_url.startsWith("pending:") && (
+                        <span className="product-3d-badge" title="Есть 3D-модель для AR">3D</span>
+                      )}
+                    </div>
                     <div className="product-info">
                       {p.manufacturer_name && (
                         <span className="product-mfr">{p.manufacturer_name}</span>

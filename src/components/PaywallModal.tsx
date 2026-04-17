@@ -44,7 +44,9 @@ export function PaywallModal({ onClose }: { onClose: () => void }) {
 
         <h2 className="modal-title">Бесплатные просмотры закончились</h2>
         <p className="modal-text">
-          Оформите Pro для безлимитного AR-просмотра дверей в вашем пространстве.
+          {user?.ar_credits != null && user.ar_credits > 0
+            ? `У вас осталось ${user.ar_credits} AR-просмотров. Пополните пакет или перейдите на Pro.`
+            : "Оформите Pro для безлимитного AR-просмотра дверей в вашем пространстве."}
         </p>
 
         <div className="plan-card">
