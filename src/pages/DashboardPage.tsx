@@ -27,12 +27,17 @@ export function DashboardPage() {
       .then(ps => setMyProducts(ps.slice(0, 5)))
       .catch(() => {});
     if (user.role === "seller" || user.role === "admin") {
-      getSellerStats().then(setSellerStats).catch(() => {});
-      getMyProducts()
-        .then(ps => setRecentProducts(ps.sort((a, b) => b.ar_views - a.ar_views).slice(0, 4)))
-        .catch(() => {});
-      getSellerTrending().then(setTrendingProducts).catch(() => {});
-      getSellerForecast().then(setForecast).catch(() => {});
+      Promise.all([
+        getSellerStats(),
+        getMyProducts(),
+        getSellerTrending(),
+        getSellerForecast(),
+      ]).then(([stats, products, trending, fc]) => {
+        setSellerStats(stats);
+        setRecentProducts(products.sort((a, b) => b.ar_views - a.ar_views).slice(0, 4));
+        setTrendingProducts(trending);
+        setForecast(fc);
+      }).catch(() => {});
     }
   }, [user, sellerSlug]);
 
@@ -87,7 +92,6 @@ export function DashboardPage() {
       </header>
 
       <main className="dash-body">
-        {/* Stats grid */}
         <section className="dash-section">
           <h2 className="dash-section-title">Обзор</h2>
           <div className="dash-stats">
@@ -102,7 +106,6 @@ export function DashboardPage() {
           </div>
         </section>
 
-        {/* Quick actions */}
         <section className="dash-section">
           <h2 className="dash-section-title">Быстрые действия</h2>
           <div className="dash-actions">
@@ -165,7 +168,6 @@ export function DashboardPage() {
           </div>
         </section>
 
-        {/* Referral links — sellers share these with customers */}
         <section className="dash-section">
           <h2 className="dash-section-title">Ссылки для покупателей</h2>
           <p className="dash-section-sub">Отправьте клиенту — он откроет AR бесплатно</p>
@@ -205,7 +207,6 @@ export function DashboardPage() {
           </div>
         </section>
 
-        {/* Top AR products — real data */}
         {recentProducts.length > 0 && (
           <section className="dash-section">
             <div className="dash-section-header">
@@ -233,7 +234,6 @@ export function DashboardPage() {
           </section>
         )}
 
-        {/* Trending this week — growth rate */}
         {trendingProducts.length > 0 && (
           <section className="dash-section">
             <div className="dash-section-header">
@@ -260,7 +260,6 @@ export function DashboardPage() {
           </section>
         )}
 
-        {/* Forecast — predictive AR views for next 7 days */}
         {forecast.some(f => f.forecast_views_next_week > 0) && (
           <section className="dash-section">
             <div className="dash-section-header">

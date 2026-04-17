@@ -1,6 +1,7 @@
 import { Router } from "express";
 import type { RouteDeps, AuthRequest } from "./_types.js";
 import { askClaude } from "../lib/claude.js";
+import { catalogCache, feedCache } from "../lib/cache.js";
 
 const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent";
 
@@ -22,7 +23,6 @@ async function fetchGemini(apiKey: string, prompt: string): Promise<string> {
 export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY, ANTHROPIC_API_KEY }: RouteDeps) {
   const router = Router();
 
-  // GET /api/admin/products
   router.get("/products", requireAdmin, (_req, res) => {
     const rows = db.prepare(`
       SELECT p.*, u.email as seller_email
@@ -32,7 +32,6 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
     res.json({ products: rows });
   });
 
-  // POST /api/admin/products/:id/toggle
   router.post("/products/:id/toggle", requireAdmin, (req: AuthRequest, res) => {
     const id = parseId(req.params.id);
     if (!id) return res.status(400).json({ error: "Invalid product id" });
@@ -44,7 +43,6 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
     res.json({ ok: true });
   });
 
-  // GET /api/admin/stats
   router.get("/stats", requireAdmin, (_req, res) => {
     res.json({
       total_products:  dbCount("SELECT count(*) as c FROM products"),
@@ -56,7 +54,6 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
     });
   });
 
-  // GET /api/admin/audit?action=&limit=100
   router.get("/audit", requireAdmin, (req, res) => {
     const action = typeof req.query.action === "string" ? req.query.action : null;
     const limit  = Math.min(500, Number(req.query.limit) || 100);
@@ -66,7 +63,6 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
     res.json(rows);
   });
 
-  // GET /api/admin/ar-scout — stored AR market insights
   router.get("/ar-scout", requireAdmin, (_req, res) => {
     const rows = db.prepare(
       "SELECT * FROM ar_insights ORDER BY priority ASC, created_at DESC LIMIT 50"
@@ -74,7 +70,6 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
     res.json(rows);
   });
 
-  // POST /api/admin/ar-scout/run — trigger Claude AR market analysis
   router.post("/ar-scout/run", requireAdmin, async (_req: AuthRequest, res) => {
     if (!ANTHROPIC_API_KEY && !GEMINI_API_KEY) {
       const seed = [
@@ -132,7 +127,6 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
     }
   });
 
-  // GET /api/admin/security — threat summary: blocked IPs, login fail clusters
   router.get("/security", requireAdmin, (_req, res) => {
     const blockedIps = db.prepare(`
       SELECT target as ip, COUNT(*) as block_count, MAX(created_at) as last_seen
@@ -169,32 +163,26 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
     res.json({ blocked_ips: blockedIps, fail_clusters: failClusters, total_fails_24h: totalFails24h, total_blocks_24h: totalBlocks24h });
   });
 
-  // GET /api/admin/cache-stats — LRU cache diagnostics
   router.get("/cache-stats", requireAdmin, (_req, res) => {
-    const { catalogCache, feedCache } = require("../lib/cache.js") as typeof import("../lib/cache.js");
     res.json({
       catalog: catalogCache.stats(),
       feed: feedCache.stats(),
     });
   });
 
-  // GET /api/admin/health-deep — deep security + integrity check
   router.get("/health-deep", requireAdmin, (req, res) => {
     const checks: { name: string; ok: boolean; detail: string }[] = [];
 
-    // 1. DB integrity
     try {
       const dbOk = (db.prepare("PRAGMA integrity_check").get() as { integrity_check: string }).integrity_check === "ok";
       checks.push({ name: "db_integrity", ok: dbOk, detail: dbOk ? "ok" : "FAIL" });
     } catch (e) { checks.push({ name: "db_integrity", ok: false, detail: String(e) }); }
 
-    // 2. Foreign keys enforced
     try {
       const fk = (db.prepare("PRAGMA foreign_keys").get() as { foreign_keys: number }).foreign_keys;
       checks.push({ name: "foreign_keys", ok: fk === 1, detail: fk === 1 ? "ON" : "OFF" });
     } catch (e) { checks.push({ name: "foreign_keys", ok: false, detail: String(e) }); }
 
-    // 3. JWT_SECRET is non-default in prod
     const isProd = process.env.NODE_ENV === "production";
     const jwtDefault = !process.env.JWT_SECRET;
     checks.push({
@@ -203,34 +191,29 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
       detail: isProd && jwtDefault ? "INSECURE: using dev default in production!" : "ok",
     });
 
-    // 4. WAL mode active
     try {
       const wal = (db.prepare("PRAGMA journal_mode").get() as { journal_mode: string }).journal_mode;
       checks.push({ name: "wal_mode", ok: wal === "wal", detail: wal });
     } catch (e) { checks.push({ name: "wal_mode", ok: false, detail: String(e) }); }
 
-    // 5. No orphaned sessions (> 30 days old)
     try {
       const orphans = (db.prepare("SELECT COUNT(*) as c FROM sessions WHERE created_at < datetime('now', '-30 days')").get() as { c: number }).c;
       checks.push({ name: "stale_sessions", ok: orphans < 1000, detail: `${orphans} stale sessions` });
     } catch (e) { checks.push({ name: "stale_sessions", ok: false, detail: String(e) }); }
 
-    // 6. Audit log reachable
     try {
       const logSize = (db.prepare("SELECT COUNT(*) as c FROM audit_log").get() as { c: number }).c;
       checks.push({ name: "audit_log", ok: true, detail: `${logSize} entries` });
     } catch (e) { checks.push({ name: "audit_log", ok: false, detail: String(e) }); }
 
-    // 7. Recent agent activity (agents running?)
     try {
       const lastAgent = db.prepare(
         "SELECT created_at FROM audit_log WHERE action LIKE 'agent:%' ORDER BY created_at DESC LIMIT 1"
       ).get() as { created_at: string } | undefined;
-      const agentsOk = !!lastAgent;
-      checks.push({ name: "background_agents", ok: agentsOk, detail: lastAgent ? `last: ${lastAgent.created_at}` : "no agent activity yet" });
+      checks.push({ name: "background_agents", ok: !!lastAgent, detail: lastAgent ? `last: ${lastAgent.created_at}` : "no agent activity yet" });
     } catch (e) { checks.push({ name: "background_agents", ok: false, detail: String(e) }); }
 
-    // 8. CSP header present
+    // CSP set by Helmet middleware — verify it propagated to this response
     const cspHeader = res.getHeader("Content-Security-Policy");
     checks.push({ name: "csp_header", ok: !!cspHeader, detail: cspHeader ? "set by helmet" : "missing" });
 
@@ -242,7 +225,6 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
     });
   });
 
-  // POST /api/admin/seed-synthetic — generate synthetic test data
   router.post("/seed-synthetic", requireAdmin, (req: AuthRequest, res) => {
     if (process.env.NODE_ENV === "production") {
       return res.status(403).json({ error: "Synthetic seeding disabled in production" });
@@ -255,13 +237,12 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
     const MODELS = ["/models/russian_entrance_door.glb", "/models/wooden_door.glb", "/models/door_with_frame.glb"];
 
     // Get or create synthetic seller
-    let syntheticSeller = db.prepare("SELECT id FROM users WHERE email = 'synthetic@ardesign.by'").get() as { id: number } | undefined;
-    if (!syntheticSeller) {
-      db.prepare("INSERT OR IGNORE INTO users (email, password_hash, role, consent_given_at, consent_version) VALUES (?, ?, 'seller', datetime('now'), '1.0')")
-        .run("synthetic@ardesign.by", "$2b$10$fakehashforsyntheticseller00000000");
-      syntheticSeller = db.prepare("SELECT id FROM users WHERE email = 'synthetic@ardesign.by'").get() as { id: number };
-    }
-    const sellerId = syntheticSeller!.id;
+    const existingSeller = db.prepare("SELECT id FROM users WHERE email = 'synthetic@ardesign.by'").get() as { id: number } | undefined;
+    const sellerId = existingSeller?.id ?? Number(
+      db.prepare("INSERT INTO users (email, password_hash, role, consent_given_at, consent_version) VALUES (?, ?, 'seller', datetime('now'), '1.0')")
+        .run("synthetic@ardesign.by", "$2b$10$fakehashforsyntheticseller00000000")
+        .lastInsertRowid
+    );
 
     const insertProduct = db.prepare(`
       INSERT INTO products (name, category, price, model_url, seller_id, is_active, width_mm, height_mm, depth_mm)
@@ -297,7 +278,6 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
     res.json({ ok: true, created: created.length, product_ids: created.slice(0, 10) });
   });
 
-  // GET /api/admin/pain-analysis — consumer pain points from reviews + conversion data
   router.get("/pain-analysis", requireAdmin, async (_req, res) => {
     // Products with high AR views but zero reviews (conversion gap)
     const conversionGap = db.prepare(`
@@ -358,7 +338,7 @@ ${reviewText}
     res.json({
       conversion_gap: conversionGap,
       low_rated: lowRated,
-      pain_summary: painSummary ?? (oneStarReviews.length === 0 ? "Нет отзывов с оценкой 1 звезда" : "Gemini не настроен"),
+      pain_summary: painSummary ?? (oneStarReviews.length === 0 ? "Нет отзывов с оценкой 1 звезда" : "AI не настроен"),
       one_star_count: oneStarReviews.length,
     });
   });

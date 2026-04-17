@@ -34,6 +34,35 @@ const CREDIT_PACKS = [
   { id: "l", views: 500, price_byn: 35_00, label: "Бизнес" },
 ] as const;
 
+async function createBePaydCheckout(
+  shopId: string, shopKey: string,
+  order: { id: string; amount: number; description: string },
+  successUrl: string,
+): Promise<string> {
+  const credentials = Buffer.from(`${shopId}:${shopKey}`).toString("base64");
+  const r = await fetch(BEPAID_API_URL, {
+    method: "POST",
+    headers: { Authorization: `Basic ${credentials}`, "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({
+      checkout: {
+        transaction_type: "payment",
+        order: { currency: "BYR", ...order },
+        settings: {
+          success_url: successUrl,
+          decline_url: successUrl.replace(/\?.*/, "") + "?error=1",
+          fail_url:    successUrl.replace(/\?.*/, "") + "?error=1",
+          notification_url: `${process.env.API_URL || "http://localhost:3000"}/api/payments/webhook`,
+          language: "ru",
+        },
+      },
+    }),
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!r.ok) throw new Error("Платёжная система недоступна. Попробуйте позже.");
+  const data = await r.json() as { checkout: { redirect_url: string } };
+  return data.checkout.redirect_url;
+}
+
 export function paymentsRouter({ db, authenticate, BEPAID_SHOP_ID, BEPAID_SHOP_KEY }: RouteDeps) {
   const router = Router();
 
@@ -62,37 +91,14 @@ export function paymentsRouter({ db, authenticate, BEPAID_SHOP_ID, BEPAID_SHOP_K
 
     const orderId = `credits_${pack.views}_${user.id}_${Date.now()}`;
     try {
-      const payload = {
-        checkout: {
-          transaction_type: "payment",
-          order: {
-            id: orderId,
-            currency: "BYR",
-            amount: pack.price_byn,
-            description: `ARdesign ${pack.label} — ${pack.views} AR просмотров`,
-          },
-          settings: {
-            success_url: `${returnBase}/billing?success=credits&n=${pack.views}`,
-            decline_url:  `${returnBase}/billing?error=1`,
-            fail_url:     `${returnBase}/billing?error=1`,
-            notification_url: `${process.env.API_URL || "http://localhost:3000"}/api/payments/webhook`,
-            language: "ru",
-          },
-          customer: { email: req.body.email || undefined },
-        },
-      };
-      const credentials = Buffer.from(`${BEPAID_SHOP_ID}:${BEPAID_SHOP_KEY}`).toString("base64");
-      const r = await fetch(BEPAID_API_URL, {
-        method: "POST",
-        headers: { "Authorization": `Basic ${credentials}`, "Content-Type": "application/json", "Accept": "application/json" },
-        body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(10000),
-      });
-      if (!r.ok) return res.status(502).json({ error: "Платёжная система недоступна. Попробуйте позже." });
-      const data = await r.json() as { checkout: { redirect_url: string } };
-      res.json({ checkout_url: data.checkout.redirect_url });
-    } catch {
-      res.status(502).json({ error: "Платёжная система недоступна. Попробуйте позже." });
+      const url = await createBePaydCheckout(
+        BEPAID_SHOP_ID, BEPAID_SHOP_KEY,
+        { id: orderId, amount: pack.price_byn, description: `ARdesign ${pack.label} — ${pack.views} AR просмотров` },
+        `${returnBase}/billing?success=credits&n=${pack.views}`,
+      );
+      res.json({ checkout_url: url });
+    } catch (e) {
+      res.status(502).json({ error: (e as Error).message });
     }
   });
 
@@ -111,51 +117,15 @@ export function paymentsRouter({ db, authenticate, BEPAID_SHOP_ID, BEPAID_SHOP_K
     }
 
     const orderId = `pro_${user.id}_${Date.now()}`;
-
     try {
-      const payload = {
-        checkout: {
-          transaction_type: "payment",
-          order: {
-            id: orderId,
-            currency: "BYR",
-            amount: PRO_PRICE_BYN,
-            description: "ARdesign Pro — 30 дней безлимитных AR просмотров",
-          },
-          settings: {
-            success_url: `${returnBase}/billing?success=1`,
-            decline_url:  `${returnBase}/billing?error=1`,
-            fail_url:     `${returnBase}/billing?error=1`,
-            notification_url: `${process.env.API_URL || "http://localhost:3000"}/api/payments/webhook`,
-            language: "ru",
-          },
-          customer: { email: req.body.email || undefined },
-        },
-      };
-
-      const credentials = Buffer.from(`${BEPAID_SHOP_ID}:${BEPAID_SHOP_KEY}`).toString("base64");
-      const r = await fetch(BEPAID_API_URL, {
-        method: "POST",
-        headers: {
-          "Authorization": `Basic ${credentials}`,
-          "Content-Type": "application/json",
-          "Accept": "application/json",
-        },
-        body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(10000),
-      });
-
-      if (!r.ok) {
-        const err = await r.json().catch(() => ({}));
-        console.error("[BePaid] Checkout error:", err);
-        return res.status(502).json({ error: "Платёжная система недоступна. Попробуйте позже." });
-      }
-
-      const data = await r.json() as { checkout: { redirect_url: string } };
-      res.json({ checkout_url: data.checkout.redirect_url });
+      const url = await createBePaydCheckout(
+        BEPAID_SHOP_ID, BEPAID_SHOP_KEY,
+        { id: orderId, amount: PRO_PRICE_BYN, description: "ARdesign Pro — 30 дней безлимитных AR просмотров" },
+        `${returnBase}/billing?success=1`,
+      );
+      res.json({ checkout_url: url });
     } catch (e) {
-      console.error("[BePaid] Network error:", e);
-      res.status(502).json({ error: "Платёжная система недоступна. Попробуйте позже." });
+      res.status(502).json({ error: (e as Error).message });
     }
   });
 
