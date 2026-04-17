@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 import { MetaTags } from "../components/MetaTags";
@@ -6,6 +6,12 @@ import { getMyProducts, updateMyProduct, deleteMyProduct } from "../lib/api";
 import { toast } from "../hooks/useToast";
 import { formatPrice } from "../lib/utils";
 import type { SellerProduct } from "../lib/api";
+
+const CATEGORY_LABELS: Record<string, string> = {
+  entrance: "Входная", interior: "Межком.", furniture: "Мебель",
+  lighting: "Освещение", bathroom: "Ванная", kitchen: "Кухня",
+  bedroom: "Спальня", office: "Офис", outdoor: "Улица", decor: "Декор",
+};
 
 export function MyProductsPage() {
   useAuthGuard();
@@ -18,11 +24,30 @@ export function MyProductsPage() {
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
 
-  useEffect(() => {
+  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const load = () =>
     getMyProducts()
       .then(ps => { setProducts(ps); setLoading(false); })
       .catch(() => { toast.error("Не удалось загрузить товары"); setLoading(false); });
+
+  useEffect(() => {
+    void load();
   }, []);
+
+  // Poll every 12s while any product is still generating a 3D model.
+  useEffect(() => {
+    const hasPending = products.some(p => p.model_url?.startsWith("pending:"));
+    if (hasPending && !pollRef.current) {
+      pollRef.current = setInterval(() => void load(), 12_000);
+    } else if (!hasPending && pollRef.current) {
+      clearInterval(pollRef.current);
+      pollRef.current = null;
+    }
+    return () => {
+      if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null; }
+    };
+  }, [products]);
 
   const startEdit = (p: SellerProduct) => {
     setEditingId(p.id);
@@ -185,7 +210,14 @@ function ProductCard({ product: p, isEditing, editName, editPrice, saving,
               </svg>
             </div>
         }
-        {p.model_url && <div className="my-product-ar-badge">3D</div>}
+        {p.model_url?.startsWith("pending:")
+          ? <div className="my-product-ar-badge my-product-ar-badge--pending">
+              <span className="my-product-ar-spinner" />
+            </div>
+          : p.model_url
+            ? <div className="my-product-ar-badge">3D</div>
+            : null
+        }
       </div>
 
       <div className="my-product-body">
@@ -209,7 +241,7 @@ function ProductCard({ product: p, isEditing, editName, editPrice, saving,
               <span className="my-product-price">{formatPrice(p.price)}</span>
               <span className="my-product-views">{p.ar_views} AR</span>
               <span className={`my-product-cat my-product-cat--${p.category}`}>
-                {p.category === "interior" ? "Межком." : "Входная"}
+                {CATEGORY_LABELS[p.category] ?? p.category}
               </span>
             </div>
             <div className="my-product-actions">
