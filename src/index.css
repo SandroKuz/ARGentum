@@ -128,8 +128,7 @@ body {
   min-height: 100dvh;           /* dvh = dynamic viewport height — key mobile fix */
   overflow: hidden;             /* no body scroll; pages scroll internally */
   overscroll-behavior: none;    /* disable iOS rubber-band bounce */
-  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI',
-               system-ui, -apple-system, sans-serif;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   background: var(--bg);
   color: var(--text);
@@ -455,6 +454,14 @@ button { font: inherit; cursor: pointer; }
   letter-spacing: -.2px;
   margin-bottom: 2px;
   line-height: 1.3;
+}
+.product-mfr {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-3, #8e8e93);
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  margin-bottom: 2px;
 }
 .product-price {
   font-size: 12px;
