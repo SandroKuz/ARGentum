@@ -392,6 +392,10 @@ if (dbCount("SELECT count(*) as c FROM products") === 0) {
 async function startServer() {
   const app = express();
 
+  // Trust exactly one proxy (Nginx) so req.ip = real client IP, not 127.0.0.1.
+  // Without this, express-rate-limit buckets ALL requests under the same IP.
+  if (isProd) app.set("trust proxy", 1);
+
   // ── CORS — strict origin whitelist; dev defaults to localhost only ──────────
   const _rawOrigins = process.env.ALLOWED_ORIGINS || "";
   const ALLOWED_ORIGINS = new Set(

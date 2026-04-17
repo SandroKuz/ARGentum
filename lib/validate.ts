@@ -15,7 +15,7 @@ const password = z.string().min(8).max(128);
 const nonEmpty = (max = 500) => z.string().trim().min(1).max(max);
 const price    = z.coerce.number().positive().max(9_999_999);
 const percent  = z.coerce.number().min(0).max(100).int().default(0);
-const category = z.enum(["entrance", "interior", "furniture", "lighting"]);
+const category = z.enum(["entrance", "interior", "furniture", "lighting", "bathroom", "kitchen", "bedroom", "office", "outdoor", "decor"]);
 const url      = z.string().url().max(2048);
 const optUrl   = z.union([url, z.literal(""), z.null(), z.undefined()]).optional();
 
