@@ -1,10 +1,28 @@
 import { Router } from "express";
 import type { RouteDeps, AuthRequest } from "./_types.js";
+import { askClaude } from "../lib/claude.js";
+import { catalogCache, feedCache } from "../lib/cache.js";
 
-export function adminRouter({ db, requireAdmin, parseId, dbCount }: RouteDeps) {
+const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent";
+
+async function fetchGemini(apiKey: string, prompt: string): Promise<string> {
+  const r = await fetch(`${GEMINI_URL}?key=${apiKey}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0.5, maxOutputTokens: 512 },
+    }),
+    signal: AbortSignal.timeout(12000),
+  });
+  if (!r.ok) throw new Error(`Gemini ${r.status}`);
+  const data = await r.json() as { candidates: { content: { parts: { text: string }[] } }[] };
+  return data.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+}
+
+export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY, ANTHROPIC_API_KEY }: RouteDeps) {
   const router = Router();
 
-  // GET /api/admin/products
   router.get("/products", requireAdmin, (_req, res) => {
     const rows = db.prepare(`
       SELECT p.*, u.email as seller_email
@@ -14,7 +32,6 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount }: RouteDeps) {
     res.json({ products: rows });
   });
 
-  // POST /api/admin/products/:id/toggle
   router.post("/products/:id/toggle", requireAdmin, (req: AuthRequest, res) => {
     const id = parseId(req.params.id);
     if (!id) return res.status(400).json({ error: "Invalid product id" });
@@ -26,7 +43,6 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount }: RouteDeps) {
     res.json({ ok: true });
   });
 
-  // GET /api/admin/stats
   router.get("/stats", requireAdmin, (_req, res) => {
     res.json({
       total_products:  dbCount("SELECT count(*) as c FROM products"),
@@ -38,7 +54,6 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount }: RouteDeps) {
     });
   });
 
-  // GET /api/admin/audit?action=&limit=100
   router.get("/audit", requireAdmin, (req, res) => {
     const action = typeof req.query.action === "string" ? req.query.action : null;
     const limit  = Math.min(500, Number(req.query.limit) || 100);
@@ -48,7 +63,70 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount }: RouteDeps) {
     res.json(rows);
   });
 
-  // GET /api/admin/security — threat summary: blocked IPs, login fail clusters
+  router.get("/ar-scout", requireAdmin, (_req, res) => {
+    const rows = db.prepare(
+      "SELECT * FROM ar_insights ORDER BY priority ASC, created_at DESC LIMIT 50"
+    ).all();
+    res.json(rows);
+  });
+
+  router.post("/ar-scout/run", requireAdmin, async (_req: AuthRequest, res) => {
+    if (!ANTHROPIC_API_KEY && !GEMINI_API_KEY) {
+      const seed = [
+        { insight_type: "improvement", title: "Instant AR без установки приложения", description: "IKEA Place и Wayfair используют WebXR — нужен более заметный CTA «Открыть в AR» прямо на карточке товара в каталоге.", priority: "high", source_app: "IKEA Place / Wayfair" },
+        { insight_type: "improvement", title: "AI размерный помощник", description: "Houzz AR показывает, помещается ли мебель по замерам комнаты. Добавить шаг 'замерь стену' перед AR с AI-определением размеров.", priority: "high", source_app: "Houzz" },
+        { insight_type: "improvement", title: "Видео-AR экспорт для соцсетей", description: "Amazon Room Decorator — запись видео с расставленной мебелью. Добавить кнопку записи экрана + прямой шеринг в Telegram.", priority: "medium", source_app: "Amazon Room Decorator" },
+        { insight_type: "improvement", title: "Мультипредметное AR (AR-корзина)", description: "IKEA Place позволяет расставить несколько предметов. Добавить 'AR-корзину' для планировки целой комнаты.", priority: "medium", source_app: "IKEA Place" },
+        { insight_type: "improvement", title: "Реалистичное освещение (light estimation)", description: "Apple RealityKit рендерит тени по реальному свету комнаты. model-viewer поддерживает это — включить environment-image автоматически.", priority: "low", source_app: "Apple Reality Composer" },
+        { insight_type: "trend", title: "USDZ для Apple Vision Pro", description: "Vision Pro — новый класс устройств для AR-шоппинга. Подготовить USDZ-экспорт для всех GLB моделей — будущий стандарт Apple.", priority: "low", source_app: "Apple Vision Pro" },
+        { insight_type: "trend", title: "Social AR шеринг", description: "Pinterest Lens использует AR скриншоты как нативный контент. Скриншот с watermark уже есть — добавить прямой шеринг в ВКонтакте/Telegram.", priority: "medium", source_app: "Pinterest Lens" },
+      ];
+      const insert = db.prepare("INSERT INTO ar_insights (insight_type, title, description, priority, source_app) VALUES (?, ?, ?, ?, ?)");
+      db.transaction(() => {
+        db.prepare("DELETE FROM ar_insights").run();
+        for (const s of seed) insert.run(s.insight_type, s.title, s.description, s.priority, s.source_app);
+      })();
+      return res.json({ ok: true, source: "seed", count: seed.length });
+    }
+
+    const prompt = `Ты аналитик рынка AR (дополненная реальность) для e-commerce. Проанализируй 7 лучших мировых AR-приложений для мебели и интерьера: IKEA Place, Wayfair, Amazon Room Decorator, Houzz, Pinterest Lens, Apple RealityKit, Google ARCore Shopping.
+
+Для каждого выяви ключевые функции, которых нет в типичном white-label AR-сервисе для продавцов мебели в Беларуси/СНГ.
+
+Верни JSON массив из 7 объектов (без markdown, только JSON):
+[
+  {
+    "insight_type": "improvement",
+    "title": "Краткое название (до 50 символов)",
+    "description": "Описание и рекомендация (до 200 символов)",
+    "priority": "high",
+    "source_app": "Название приложения"
+  }
+]`;
+
+    try {
+      const text = ANTHROPIC_API_KEY
+        ? await askClaude(ANTHROPIC_API_KEY, prompt, 1024)
+        : await fetchGemini(GEMINI_API_KEY!, prompt);
+      const match = text.match(/\[[\s\S]*\]/);
+      if (!match) throw new Error("No JSON array in AI response");
+      const insights = JSON.parse(match[0]) as { insight_type: string; title: string; description: string; priority: string; source_app: string }[];
+
+      const insert = db.prepare("INSERT INTO ar_insights (insight_type, title, description, priority, source_app) VALUES (?, ?, ?, ?, ?)");
+      db.transaction(() => {
+        db.prepare("DELETE FROM ar_insights").run();
+        for (const ins of insights) {
+          const type = ["improvement","trend","warning"].includes(ins.insight_type) ? ins.insight_type : "improvement";
+          const prio = ["high","medium","low"].includes(ins.priority) ? ins.priority : "medium";
+          insert.run(type, String(ins.title).slice(0,100), String(ins.description).slice(0,300), prio, String(ins.source_app).slice(0,80));
+        }
+      })();
+      res.json({ ok: true, source: ANTHROPIC_API_KEY ? "claude" : "gemini", count: insights.length });
+    } catch (e) {
+      res.status(502).json({ error: (e as Error).message });
+    }
+  });
+
   router.get("/security", requireAdmin, (_req, res) => {
     const blockedIps = db.prepare(`
       SELECT target as ip, COUNT(*) as block_count, MAX(created_at) as last_seen
@@ -85,12 +163,183 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount }: RouteDeps) {
     res.json({ blocked_ips: blockedIps, fail_clusters: failClusters, total_fails_24h: totalFails24h, total_blocks_24h: totalBlocks24h });
   });
 
-  // GET /api/admin/cache-stats — LRU cache diagnostics
   router.get("/cache-stats", requireAdmin, (_req, res) => {
-    const { catalogCache, feedCache } = require("../lib/cache.js") as typeof import("../lib/cache.js");
     res.json({
       catalog: catalogCache.stats(),
       feed: feedCache.stats(),
+    });
+  });
+
+  router.get("/health-deep", requireAdmin, (req, res) => {
+    const checks: { name: string; ok: boolean; detail: string }[] = [];
+
+    try {
+      const dbOk = (db.prepare("PRAGMA integrity_check").get() as { integrity_check: string }).integrity_check === "ok";
+      checks.push({ name: "db_integrity", ok: dbOk, detail: dbOk ? "ok" : "FAIL" });
+    } catch (e) { checks.push({ name: "db_integrity", ok: false, detail: String(e) }); }
+
+    try {
+      const fk = (db.prepare("PRAGMA foreign_keys").get() as { foreign_keys: number }).foreign_keys;
+      checks.push({ name: "foreign_keys", ok: fk === 1, detail: fk === 1 ? "ON" : "OFF" });
+    } catch (e) { checks.push({ name: "foreign_keys", ok: false, detail: String(e) }); }
+
+    const isProd = process.env.NODE_ENV === "production";
+    const jwtDefault = !process.env.JWT_SECRET;
+    checks.push({
+      name: "jwt_secret",
+      ok: !isProd || !jwtDefault,
+      detail: isProd && jwtDefault ? "INSECURE: using dev default in production!" : "ok",
+    });
+
+    try {
+      const wal = (db.prepare("PRAGMA journal_mode").get() as { journal_mode: string }).journal_mode;
+      checks.push({ name: "wal_mode", ok: wal === "wal", detail: wal });
+    } catch (e) { checks.push({ name: "wal_mode", ok: false, detail: String(e) }); }
+
+    try {
+      const orphans = (db.prepare("SELECT COUNT(*) as c FROM sessions WHERE created_at < datetime('now', '-30 days')").get() as { c: number }).c;
+      checks.push({ name: "stale_sessions", ok: orphans < 1000, detail: `${orphans} stale sessions` });
+    } catch (e) { checks.push({ name: "stale_sessions", ok: false, detail: String(e) }); }
+
+    try {
+      const logSize = (db.prepare("SELECT COUNT(*) as c FROM audit_log").get() as { c: number }).c;
+      checks.push({ name: "audit_log", ok: true, detail: `${logSize} entries` });
+    } catch (e) { checks.push({ name: "audit_log", ok: false, detail: String(e) }); }
+
+    try {
+      const lastAgent = db.prepare(
+        "SELECT created_at FROM audit_log WHERE action LIKE 'agent:%' ORDER BY created_at DESC LIMIT 1"
+      ).get() as { created_at: string } | undefined;
+      checks.push({ name: "background_agents", ok: !!lastAgent, detail: lastAgent ? `last: ${lastAgent.created_at}` : "no agent activity yet" });
+    } catch (e) { checks.push({ name: "background_agents", ok: false, detail: String(e) }); }
+
+    // CSP set by Helmet middleware — verify it propagated to this response
+    const cspHeader = res.getHeader("Content-Security-Policy");
+    checks.push({ name: "csp_header", ok: !!cspHeader, detail: cspHeader ? "set by helmet" : "missing" });
+
+    const allOk = checks.every(c => c.ok);
+    res.status(allOk ? 200 : 207).json({
+      status: allOk ? "healthy" : "degraded",
+      checks,
+      ts: new Date().toISOString(),
+    });
+  });
+
+  router.post("/seed-synthetic", requireAdmin, (req: AuthRequest, res) => {
+    if (process.env.NODE_ENV === "production") {
+      return res.status(403).json({ error: "Synthetic seeding disabled in production" });
+    }
+
+    const n = Math.min(50, Number(req.body.count) || 20);
+    const CATEGORIES = ["furniture", "lighting", "bathroom", "kitchen", "bedroom", "decor"];
+    const NAMES = ["Nordic Chair", "Oslo Sofa", "Bergen Table", "Fjord Lamp", "Stockholm Shelf",
+      "Malmö Bed", "Lund Desk", "Uppsala Mirror", "Kiruna Rug", "Gothenburg Wardrobe"];
+    const MODELS = ["/models/russian_entrance_door.glb", "/models/wooden_door.glb", "/models/door_with_frame.glb"];
+
+    // Get or create synthetic seller
+    const existingSeller = db.prepare("SELECT id FROM users WHERE email = 'synthetic@ardesign.by'").get() as { id: number } | undefined;
+    const sellerId = existingSeller?.id ?? Number(
+      db.prepare("INSERT INTO users (email, password_hash, role, consent_given_at, consent_version) VALUES (?, ?, 'seller', datetime('now'), '1.0')")
+        .run("synthetic@ardesign.by", "$2b$10$fakehashforsyntheticseller00000000")
+        .lastInsertRowid
+    );
+
+    const insertProduct = db.prepare(`
+      INSERT INTO products (name, category, price, model_url, seller_id, is_active, width_mm, height_mm, depth_mm)
+      VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?)
+    `);
+    const insertView = db.prepare(
+      "INSERT INTO ar_views (session_id, model_id, created_at) VALUES (?, ?, datetime('now', ? || ' days'))"
+    );
+
+    const created: number[] = [];
+    db.transaction(() => {
+      for (let i = 0; i < n; i++) {
+        const name = NAMES[i % NAMES.length] + " " + (i + 1);
+        const cat = CATEGORIES[i % CATEGORIES.length];
+        const price = Math.round((Math.random() * 900 + 100) * 10) / 10;
+        const model = MODELS[i % MODELS.length];
+        const w = 400 + Math.floor(Math.random() * 800);
+        const h = 400 + Math.floor(Math.random() * 1000);
+        const d = 40 + Math.floor(Math.random() * 200);
+        const result = insertProduct.run(name, cat, price, model, sellerId, w, h, d);
+        const pid = Number(result.lastInsertRowid);
+        created.push(pid);
+
+        // Synthetic AR views: realistic distribution (Poisson-like, with recency bias)
+        const totalViews = Math.floor(Math.pow(Math.random(), 0.5) * 80);
+        for (let v = 0; v < totalViews; v++) {
+          const daysAgo = -(Math.random() < 0.6 ? Math.random() * 7 : Math.random() * 28);
+          insertView.run(`syn-${pid}-${v}`, pid, String(Math.floor(daysAgo)));
+        }
+      }
+    })();
+
+    res.json({ ok: true, created: created.length, product_ids: created.slice(0, 10) });
+  });
+
+  router.get("/pain-analysis", requireAdmin, async (_req, res) => {
+    // Products with high AR views but zero reviews (conversion gap)
+    const conversionGap = db.prepare(`
+      SELECT p.id, p.name, p.category, p.thumbnail_url,
+             COUNT(av.id) as ar_views,
+             COUNT(r.id)  as review_count,
+             AVG(r.rating) as avg_rating
+      FROM products p
+      LEFT JOIN ar_views av ON av.model_id = p.id
+      LEFT JOIN reviews r ON r.product_id = p.id
+      WHERE p.is_active = 1
+      GROUP BY p.id
+      HAVING ar_views >= 3
+      ORDER BY ar_views DESC, review_count ASC
+      LIMIT 10
+    `).all() as { id: number; name: string; category: string; thumbnail_url: string | null; ar_views: number; review_count: number; avg_rating: number | null }[];
+
+    // Low-rated products (avg < 3.5) with significant review volume
+    const lowRated = db.prepare(`
+      SELECT p.id, p.name, AVG(r.rating) as avg_rating, COUNT(r.id) as review_count
+      FROM products p
+      JOIN reviews r ON r.product_id = p.id
+      WHERE p.is_active = 1
+      GROUP BY p.id
+      HAVING avg_rating < 3.5 AND review_count >= 2
+      ORDER BY avg_rating ASC
+      LIMIT 5
+    `).all() as { id: number; name: string; avg_rating: number; review_count: number }[];
+
+    // Most common complaint patterns from recent 1-star reviews
+    const oneStarReviews = db.prepare(`
+      SELECT r.text, p.name as product_name
+      FROM reviews r
+      JOIN products p ON p.id = r.product_id
+      WHERE r.rating = 1 AND r.text IS NOT NULL AND r.text != ''
+      ORDER BY r.created_at DESC
+      LIMIT 20
+    `).all() as { text: string; product_name: string }[];
+
+    // If AI available — summarize pain patterns
+    let painSummary: string | null = null;
+    if ((ANTHROPIC_API_KEY || GEMINI_API_KEY) && oneStarReviews.length > 0) {
+      const reviewText = oneStarReviews.map(r => `${r.product_name}: "${r.text}"`).join("\n");
+      const prompt = `Ты аналитик UX для AR-платформы продажи мебели и дверей. Проанализируй отзывы с оценкой 1 звезда и выяви 3 основные боли клиентов. Отвечай на русском языке, кратко (до 300 символов всего).
+
+Отзывы:
+${reviewText}
+
+Ответ: "Боль 1: ... | Боль 2: ... | Боль 3: ..."`;
+
+      try {
+        painSummary = ANTHROPIC_API_KEY
+          ? (await askClaude(ANTHROPIC_API_KEY, prompt, 256)).trim()
+          : await fetchGemini(GEMINI_API_KEY!, prompt);
+      } catch { /* silent */ }
+    }
+
+    res.json({
+      conversion_gap: conversionGap,
+      low_rated: lowRated,
+      pain_summary: painSummary ?? (oneStarReviews.length === 0 ? "Нет отзывов с оценкой 1 звезда" : "AI не настроен"),
+      one_star_count: oneStarReviews.length,
     });
   });
 

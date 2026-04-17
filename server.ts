@@ -27,6 +27,7 @@ import { importRouter }    from "./routes/import.js";
 import { pushRouter }      from "./routes/push.js";
 import { inquiryRouter }   from "./routes/inquiries.js";
 import { arHistoryRouter }  from "./routes/arHistory.js";
+import { startAgents }      from "./lib/agents.js";
 import type { SafeUserRow, JwtPayload, AuthRequest } from "./routes/_types.js";
 
 // ─── Config ────────────────────────────────────────────────────────────────
@@ -152,6 +153,23 @@ db.exec(`
 
 // ─── Migrations (idempotent) ────────────────────────────────────────────────
 try { db.exec("ALTER TABLE users ADD COLUMN ar_credits INTEGER DEFAULT 0"); } catch { /* already exists */ }
+try { db.exec("ALTER TABLE users ADD COLUMN company_name TEXT"); } catch { /* already exists */ }
+try { db.exec("ALTER TABLE users ADD COLUMN company_country TEXT DEFAULT 'BY'"); } catch { /* already exists */ }
+try { db.exec("ALTER TABLE products ADD COLUMN forecast_views_next_week INTEGER DEFAULT 0"); } catch { /* already exists */ }
+
+// ar_insights — AR Scout market intelligence entries
+db.exec(`
+  CREATE TABLE IF NOT EXISTS ar_insights (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    insight_type TEXT NOT NULL DEFAULT 'improvement',
+    title        TEXT NOT NULL,
+    description  TEXT NOT NULL,
+    priority     TEXT CHECK(priority IN ('high','medium','low')) DEFAULT 'medium',
+    source_app   TEXT,
+    created_at   DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE INDEX IF NOT EXISTS idx_insights_priority ON ar_insights(priority, created_at DESC);
+`);
 
 // Ensure tables that are lazily created by routes exist at startup
 // (prevents prepared-statement failures on first boot before routes mount)
@@ -522,6 +540,7 @@ async function startServer() {
     FREE_AR_LIMIT,
     MESHY_API_KEY: process.env.MESHY_API_KEY,
     GEMINI_API_KEY: process.env.GEMINI_API_KEY,
+    ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY,
     BEPAID_SHOP_ID: process.env.BEPAID_SHOP_ID,
     BEPAID_SHOP_KEY: process.env.BEPAID_SHOP_KEY,
     R2_ACCOUNT_ID:       process.env.R2_ACCOUNT_ID,
@@ -682,6 +701,8 @@ async function startServer() {
 
   httpServer.listen(PORT, "0.0.0.0", () => {
     console.log(`ARdesign server running at http://localhost:${PORT} (WebSocket: /ws)`);
+    // Start background agents after server is fully up
+    startAgents(db);
   });
 }
 

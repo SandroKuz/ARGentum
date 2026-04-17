@@ -146,6 +146,15 @@ export async function getSellerTrending(): Promise<SellerTrendingProduct[]> {
   return request("/api/seller/trending");
 }
 
+export interface SellerForecast {
+  id: number; name: string; thumbnail_url: string | null;
+  forecast_views_next_week: number; views_this_week: number;
+}
+
+export async function getSellerForecast(): Promise<SellerForecast[]> {
+  return request("/api/seller/forecast");
+}
+
 // ─── Seller: 3D generation ─────────────────────────────────────
 export async function generate3d(image_url: string): Promise<{ task_id: string }> {
   return request("/api/seller/generate-3d", {
@@ -198,9 +207,24 @@ export async function deleteMyProduct(id: number): Promise<void> {
   await request(`/api/seller/my-products/${id}`, { method: "DELETE" });
 }
 
-// ─── Payments (stub) ───────────────────────────────────────────
+// ─── Payments ──────────────────────────────────────────────────
 export async function createPayment() {
   return request("/api/payments/create", { method: "POST" });
+}
+
+export interface CreditPack {
+  id: string; views: number; label: string; price_byn: number;
+}
+
+export async function getCreditPacks(): Promise<CreditPack[]> {
+  return request("/api/payments/packs");
+}
+
+export async function buyCredits(pack_id: string, email?: string): Promise<{ checkout_url: string; demo?: boolean; message?: string }> {
+  return request("/api/payments/buy-credits", {
+    method: "POST",
+    body: JSON.stringify({ pack_id, email }),
+  });
 }
 
 // ─── Referrals ─────────────────────────────────────────────────

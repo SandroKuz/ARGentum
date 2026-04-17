@@ -55,6 +55,25 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
     });
   });
 
+  // GET /api/seller/forecast — AR view predictions for seller's products (linear regression)
+  router.get("/forecast", authenticate, requireSeller, (req: AuthRequest, res) => {
+    const sellerId = req.user!.id;
+    const rows = db.prepare(`
+      SELECT p.id, p.name, p.thumbnail_url, p.forecast_views_next_week,
+             COALESCE(SUM(CASE WHEN av.created_at >= datetime('now', '-7 days') THEN 1 ELSE 0 END), 0) AS views_this_week
+      FROM products p
+      LEFT JOIN ar_views av ON av.model_id = p.id
+      WHERE p.seller_id = ? AND p.is_active = 1
+      GROUP BY p.id
+      ORDER BY p.forecast_views_next_week DESC
+      LIMIT 5
+    `).all(sellerId) as {
+      id: number; name: string; thumbnail_url: string | null;
+      forecast_views_next_week: number; views_this_week: number;
+    }[];
+    res.json(rows);
+  });
+
   // GET /api/seller/trending — seller's products ranked by AR view growth this week
   router.get("/trending", authenticate, requireSeller, (req: AuthRequest, res) => {
     const sellerId = req.user!.id;
@@ -150,8 +169,11 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
     const priceNum = Number(price);
     if (!priceNum || priceNum <= 0) return res.status(400).json({ error: "price must be positive" });
 
-    const VALID_CATS = new Set(["entrance", "interior", "furniture", "lighting"]);
-    const cat = VALID_CATS.has(category) ? category : "interior";
+    const VALID_CATS = new Set([
+      "entrance", "interior", "furniture", "lighting",
+      "bathroom", "kitchen", "bedroom", "office", "outdoor", "decor",
+    ]);
+    const cat = VALID_CATS.has(category) ? category : "furniture";
 
     const result = db.prepare(`
       INSERT INTO products (name, price, category, model_url, thumbnail_url,

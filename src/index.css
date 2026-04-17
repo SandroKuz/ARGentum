@@ -1750,6 +1750,130 @@ button { font: inherit; cursor: pointer; }
 .billing-plan-btn.secondary { background: #f5f5f7; color: #1a1a2e; }
 .billing-plan-btn.disabled { background: rgba(52,199,89,.1); color: #34c759; pointer-events: none; }
 
+/* Credit packs */
+.billing-section { margin-bottom: 24px; }
+.billing-section-title { font-size: 17px; font-weight: 700; color: var(--text, #1d1d1f); margin-bottom: 4px; }
+.billing-section-sub { font-size: 13px; color: var(--text-2, #6e6e73); margin-bottom: 14px; }
+.billing-packs { display: flex; gap: 10px; }
+.billing-pack-card {
+  flex: 1; background: var(--card-bg, #fff); border-radius: 20px;
+  padding: 16px 12px; text-align: center;
+  box-shadow: 0 2px 12px rgba(0,0,0,.07);
+  border: 2px solid transparent;
+  transition: border-color .15s, transform .12s;
+}
+.billing-pack-card:active { transform: scale(.98); }
+.billing-pack-views {
+  font-size: 32px; font-weight: 800; color: var(--pack-color, #0071e3);
+  line-height: 1;
+}
+.billing-pack-unit { font-size: 11px; color: var(--text-2, #6e6e73); margin-bottom: 4px; }
+.billing-pack-name { font-size: 12px; font-weight: 600; color: var(--text, #1d1d1f); margin-bottom: 8px; }
+.billing-pack-price { margin-bottom: 2px; }
+.billing-pack-price-val { font-size: 22px; font-weight: 700; color: var(--text, #1d1d1f); }
+.billing-pack-price-cur { font-size: 13px; color: var(--text-2, #6e6e73); }
+.billing-pack-per { font-size: 11px; color: var(--text-3, #aeaeb2); margin-bottom: 12px; }
+.billing-pack-btn {
+  width: 100%; height: 38px; color: #fff; border: none;
+  border-radius: 100px; font-size: 14px; font-weight: 600;
+  cursor: pointer; transition: opacity .15s;
+}
+.billing-pack-btn:disabled { opacity: .55; pointer-events: none; }
+
+.billing-credits-balance {
+  font-size: 13px; font-weight: 600; color: #0071e3;
+  text-align: center; margin-top: 8px;
+}
+
+/* Scale card */
+.billing-scale-card {
+  background: linear-gradient(135deg, #0071e3 0%, #5856d6 100%);
+  border-radius: 20px; padding: 20px; color: #fff;
+}
+.billing-scale-title { font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+.billing-scale-body { font-size: 13px; line-height: 1.5; opacity: .9; margin-bottom: 14px; }
+.billing-scale-regions { display: flex; flex-wrap: wrap; gap: 8px; }
+.billing-scale-region {
+  font-size: 12px; font-weight: 600;
+  background: rgba(255,255,255,.18); border-radius: 100px; padding: 4px 10px;
+}
+
+/* Admin AR Scout */
+.admin-scout { padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+.admin-scout-header {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+}
+.admin-scout-title { font-size: 15px; font-weight: 700; color: var(--text, #1d1d1f); }
+.admin-scout-sub { font-size: 12px; color: var(--text-2, #6e6e73); margin-top: 2px; }
+.admin-scout-run-btn {
+  flex-shrink: 0; height: 36px; padding: 0 16px;
+  background: #0071e3; color: #fff; border: none;
+  border-radius: 100px; font-size: 13px; font-weight: 600;
+  cursor: pointer; white-space: nowrap;
+}
+.admin-scout-run-btn:disabled { opacity: .6; pointer-events: none; }
+.admin-scout-list { display: flex; flex-direction: column; gap: 10px; }
+.admin-scout-card {
+  background: var(--card-bg, #fff); border-radius: 14px; padding: 14px;
+  box-shadow: 0 1px 6px rgba(0,0,0,.06);
+  border-left: 4px solid #aeaeb2;
+}
+.admin-scout-card--high   { border-left-color: #ff3b30; }
+.admin-scout-card--medium { border-left-color: #ff9500; }
+.admin-scout-card--low    { border-left-color: #34c759; }
+.admin-scout-card-header { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+.admin-scout-badge { font-size: 11px; font-weight: 600; }
+.admin-scout-type { font-size: 11px; color: var(--text-2, #6e6e73); }
+.admin-scout-card-title { font-size: 14px; font-weight: 700; color: var(--text, #1d1d1f); margin-bottom: 4px; }
+.admin-scout-card-desc { font-size: 13px; color: var(--text-2, #6e6e73); line-height: 1.5; margin-bottom: 6px; }
+.admin-scout-source { font-size: 11px; color: var(--text-3, #aeaeb2); font-style: italic; }
+
+/* Health check tab */
+.admin-health { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.admin-health-status {
+  font-size: 16px; font-weight: 700; text-align: center; padding: 16px;
+  border-radius: 14px;
+}
+.admin-health-status--ok   { background: rgba(52,199,89,.12); color: #34c759; }
+.admin-health-status--warn { background: rgba(255,149,0,.12); color: #ff9500; }
+.admin-health-checks { display: flex; flex-direction: column; gap: 4px; }
+.admin-health-row {
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+  background: var(--card-bg, #fff); border-radius: 10px;
+  border-left: 3px solid transparent;
+}
+.admin-health-row--ok   { border-left-color: #34c759; }
+.admin-health-row--fail { border-left-color: #ff3b30; }
+.admin-health-icon { font-size: 14px; flex-shrink: 0; }
+.admin-health-name { font-size: 13px; font-weight: 600; flex: 1; color: var(--text, #1d1d1f); }
+.admin-health-detail { font-size: 12px; color: var(--text-2, #6e6e73); }
+.admin-health-ts { font-size: 11px; color: var(--text-3, #aeaeb2); text-align: center; }
+
+/* Consumer pain tab */
+.admin-pain { padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+.admin-pain-summary {
+  background: linear-gradient(135deg, #5856d6, #af52de);
+  border-radius: 14px; padding: 14px;
+}
+.admin-pain-summary-label { font-size: 11px; font-weight: 700; color: rgba(255,255,255,.75); margin-bottom: 6px; }
+.admin-pain-summary-text { font-size: 13px; color: #fff; line-height: 1.5; }
+.admin-pain-section { display: flex; flex-direction: column; gap: 8px; }
+.admin-pain-title { font-size: 14px; font-weight: 700; color: var(--text, #1d1d1f); }
+.admin-pain-sub { font-size: 12px; color: var(--text-2, #6e6e73); margin-bottom: 4px; }
+.admin-pain-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: var(--card-bg, #fff); border-radius: 10px; padding: 10px 12px;
+}
+.admin-pain-row-info { flex: 1; min-width: 0; }
+.admin-pain-row-name { font-size: 13px; font-weight: 600; color: var(--text, #1d1d1f); }
+.admin-pain-row-meta { font-size: 11px; color: var(--text-2, #6e6e73); margin-top: 1px; }
+.admin-pain-tag {
+  flex-shrink: 0; font-size: 12px; font-weight: 700;
+  padding: 3px 8px; border-radius: 8px;
+}
+.admin-pain-tag--red    { background: rgba(255,59,48,.12); color: #ff3b30; }
+.admin-pain-tag--orange { background: rgba(255,149,0,.12); color: #ff9500; }
+
 .billing-faq { background: #fff; border-radius: 20px; padding: 18px; }
 .billing-faq-title { font-size: 16px; font-weight: 700; color: #1a1a2e; margin-bottom: 14px; }
 .billing-faq-item { padding: 12px 0; border-bottom: 1px solid rgba(0,0,0,.05); }

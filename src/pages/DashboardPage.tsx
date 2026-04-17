@@ -5,8 +5,8 @@ import { useState, useEffect } from "react";
 import { toast } from "../hooks/useToast";
 import { MetaTags } from "../components/MetaTags";
 import { emailToSlug } from "../lib/utils";
-import { getProducts, getSellerStats, getMyProducts, getSellerTrending } from "../lib/api";
-import type { SellerStats, SellerProduct, SellerTrendingProduct } from "../lib/api";
+import { getProducts, getSellerStats, getMyProducts, getSellerTrending, getSellerForecast } from "../lib/api";
+import type { SellerStats, SellerProduct, SellerTrendingProduct, SellerForecast } from "../lib/api";
 import type { Product } from "../types";
 
 export function DashboardPage() {
@@ -16,6 +16,7 @@ export function DashboardPage() {
   const [myProducts, setMyProducts] = useState<Product[]>([]);
   const [sellerStats, setSellerStats] = useState<SellerStats | null>(null);
   const [trendingProducts, setTrendingProducts] = useState<SellerTrendingProduct[]>([]);
+  const [forecast, setForecast] = useState<SellerForecast[]>([]);
 
   const sellerSlug = user ? emailToSlug(user.email) : "my-store";
   const [recentProducts, setRecentProducts] = useState<SellerProduct[]>([]);
@@ -26,11 +27,17 @@ export function DashboardPage() {
       .then(ps => setMyProducts(ps.slice(0, 5)))
       .catch(() => {});
     if (user.role === "seller" || user.role === "admin") {
-      getSellerStats().then(setSellerStats).catch(() => {});
-      getMyProducts()
-        .then(ps => setRecentProducts(ps.sort((a, b) => b.ar_views - a.ar_views).slice(0, 4)))
-        .catch(() => {});
-      getSellerTrending().then(setTrendingProducts).catch(() => {});
+      Promise.all([
+        getSellerStats(),
+        getMyProducts(),
+        getSellerTrending(),
+        getSellerForecast(),
+      ]).then(([stats, products, trending, fc]) => {
+        setSellerStats(stats);
+        setRecentProducts(products.sort((a, b) => b.ar_views - a.ar_views).slice(0, 4));
+        setTrendingProducts(trending);
+        setForecast(fc);
+      }).catch(() => {});
     }
   }, [user, sellerSlug]);
 
@@ -85,7 +92,6 @@ export function DashboardPage() {
       </header>
 
       <main className="dash-body">
-        {/* Stats grid */}
         <section className="dash-section">
           <h2 className="dash-section-title">Обзор</h2>
           <div className="dash-stats">
@@ -100,7 +106,6 @@ export function DashboardPage() {
           </div>
         </section>
 
-        {/* Quick actions */}
         <section className="dash-section">
           <h2 className="dash-section-title">Быстрые действия</h2>
           <div className="dash-actions">
@@ -163,7 +168,6 @@ export function DashboardPage() {
           </div>
         </section>
 
-        {/* Referral links — sellers share these with customers */}
         <section className="dash-section">
           <h2 className="dash-section-title">Ссылки для покупателей</h2>
           <p className="dash-section-sub">Отправьте клиенту — он откроет AR бесплатно</p>
@@ -203,7 +207,6 @@ export function DashboardPage() {
           </div>
         </section>
 
-        {/* Top AR products — real data */}
         {recentProducts.length > 0 && (
           <section className="dash-section">
             <div className="dash-section-header">
@@ -231,7 +234,6 @@ export function DashboardPage() {
           </section>
         )}
 
-        {/* Trending this week — growth rate */}
         {trendingProducts.length > 0 && (
           <section className="dash-section">
             <div className="dash-section-header">
@@ -251,6 +253,32 @@ export function DashboardPage() {
                   </div>
                   <span className={`dash-growth-badge ${p.growth > 0 ? "dash-growth-up" : p.growth < 0 ? "dash-growth-down" : "dash-growth-flat"}`}>
                     {p.growth > 0 ? "+" : ""}{p.growth}%
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {forecast.some(f => f.forecast_views_next_week > 0) && (
+          <section className="dash-section">
+            <div className="dash-section-header">
+              <h2 className="dash-section-title">📈 Прогноз на след. неделю</h2>
+              <span className="dash-section-link" style={{ color: "#aeaeb2", fontSize: 12 }}>AI · линейная регрессия</span>
+            </div>
+            <div className="dash-trending-list">
+              {forecast.filter(f => f.forecast_views_next_week > 0).map(f => (
+                <Link key={f.id} to={`/model/${f.id}`} className="dash-trending-row">
+                  {f.thumbnail_url
+                    ? <img src={f.thumbnail_url} alt={f.name} className="dash-activity-thumb" />
+                    : <div className="dash-activity-thumb dash-activity-thumb-placeholder" />
+                  }
+                  <div className="dash-activity-info">
+                    <p className="dash-activity-name">{f.name}</p>
+                    <p className="dash-activity-action">Сейчас: {f.views_this_week} просм./нед.</p>
+                  </div>
+                  <span className="dash-growth-badge dash-growth-up">
+                    ~{f.forecast_views_next_week}
                   </span>
                 </Link>
               ))}
