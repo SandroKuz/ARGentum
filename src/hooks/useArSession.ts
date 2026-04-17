@@ -11,6 +11,9 @@ import type { Product } from "../types";
 
 type ArStatus = "idle" | "scanning" | "placed";
 
+// Show floor-scan hint if surface not found within this many ms
+const SCAN_HINT_DELAY_MS = 8_000;
+
 export function useArSession(
   product: Product | null,
   viewerRef: React.RefObject<ModelViewerElement | null>,
@@ -24,7 +27,9 @@ export function useArSession(
   const [arLoading, setArLoading] = useState(false);
   const [showPaywall, setShowPaywall] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
+  const [showScanHint, setShowScanHint] = useState(false);
   const hasShownConfetti = useRef(false);
+  const scanHintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Detect AR support (WebXR or iOS Quick Look)
   useEffect(() => {
@@ -52,10 +57,16 @@ export function useArSession(
       const status: string = (e as CustomEvent<{ status: string }>).detail?.status ?? "";
       if (status === "session-started") {
         setArStatus("scanning");
+        setShowScanHint(false);
         haptic.light();
+        // Start scan-hint timer: if no surface in 8s, show help
+        if (scanHintTimer.current) clearTimeout(scanHintTimer.current);
+        scanHintTimer.current = setTimeout(() => setShowScanHint(true), SCAN_HINT_DELAY_MS);
       } else if (status === "object-placed") {
         setArStatus("placed");
         setArWasPlaced(true);
+        setShowScanHint(false);
+        if (scanHintTimer.current) { clearTimeout(scanHintTimer.current); scanHintTimer.current = null; }
         haptic.success();
         if (!hasShownConfetti.current) {
           hasShownConfetti.current = true;
@@ -66,11 +77,16 @@ export function useArSession(
         }
       } else if (status === "not-presenting") {
         setArStatus("idle");
+        setShowScanHint(false);
+        if (scanHintTimer.current) { clearTimeout(scanHintTimer.current); scanHintTimer.current = null; }
       }
     };
 
     viewer.addEventListener("ar-status", onArStatus);
-    return () => viewer.removeEventListener("ar-status", onArStatus);
+    return () => {
+      viewer.removeEventListener("ar-status", onArStatus);
+      if (scanHintTimer.current) clearTimeout(scanHintTimer.current);
+    };
   }, [product, viewerRef]);
 
   const handleArStart = async () => {
@@ -96,8 +112,13 @@ export function useArSession(
       metrica.arStart(product.id, product.category);
       setArStarted(true);
       requestAnimationFrame(() => {
-        try { viewerRef.current?.activateAR(); }
-        catch { /* AR not available on this device */ }
+        try {
+          viewerRef.current?.activateAR();
+        } catch {
+          // AR session failed to start — show actionable message
+          setArStarted(false);
+          toast.error("Не удалось запустить AR. Разрешите доступ к камере и попробуйте снова.");
+        }
       });
     } finally {
       setArLoading(false);
@@ -109,6 +130,7 @@ export function useArSession(
     arStarted, arLoading,
     showPaywall, setShowPaywall,
     showConfetti, setShowConfetti,
+    showScanHint,
     handleArStart,
   };
 }
