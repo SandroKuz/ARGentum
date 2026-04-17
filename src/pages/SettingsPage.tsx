@@ -327,7 +327,8 @@ export function SettingsPage() {
           </div>
         </div>
 
-        {/* Language */}
+        {/* Language — hidden for BY launch, RU only */}
+        {false && (
         <div className="settings-section">
           <p className="settings-section-label">{t("settings.language")}</p>
           <div className="settings-card">
@@ -344,6 +345,7 @@ export function SettingsPage() {
             </div>
           </div>
         </div>
+        )}
 
         {/* Danger zone */}
         <div className="settings-section">
