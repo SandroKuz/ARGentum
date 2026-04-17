@@ -17,6 +17,8 @@ export function AuthPage() {
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<"user" | "seller">("user");
   const [consent, setConsent] = useState(false);
+  const [inviteCode, setInviteCode] = useState("");
+  const [inviteValid, setInviteValid] = useState<boolean | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -35,7 +37,7 @@ export function AuthPage() {
     setLoading(true);
     try {
       const user = isRegister
-        ? await register(email, password, role)
+        ? await register(email, password, role, inviteCode.trim() || undefined)
         : await login(email, password);
       setUser(user);
       await refreshQuota();
@@ -125,6 +127,40 @@ export function AuthPage() {
                   {t("auth.role_seller")}
                 </button>
               </div>
+            </div>
+          )}
+
+          {isRegister && role === "seller" && (
+            <div className="auth-v2-field">
+              <label className="auth-v2-label">Пригласительный код <span className="auth-v2-optional">(необязательно)</span></label>
+              <div className="auth-v2-invite-wrap">
+                <input
+                  type="text"
+                  className={`auth-v2-input auth-v2-invite-input ${inviteCode && (inviteValid === true ? "auth-v2-invite--ok" : inviteValid === false ? "auth-v2-invite--err" : "")}`}
+                  placeholder="A3F7B2C1"
+                  value={inviteCode}
+                  onChange={e => { setInviteCode(e.target.value.toUpperCase()); setInviteValid(null); }}
+                  maxLength={32}
+                  autoComplete="off"
+                  spellCheck={false}
+                />
+                {inviteCode.length >= 6 && (
+                  <button
+                    type="button"
+                    className="auth-v2-invite-check"
+                    onClick={async () => {
+                      try {
+                        const r = await fetch(`/api/auth/check-invite?code=${encodeURIComponent(inviteCode.trim())}`);
+                        setInviteValid(r.ok);
+                      } catch { setInviteValid(false); }
+                    }}
+                  >
+                    Проверить
+                  </button>
+                )}
+              </div>
+              {inviteValid === true && <p className="auth-v2-invite-hint auth-v2-invite-hint--ok">✓ Код действителен — пробный период активируется при регистрации</p>}
+              {inviteValid === false && <p className="auth-v2-invite-hint auth-v2-invite-hint--err">Код недействителен или устарел</p>}
             </div>
           )}
 

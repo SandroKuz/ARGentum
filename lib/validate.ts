@@ -26,6 +26,7 @@ export const schemas = {
     email,
     password,
     consent: z.literal(true, "Consent is required"),
+    invite_code: z.string().min(1).max(32).optional(),
   }),
 
   login: z.object({

@@ -4435,3 +4435,65 @@ button { font: inherit; cursor: pointer; }
 [data-theme="dark"] .my-product-price { color: #f5f5f7; }
 [data-theme="dark"] .my-product-btn { color: #c7c7cc; border-color: rgba(255,255,255,.12); }
 [data-theme="dark"] .my-product-btn:hover { background: rgba(255,255,255,.08); }
+
+/* ─── AhaMoment — first-use value explanation ──────────────────────────── */
+.aha-moment {
+  position: fixed;
+  bottom: calc(80px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 200;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  max-width: min(360px, calc(100vw - 32px));
+  width: 100%;
+  background: #fff;
+  border: 1px solid rgba(0,113,227,.2);
+  border-radius: 16px;
+  padding: 14px 12px 14px 14px;
+  box-shadow: 0 8px 32px rgba(0,0,0,.16);
+  animation: aha-slide-up .35s cubic-bezier(.34,1.56,.64,1) both;
+}
+@keyframes aha-slide-up {
+  from { transform: translateX(-50%) translateY(24px); opacity: 0; }
+  to   { transform: translateX(-50%) translateY(0);   opacity: 1; }
+}
+.aha-moment-icon { flex-shrink: 0; margin-top: 1px; }
+.aha-moment-text { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.aha-moment-text strong { font-size: 13px; font-weight: 700; color: #0071e3; }
+.aha-moment-text span   { font-size: 12px; line-height: 1.5; color: #3a3a3c; }
+.aha-moment-close {
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px; border-radius: 50%;
+  border: none; background: transparent;
+  color: #aeaeb2; cursor: pointer;
+  transition: background .15s;
+}
+.aha-moment-close:hover { background: #f2f2f7; }
+[data-theme="dark"] .aha-moment { background: #1c1c1e; border-color: rgba(0,113,227,.35); }
+[data-theme="dark"] .aha-moment-text span { color: #aeaeb2; }
+
+/* ─── Auth — invite code field ─────────────────────────────────────────── */
+.auth-v2-optional { font-size: 11px; font-weight: 400; color: #aeaeb2; }
+.auth-v2-invite-wrap { position: relative; display: flex; gap: 8px; align-items: center; }
+.auth-v2-invite-input { font-family: monospace; letter-spacing: 1px; text-transform: uppercase; }
+.auth-v2-invite--ok  { border-color: #34c759 !important; }
+.auth-v2-invite--err { border-color: #ff3b30 !important; }
+.auth-v2-invite-check {
+  flex-shrink: 0;
+  padding: 8px 12px;
+  font-size: 13px; font-weight: 600;
+  border: 1.5px solid #0071e3;
+  border-radius: 10px;
+  background: transparent;
+  color: #0071e3;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background .15s;
+}
+.auth-v2-invite-check:hover { background: rgba(0,113,227,.07); }
+.auth-v2-invite-hint { font-size: 12px; margin-top: 4px; }
+.auth-v2-invite-hint--ok  { color: #34c759; }
+.auth-v2-invite-hint--err { color: #ff3b30; }

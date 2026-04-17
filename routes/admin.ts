@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { randomBytes } from "crypto";
 import type { RouteDeps, AuthRequest } from "./_types.js";
 import { askClaude } from "../lib/claude.js";
 import { catalogCache, feedCache } from "../lib/cache.js";
@@ -341,6 +342,37 @@ ${reviewText}
       pain_summary: painSummary ?? (oneStarReviews.length === 0 ? "Нет отзывов с оценкой 1 звезда" : "AI не настроен"),
       one_star_count: oneStarReviews.length,
     });
+  });
+
+  // POST /api/admin/seller-invite — generate seller invite code
+  router.post("/seller-invite", requireAdmin, (req: AuthRequest, res) => {
+    const trialDays = Math.min(365, Math.max(1, Number(req.body?.trial_days) || 30));
+    const maxUses   = Math.min(100, Math.max(1, Number(req.body?.max_uses)   || 1));
+    const note      = String(req.body?.note || "").slice(0, 200);
+    const expiresAt = req.body?.expires_at
+      ? new Date(req.body.expires_at as string).toISOString()
+      : null;
+
+    const code = randomBytes(4).toString("hex").toUpperCase(); // e.g. "A3F7B2C1"
+    db.prepare(
+      "INSERT INTO seller_invites (code, trial_days, max_uses, note, created_by, expires_at) VALUES (?, ?, ?, ?, ?, ?)"
+    ).run(code, trialDays, maxUses, note || null, req.user!.id, expiresAt);
+
+    res.json({ code, trial_days: trialDays, max_uses: maxUses, note: note || null });
+  });
+
+  // GET /api/admin/seller-invites — list all invite codes
+  router.get("/seller-invites", requireAdmin, (_req, res) => {
+    const rows = db.prepare(`
+      SELECT si.id, si.code, si.trial_days, si.max_uses, si.used_count,
+             si.note, si.expires_at, si.created_at,
+             u.email as created_by_email
+      FROM seller_invites si
+      LEFT JOIN users u ON u.id = si.created_by
+      ORDER BY si.created_at DESC
+      LIMIT 100
+    `).all();
+    res.json(rows);
   });
 
   return router;

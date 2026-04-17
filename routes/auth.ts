@@ -10,19 +10,45 @@ export function authRouter({ db, stmts, rotateSession, createAuthToken, authenti
   const router = Router();
 
   router.post("/register", validate(schemas.register), async (req: AuthRequest, res) => {
-    const { email, password } = req.body as { email: string; password: string };
+    const { email, password, invite_code } = req.body as { email: string; password: string; invite_code?: string };
     const ip = clientIp(req as Parameters<typeof clientIp>[0]);
     const hash = await bcrypt.hash(password, 12);
 
+    // Validate invite code if provided (case-insensitive)
+    let inviteRow: { id: number; trial_days: number; used_count: number; max_uses: number; expires_at: string | null } | undefined;
+    if (invite_code) {
+      inviteRow = db.prepare(`
+        SELECT id, trial_days, used_count, max_uses, expires_at
+        FROM seller_invites
+        WHERE code = ? AND (expires_at IS NULL OR expires_at > datetime('now'))
+        AND used_count < max_uses
+      `).get(invite_code.toUpperCase().trim()) as typeof inviteRow;
+      if (!inviteRow) {
+        return res.status(400).json({ error: "Код недействителен или устарел" });
+      }
+    }
+
     try {
-      const result = stmts.createUser.run(email, hash, "user", new Date().toISOString(), ip, "1.0");
+      const trialEndsAt = inviteRow
+        ? new Date(Date.now() + inviteRow.trial_days * 86_400_000).toISOString()
+        : null;
+      const role = inviteRow ? "seller" : "user";
+      const result = stmts.createUser.run(email, hash, role, new Date().toISOString(), ip, "1.0");
       const userId = result.lastInsertRowid as number;
+
+      if (inviteRow) {
+        db.prepare("UPDATE users SET plan = 'pro', plan_ends_at = ? WHERE id = ?").run(trialEndsAt, userId);
+        db.prepare("UPDATE seller_invites SET used_count = used_count + 1 WHERE id = ?").run(inviteRow.id);
+        audit(db, { userId, action: "seller_trial_start", target: `${invite_code}:${inviteRow.trial_days}d`, ip });
+        notifyNewSeller(email).catch(() => {});
+      }
+
       rotateSession(req, res, userId);
       const token = createAuthToken(userId);
       const user = stmts.getUserById.get(userId);
       audit(db, { userId, action: "register", ip, requestId: req.requestId });
-      sendWelcome(email).catch(() => {/* non-blocking */});
-      res.json({ token, user });
+      sendWelcome(email).catch(() => {});
+      res.json({ token, user, trial_activated: !!inviteRow, trial_days: inviteRow?.trial_days });
     } catch {
       res.status(409).json({ error: "Email already registered" });
     }
@@ -64,6 +90,19 @@ export function authRouter({ db, stmts, rotateSession, createAuthToken, authenti
 
   router.get("/me", authenticate, (req: AuthRequest, res) => {
     res.json({ user: req.user });
+  });
+
+  // GET /api/auth/check-invite?code=XXX — validate invite code (public, no auth)
+  router.get("/check-invite", (req, res) => {
+    const code = String(req.query.code ?? "").toUpperCase().trim();
+    if (!code) return res.status(400).json({ error: "Code required" });
+    const row = db.prepare(`
+      SELECT 1 FROM seller_invites
+      WHERE code = ? AND (expires_at IS NULL OR expires_at > datetime('now'))
+      AND used_count < max_uses
+    `).get(code);
+    if (row) res.json({ valid: true });
+    else res.status(404).json({ valid: false, error: "Код недействителен" });
   });
 
   router.post("/logout", authenticate, (req: AuthRequest, res) => {

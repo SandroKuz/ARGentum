@@ -11,6 +11,7 @@ import { MeasurementGuide } from "../components/MeasurementGuide";
 import { ArOverlay } from "../components/ArOverlay";
 import { BeforeAfter } from "../components/BeforeAfter";
 import { ShareBonus } from "../components/ShareBonus";
+import { AhaMoment } from "../components/AhaMoment";
 import { ProductReviews } from "../components/ProductReviews";
 import { InquiryModal } from "../components/InquiryModal";
 import { ArOnboarding } from "../components/ArOnboarding";
@@ -288,6 +289,7 @@ export function ModelPage() {
       )}
 
       <ArPushNudge arPlaced={arWasPlaced} productName={product.name} />
+      <AhaMoment visible={arWasPlaced} />
 
       {showConfetti && <ArConfetti onDone={() => setShowConfetti(false)} />}
       {showPaywall && <PaywallModal onClose={() => setShowPaywall(false)} />}
