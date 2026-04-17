@@ -192,6 +192,17 @@ db.exec(`
     UNIQUE(user_id, endpoint)
   );
   CREATE INDEX IF NOT EXISTS idx_push_user ON push_subscriptions(user_id);
+  CREATE TABLE IF NOT EXISTS seller_invites (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    code       TEXT NOT NULL UNIQUE,
+    trial_days INTEGER NOT NULL DEFAULT 30,
+    max_uses   INTEGER NOT NULL DEFAULT 1,
+    used_count INTEGER NOT NULL DEFAULT 0,
+    note       TEXT,
+    created_by INTEGER REFERENCES users(id),
+    expires_at DATETIME,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
 `);
 
 // ─── Performance indexes (idempotent — IF NOT EXISTS) ─────────────────────
@@ -391,6 +402,10 @@ if (dbCount("SELECT count(*) as c FROM products") === 0) {
 // ─── Express App ───────────────────────────────────────────────────────────
 async function startServer() {
   const app = express();
+
+  // Trust exactly one proxy (Nginx) so req.ip = real client IP, not 127.0.0.1.
+  // Without this, express-rate-limit buckets ALL requests under the same IP.
+  if (isProd) app.set("trust proxy", 1);
 
   // ── CORS — strict origin whitelist; dev defaults to localhost only ──────────
   const _rawOrigins = process.env.ALLOWED_ORIGINS || "";

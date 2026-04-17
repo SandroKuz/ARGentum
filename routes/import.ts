@@ -84,7 +84,7 @@ const upload = multer({
   },
 });
 
-const VALID_CATS = new Set(["entrance", "interior", "furniture", "lighting"]);
+const VALID_CATS = new Set(["entrance", "interior", "furniture", "lighting", "bathroom", "kitchen", "bedroom", "office", "outdoor", "decor"]);
 
 export function importRouter({ db, authenticate, GEMINI_API_KEY, MESHY_API_KEY }: RouteDeps) {
   const router = Router();
@@ -126,6 +126,12 @@ export function importRouter({ db, authenticate, GEMINI_API_KEY, MESHY_API_KEY }
 
       if (!name) { jobs.push({ row: i + 2, name: "(empty)", status: "skip:name-required" }); continue; }
       if (price <= 0) { jobs.push({ row: i + 2, name, status: "skip:price-invalid" }); continue; }
+
+      // SSRF guard on image URLs from CSV — applied before any fetch/queue
+      if (imageUrl) {
+        try { await assertPublicUrl(imageUrl); }
+        catch { jobs.push({ row: i + 2, name, status: "skip:image-url-blocked" }); continue; }
+      }
 
       // If no image URL or Meshy not configured — create product with placeholder
       const placeholderModel = "/models/placeholder.glb";

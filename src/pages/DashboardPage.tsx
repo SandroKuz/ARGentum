@@ -237,7 +237,12 @@ export function DashboardPage() {
         {trendingProducts.length > 0 && (
           <section className="dash-section">
             <div className="dash-section-header">
-              <h2 className="dash-section-title">🔥 Растут на этой неделе</h2>
+              <h2 className="dash-section-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ff9500" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ display:"inline",verticalAlign:"-2px",marginRight:6 }}>
+              <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
+            </svg>
+            Растут на этой неделе
+          </h2>
               <Link to="/analytics" className="dash-section-link">Аналитика →</Link>
             </div>
             <div className="dash-trending-list">
@@ -263,7 +268,12 @@ export function DashboardPage() {
         {forecast.some(f => f.forecast_views_next_week > 0) && (
           <section className="dash-section">
             <div className="dash-section-header">
-              <h2 className="dash-section-title">📈 Прогноз на след. неделю</h2>
+              <h2 className="dash-section-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#34c759" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ display:"inline",verticalAlign:"-2px",marginRight:6 }}>
+              <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" /><polyline points="16 7 22 7 22 13" />
+            </svg>
+            Прогноз на след. неделю
+          </h2>
               <span className="dash-section-link" style={{ color: "#aeaeb2", fontSize: 12 }}>AI · линейная регрессия</span>
             </div>
             <div className="dash-trending-list">

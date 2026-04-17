@@ -52,10 +52,10 @@ export async function login(email: string, password: string) {
   return data.user;
 }
 
-export async function register(email: string, password: string, role: string = "user") {
+export async function register(email: string, password: string, role: string = "user", inviteCode?: string) {
   const data = await request<{ token: string; user: User }>("/api/auth/register", {
     method: "POST",
-    body: JSON.stringify({ email, password, role }),
+    body: JSON.stringify({ email, password, role, consent: true, ...(inviteCode ? { invite_code: inviteCode } : {}) }),
   });
   setToken(data.token);
   return data.user;

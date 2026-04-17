@@ -180,20 +180,24 @@ export function CatalogPage() {
 
   // Load products (re-run on manufacturer filter change)
   // Also reset compare selection to avoid comparing across filters
-  const reloadProducts = useCallback(() => {
+  const reloadProducts = useCallback(async () => {
     if (!category) return;
     const mfr = selectedMfr === "all" ? undefined : selectedMfr;
-    getProducts(category, mfr)
-      .then(p => setProducts(p))
-      .catch(() => setProducts([]));
+    try {
+      const p = await getProducts(category, mfr);
+      setProducts(p);
+    } catch {
+      setProducts([]);
+    } finally {
+      setLoading(false);
+    }
   }, [category, selectedMfr]);
 
   useEffect(() => {
     if (!category) return;
     setCompareIds([]);
     setLoading(true);
-    reloadProducts();
-    setLoading(false);
+    void reloadProducts();
   }, [category, selectedMfr]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Live catalog: refresh silently when server pushes catalog_update
@@ -344,7 +348,9 @@ export function CatalogPage() {
           <div className="empty-state">
             {search ? (
               <>
-                <p style={{ fontSize: 40, marginBottom: 8 }}>🔍</p>
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--text-3)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{ marginBottom: 8 }}>
+                  <circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" />
+                </svg>
                 <p>{t("catalog.not_found", { q: search })}</p>
                 <button className="btn-ghost" style={{ marginTop: 12 }} onClick={() => setSearch("")}>{t("catalog.reset_search")}</button>
               </>
@@ -398,6 +404,9 @@ export function CatalogPage() {
                       ? <LazyImg src={p.thumbnail_url} alt={p.name} className="product-thumb" aspect="4 / 5" />
                       : <DoorThumb category={p.category} />}
                     <div className="product-info">
+                      {p.manufacturer_name && (
+                        <span className="product-mfr">{p.manufacturer_name}</span>
+                      )}
                       <span className="product-name">{p.name}</span>
                       <span className="product-price">{formatPrice(p.price)}</span>
                     </div>
