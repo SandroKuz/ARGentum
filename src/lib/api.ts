@@ -167,6 +167,18 @@ export async function poll3d(task_id: string): Promise<{ status: string; model_u
   return request(`/api/seller/generate-3d/${encodeURIComponent(task_id)}`);
 }
 
+// ─── Public: try your own object (no auth required) ─────────────
+export async function tryObject(image_data: string): Promise<{ task_id: string }> {
+  return request("/api/ar/try-object", {
+    method: "POST",
+    body: JSON.stringify({ image_data }),
+  });
+}
+
+export async function pollTryObject(task_id: string): Promise<{ status: string; model_url: string | null }> {
+  return request(`/api/ar/try-object/${encodeURIComponent(task_id)}`);
+}
+
 export async function createSellerProduct(data: {
   name: string; price: number; category: string;
   model_url: string; thumbnail_url?: string;

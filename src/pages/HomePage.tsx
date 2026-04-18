@@ -435,6 +435,65 @@ export function HomePage() {
       </section>
 
       {/* ══════════════════════════════════════════════════
+          TRY YOUR OWN OBJECT — viral loop hook
+      ══════════════════════════════════════════════════ */}
+      <section className="try-own-section">
+        <div className="try-own-inner">
+          <div className="try-own-text">
+            <p className="try-own-eyebrow">Есть свой предмет?</p>
+            <h2 className="try-own-title">Сфотографируй<br />и примерь в AR</h2>
+            <p className="try-own-desc">
+              Диван, забор, светильник, шкаф — загрузи фото любого предмета.
+              Нейросеть создаст 3D за 2 минуты. Примеряй в своей комнате.
+            </p>
+            <ul className="try-own-bullets">
+              <li>Без регистрации</li>
+              <li>Без приложения</li>
+              <li>Любой предмет</li>
+            </ul>
+            <Link to="/try" className="btn-primary try-own-btn">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="2" />
+                <circle cx="8.5" cy="8.5" r="1.5" />
+                <polyline points="21 15 16 10 5 21" />
+              </svg>
+              Загрузить фото
+            </Link>
+          </div>
+          <div className="try-own-visual">
+            <div className="try-own-phone">
+              <div className="try-own-phone-screen">
+                <div className="try-own-upload-icon">
+                  <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.5 }}>
+                    <rect x="3" y="3" width="18" height="18" rx="2" />
+                    <circle cx="8.5" cy="8.5" r="1.5" />
+                    <polyline points="21 15 16 10 5 21" />
+                  </svg>
+                </div>
+                <div className="try-own-arrow">→</div>
+                <div className="try-own-cube">
+                  <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.7, color: "#0058a3" }}>
+                    <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+                    <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+                    <line x1="12" y1="22.08" x2="12" y2="12" />
+                  </svg>
+                </div>
+                <div className="try-own-arrow">→</div>
+                <div className="try-own-ar-icon">
+                  <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.7, color: "#34c759" }}>
+                    <path d="M3 7V5a2 2 0 0 1 2-2h2" /><path d="M17 3h2a2 2 0 0 1 2 2v2" />
+                    <path d="M21 17v2a2 2 0 0 1-2 2h-2" /><path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                </div>
+              </div>
+              <p className="try-own-phone-label">Фото → 3D → AR</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ══════════════════════════════════════════════════
           SOCIAL PROOF — reviews
       ══════════════════════════════════════════════════ */}
       <section className="reviews-section">
