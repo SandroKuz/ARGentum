@@ -129,37 +129,55 @@ export function ArPlacedBar({
               <span className="ar-placed-name">{product.name}</span>
               <span className="ar-placed-price">{formatPrice(product.price)}</span>
             </div>
-            <div className="ar-placed-actions">
+
+            {/* Labelled action buttons — "для дурака": icon + text, clear purpose */}
+            <div className="ar-placed-actions ar-placed-actions--labelled">
               <button
-                className={`ar-action-btn ${showColors ? "ar-action-btn-active" : ""}`}
+                className={`ar-action-labelled ${showColors ? "ar-action-labelled--active" : ""}`}
                 onClick={() => setShowColors(v => !v)}
                 aria-label="Цвет"
               >
                 <div className="ar-color-dot" style={{ background: DOOR_COLORS.find(c => c.id === activeColor)?.hex }} />
+                <span>Цвет</span>
               </button>
 
               <button
-                className={`ar-action-btn ${aiState === "thinking" ? "ar-action-btn-loading" : ""}`}
+                className={`ar-action-labelled ${aiState === "thinking" ? "ar-action-labelled--loading" : ""}`}
                 onClick={onAiDesigner}
                 disabled={aiState === "thinking"}
-                aria-label="AI Дизайнер"
+                aria-label="AI совет"
               >
                 {aiState === "thinking"
                   ? <span className="ar-action-spinner" />
-                  : <span>✨</span>}
+                  : <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M12 2a10 10 0 1 0 10 10" /><path d="M12 12l4-4" /><circle cx="19" cy="5" r="3" fill="currentColor" />
+                    </svg>}
+                <span>AI совет</span>
               </button>
 
-              <ScreenshotBtn productId={product.id} productName={product.name} productPrice={formatPrice(product.price)} />
+              <ScreenshotBtn
+                productId={product.id}
+                productName={product.name}
+                productPrice={formatPrice(product.price)}
+                labelled
+              />
 
-              <button className="ar-action-btn" onClick={handleShare} aria-label="Поделиться">
+              <button className="ar-action-labelled ar-action-labelled--share" onClick={handleShare} aria-label="Поделиться">
                 {shared
-                  ? <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#34c759" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
-                  : <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" /><polyline points="16 6 12 2 8 6" /><line x1="12" y1="2" x2="12" y2="15" /></svg>}
+                  ? <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#16a34a" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
+                  : <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" />
+                      <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" /><line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+                    </svg>}
+                <span>{shared ? "Отправлено" : "Другу"}</span>
               </button>
 
               {similarProducts.length > 0 && (
-                <button className="ar-swap-btn" onClick={() => setShowSwap(true)}>
-                  Заменить
+                <button className="ar-action-labelled" onClick={() => setShowSwap(true)}>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M7 16V4m0 0L3 8m4-4 4 4" /><path d="M17 8v12m0 0 4-4m-4 4-4-4" />
+                  </svg>
+                  <span>Другой</span>
                 </button>
               )}
             </div>

@@ -290,6 +290,7 @@ export function ModelPage() {
           onMeasure={() => setShowMeasure(true)}
           onInquiry={() => setShowInquiry(true)}
           onMaterialFacts={() => setShowMaterialFacts(true)}
+          onAiGuide={() => handleAiDesigner(product.name, product.category)}
           showBeforeAfter={showBeforeAfter}
           onToggleBeforeAfter={() => setShowBeforeAfter(v => !v)}
         />

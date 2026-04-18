@@ -5295,3 +5295,135 @@ h1, h2, h3, h4, h5 {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════
+   "Для дурака" UX — labelled action buttons, AI guide, AR hint
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* Labelled action button row (icon + text stacked) */
+.ar-placed-actions--labelled {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.ar-action-labelled {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 52px;
+  padding: 8px 6px 7px;
+  border-radius: 12px;
+  background: rgba(255,255,255,.13);
+  border: 1px solid rgba(255,255,255,.18);
+  color: rgba(255,255,255,.9);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background .15s, border-color .15s;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .2px;
+  line-height: 1;
+}
+.ar-action-labelled span { font-size: 11px; font-weight: 600; }
+.ar-action-labelled:active { background: rgba(255,255,255,.24); }
+.ar-action-labelled--active {
+  background: rgba(255,255,255,.22) !important;
+  border-color: rgba(255,255,255,.38) !important;
+}
+.ar-action-labelled--loading { opacity: .7; pointer-events: none; }
+.ar-action-labelled--share {
+  background: rgba(37,99,235,.25);
+  border-color: rgba(37,99,235,.45);
+}
+.ar-action-labelled--share:active { background: rgba(37,99,235,.38); }
+
+/* AR CTA wrapper — positions the first-visit hint below button */
+.ar-cta-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+/* First-visit nudge hint */
+.ar-first-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(37,99,235,.10);
+  border: 1px solid rgba(37,99,235,.25);
+  font-size: 13px;
+  color: var(--blue);
+  font-weight: 500;
+  animation: slideUp .3s cubic-bezier(.32,0,.67,0);
+}
+.ar-first-hint svg { flex-shrink: 0; color: var(--blue); }
+
+/* AI guide button — prominent card above AR CTA */
+.ai-guide-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(147,51,234,.12) 0%, rgba(37,99,235,.10) 100%);
+  border: 1px solid rgba(147,51,234,.25);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background .18s, border-color .18s, transform .15s;
+  text-align: left;
+  margin-bottom: 4px;
+}
+.ai-guide-btn:active {
+  transform: scale(.99);
+  background: linear-gradient(135deg, rgba(147,51,234,.18) 0%, rgba(37,99,235,.15) 100%);
+}
+.ai-guide-sparkle {
+  font-size: 20px;
+  flex-shrink: 0;
+  color: var(--purple);
+  line-height: 1;
+}
+.ai-guide-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.ai-guide-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -.1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ai-guide-sub {
+  font-size: 12px;
+  color: var(--text-2);
+  font-weight: 400;
+}
+.ai-guide-btn svg { flex-shrink: 0; color: var(--text-3); }
+
+/* Dark mode overrides */
+@media (prefers-color-scheme: dark) {
+  .ai-guide-btn {
+    background: linear-gradient(135deg, rgba(147,51,234,.18) 0%, rgba(37,99,235,.16) 100%);
+    border-color: rgba(147,51,234,.35);
+  }
+  .ai-guide-title { color: rgba(255,255,255,.92); }
+  .ai-guide-sub   { color: rgba(255,255,255,.55); }
+  .ar-first-hint  {
+    background: rgba(37,99,235,.15);
+    border-color: rgba(37,99,235,.35);
+    color: #93c5fd;
+  }
+}

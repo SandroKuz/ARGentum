@@ -7,9 +7,10 @@ interface Props {
   productId?: number;
   productName?: string;
   productPrice?: string;
+  labelled?: boolean;
 }
 
-export function ScreenshotBtn({ productId, productName, productPrice }: Props = {}) {
+export function ScreenshotBtn({ productId, productName, productPrice, labelled }: Props = {}) {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const { save: saveToHistory } = useArHistory();
@@ -115,6 +116,26 @@ export function ScreenshotBtn({ productId, productName, productPrice }: Props = 
     } catch { /**/ }
     finally { setBusy(false); }
   };
+
+  if (labelled) {
+    return (
+      <button className={`ar-action-labelled ${done ? "ar-action-labelled--active" : ""}`} onClick={capture} disabled={busy} aria-label="Скриншот">
+        {busy ? (
+          <span className="ar-action-spinner" />
+        ) : done ? (
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#16a34a" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
+        ) : (
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+            <circle cx="12" cy="13" r="4" />
+          </svg>
+        )}
+        <span>{done ? "Сохранено" : "Фото"}</span>
+      </button>
+    );
+  }
 
   return (
     <button className="icon-btn screenshot-btn" onClick={capture} disabled={busy} aria-label="Скриншот">
