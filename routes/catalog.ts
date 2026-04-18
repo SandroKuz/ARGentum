@@ -50,7 +50,7 @@ export function catalogRouter({ db, stmts, optionalAuth, parseId }: RouteDeps) {
     sendCached(res, rows);
   });
 
-  // GET /api/products?category=&manufacturer=&seller=
+  // GET /api/products?category=&manufacturer=&seller=&sort=&limit=&offset=
   router.get("/products", (req, res) => {
     const { category, manufacturer, seller } = req.query;
     const cat = typeof category === "string" && VALID_CATS.has(category) ? category : null;
@@ -61,23 +61,46 @@ export function catalogRouter({ db, stmts, optionalAuth, parseId }: RouteDeps) {
     }
 
     const mfrSlug = typeof manufacturer === "string" ? manufacturer : null;
-    const key = cacheKey("cat:products", cat, mfrSlug);
 
-    const cached = cacheGet(key);
-    if (cached) return res.json(cached);
+    const VALID_SORTS: Record<string, string> = {
+      price_asc:  "p.price ASC",
+      price_desc: "p.price DESC",
+      name_asc:   "p.name ASC",
+      newest:     "p.id DESC",
+    };
+    const rawSort = typeof req.query.sort === "string" ? req.query.sort : "newest";
+    const orderBy = VALID_SORTS[rawSort] ?? "p.id DESC";
+    const limit  = Math.min(200, Math.max(1, Number(req.query.limit) || 200));
+    const offset = Math.max(0, Number(req.query.offset) || 0);
 
-    let rows: ProductRow[];
-    if (cat && mfrSlug) {
-      const mfr = stmts.getManufacturerBySlug.get(mfrSlug) as ManufacturerRow | undefined;
-      if (!mfr) return res.json([]);
-      rows = stmts.getProductsByCategoryAndManufacturer.all(cat, mfr.id) as ProductRow[];
-    } else if (cat) {
-      rows = stmts.getProductsByCategory.all(cat) as ProductRow[];
-    } else {
-      rows = stmts.getProducts.all() as ProductRow[];
+    // Skip cache when sort/limit/offset are non-default to avoid cache pollution
+    const isDefault = !req.query.sort && !req.query.limit && !req.query.offset;
+    const key = isDefault ? cacheKey("cat:products", cat, mfrSlug) : null;
+    if (key) {
+      const cached = cacheGet(key);
+      if (cached) return res.json(cached);
     }
 
-    cacheSet(key, rows);
+    let whereClause = "WHERE p.is_active = 1";
+    const params: (string | number)[] = [];
+    if (cat) { whereClause += " AND p.category = ?"; params.push(cat); }
+    if (mfrSlug) {
+      const mfr = stmts.getManufacturerBySlug.get(mfrSlug) as ManufacturerRow | undefined;
+      if (!mfr) return res.json([]);
+      whereClause += " AND p.manufacturer_id = ?"; params.push(mfr.id);
+    }
+    params.push(limit, offset);
+
+    const rows = db.prepare(`
+      SELECT p.*, m.name as manufacturer_name
+      FROM products p
+      LEFT JOIN manufacturers m ON m.id = p.manufacturer_id
+      ${whereClause}
+      ORDER BY ${orderBy}
+      LIMIT ? OFFSET ?
+    `).all(...params) as ProductRow[];
+
+    if (key) cacheSet(key, rows);
     sendCached(res, rows);
   });
 
