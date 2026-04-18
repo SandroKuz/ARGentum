@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useParams, useSearchParams, useNavigate } from "react-router-dom";
 import { getProduct, getSimilarProducts } from "../lib/api";
+import { metrica } from "../lib/metrica";
 import { useLocale } from "../hooks/useLocale";
 import { useArSession } from "../hooks/useArSession";
 import { useAiDesigner } from "../hooks/useAiDesigner";
@@ -85,6 +86,7 @@ export function ModelPage() {
 
   useEffect(() => {
     if (!product) return;
+    metrica.productView(product.id, product.category);
     getSimilarProducts(product.id)
       .then(setSimilarProducts)
       .catch(() => {});

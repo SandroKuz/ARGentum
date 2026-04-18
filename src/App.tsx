@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState, useEffect } from "react";
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, useLocation } from "react-router-dom";
+import { metrica } from "./lib/metrica";
 import { SessionContext, useSessionProvider } from "./hooks/useSession";
 import { useTheme } from "./hooks/useTheme";
 import { LocaleContext, createLocaleState } from "./hooks/useLocale";
@@ -45,6 +46,12 @@ function PageLoader() {
   );
 }
 
+function MetricaHit() {
+  const location = useLocation();
+  useEffect(() => { metrica.hit(location.pathname + location.search); }, [location]);
+  return null;
+}
+
 export default function App() {
   const session = useSessionProvider();
   const locale = createLocaleState();
@@ -68,6 +75,7 @@ export default function App() {
     <LocaleContext.Provider value={locale}>
     <SessionContext.Provider value={session}>
       <ErrorBoundary>
+      <MetricaHit />
       <Suspense fallback={<PageLoader />}>
         <Routes>
           {/* ── Critical path ── */}
