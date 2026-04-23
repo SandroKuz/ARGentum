@@ -24,7 +24,7 @@ export function DashboardPage() {
     const url = `${window.location.origin}/s/${sellerSlug}/${productId}`;
     await navigator.clipboard.writeText(url).catch(() => {});
     setCopiedId(productId);
-    setTimeout(() => setCopiedId(null), 2000);
+    setTimeout(() => setCopiedId(null), 3000);
     toast.success("Ссылка скопирована — отправьте клиенту!", "📎");
   };
 
@@ -48,7 +48,7 @@ export function DashboardPage() {
       <header className="dash-header">
         <div>
           <p className="dash-greeting">Добрый день,</p>
-          <p className="dash-name">{user?.email.split("@")[0] ?? "Продавец"}</p>
+          <h1 className="dash-name">{user?.email.split("@")[0] ?? "Продавец"}</h1>
         </div>
         <div className="dash-header-actions">
           <Link to="/settings" className="icon-btn" aria-label="Настройки">
