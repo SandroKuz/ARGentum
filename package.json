@@ -8,7 +8,9 @@
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "optimize:glb": "tsx scripts/optimize-glb.ts",
+    "optimize:glb:dry": "tsx scripts/optimize-glb.ts --dry-run"
   },
   "dependencies": {
     "@google/model-viewer": "^4.1.0",
@@ -38,11 +40,15 @@
     "vite": "^6.2.0"
   },
   "devDependencies": {
+    "@gltf-transform/core": "^4.3.0",
+    "@gltf-transform/extensions": "^4.3.0",
+    "@gltf-transform/functions": "^4.3.0",
     "@types/express": "^4.17.21",
     "@types/node": "^22.14.0",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "autoprefixer": "^10.4.21",
+    "meshoptimizer": "^1.1.1",
     "playwright": "^1.59.1",
     "tailwindcss": "^4.1.14",
     "tsx": "^4.21.0",
