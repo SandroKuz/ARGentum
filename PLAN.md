@@ -7,24 +7,24 @@
 ## % Готовности проекта
 
 ```
-Технический MVP (для beta-теста):   ████████████████░░░░  78%
-К production-запуску:               ████████████░░░░░░░░  57%
+Технический MVP (для beta-теста):   █████████████████░░░  83%
+К production-запуску:               █████████████░░░░░░░  63%
 ```
 
 | Категория | Вес | Готово | Вклад |
 |-----------|-----|--------|-------|
 | AR/3D pipeline + GLB компрессия (−94.8%) | 15% | 95% | 14.2% |
-| Frontend/UX (каталог, AR-вьювер, дашборд) | 15% | 75% | 11.2% |
+| Frontend/UX (каталог, AR-вьювер, дашборд) | 15% | 78% | 11.7% |
 | Backend/API (6 роутеров, Zod валидация) | 15% | 85% | 12.7% |
-| Безопасность (JWT, CSP, audit, EarlyBird CI) | 10% | 90% | 9.0% |
+| Безопасность (JWT, CSP, audit, EarlyBird CI) | 10% | 92% | 9.2% |
 | Инфраструктура (Docker, Railway, Cloudflare) | 10% | 75% | 7.5% |
 | Юридика RB (БелГИЭ, реестр, кассовое ПО) | 15% | 15% | 2.2% |
 | Платежи (BePaid/ЕРИП) | 10% | 5% | 0.5% |
-| Тесты E2E (Playwright) | 5% | 0% | 0.0% |
-| Маркетинг/SEO | 5% | 25% | 1.2% |
-| **ИТОГО** | 100% | — | **58.5%** |
+| Тесты E2E (Playwright: 4 spec, 631 стр) | 5% | 75% | 3.7% |
+| Маркетинг/SEO (JSON-LD Product, OG теги) | 5% | 50% | 2.5% |
+| **ИТОГО** | 100% | — | **64.2%** |
 
-**Для технического beta-запуска (без платежей и юридики):** ~78%
+**Для технического beta-запуска (без платежей и юридики):** ~83%
 
 ---
 
@@ -44,11 +44,12 @@
 | Railway / Docker деплой | ✅ | Конфиг готов |
 | Claude Skills (pr-review, perf, deps, playwright) | ✅ | .claude/skills/ |
 | UX — AR-pill синяя, цена жирная, H1 на страницах | ✅ | Каталог + Dashboard |
+| Playwright E2E (auth + catalog + dashboard + api) | ✅ | 4 spec, 631 стр, CI job зелёный |
+| JSON-LD Product schema (SEO / Google Shopping) | ✅ | ModelPage + Organization/WebSite на home |
 | Платёжная интеграция (BePaid/ЕРИП) | ❌ | Stub — Sprint 2 |
 | Реальные GLB-модели от Meshy AI | ⚠️ | Placeholder box — нужны фото дверей |
 | Регистрация в БелГИЭ + Торговый реестр | ❌ | Юридическая часть |
 | Кассовое ПО (обязательно с 01.07.2025) | ❌ | Нужно до запуска |
-| Playwright E2E тесты | ❌ | Playwright установлен, тестов нет |
 | CORS origin pinning (ardesign.by prod) | ⚠️ | Env var готов, нужен prod URL |
 
 ---
@@ -274,8 +275,9 @@ Frontend (React 19 + Vite)
 | **EarlyBird** (americanexpress) | ✅ В CI | Secret scanner — PII, weak crypto, exposed keys в коде |
 | **Zod** | ✅ Установлен | Валидация auth routes; всегда 422 с понятным сообщением |
 | **@gltf-transform** + meshoptimizer | ✅ Установлен | GLB компрессия 31.6→1.6 MB (−94.8%) |
-| **modly** (lightningpixel) | 🗓 Q3 2026 | Локальная GPU-генерация GLB из фото (альтернатива Meshy когда цена вырастет) |
-| **Pentest-Swarm-AI** (Armur-Ai) | 🗓 Перед prod | Автономный pentest на Claude API — проверяем арена ardesign.by перед запуском |
+| **Playwright** (@playwright/test) | ✅ Установлен | 4 E2E spec файла + CI job + Mobile Safari проект |
+| **modly** (lightningpixel) | 🗓 Q3 2026 | Локальная GPU-генерация GLB из фото (Hunyuan3D + TripoSG). Node.js frontend + Python backend, MIT. Берём только когда Meshy AI цена вырастет или появится on-premise требование от клиентов |
+| **Pentest-Swarm-AI** (Armur-Ai) | 🗓 Перед prod | Swarm из Claude-агентов: recon (subfinder+nuclei+nmap) → classifier (CVSS) → exploit → report (SARIF). Go 1.24 + PostgreSQL+pgvector. Запускаем как GitHub Action (`deploy/github-action/action.yml`) за 1 неделю до prod — outputs SARIF в GitHub Security tab |
 
 ### НЕ БРАТЬ
 | Инструмент | Причина |
@@ -284,6 +286,7 @@ Frontend (React 19 + Vite)
 | **MiroFish** (666ghj) | Python+Qwen+Zep, ~40 LLM-вызовов/прогон, R&D Q4 |
 | **Maestro** (RunMaestro) | Dev orchestrator, <3 человека в команде |
 | **modddif.com** | Инструмент для 3D-артистов, Meshy покрывает наш пайплайн |
+| **memlord** (glommer/MyrikLD) | MCP-сервер + Postgres+pgvector для LLM-памяти агентов. **У нас нет LLM-агентов в runtime** — only Gemini API для одноразового подбора. Переоценить когда появится продуктовый AI-чат |
 
 ---
 

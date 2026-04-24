@@ -87,6 +87,28 @@ export function ModelPage() {
         description={`${product.name} — примерьте в AR у себя дома. ${product.width_mm}×${product.height_mm}мм. ${formatPrice(product.price)}. ARdesign.by`}
         image={product.thumbnail_url ?? undefined}
         url={`https://ardesign.by/model/${product.id}`}
+        jsonLd={{
+          "@context": "https://schema.org/",
+          "@type": "Product",
+          name: product.name,
+          description: product.description,
+          image: product.thumbnail_url ?? "https://ardesign.by/og-image.jpg",
+          sku: `ARD-${product.id}`,
+          category: product.category === "entrance" ? "Входные двери" : "Межкомнатные двери",
+          brand: product.manufacturer_name ? { "@type": "Brand", name: product.manufacturer_name } : undefined,
+          offers: {
+            "@type": "Offer",
+            url: `https://ardesign.by/model/${product.id}`,
+            priceCurrency: "BYN",
+            price: product.price,
+            availability: "https://schema.org/InStock",
+          },
+          additionalProperty: [
+            { "@type": "PropertyValue", name: "Ширина", value: `${product.width_mm} мм` },
+            { "@type": "PropertyValue", name: "Высота", value: `${product.height_mm} мм` },
+            { "@type": "PropertyValue", name: "Глубина", value: `${product.depth_mm} мм` },
+          ],
+        }}
       />
 
       {!inAr && <ModelHeader product={product} backUrl={backUrl} />}
