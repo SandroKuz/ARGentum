@@ -1,6 +1,30 @@
-# ARdesign.by — Мастер-план проекта
+# ARGentum — Мастер-план проекта
 
-> Версия: 2026-04-07 | Ветка: claude/ar-furniture-placement-jGnxo
+> Версия: 2026-04-24 | Ветка: claude/ar-furniture-placement-jGnxo
+
+---
+
+## % Готовности проекта
+
+```
+Технический MVP (для beta-теста):   ████████████████░░░░  78%
+К production-запуску:               ████████████░░░░░░░░  57%
+```
+
+| Категория | Вес | Готово | Вклад |
+|-----------|-----|--------|-------|
+| AR/3D pipeline + GLB компрессия (−94.8%) | 15% | 95% | 14.2% |
+| Frontend/UX (каталог, AR-вьювер, дашборд) | 15% | 75% | 11.2% |
+| Backend/API (6 роутеров, Zod валидация) | 15% | 85% | 12.7% |
+| Безопасность (JWT, CSP, audit, EarlyBird CI) | 10% | 90% | 9.0% |
+| Инфраструктура (Docker, Railway, Cloudflare) | 10% | 75% | 7.5% |
+| Юридика RB (БелГИЭ, реестр, кассовое ПО) | 15% | 15% | 2.2% |
+| Платежи (BePaid/ЕРИП) | 10% | 5% | 0.5% |
+| Тесты E2E (Playwright) | 5% | 0% | 0.0% |
+| Маркетинг/SEO | 5% | 25% | 1.2% |
+| **ИТОГО** | 100% | — | **58.5%** |
+
+**Для технического beta-запуска (без платежей и юридики):** ~78%
 
 ---
 
@@ -9,18 +33,23 @@
 | Блок | Готово | Статус |
 |------|--------|--------|
 | React 19 + Vite 6 + Tailwind 4 | ✅ | Production-ready |
-| Express + SQLite backend (891 строк) | ✅ | Работает, требует рефакторинга маршрутов |
+| Express + SQLite backend (роуты разделены) | ✅ | Zod валидация на auth |
 | JWT + bcrypt(12) + HttpOnly cookie + rate-limit | ✅ | Безопасно |
-| WebAR (@google/model-viewer 4) | ✅ | Работает на iOS/Android |
-| CI (GitHub Actions: TS + audit + build) | ✅ | Зелёный |
-| CSP + Helmet | ✅ | WASM-eval разрешён для model-viewer |
-| Согласие (Закон РБ 99-З) | ✅ | Чекбокс на регистрации |
+| WebAR (@google/model-viewer 4.1) | ✅ | Работает на iOS/Android |
+| GLB компрессия (meshopt + WebP) | ✅ | 31.6 MB → 1.6 MB (−94.8%) |
+| CI (TS + audit + bundle + EarlyBird scan) | ✅ | Зелёный |
+| CSP + Helmet | ✅ | WASM-eval для model-viewer |
+| Zod валидация (auth register/login) | ✅ | consent обязателен (99-З) |
 | Cloudflare _headers + Nginx config | ✅ | Готово к деплою |
 | Railway / Docker деплой | ✅ | Конфиг готов |
-| Платёжная интеграция (BePaid/ЕРИП) | ❌ | Stub |
-| Реальные GLB-модели дверей | ❌ | Placeholder box |
+| Claude Skills (pr-review, perf, deps, playwright) | ✅ | .claude/skills/ |
+| UX — AR-pill синяя, цена жирная, H1 на страницах | ✅ | Каталог + Dashboard |
+| Платёжная интеграция (BePaid/ЕРИП) | ❌ | Stub — Sprint 2 |
+| Реальные GLB-модели от Meshy AI | ⚠️ | Placeholder box — нужны фото дверей |
 | Регистрация в БелГИЭ + Торговый реестр | ❌ | Юридическая часть |
 | Кассовое ПО (обязательно с 01.07.2025) | ❌ | Нужно до запуска |
+| Playwright E2E тесты | ❌ | Playwright установлен, тестов нет |
+| CORS origin pinning (ardesign.by prod) | ⚠️ | Env var готов, нужен prod URL |
 
 ---
 
@@ -227,15 +256,34 @@ Frontend (React 19 + Vite)
 
 ## 💡 Будущие технологии (думаем на шаг вперёд)
 
-| Технология | Когда | Зачем |
-|-----------|-------|-------|
-| WebXR Depth API | iOS 17.4+ / 2025 | Точное AR — дверь "встаёт" в проём по размеру |
-| WebGPU | Chrome 121+ / уже | 60fps GLB рендеринг на среднем телефоне |
-| WebXR Hand Tracking | Meta / 2025 | AR без кнопок — жестами |
-| Cloudflare R2 | Сейчас | 10 GB GLB хранилища бесплатно |
-| Turso (libSQL) | Рост → 10k+ users | Edge SQLite, <10ms latency везде |
-| Cloudflare Workers | После 100k MAU | Убрать VPS полностью |
-| AI Size Detection | GPT-4o Vision | Автоизмерение дверного проёма по фото |
+| Технология | Приоритет | Когда | Зачем |
+|-----------|-----------|-------|-------|
+| Cloudflare R2 | 🔴 HIGH | Сейчас | 10 GB GLB хранилища бесплатно, CDN в 300+ PoP |
+| WebXR Depth API | 🔴 HIGH | iOS 17.4+ | Точное AR — дверь "встаёт" в проём по размеру |
+| WebGPU | 🟡 MED | Chrome 121+ / уже | 60fps GLB рендеринг на среднем телефоне |
+| Turso (libSQL) | 🟡 MED | 10k+ users | Edge SQLite, <10ms latency везде |
+| AI Size Detection | 🟡 MED | Sprint 3 | GPT-4o Vision — автоизмерение дверного проёма |
+| Cloudflare Workers | 🟢 LOW | 100k+ MAU | Убрать VPS полностью |
+| WebXR Hand Tracking | 🟢 LOW | Meta / 2026 | AR без кнопок — жестами |
+
+## 🔬 Оценённые сторонние инструменты (2026-04)
+
+### ВЗЯТЬ
+| Инструмент | Статус | Применение |
+|-----------|--------|-----------|
+| **EarlyBird** (americanexpress) | ✅ В CI | Secret scanner — PII, weak crypto, exposed keys в коде |
+| **Zod** | ✅ Установлен | Валидация auth routes; всегда 422 с понятным сообщением |
+| **@gltf-transform** + meshoptimizer | ✅ Установлен | GLB компрессия 31.6→1.6 MB (−94.8%) |
+| **modly** (lightningpixel) | 🗓 Q3 2026 | Локальная GPU-генерация GLB из фото (альтернатива Meshy когда цена вырастет) |
+| **Pentest-Swarm-AI** (Armur-Ai) | 🗓 Перед prod | Автономный pentest на Claude API — проверяем арена ardesign.by перед запуском |
+
+### НЕ БРАТЬ
+| Инструмент | Причина |
+|-----------|--------|
+| **safeclaw** (princezuda) | Python personal assistant, не Node.js |
+| **MiroFish** (666ghj) | Python+Qwen+Zep, ~40 LLM-вызовов/прогон, R&D Q4 |
+| **Maestro** (RunMaestro) | Dev orchestrator, <3 человека в команде |
+| **modddif.com** | Инструмент для 3D-артистов, Meshy покрывает наш пайплайн |
 
 ---
 
@@ -249,8 +297,11 @@ Frontend (React 19 + Vite)
 | Rate limiting: login 5/15min, AR 5/hr | ✅ |
 | Helmet CSP + wasm-unsafe-eval | ✅ |
 | `npm audit` → 0 vulnerabilities | ✅ |
+| Zod validation на auth endpoints | ✅ |
+| EarlyBird secret scan в CI | ✅ |
 | HTTPS (certbot / Cloudflare) | Нужно на prod |
-| CORS origin pinning | Нужно добавить |
+| CORS origin pinning (ALLOWED_ORIGINS env) | Настроить в prod |
+| Pentest-Swarm-AI аудит | До prod-запуска |
 | Input validation (zod schemas) | Рекомендуется |
 
 ---

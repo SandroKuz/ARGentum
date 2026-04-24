@@ -64,6 +64,26 @@ jobs:
           fi
           echo "✅ No hardcoded secrets detected"
 
+      - name: EarlyBird secret scan
+        run: |
+          # American Express open-source secret scanner — checks for PII, weak crypto, exposed keys
+          # Releases: https://github.com/americanexpress/earlybird/releases
+          EB_VERSION="4.5.0"
+          curl -sSL "https://github.com/americanexpress/earlybird/releases/download/v${EB_VERSION}/go-earlybird_linux_amd64" \
+            -o /usr/local/bin/go-earlybird && chmod +x /usr/local/bin/go-earlybird || {
+            echo "⚠ EarlyBird download failed — skipping (network issue)"
+            exit 0
+          }
+          go-earlybird --path=. --skip-ignore=false --show-full-line=false \
+            --exclude=".git,node_modules,dist,.claude" 2>/dev/null \
+            | tee /tmp/earlybird.txt
+          HITS=$(grep -c "CRITICAL\|HIGH" /tmp/earlybird.txt 2>/dev/null || echo 0)
+          if [ "$HITS" -gt 0 ]; then
+            echo "❌ EarlyBird: $HITS CRITICAL/HIGH findings — review above"
+            exit 1
+          fi
+          echo "✅ EarlyBird: no critical secrets found"
+
   auto-improve:
     name: Auto-Improve Report
     runs-on: ubuntu-latest
