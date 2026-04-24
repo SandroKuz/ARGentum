@@ -1,6 +1,7 @@
 import { useState, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "../../hooks/useToast";
+import { metrica } from "../../lib/metrica";
 import { formatPrice } from "../../lib/utils";
 import { ScreenshotBtn } from "../ScreenshotBtn";
 import type { AiRecommendation } from "../../hooks/useAiDesigner";
@@ -81,6 +82,7 @@ export function ArPlacedBar({
       await navigator.clipboard.writeText(shareUrl).catch(() => {});
       toast.success("Ссылка скопирована", "✓");
     }
+    metrica.share(channel);
     setShowShareMenu(false);
     setShared(true);
     setTimeout(() => setShared(false), 2000);
@@ -90,6 +92,7 @@ export function ArPlacedBar({
     const shareUrl = getShareUrl();
     if (navigator.share) {
       await navigator.share({ title: product.name, text: `Примерил дверь «${product.name}» в AR — посмотри!`, url: shareUrl });
+      metrica.share("native");
       toast.success("Поделились ссылкой!", "↗");
     } else {
       setShowShareMenu(v => !v);

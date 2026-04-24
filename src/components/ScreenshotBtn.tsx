@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { toast } from "../hooks/useToast";
 import { useArHistory } from "../hooks/useArHistory";
+import { metrica } from "../lib/metrica";
 import type { ModelViewerElement } from "@google/model-viewer";
 
 interface Props {
@@ -111,6 +112,7 @@ export function ScreenshotBtn({ productId, productName, productPrice, labelled }
         toast.success("Фото сохранено", "💾");
       }
 
+      if (productId) metrica.arScreenshot(productId);
       setDone(true);
       setTimeout(() => setDone(false), 2500);
     } catch { /**/ }

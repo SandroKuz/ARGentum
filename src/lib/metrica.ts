@@ -45,9 +45,20 @@ export const metrica = {
     ym("reachGoal", "ar_placed", { product_id: productId });
   },
 
+  /** Catalog page viewed */
+  catalogView() {
+    ym("reachGoal", "catalog_view");
+  },
+
+  /** Product page viewed (model page) */
+  productView(productId: number, category: string) {
+    ym("reachGoal", "product_view", { product_id: productId, category });
+  },
+
   /** User took a screenshot */
   arScreenshot(productId: number) {
     ym("reachGoal", "ar_screenshot", { product_id: productId });
+    window.dataLayer?.push({ event: "ar_screenshot", product_id: productId });
   },
 
   /** User hit the paywall */
@@ -63,6 +74,7 @@ export const metrica = {
   /** Inquiry form submitted */
   inquirySent(productId: number) {
     ym("reachGoal", "inquiry_sent", { product_id: productId });
+    window.dataLayer?.push({ event: "inquiry_sent", product_id: productId });
   },
 
   /** User added product to wishlist */
@@ -73,6 +85,7 @@ export const metrica = {
   /** User shared product */
   share(channel: string) {
     ym("reachGoal", "share", { channel });
+    window.dataLayer?.push({ event: "ar_share", channel });
   },
 
   /** User subscribed to push notifications */
@@ -83,5 +96,10 @@ export const metrica = {
   /** AI Designer used */
   aiDesigner() {
     ym("reachGoal", "ai_designer");
+  },
+
+  /** Try-own-object (viral upload) used */
+  tryOwn() {
+    ym("reachGoal", "try_own");
   },
 };

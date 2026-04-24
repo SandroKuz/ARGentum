@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { rateLimit } from "express-rate-limit";
+import { rateLimit, ipKeyGenerator } from "express-rate-limit";
 import { createHmac, createHash, randomBytes } from "crypto";
 import type { RouteDeps, AuthRequest, SafeUserRow } from "./_types.js";
 
@@ -173,14 +173,14 @@ export function arRouter({ db, stmts, optionalAuth, authenticate, parseId, count
   const tryLimiter = rateLimit({
     windowMs: 60 * 60 * 1000, // 1 hour
     max: 5,
-    keyGenerator: (req) => String(req.ip ?? "unknown"),
+    keyGenerator: (req) => ipKeyGenerator(req.ip ?? "unknown"),
     message: { error: "Слишком много запросов. Попробуйте снова через час." },
     standardHeaders: true, legacyHeaders: false,
   });
   const tryPollLimiter = rateLimit({
     windowMs: 60 * 1000,
     max: 60,
-    keyGenerator: (req) => String(req.ip ?? "unknown"),
+    keyGenerator: (req) => ipKeyGenerator(req.ip ?? "unknown"),
     message: { error: "Too many poll requests" },
   });
 
