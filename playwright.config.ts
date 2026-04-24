@@ -27,7 +27,7 @@ export default defineConfig({
     command: "npm run dev",
     url: "http://localhost:3000/api/health",
     reuseExistingServer: !process.env.CI,
-    timeout: 30_000,
+    timeout: 120_000,
     env: {
       DATABASE_URL: "playwright-test.db",
       JWT_SECRET: "playwright-test-secret",
