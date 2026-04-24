@@ -31,6 +31,7 @@ export default defineConfig({
     env: {
       DATABASE_URL: "playwright-test.db",
       JWT_SECRET: "playwright-test-secret",
+      DISABLE_RATE_LIMIT: "1",
     },
   },
 });
