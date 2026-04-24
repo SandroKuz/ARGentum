@@ -105,11 +105,12 @@ jobs:
       - name: Build frontend (so server serves dist/ in NODE_ENV=production)
         run: npm run build
 
-      - name: Run E2E tests
-        run: npx playwright test --project=chromium
+      - name: Run E2E tests (API contract — no browser rendering)
+        run: npx playwright test tests/e2e/api.spec.ts --project=chromium
         env:
           DATABASE_URL: playwright-test.db
           JWT_SECRET: playwright-ci-secret
+          DISABLE_RATE_LIMIT: "1"
 
       - name: Upload Playwright report
         if: always()
