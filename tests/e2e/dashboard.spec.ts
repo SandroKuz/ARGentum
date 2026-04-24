@@ -31,6 +31,8 @@ test.describe("Dashboard — Auth guard", () => {
     await page.request.post("/api/auth/register", {
       data: { email, password: "testpass123", consent: true, role: "seller" },
     });
+    // register auto-logs in (sets session cookie) — clear it so the guard triggers
+    await page.request.post("/api/auth/logout");
 
     // Navigate to dashboard while logged out — gets redirected to login
     await page.goto("/dashboard");

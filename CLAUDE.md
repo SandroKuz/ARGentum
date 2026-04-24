@@ -1,14 +1,21 @@
 # ARGentum — Claude Code Guide
 
-**Brand:** ARGentum (AR + Argentum, лат. серебро)  
-**Domain:** ardesign.by | **GitHub:** SandroKuz/ARGentum  
+> **⚠️ ЕДИНСТВЕННЫЙ РЕАЛЬНЫЙ РЕПОЗИТОРИЙ ПРОЕКТА:**
+> **https://github.com/SandroKuz/ARGentum**
+>
+> НЕ `SandroKuz/DesignAR` — это локальный прокси-алиас в машине Claude Code.
+> ВСЕ пуши, PR, issues → идут в **ARGentum**.
+
+**Brand:** ARGentum (AR + Argentum, лат. серебро)
+**Domain:** ardesign.by | **GitHub:** **https://github.com/SandroKuz/ARGentum**
 **Tagline:** "Примерь интерьер до покупки"
 
 ## Git workflow (critical for Claude sessions)
-- Прокси `local_proxy/SandroKuz/DesignAR` — это алиас на реальный репо **SandroKuz/ARGentum**. Не менять remote URL.
+- Прокси `local_proxy/SandroKuz/DesignAR` — это **алиас на реальный репо SandroKuz/ARGentum**. Не менять remote URL.
 - Каждая сессия получает свою ветку `claude/ar-furniture-placement-XXXXX`. При смене сессии — старая ветка остаётся на ремоуте.
 - Если новая сессия не видит коммиты: `git fetch origin` → работа на ветке предыдущей сессии, не на новой.
-- Для merge: открыть PR на GitHub из старой ветки в main, **не cherry-pick**.
+- Для merge: открыть PR на GitHub из старой ветки в main (в **ARGentum**, не DesignAR), **не cherry-pick**.
+- Webhook-уведомления о CI приходят как `SandroKuz/DesignAR#N` — это **тот же самый** PR в ARGentum, просто через прокси-алиас.
 
 ## Stack
 - Frontend: React 19 + TypeScript + Vite + Tailwind 4

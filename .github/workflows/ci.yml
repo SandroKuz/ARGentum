@@ -102,6 +102,9 @@ jobs:
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
 
+      - name: Build frontend (so server serves dist/ in NODE_ENV=production)
+        run: npm run build
+
       - name: Run E2E tests
         run: npx playwright test --project=chromium
         env:

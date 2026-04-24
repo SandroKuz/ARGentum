@@ -1,6 +1,7 @@
 # ARGentum — Мастер-план проекта
 
-> Версия: 2026-04-24 | Ветка: claude/ar-furniture-placement-jGnxo
+> Версия: 2026-04-24 | Ветка: `claude/ar-furniture-placement-jGnxo`
+> **Репозиторий: https://github.com/SandroKuz/ARGentum** (НЕ DesignAR — это алиас прокси)
 
 ---
 
