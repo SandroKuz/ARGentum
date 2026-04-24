@@ -10,3 +10,8 @@ node_modules/
 .gstack/
 database.db-shm
 database.db-wal
+playwright-test.db
+playwright-test.db-shm
+playwright-test.db-wal
+playwright-report/
+test-results/
