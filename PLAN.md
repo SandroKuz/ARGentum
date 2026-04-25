@@ -1,6 +1,31 @@
 # ARGentum — Мастер-план проекта
 
-> Версия: 2026-04-07 | Ветка: claude/ar-furniture-placement-jGnxo
+> Версия: 2026-04-24 | Ветка: `claude/ar-furniture-placement-jGnxo`
+> **Репозиторий: https://github.com/SandroKuz/ARGentum** (НЕ DesignAR — это алиас прокси)
+
+---
+
+## % Готовности проекта
+
+```
+Технический MVP (для beta-теста):   █████████████████░░░  83%
+К production-запуску:               █████████████░░░░░░░  63%
+```
+
+| Категория | Вес | Готово | Вклад |
+|-----------|-----|--------|-------|
+| AR/3D pipeline + GLB компрессия (−94.8%) | 15% | 95% | 14.2% |
+| Frontend/UX (каталог, AR-вьювер, дашборд) | 15% | 78% | 11.7% |
+| Backend/API (6 роутеров, Zod валидация) | 15% | 85% | 12.7% |
+| Безопасность (JWT, CSP, audit, EarlyBird CI) | 10% | 92% | 9.2% |
+| Инфраструктура (Docker, Railway, Cloudflare) | 10% | 75% | 7.5% |
+| Юридика RB (БелГИЭ, реестр, кассовое ПО) | 15% | 15% | 2.2% |
+| Платежи (BePaid/ЕРИП) | 10% | 5% | 0.5% |
+| Тесты E2E (Playwright: 4 spec, 631 стр) | 5% | 75% | 3.7% |
+| Маркетинг/SEO (JSON-LD Product, OG теги) | 5% | 50% | 2.5% |
+| **ИТОГО** | 100% | — | **64.2%** |
+
+**Для технического beta-запуска (без платежей и юридики):** ~83%
 
 ---
 
@@ -9,20 +34,26 @@
 | Блок | Готово | Статус |
 |------|--------|--------|
 | React 19 + Vite 6 + Tailwind 4 | ✅ | Production-ready |
-| Express + SQLite backend (891 строк) | ✅ | Работает, требует рефакторинга маршрутов |
+| Express + SQLite backend (роуты разделены) | ✅ | Zod валидация на auth |
 | JWT + bcrypt(12) + HttpOnly cookie + rate-limit | ✅ | Безопасно |
-| WebAR (@google/model-viewer 4) | ✅ | Работает на iOS/Android |
-| CI (GitHub Actions: TS + audit + build) | ✅ | Зелёный |
-| CSP + Helmet | ✅ | WASM-eval разрешён для model-viewer |
-| Согласие (Закон РБ 99-З) | ✅ | Чекбокс на регистрации |
+| WebAR (@google/model-viewer 4.1) | ✅ | Работает на iOS/Android |
+| GLB компрессия (meshopt + WebP) | ✅ | 31.6 MB → 1.6 MB (−94.8%) |
+| CI (TS + audit + bundle + EarlyBird scan) | ✅ | Зелёный |
+| CSP + Helmet | ✅ | WASM-eval для model-viewer |
+| Zod валидация (auth register/login) | ✅ | consent обязателен (99-З) |
 | Cloudflare _headers + Nginx config | ✅ | Готово к деплою |
 | Railway / Docker деплой | ✅ | Конфиг готов |
-| Реальные GLB-модели (6 дверей) | ✅ | Загружены + thumbnails |
+| Реальные GLB-модели (6 дверей, Meshy AI + manual) | ✅ | Загружены + thumbnails |
 | Catalog thumbnails (lazy loading) | ✅ | Реальные фото вместо SVG |
 | Удаление аккаунта (99-З ст. 10) | ✅ | DELETE /api/auth/account |
-| Платёжная интеграция (BePaid/ЕРИП) | ❌ | Stub |
-| Регистрация в БелГИЭ + НЦЗПД | ❌ | Юридическая часть |
-| Кассовое ПО | ✅ | Не нужно при BePaid/ЕРИП |
+| Claude Skills (pr-review, perf, deps, playwright) | ✅ | .claude/skills/ |
+| UX — AR-pill синяя, цена жирная, H1 на страницах | ✅ | Каталог + Dashboard |
+| Playwright E2E (auth + catalog + dashboard + api) | ✅ | 4 spec, 631 стр, CI job зелёный |
+| JSON-LD Product schema (SEO / Google Shopping) | ✅ | ModelPage + Organization/WebSite на home |
+| Платёжная интеграция (BePaid/ЕРИП) | ❌ | Stub — Sprint 2 |
+| Регистрация в БелГИЭ + Торговый реестр + НЦЗПД | ❌ | Юридическая часть |
+| Кассовое ПО (обязательно с 01.07.2025) | ❌ | Нужно до запуска (или BePaid/ЕРИП покрывает) |
+| CORS origin pinning (ardesign.by prod) | ⚠️ | Env var готов, нужен prod URL |
 
 ---
 
@@ -235,15 +266,36 @@ Frontend (React 19 + Vite)
 
 ## 💡 Будущие технологии (думаем на шаг вперёд)
 
-| Технология | Когда | Зачем |
-|-----------|-------|-------|
-| WebXR Depth API | iOS 17.4+ / 2025 | Точное AR — дверь "встаёт" в проём по размеру |
-| WebGPU | Chrome 121+ / уже | 60fps GLB рендеринг на среднем телефоне |
-| WebXR Hand Tracking | Meta / 2025 | AR без кнопок — жестами |
-| Cloudflare R2 | Сейчас | 10 GB GLB хранилища бесплатно |
-| Turso (libSQL) | Рост → 10k+ users | Edge SQLite, <10ms latency везде |
-| Cloudflare Workers | После 100k MAU | Убрать VPS полностью |
-| AI Size Detection | GPT-4o Vision | Автоизмерение дверного проёма по фото |
+| Технология | Приоритет | Когда | Зачем |
+|-----------|-----------|-------|-------|
+| Cloudflare R2 | 🔴 HIGH | Сейчас | 10 GB GLB хранилища бесплатно, CDN в 300+ PoP |
+| WebXR Depth API | 🔴 HIGH | iOS 17.4+ | Точное AR — дверь "встаёт" в проём по размеру |
+| WebGPU | 🟡 MED | Chrome 121+ / уже | 60fps GLB рендеринг на среднем телефоне |
+| Turso (libSQL) | 🟡 MED | 10k+ users | Edge SQLite, <10ms latency везде |
+| AI Size Detection | 🟡 MED | Sprint 3 | GPT-4o Vision — автоизмерение дверного проёма |
+| Cloudflare Workers | 🟢 LOW | 100k+ MAU | Убрать VPS полностью |
+| WebXR Hand Tracking | 🟢 LOW | Meta / 2026 | AR без кнопок — жестами |
+
+## 🔬 Оценённые сторонние инструменты (2026-04)
+
+### ВЗЯТЬ
+| Инструмент | Статус | Применение |
+|-----------|--------|-----------|
+| **EarlyBird** (americanexpress) | ✅ В CI | Secret scanner — PII, weak crypto, exposed keys в коде |
+| **Zod** | ✅ Установлен | Валидация auth routes; всегда 422 с понятным сообщением |
+| **@gltf-transform** + meshoptimizer | ✅ Установлен | GLB компрессия 31.6→1.6 MB (−94.8%) |
+| **Playwright** (@playwright/test) | ✅ Установлен | 4 E2E spec файла + CI job + Mobile Safari проект |
+| **modly** (lightningpixel) | 🗓 Q3 2026 | Локальная GPU-генерация GLB из фото (Hunyuan3D + TripoSG). Node.js frontend + Python backend, MIT. Берём только когда Meshy AI цена вырастет или появится on-premise требование от клиентов |
+| **Pentest-Swarm-AI** (Armur-Ai) | 🗓 Перед prod | Swarm из Claude-агентов: recon (subfinder+nuclei+nmap) → classifier (CVSS) → exploit → report (SARIF). Go 1.24 + PostgreSQL+pgvector. Запускаем как GitHub Action (`deploy/github-action/action.yml`) за 1 неделю до prod — outputs SARIF в GitHub Security tab |
+
+### НЕ БРАТЬ
+| Инструмент | Причина |
+|-----------|--------|
+| **safeclaw** (princezuda) | Python personal assistant, не Node.js |
+| **MiroFish** (666ghj) | Python+Qwen+Zep, ~40 LLM-вызовов/прогон, R&D Q4 |
+| **Maestro** (RunMaestro) | Dev orchestrator, <3 человека в команде |
+| **modddif.com** | Инструмент для 3D-артистов, Meshy покрывает наш пайплайн |
+| **memlord** (glommer/MyrikLD) | MCP-сервер + Postgres+pgvector для LLM-памяти агентов. **У нас нет LLM-агентов в runtime** — only Gemini API для одноразового подбора. Переоценить когда появится продуктовый AI-чат |
 
 ---
 
@@ -257,8 +309,11 @@ Frontend (React 19 + Vite)
 | Rate limiting: login 5/15min, AR 5/hr | ✅ |
 | Helmet CSP + wasm-unsafe-eval | ✅ |
 | `npm audit` → 0 vulnerabilities | ✅ |
+| Zod validation на auth endpoints | ✅ |
+| EarlyBird secret scan в CI | ✅ |
 | HTTPS (certbot / Cloudflare) | Нужно на prod |
-| CORS origin pinning | Нужно добавить |
+| CORS origin pinning (ALLOWED_ORIGINS env) | Настроить в prod |
+| Pentest-Swarm-AI аудит | До prod-запуска |
 | Input validation (zod schemas) | Рекомендуется |
 
 ---

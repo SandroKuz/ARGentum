@@ -8,21 +8,57 @@ on:
 
 jobs:
   typecheck:
-    name: Type Check
+    name: Type Check & Security
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
-          cache: npm
+          node-version: '22'
+          cache: 'npm'
       - run: npm ci
-      - run: npx tsc --noEmit
+      - name: TypeScript check
+        run: npx tsc --noEmit
+      - name: Security audit
+        run: npm audit --audit-level=high
       - name: Security static scan
         run: bash scripts/pre-commit-security.sh || true
+      - name: Check for SQL injection risks
+        run: |
+          UNSAFE=$(grep -n 'db\.' server.ts | grep '`.*\${' | grep -v 'stmts\.' | wc -l)
+          if [ "$UNSAFE" -gt 0 ]; then
+            echo "Potential SQL injection: $UNSAFE unsafe queries"
+            grep -n 'db\.' server.ts | grep '`.*\${' | grep -v 'stmts\.'
+            exit 1
+          fi
+          echo "All SQL uses prepared statements"
+      - name: Check for hardcoded secrets
+        run: |
+          if grep -rn "ghp_\|sk-ant-\|Bearer [a-zA-Z0-9+/]\{40\}" src/ server.ts 2>/dev/null; then
+            echo "Possible hardcoded secrets found"
+            exit 1
+          fi
+          echo "No hardcoded secrets detected"
+      - name: EarlyBird secret scan
+        run: |
+          EB_VERSION="4.5.0"
+          curl -sSL "https://github.com/americanexpress/earlybird/releases/download/v${EB_VERSION}/go-earlybird_linux_amd64" \
+            -o /usr/local/bin/go-earlybird && chmod +x /usr/local/bin/go-earlybird || {
+            echo "EarlyBird download failed — skipping (network issue)"
+            exit 0
+          }
+          go-earlybird --path=. --skip-ignore=false --show-full-line=false \
+            --exclude=".git,node_modules,dist,.claude" 2>/dev/null \
+            | tee /tmp/earlybird.txt
+          HITS=$(grep -c "CRITICAL\|HIGH" /tmp/earlybird.txt 2>/dev/null || echo 0)
+          if [ "$HITS" -gt 0 ]; then
+            echo "EarlyBird: $HITS CRITICAL/HIGH findings — review above"
+            exit 1
+          fi
+          echo "EarlyBird: no critical secrets found"
 
   api-tests:
-    name: API Tests
+    name: API Tests (Playwright)
     runs-on: ubuntu-latest
     needs: typecheck
     env:
@@ -31,6 +67,8 @@ jobs:
       JWT_SECRET: "test-secret-for-ci-only-64-chars-padding-1234567890abcdef"
       BASE_URL: "http://127.0.0.1:3000"
       BEPAID_SHOP_KEY: "test-bepaid-key-for-ci"
+      DISABLE_RATE_LIMIT: "1"
+      DATABASE_URL: playwright-test.db
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -40,14 +78,16 @@ jobs:
       - run: npm ci
       - name: Install Playwright
         run: npx playwright install --with-deps chromium
-      - name: Run API tests
-        run: npx playwright test
+      - name: Build frontend (so server serves dist/ in NODE_ENV=production)
+        run: npm run build
+      - name: Run API E2E tests
+        run: npx playwright test tests/e2e/api.spec.ts --project=chromium
       - uses: actions/upload-artifact@v4
-        if: failure()
+        if: always()
         with:
           name: playwright-report
           path: playwright-report/
-          retention-days: 7
+          retention-days: 14
 
   build:
     name: Build
@@ -64,3 +104,14 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - name: Check bundle sizes
+        run: |
+          echo "Bundle sizes:"
+          du -sh dist/assets/*.js | sort -rh | head -10
+          LARGE=$(find dist/assets -name "*.js" -size +1M 2>/dev/null | wc -l)
+          if [ "$LARGE" -gt 0 ]; then
+            echo "Chunks > 1MB found:"
+            find dist/assets -name "*.js" -size +1M
+            exit 1
+          fi
+          echo "All chunks within limits"

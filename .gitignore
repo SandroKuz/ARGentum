@@ -14,3 +14,9 @@ database.db-wal
 logs/
 test-results/
 playwright-report/
+playwright-test.db
+playwright-test.db-shm
+playwright-test.db-wal
+playwright-test-local.db
+playwright-test-local.db-shm
+playwright-test-local.db-wal

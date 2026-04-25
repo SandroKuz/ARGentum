@@ -1,6 +1,7 @@
 /**
  * MetaTags — dynamic per-page Open Graph + Twitter + canonical + JSON-LD.
  * Zero dependencies — uses DOM manipulation directly.
+ * JSON-LD supports Google Shopping / Rich Results (Product, ItemList, Organization).
  */
 import { useEffect } from "react";
 
@@ -9,11 +10,12 @@ interface Props {
   description?: string;
   image?: string;
   url?: string;
-  /** JSON-LD structured data (schema.org). Pass null to skip. */
-  jsonLd?: Record<string, unknown> | null;
+  /** schema.org JSON-LD — single object, array, or null to skip default. */
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[] | null;
 }
 
 const APP_URL = "https://ardesign.by";
+const LD_ID = "jsonld-main";
 
 function setMeta(nameOrProp: string, content: string) {
   const attr = nameOrProp.startsWith("og:") || nameOrProp.startsWith("twitter:") ? "property" : "name";
@@ -36,12 +38,11 @@ function setCanonical(href: string) {
   el.setAttribute("href", href);
 }
 
-function setJsonLd(data: Record<string, unknown>) {
-  const id = "jsonld-main";
-  let el = document.getElementById(id) as HTMLScriptElement | null;
+function setJsonLd(data: Record<string, unknown> | Record<string, unknown>[]) {
+  let el = document.getElementById(LD_ID) as HTMLScriptElement | null;
   if (!el) {
     el = document.createElement("script");
-    el.id = id;
+    el.id = LD_ID;
     el.type = "application/ld+json";
     document.head.appendChild(el);
   }
@@ -49,7 +50,7 @@ function setJsonLd(data: Record<string, unknown>) {
 }
 
 function removeJsonLd() {
-  document.getElementById("jsonld-main")?.remove();
+  document.getElementById(LD_ID)?.remove();
 }
 
 export function MetaTags({ title, description, image, url, jsonLd }: Props) {
@@ -83,13 +84,12 @@ export function MetaTags({ title, description, image, url, jsonLd }: Props) {
     // Canonical
     setCanonical(href);
 
-    // JSON-LD
+    // JSON-LD: explicit null skips, undefined → default Organization, value → use it.
     if (jsonLd === null) {
       removeJsonLd();
     } else if (jsonLd) {
       setJsonLd(jsonLd);
     } else {
-      // Default: Organization schema on every page
       setJsonLd({
         "@context": "https://schema.org",
         "@type": "Organization",

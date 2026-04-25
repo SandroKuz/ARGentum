@@ -125,6 +125,33 @@ function PhoneMockup() {
 
   return (
     <div className="phone-mockup">
+      <MetaTags
+        title="ARdesign.by — примерьте дверь в AR"
+        description="Визуализируйте двери в вашем интерьере с помощью дополненной реальности. Каталог входных и межкомнатных дверей."
+        jsonLd={[
+          {
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            name: "ARdesign.by",
+            url: "https://ardesign.by",
+            logo: "https://ardesign.by/logo.png",
+            description: "WebAR примерка дверей в интерьер — без приложений, прямо в браузере.",
+            areaServed: { "@type": "Country", name: "Беларусь" },
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            name: "ARdesign.by",
+            url: "https://ardesign.by",
+            inLanguage: "ru-BY",
+            potentialAction: {
+              "@type": "SearchAction",
+              target: "https://ardesign.by/doors/entrance?q={search_term_string}",
+              "query-input": "required name=search_term_string",
+            },
+          },
+        ]}
+      />
       <div className="phone-frame">
         <div className="phone-notch" />
         <div className="phone-screen">
