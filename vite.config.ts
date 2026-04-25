@@ -30,7 +30,6 @@ export default defineConfig(({ mode }) => {
             if (id.includes("@google/model-viewer"))   return "vendor-viewer";
             if (id.includes("three") || id.includes("Three")) return "vendor-viewer";
             if (id.includes("@sentry"))                return "vendor-sentry";
-            if (id.includes("framer-motion") || id.includes("motion")) return "vendor-motion";
             if (id.includes("react-router") || id.includes("react-dom") || id.includes("/react/")) return "vendor-react";
             if (id.includes("lucide-react"))           return "vendor-icons";
             if (id.includes("zod") || id.includes("papaparse")) return "vendor-utils";

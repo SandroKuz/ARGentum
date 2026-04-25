@@ -2,25 +2,10 @@ import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import type { RouteDeps, AuthRequest, ReviewRow } from "./_types.js";
 
-// Ensure wishlist table
-function ensureWishlistTable(db: import("better-sqlite3").Database): void {
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS wishlist (
-      id         INTEGER PRIMARY KEY AUTOINCREMENT,
-      user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-      UNIQUE(user_id, product_id)
-    );
-    CREATE INDEX IF NOT EXISTS idx_wishlist_user ON wishlist(user_id);
-  `);
-}
-
 interface ReviewStats { count: number; avg: number | null; ar_count: number; }
 
 export function socialRouter({ db, stmts, optionalAuth, authenticate, parseId, dbCount }: RouteDeps) {
   const router = Router();
-  ensureWishlistTable(db);
 
   const reviewLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 5, message: { error: "Too many reviews submitted" } });
   const voteLimiter   = rateLimit({ windowMs: 60 * 60 * 1000, max: 20, message: { error: "Too many votes" } });
