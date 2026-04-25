@@ -484,11 +484,14 @@ async function startServer() {
   app.use(cookieParser());
 
   // ── Rate limiters ────────────────────────────────────────────────────────
-  // /api/health is mounted before these limiters and is exempt
-  const isTest = process.env.NODE_ENV === "test";
-  app.use("/api/", rateLimit({ windowMs: 15 * 60 * 1000, max: isTest ? 5000 : 300, standardHeaders: true, legacyHeaders: false, message: { error: "Too many requests" }, skip: (req) => req.path === "/health" }));
-  app.use("/api/auth/", rateLimit({ windowMs: 15 * 60 * 1000, max: isTest ? 500 : 20, message: { error: "Too many login attempts, try again later" } }));
-  const readLimiter = rateLimit({ windowMs: 60 * 1000, max: 60, message: { error: "Too many requests" } });
+  // /api/health is mounted before these limiters and is exempt.
+  // In test runs (DISABLE_RATE_LIMIT=1) the limiters are replaced with no-ops
+  // so Playwright's register/login bursts across specs don't hit 429.
+  const RL_DISABLED = process.env.DISABLE_RATE_LIMIT === "1";
+  const noopLimiter: import("express").RequestHandler = (_req, _res, next) => next();
+  app.use("/api/", RL_DISABLED ? noopLimiter : rateLimit({ windowMs: 15 * 60 * 1000, max: 300, standardHeaders: true, legacyHeaders: false, message: { error: "Too many requests" }, skip: (req) => req.path === "/health" }));
+  app.use("/api/auth/", RL_DISABLED ? noopLimiter : rateLimit({ windowMs: 15 * 60 * 1000, max: 20, message: { error: "Too many login attempts, try again later" } }));
+  const readLimiter = RL_DISABLED ? noopLimiter : rateLimit({ windowMs: 60 * 1000, max: 60, message: { error: "Too many requests" } });
 
   // ── Session middleware ───────────────────────────────────────────────────
   const SESSION_MAX_AGE = 90 * 24 * 60 * 60 * 1000;

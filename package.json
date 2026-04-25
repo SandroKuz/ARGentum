@@ -16,7 +16,9 @@
     "lint": "tsc --noEmit",
     "scan:security": "npx tsx scripts/security-scan.ts",
     "watch:security": "npx tsx scripts/security-watch.ts",
-    "hooks:install": "bash scripts/install-hooks.sh"
+    "hooks:install": "bash scripts/install-hooks.sh",
+    "optimize:glb": "tsx scripts/optimize-glb.ts",
+    "optimize:glb:dry": "tsx scripts/optimize-glb.ts --dry-run"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.88.0",
@@ -73,6 +75,7 @@
     "@types/ws": "^8.18.1",
     "autoprefixer": "^10.4.21",
     "concurrently": "^9.2.1",
+    "meshoptimizer": "^1.1.1",
     "playwright": "^1.59.1",
     "tailwindcss": "^4.1.14",
     "tsx": "^4.21.0",
