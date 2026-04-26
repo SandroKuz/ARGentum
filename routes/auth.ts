@@ -6,6 +6,10 @@ import { audit, clientIp } from "../lib/audit.js";
 import { sendWelcome } from "../lib/email.js";
 import { notifyNewSeller } from "../lib/telegram.js";
 
+// Match the flags used when the cookie is set (server.ts cookieOpts) so
+// browsers reliably remove it instead of orphaning a SameSite/secure cookie.
+const CLEAR_SID_OPTS = { httpOnly: true, sameSite: "lax" as const, secure: process.env.NODE_ENV === "production" };
+
 export function authRouter({ db, stmts, rotateSession, createAuthToken, authenticate }: RouteDeps) {
   const router = Router();
 
@@ -108,7 +112,7 @@ export function authRouter({ db, stmts, rotateSession, createAuthToken, authenti
   router.post("/logout", authenticate, (req: AuthRequest, res) => {
     const ip = clientIp(req as Parameters<typeof clientIp>[0]);
     audit(db, { userId: req.user?.id, action: "logout", ip, requestId: req.requestId });
-    res.clearCookie("sid");
+    res.clearCookie("sid", CLEAR_SID_OPTS);
     res.json({ ok: true });
   });
 
@@ -169,7 +173,7 @@ export function authRouter({ db, stmts, rotateSession, createAuthToken, authenti
       // Finally remove the user row
       db.prepare("DELETE FROM users WHERE id = ?").run(userId);
     })();
-    res.clearCookie("sid");
+    res.clearCookie("sid", CLEAR_SID_OPTS);
     res.json({ ok: true });
   });
 
