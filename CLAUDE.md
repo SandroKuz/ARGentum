@@ -179,30 +179,87 @@ Key routing rules:
 - Security audit, OWASP, threats → invoke `cso`
 - Update docs after shipping → invoke `document-release`
 - Weekly retro → invoke `retro`
-- Design system, brand → invoke `design-consultation`
+- Design system, brand → invoke `design-consultation` or `frontend-design`
 - Visual audit, design polish → invoke `design-review`
 - Architecture review → invoke `plan-eng-review`
 - Code simplification → invoke `simplify`
 - Performance profiling, bundle analysis → invoke `performance-profiler`
 - API tests, Express route coverage → invoke `api-test-suite-builder`
-- Playwright e2e tests → invoke `playwright-pro` or `playwright`
+- Playwright e2e tests → invoke `playwright-pro`
 - Dependency security scan → invoke `dependency-auditor`
 - PR review with security + blast radius → invoke `pr-review-expert`
-- Marketing, SEO, CRO → invoke `seo-audit`, `conversion-ops`, or `ai-marketing`
+- Writing skills → invoke `skill-creator` (write/edit/eval skills)
+- Remove AI tells from prose (RU/EN copy) → invoke `stop-slop`
+
+### Marketing / SEO / Growth (BY market)
+- General SEO audit (canonical/OG/JSON-LD) → invoke `seo-audit`
+- AI search citability (ChatGPT/Perplexity/Google AI Overviews) → invoke `geo-audit`, `geo-citability`, `geo-platform-optimizer`
+- Schema.org / JSON-LD generation → invoke `geo-schema`
+- llms.txt for the site → invoke `geo-llmstxt`
+- Technical SEO (crawlability, AI-bot access) → invoke `geo-technical`
+- E-E-A-T / content quality → invoke `geo-content`, `content-eval`, `content-ops`
+- Programmatic SEO (templated catalog pages by city × manufacturer) → invoke `programmatic-seo`
+- Answer Engine Optimization → invoke `ai-search-optimization`
+- CRO funnel / signup / paywall → invoke `cro-funnel`, `conversion-ops`
+- A/B test design → invoke `ab-testing` or `ab-test-planner`
+- Open Graph image generation → invoke `og-image`
+- Email campaigns / nurture → invoke `email-campaign`
+- Competitor analysis → invoke `competitor-teardown`
+- SEO content brief by keyword → invoke `seo-content-brief`
+- Growth experiments framework → invoke `growth-engine`
+- SEO ops (keyword/gap analysis) → invoke `seo-ops`
+
+### PM / Launch / Pricing
+- Product launch checklist → invoke `product-launch-checklist`
+- Go-to-market plan → invoke `go-to-market-planner`
+- Launch strategy / Product Hunt / waitlist → invoke `launch-strategy`
+- Feature backlog prioritisation → invoke `feature-prioritisation` or `rice-prioritisation`
+- Pricing tiers (free → pro 20 BYN) → invoke `pricing-strategy`
+- Roadmap narrative → invoke `roadmap-narrative`
+- PM tasks generic → invoke `pm-skills`
+
+### Subagents (in `.claude/agents/`)
+- Express/Node backend deep-dive → spawn `backend-developer` or `node-specialist`
+- React 19 hooks/components review → spawn `react-specialist`
+- TypeScript types audit → spawn `typescript-pro`
+- SQLite/SQL review (prepared statements, EXPLAIN QUERY PLAN) → spawn `sql-pro`
+- Cross-stack feature → spawn `fullstack-developer`
+
+### System
 - AI/Claude integration → invoke `claude-api`
 - Settings, hooks, permissions → invoke `update-config`
-- PM tasks, roadmap, specs → invoke `pm-skills`
 - Presentations, slides → invoke `revealjs`
 - Writing, copywriting → invoke `writing-guru`
 - Visual diagrams → invoke `visual-explainer`
+
+## Behavioral guardrails (Karpathy 4)
+1. **Think Before Coding** — surface assumptions; if multiple interpretations exist, present them; ask when unclear.
+2. **Simplicity First** — minimum code that solves it. No speculative abstractions, configurability, or error handling for impossible cases.
+3. **Surgical Changes** — touch only what the request needs. Don't refactor adjacent code. Match existing style. Mention dead code, don't delete it.
+4. **Goal-Driven Execution** — define verifiable success criteria before writing code; loop until verified.
 
 ## External tools evaluated (2026-04)
 
 | Tool | Decision | Reason |
 |------|----------|--------|
 | Anthropic Managed Agents | Future R&D | $0.08/hr, Python runtime — not now |
-| alirezarezvani/claude-skills | Selectively adopt | 235+ skills; keep: playwright-pro, api-test-suite-builder, pr-review-expert, performance-profiler, dependency-auditor, seo-audit |
+| alirezarezvani/claude-skills | Adopted (6) | playwright-pro, api-test-suite-builder, pr-review-expert, performance-profiler, dependency-auditor, seo-audit |
+| anthropics/skills | Adopted (2) | skill-creator + frontend-design |
+| hardikpandya/stop-slop | Adopted | AI-tell remover for ru/en marketing copy |
+| zubair-trabzada/geo-seo | Adopted (7) | geo-audit/citability/llmstxt/schema/content/platform/technical |
+| dirnbauer/webconsulting-skills | Adopted (6) | programmatic-seo, cro-funnel, ab-testing, og-image, launch-strategy, ai-search-optimization |
+| mohitagw15856/pm-claude-skills | Adopted (10) | launch-checklist, gtm, ab-test-planner, feature-prioritisation, pricing, rice, roadmap, competitor, content-brief, email |
+| ericosiu/ai-marketing-skills | Adopted (5) | seo-ops, growth-engine, content-ops, conversion-ops, content-eval |
+| VoltAgent/awesome-claude-code-subagents | Adopted (6) | backend-developer, react-specialist, fullstack-developer, node-specialist, typescript-pro, sql-pro |
+| forrestchang/andrej-karpathy-skills | Adopted (CLAUDE.md only) | 4 behavioral principles inlined above |
 | safeclaw (princezuda) | Rejected | Python personal assistant, not Node.js compatible |
 | modddif.com | Rejected | 3D artist tool, Meshy AI covers our pipeline |
 | MiroFish (666ghj) | Q4 2026 R&D | Multiagent social sim, needs Qwen+Zep, overkill for now |
 | Maestro (RunMaestro) | Rejected | Dev orchestrator, <3 team members |
+| obra/superpowers | Rejected | Heavy methodology framework, conflicts with our existing routing |
+| thedotmack/claude-mem | Rejected | Cross-session memory; conflicts with our session-per-branch git workflow |
+| ghostwright/phantom | Rejected | Long-running autonomous agent VM, no use case |
+| HKUDS/LightRAG | Rejected | Python RAG, no in-product RAG use case |
+| czlonkowski/n8n-mcp | Rejected | n8n automation not on roadmap |
+| mbailey/voicemode | Rejected | Voice input gimmick |
+| Pentest-Swarm-AI | Rejected (for now) | Go binary + Postgres + pgvector — heavy. Use `cso` + `dependency-auditor` instead until needed |

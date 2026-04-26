@@ -11,6 +11,10 @@ node_modules/
 database.db-shm
 database.db-wal
 .claude/
+!.claude/skills/
+!.claude/skills/**
+!.claude/agents/
+!.claude/agents/**
 logs/
 test-results/
 playwright-report/
