@@ -347,6 +347,30 @@ export function SettingsPage() {
         </div>
         )}
 
+        {/* Privacy / 99-З: revoke cookie consent any time */}
+        <div className="settings-section">
+          <p className="settings-section-label">Конфиденциальность</p>
+          <div className="settings-card">
+            <button
+              className="settings-row settings-row-action"
+              onClick={() => {
+                localStorage.removeItem("ardesign_cookie_consent");
+                location.reload();
+              }}
+            >
+              <div className="settings-row-icon" style={{ background: "rgba(255,149,0,.12)", color: "#ff9500" }}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 2a10 10 0 1 0 10 10c0-1.5-.3-3-1-4.3M14 2c-1 1-1 2 0 3s1 2 0 3-2 1-3 0M9 11v.01M15 14v.01M11 17v.01"/>
+                </svg>
+              </div>
+              <div className="settings-row-info">
+                <p className="settings-row-label">Cookie и трекеры</p>
+                <p className="settings-row-value">Сбросить и выбрать заново</p>
+              </div>
+            </button>
+          </div>
+        </div>
+
         {/* Danger zone */}
         <div className="settings-section">
           <div className="settings-card">

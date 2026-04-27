@@ -9,6 +9,7 @@
  */
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
+import { initMetrica } from "../lib/metrica";
 
 const CONSENT_KEY = "ardesign_cookie_consent";
 
@@ -26,6 +27,12 @@ export function getConsent(): CookieConsent | null {
   } catch { return null; }
 }
 
+/** Activate trackers permitted by the granted consent. */
+function applyConsent(c: CookieConsent) {
+  if (c.analytics) initMetrica();
+  // marketing trackers — none yet
+}
+
 function saveConsent(analytics: boolean, marketing: boolean) {
   const consent: CookieConsent = {
     necessary: true,
@@ -34,6 +41,7 @@ function saveConsent(analytics: boolean, marketing: boolean) {
     timestamp: Date.now(),
   };
   localStorage.setItem(CONSENT_KEY, JSON.stringify(consent));
+  applyConsent(consent);
   return consent;
 }
 

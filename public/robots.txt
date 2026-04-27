@@ -1,0 +1,39 @@
+User-agent: *
+Allow: /
+# Don't index API responses or admin/seller back-office
+Disallow: /api/
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /add-product
+Disallow: /my-products
+Disallow: /analytics
+Disallow: /billing
+Disallow: /settings
+Disallow: /onboarding
+Disallow: /import
+Disallow: /referrals
+Disallow: /ar-history
+Disallow: /wishlist
+# Confirmed crawlable surface: /, /doors/*, /model/*, /m/*, /seller/*, /try, /legal/*
+
+# AI bots — explicitly allowed for AEO/GEO citability (ChatGPT, Perplexity, Google AIO)
+User-agent: GPTBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: YandexAdditional
+Allow: /
+
+# Sitemap (dynamic — Express serves it)
+Sitemap: https://ardesign.by/sitemap.xml
+
+# AI documentation index
+# https://ardesign.by/llms.txt

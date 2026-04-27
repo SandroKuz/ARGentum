@@ -9,6 +9,7 @@ import { WishlistBtn } from "../components/WishlistBtn";
 import { DoorVote } from "../components/DoorVote";
 import { LazyImg } from "../components/LazyImg";
 import { MetaTags } from "../components/MetaTags";
+import { CITY_BY_SLUG } from "../lib/cities";
 import type { Product, Manufacturer } from "../types";
 
 const VALID_CATEGORIES = new Set([
@@ -126,7 +127,8 @@ function SkeletonCard() {
 // ────────────────────────────────────────────────────────────────────────────
 
 export function CatalogPage() {
-  const { category } = useParams<{ category: string }>();
+  const { category, city: citySlug } = useParams<{ category: string; city?: string }>();
+  const city = citySlug ? CITY_BY_SLUG[citySlug] : undefined;
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { t } = useLocale();
@@ -208,7 +210,8 @@ export function CatalogPage() {
   });
 
   const { ids: wishlistIds } = useWishlist();
-  const title = CATEGORY_LABELS[category || ""] || t("catalog.title");
+  const baseTitle = CATEGORY_LABELS[category || ""] || t("catalog.title");
+  const title = city ? `${baseTitle} ${city.prepositional}` : baseTitle;
 
   // Memoized search filter + sort
   const filtered = useMemo(() => {
@@ -237,7 +240,36 @@ export function CatalogPage() {
 
   return (
     <div className="page catalog-page">
-      <MetaTags title={title} description={`${title} в AR — примерьте в своей комнате до покупки. Без приложений, прямо в браузере.`} />
+      <MetaTags
+        title={title}
+        description={
+          city
+            ? `${title} с доставкой по ${city.region}. Примерьте в AR в своей комнате до покупки. Без приложений, прямо в браузере.`
+            : `${title} в AR — примерьте в своей комнате до покупки. Без приложений, прямо в браузере.`
+        }
+        url={
+          city
+            ? `https://ardesign.by/c/${city.slug}/doors/${category}`
+            : `https://ardesign.by/doors/${category}`
+        }
+        jsonLd={
+          city
+            ? {
+                "@context": "https://schema.org",
+                "@type": "ItemList",
+                name: title,
+                description: `Каталог: ${baseTitle.toLowerCase()} ${city.prepositional}, доставка по ${city.region}.`,
+                areaServed: {
+                  "@type": "City",
+                  name: city.ru,
+                  containedInPlace: { "@type": "AdministrativeArea", name: city.region },
+                  addressCountry: "BY",
+                },
+                numberOfItems: products.length,
+              }
+            : undefined
+        }
+      />
       {/* Header */}
       <header className="page-header">
         <Link to="/" className="back-btn" aria-label={t("catalog.back")}>

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState, useEffect, useCallback } from "react";
 import { Routes, Route, useLocation } from "react-router-dom";
-import { metrica } from "./lib/metrica";
+import { metrica, initMetrica } from "./lib/metrica";
+import { getConsent } from "./components/CookieBanner";
 import { SessionContext, useSessionProvider } from "./hooks/useSession";
 import { useTheme } from "./hooks/useTheme";
 import { LocaleContext, createLocaleState } from "./hooks/useLocale";
@@ -62,6 +63,12 @@ export default function App() {
   const openSearch  = useCallback(() => setSearchOpen(true),  []);
   const closeSearch = useCallback(() => setSearchOpen(false), []);
 
+  // Boot-time: re-apply previously granted analytics consent (Закон РБ 99-З).
+  // First-time visitors stay tracker-free until CookieBanner gets their decision.
+  useEffect(() => {
+    if (getConsent()?.analytics) initMetrica();
+  }, []);
+
   // Cmd/Ctrl+K → open global search
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -85,6 +92,8 @@ export default function App() {
           <Route path="/"                        element={<HomePage />} />
           <Route path="/doors/:category"         element={<CatalogPage />} />
           <Route path="/doors/:category/:manufacturer" element={<CatalogPage />} />
+          {/* Programmatic SEO: 6 BY cities × 4 categories — see src/lib/cities.ts */}
+          <Route path="/c/:city/doors/:category"  element={<CatalogPage />} />
           <Route path="/model/:id"               element={<ModelPage />} />
           <Route path="/m/:id"                   element={<ModelPage />} />
           {/* Seller referral — /s/:sellerSlug/:productId → direct AR, free for buyer */}
