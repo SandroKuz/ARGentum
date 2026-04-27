@@ -142,6 +142,9 @@ SMTP_HOST           — SMTP server (optional, email no-ops if unset)
 SMTP_PORT           — default 587
 SMTP_USER / SMTP_PASS / SMTP_FROM
 DISABLE_RATE_LIMIT  — set to "1" in CI/Playwright to bypass rate limiters
+VITE_METRICA_ID     — Yandex.Metrica ID (loaded LAZILY after cookie consent)
+VITE_YANDEX_VERIFY  — Yandex.Webmaster verification token (injected via JS if set)
+VITE_GOOGLE_VERIFY  — Google Search Console verification token (same pattern)
 ```
 
 ## Deploy

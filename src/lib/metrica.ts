@@ -1,30 +1,55 @@
 /**
  * Yandex Metrica wrapper — typed helpers for tracking key business events.
  *
- * How to use:
- *   1. Add VITE_METRICA_ID=XXXXXXXX to your .env
- *   2. The script is injected into index.html at build time via vite-plugin-html
- *      or manually (see public/ym-init.js).
- *   3. Call metrica.* anywhere in the app.
+ * Loaded LAZILY only after the user grants analytics consent
+ * (Закон РБ № 99-З «О защите персональных данных», ст. 5). Until then
+ * `init()` is a no-op and every metrica.* call buffers harmlessly into the
+ * `ym` shim defined in index.html.
  *
- * All calls are no-ops when ym is not loaded (dev or script blocked).
+ * Lifecycle:
+ *   1. index.html plants `window.ym` queue shim (no network requests).
+ *   2. CookieBanner saves consent → calls `metrica.init()` once.
+ *   3. init() injects mc.yandex.ru/metrika/tag.js + flushes the queued calls.
  */
 
 declare global {
   interface Window {
-    ym?: (id: number, method: string, ...args: unknown[]) => void;
+    ym?: ((id: number, method: string, ...args: unknown[]) => void) & { a?: unknown[]; l?: number };
     dataLayer?: unknown[];
   }
 }
 
 const ID = Number(import.meta.env.VITE_METRICA_ID ?? 0);
+const TAG_SRC = "https://mc.yandex.ru/metrika/tag.js";
+let initialized = false;
+
+/** Idempotent: load the Metrica tag once, after consent. Safe to call at any time. */
+export function initMetrica(): void {
+  if (initialized || !ID || typeof window === "undefined") return;
+  initialized = true;
+  if (Array.from(document.scripts).some(s => s.src === TAG_SRC)) {
+    // Tag already present (e.g. HMR), just init.
+    window.ym?.(ID, "init", { clickmap: true, trackLinks: true, accurateTrackBounce: true, ecommerce: "dataLayer" });
+    return;
+  }
+  const script = document.createElement("script");
+  script.async = true;
+  script.src = TAG_SRC;
+  document.head.appendChild(script);
+  window.ym?.(ID, "init", { clickmap: true, trackLinks: true, accurateTrackBounce: true, ecommerce: "dataLayer" });
+}
 
 function ym(method: string, ...args: unknown[]) {
   if (!ID || typeof window.ym !== "function") return;
+  // If user hasn't consented yet, calls land in the bootstrap queue (window.ym.a)
+  // and are flushed by the tag once it loads — or harmlessly discarded otherwise.
   window.ym(ID, method, ...args);
 }
 
 export const metrica = {
+  /** Inject Yandex Metrica tag — call ONLY after analytics consent. */
+  init: initMetrica,
+
   /** Page view (called automatically by Metrica, but useful for SPA route changes) */
   hit(url: string) {
     ym("hit", url);
