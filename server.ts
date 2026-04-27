@@ -18,6 +18,7 @@ import { catalogRouter } from "./routes/catalog.js";
 import { arRouter }      from "./routes/ar.js";
 import { sellerRouter }  from "./routes/seller.js";
 import { socialRouter }   from "./routes/social.js";
+import { CITIES, SEO_CATEGORIES } from "./src/lib/cities.js";
 import { adminRouter }    from "./routes/admin.js";
 import { aiRouter }       from "./routes/ai.js";
 import { paymentsRouter } from "./routes/payments.js";
@@ -623,6 +624,16 @@ async function startServer() {
       { loc: `${APP_URL}/doors/lighting`,  priority: "0.8", changefreq: "weekly" },
     ];
 
+    // Programmatic SEO: 6 BY cities × 4 categories = 24 indexable city-scoped pages.
+    // Higher priority on Minsk (largest market), tapers by population.
+    const cityUrls: typeof staticUrls = CITIES.flatMap(c =>
+      SEO_CATEGORIES.map(cat => ({
+        loc: `${APP_URL}/c/${c.slug}/doors/${cat}`,
+        priority: c.population > 1_000_000 ? "0.85" : "0.75",
+        changefreq: "weekly",
+      })),
+    );
+
     const productUrls = products.map(p => ({
       loc: `${APP_URL}/model/${p.id}`,
       lastmod: p.created_at.split("T")[0] || now,
@@ -630,7 +641,7 @@ async function startServer() {
       changefreq: "monthly",
     }));
 
-    const allUrls = [...staticUrls, ...productUrls];
+    const allUrls = [...staticUrls, ...cityUrls, ...productUrls];
     const xml = [
       '<?xml version="1.0" encoding="UTF-8"?>',
       '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',

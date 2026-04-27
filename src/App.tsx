@@ -92,6 +92,8 @@ export default function App() {
           <Route path="/"                        element={<HomePage />} />
           <Route path="/doors/:category"         element={<CatalogPage />} />
           <Route path="/doors/:category/:manufacturer" element={<CatalogPage />} />
+          {/* Programmatic SEO: 6 BY cities × 4 categories — see src/lib/cities.ts */}
+          <Route path="/c/:city/doors/:category"  element={<CatalogPage />} />
           <Route path="/model/:id"               element={<ModelPage />} />
           <Route path="/m/:id"                   element={<ModelPage />} />
           {/* Seller referral — /s/:sellerSlug/:productId → direct AR, free for buyer */}
