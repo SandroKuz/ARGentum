@@ -426,6 +426,10 @@ async function optimizeGlbInBackground(
 
   const newUrl = `/models/optimized/${filename}`;
   db.prepare("UPDATE products SET model_url = ? WHERE id = ?").run(newUrl, productId);
+  // Bust caches so the FE sees the optimized model URL on next request,
+  // not after the LRU TTL expires (was up to 30s of stale model_url).
+  catalogCache.del(`cat:product:${productId}`);
+  catalogCache.delPrefix("cat:products:");
 
   console.log(
     `[glb-optimizer] product ${productId}: ${stats.inputBytes}B → ${stats.outputBytes}B` +
