@@ -6,6 +6,7 @@ import { getWishlist } from "../lib/api";
 import { getProducts } from "../lib/api";
 import { formatPrice } from "../lib/utils";
 import { WishlistBtn } from "../components/WishlistBtn";
+import { EmptyState } from "../components/EmptyState";
 import { MetaTags } from "../components/MetaTags";
 import type { Product } from "../types";
 
@@ -71,14 +72,13 @@ export function WishlistPage() {
         {loading ? (
           <WishlistSkeleton />
         ) : products.length === 0 ? (
-          <div className="wishlist-empty">
-            <div className="wishlist-empty-icon">♡</div>
-            <p className="wishlist-empty-title">Избранное пусто</p>
-            <p className="wishlist-empty-sub">Нажимайте ♡ на карточках чтобы сохранять</p>
-            <Link to="/doors/entrance" className="btn-primary" style={{ marginTop: 24 }} viewTransition>
-              Смотреть каталог
-            </Link>
-          </div>
+          <EmptyState
+            icon="♡"
+            title="Избранное пусто"
+            sub="Нажимайте ♡ на карточках чтобы сохранять"
+            ctaHref="/doors/entrance"
+            ctaLabel="Смотреть каталог"
+          />
         ) : (
           <div className="wishlist-grid">
             {products.map(p => (
