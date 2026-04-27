@@ -43,10 +43,10 @@ export function ModelPage() {
   const [discount, setDiscount] = useState<Discount | null>(null);
   const [loading, setLoading] = useState(true);
   const [similarProducts, setSimilarProducts] = useState<Product[]>([]);
-  const [showMeasure, setShowMeasure] = useState(false);
+  // Three bottom-sheet modals are mutually exclusive in UX — collapse into one enum.
+  type Sheet = "measure" | "inquiry" | "material-facts" | null;
+  const [sheet, setSheet] = useState<Sheet>(null);
   const [showBeforeAfter, setShowBeforeAfter] = useState(false);
-  const [showInquiry, setShowInquiry] = useState(false);
-  const [showMaterialFacts, setShowMaterialFacts] = useState(false);
   const [arPlacement, setArPlacement] = useState<"floor" | "wall">("wall");
 
   const {
@@ -296,9 +296,9 @@ export function ModelPage() {
           arPlacement={arPlacement}
           onArStart={handleArStart}
           onArPlacementChange={setArPlacement}
-          onMeasure={() => setShowMeasure(true)}
-          onInquiry={() => setShowInquiry(true)}
-          onMaterialFacts={() => setShowMaterialFacts(true)}
+          onMeasure={() => setSheet("measure")}
+          onInquiry={() => setSheet("inquiry")}
+          onMaterialFacts={() => setSheet("material-facts")}
           onAiGuide={() => handleAiDesigner(product.name, product.category)}
           showBeforeAfter={showBeforeAfter}
           onToggleBeforeAfter={() => setShowBeforeAfter(v => !v)}
@@ -344,23 +344,23 @@ export function ModelPage() {
 
       {showConfetti && <ArConfetti onDone={() => setShowConfetti(false)} />}
       {showPaywall && <PaywallModal onClose={() => setShowPaywall(false)} />}
-      {showMeasure && (
+      {sheet === "measure" && (
         <MeasurementGuide
           spec={{ width_mm: product.width_mm, height_mm: product.height_mm, depth_mm: product.depth_mm, name: product.name }}
-          onClose={() => setShowMeasure(false)}
+          onClose={() => setSheet(null)}
         />
       )}
-      {showInquiry && (
+      {sheet === "inquiry" && (
         <InquiryModal
           productId={product.id}
           productName={product.name}
-          onClose={() => setShowInquiry(false)}
+          onClose={() => setSheet(null)}
         />
       )}
-      {showMaterialFacts && (
+      {sheet === "material-facts" && (
         <MaterialFactsSheet
           product={product}
-          onClose={() => setShowMaterialFacts(false)}
+          onClose={() => setSheet(null)}
         />
       )}
     </div>

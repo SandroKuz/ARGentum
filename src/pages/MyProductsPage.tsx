@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 import { MetaTags } from "../components/MetaTags";
+import { EmptyState } from "../components/EmptyState";
 import { getMyProducts, updateMyProduct, deleteMyProduct } from "../lib/api";
 import { toast } from "../hooks/useToast";
 import { formatPrice } from "../lib/utils";
@@ -114,13 +115,12 @@ export function MyProductsPage() {
         {loading && <div className="loading-spinner" style={{ margin: "40px auto" }} />}
 
         {!loading && products.length === 0 && (
-          <div className="my-products-empty">
-            <p className="my-products-empty-title">Нет товаров</p>
-            <p className="my-products-empty-sub">Добавьте первый товар с AI 3D-моделью</p>
-            <Link to="/add-product" className="btn-primary" style={{ marginTop: 16 }}>
-              Добавить товар
-            </Link>
-          </div>
+          <EmptyState
+            title="Нет товаров"
+            sub="Добавьте первый товар с AI 3D-моделью"
+            ctaHref="/add-product"
+            ctaLabel="Добавить товар"
+          />
         )}
 
         {!loading && active.length > 0 && (

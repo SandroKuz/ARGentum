@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 import { MetaTags } from "../components/MetaTags";
+import { EmptyState } from "../components/EmptyState";
 import { getReferralLinks, createReferralLink, deleteReferralLink, getMyProducts } from "../lib/api";
 import { toast } from "../hooks/useToast";
 import type { ReferralLink, SellerProduct } from "../lib/api";
@@ -125,11 +126,11 @@ export function ReferralsPage() {
         {loading ? (
           <div style={{ textAlign: "center", padding: "40px 0", color: "#8e8e93" }}>Загрузка...</div>
         ) : links.length === 0 ? (
-          <div className="empty-state" style={{ marginTop: 32 }}>
-            <p style={{ fontSize: 36, marginBottom: 8 }}>🔗</p>
-            <p>Реферальных ссылок пока нет</p>
-            <p style={{ fontSize: 13, color: "#8e8e93", marginTop: 4 }}>Создайте первую выше</p>
-          </div>
+          <EmptyState
+            icon="🔗"
+            title="Реферальных ссылок пока нет"
+            sub="Создайте первую выше"
+          />
         ) : (
           <div className="ref-list">
             {links.map(link => (

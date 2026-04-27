@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { rateLimit } from "express-rate-limit";
 import { createHmac } from "crypto";
 import { randomUUID } from "crypto";
 import { writeFile, mkdir, readFile } from "fs/promises";
@@ -10,6 +11,17 @@ import { catalogCache } from "../lib/cache.js";
 import { sendSellerNewProduct } from "../lib/email.js";
 import { pushToUser, type PushPayload } from "./push.js";
 import { notifyNewProduct } from "../lib/telegram.js";
+
+const RL_DISABLED = process.env.DISABLE_RATE_LIMIT === "1";
+const noopLimiter: import("express").RequestHandler = (_req, _res, next) => next();
+// Cap product creation: 50/hour/seller — protects Meshy 3D queue + disk I/O from spam.
+const createProductLimiter = RL_DISABLED ? noopLimiter : rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 50,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many products created. Try again in an hour." },
+});
 
 const MESHY_API = "https://api.meshy.ai/openapi/v2";
 
@@ -156,7 +168,7 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
   });
 
   // POST /api/seller/products  — create product after 3D generation
-  router.post("/products", authenticate, requireSeller, validate(schemas.createProduct), async (req: AuthRequest, res) => {
+  router.post("/products", createProductLimiter, authenticate, requireSeller, validate(schemas.createProduct), async (req: AuthRequest, res) => {
     const { name, price, category, model_url, thumbnail_url, width_mm, height_mm, depth_mm } = req.body;
     if (!name || typeof name !== "string") return res.status(400).json({ error: "name required" });
     if (!model_url || typeof model_url !== "string") return res.status(400).json({ error: "model_url required" });
@@ -287,12 +299,15 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
   // GET /api/seller/my-products
   router.get("/my-products", authenticate, requireSeller, (req: AuthRequest, res) => {
     const sellerId = req.user!.id;
+    // LEFT JOIN + GROUP BY avoids the N+1 subquery that ran once per product.
     const rows = db.prepare(`
       SELECT p.id, p.name, p.price, p.category, p.thumbnail_url, p.model_url,
              p.is_active, p.created_at,
-             (SELECT count(*) FROM ar_views av WHERE av.model_id = p.id) as ar_views
+             COUNT(av.id) as ar_views
       FROM products p
+      LEFT JOIN ar_views av ON av.model_id = p.id
       WHERE p.seller_id = ?
+      GROUP BY p.id
       ORDER BY p.created_at DESC
     `).all(sellerId) as {
       id: number; name: string; price: number; category: string;
@@ -313,25 +328,29 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
     ).get(id, req.user!.id);
     if (!existing) return res.status(404).json({ error: "Product not found" });
 
-    const { name, price, is_active } = req.body;
-    const updates: string[] = [];
+    // Whitelist of patchable columns — keys never come from request body.
+    const ALLOWED = ["name", "price", "is_active"] as const;
+    type PatchKey = typeof ALLOWED[number];
+    const fragments: string[] = [];
     const params: unknown[] = [];
 
-    if (typeof name === "string" && name.trim()) {
-      updates.push("name = ?"); params.push(name.trim());
-    }
-    if (price !== undefined) {
-      const p = Number(price);
-      if (p >= 0) { updates.push("price = ?"); params.push(p); }
-    }
-    if (is_active !== undefined) {
-      updates.push("is_active = ?"); params.push(is_active ? 1 : 0);
+    const candidates: Partial<Record<PatchKey, unknown>> = {
+      name:      typeof req.body.name === "string" && req.body.name.trim() ? req.body.name.trim() : undefined,
+      price:     req.body.price !== undefined && Number(req.body.price) >= 0 ? Number(req.body.price) : undefined,
+      is_active: req.body.is_active !== undefined ? (req.body.is_active ? 1 : 0) : undefined,
+    };
+
+    for (const key of ALLOWED) {
+      if (candidates[key] !== undefined) {
+        fragments.push(`${key} = ?`);
+        params.push(candidates[key]);
+      }
     }
 
-    if (updates.length === 0) return res.status(400).json({ error: "Nothing to update" });
+    if (fragments.length === 0) return res.status(400).json({ error: "Nothing to update" });
 
     params.push(id);
-    db.prepare(`UPDATE products SET ${updates.join(", ")} WHERE id = ?`).run(...params);
+    db.prepare(`UPDATE products SET ${fragments.join(", ")} WHERE id = ?`).run(...params);
     catalogCache.del(`cat:product:${id}`);
     catalogCache.delPrefix("cat:products:");
     res.json({ ok: true });
@@ -407,6 +426,10 @@ async function optimizeGlbInBackground(
 
   const newUrl = `/models/optimized/${filename}`;
   db.prepare("UPDATE products SET model_url = ? WHERE id = ?").run(newUrl, productId);
+  // Bust caches so the FE sees the optimized model URL on next request,
+  // not after the LRU TTL expires (was up to 30s of stale model_url).
+  catalogCache.del(`cat:product:${productId}`);
+  catalogCache.delPrefix("cat:products:");
 
   console.log(
     `[glb-optimizer] product ${productId}: ${stats.inputBytes}B → ${stats.outputBytes}B` +

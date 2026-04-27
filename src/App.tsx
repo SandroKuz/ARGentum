@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, useEffect } from "react";
+import { lazy, Suspense, useState, useEffect, useCallback } from "react";
 import { Routes, Route, useLocation } from "react-router-dom";
 import { metrica } from "./lib/metrica";
 import { SessionContext, useSessionProvider } from "./hooks/useSession";
@@ -58,6 +58,9 @@ export default function App() {
   useTheme();
 
   const [searchOpen, setSearchOpen] = useState(false);
+  // Stable identities → BottomNav + GlobalSearch don't re-attach effects on every parent render
+  const openSearch  = useCallback(() => setSearchOpen(true),  []);
+  const closeSearch = useCallback(() => setSearchOpen(false), []);
 
   // Cmd/Ctrl+K → open global search
   useEffect(() => {
@@ -115,8 +118,8 @@ export default function App() {
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </Suspense>
-      <BottomNav onSearchOpen={() => setSearchOpen(true)} />
-      <GlobalSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
+      <BottomNav onSearchOpen={openSearch} />
+      <GlobalSearch open={searchOpen} onClose={closeSearch} />
       <KeyboardHelp />
       <CookieBanner />
       <PwaPrompt />

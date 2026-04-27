@@ -47,9 +47,13 @@ export interface AuthRequest extends Request {
 export type Middleware = (req: AuthRequest, res: Response, next: NextFunction) => void;
 
 // ─── Deps bundle passed to route factories ────────────────────────────────
+// Generic Statement (loose params/result) — narrows from `any` so callers
+// at least see .run / .get / .all on the prepared-statement union.
+export type StmtBag = Record<string, Database.Statement<unknown[], unknown>>;
+
 export interface RouteDeps {
   db: InstanceType<typeof Database>;
-  stmts: Record<string, any>;
+  stmts: StmtBag;
   authenticate: Middleware;
   optionalAuth: Middleware;
   requireAdmin: Middleware;

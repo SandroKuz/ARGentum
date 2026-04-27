@@ -2,6 +2,9 @@ import { Router } from "express";
 import { rateLimit, ipKeyGenerator } from "express-rate-limit";
 import { createHmac, createHash, randomBytes } from "crypto";
 import type { RouteDeps, AuthRequest, SafeUserRow } from "./_types.js";
+import { feedCache } from "../lib/cache.js";
+
+const RECENT_FEED_KEY = "ar:recent:v1";
 
 const MESHY_API = "https://api.meshy.ai/openapi/v2";
 
@@ -89,7 +92,11 @@ export function arRouter({ db, stmts, optionalAuth, authenticate, parseId, count
   });
 
   // GET /api/ar/recent — anonymized live activity feed for social proof (no auth required)
-  router.get("/ar/recent", (req, res) => {
+  // Cached 10s in feedCache: query touches 2 JOINs and is hit hundreds of times/min on busy pages.
+  router.get("/ar/recent", (_req, res) => {
+    const cached = feedCache.get(RECENT_FEED_KEY) as unknown[] | undefined;
+    if (cached) return res.json(cached);
+
     const rows = db.prepare(`
       SELECT p.name as product_name, p.category,
              av.created_at,
@@ -113,6 +120,7 @@ export function arRouter({ db, stmts, optionalAuth, authenticate, parseId, count
       minutes_ago: Math.max(1, Math.round((now - new Date(r.created_at).getTime()) / 60000)),
     }));
 
+    feedCache.set(RECENT_FEED_KEY, result);
     res.json(result);
   });
 

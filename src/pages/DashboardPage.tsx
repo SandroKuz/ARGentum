@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { useSession } from "../hooks/useSession";
 import { useAuthGuard } from "../hooks/useAuthGuard";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { toast } from "../hooks/useToast";
 import { MetaTags } from "../components/MetaTags";
 import { emailToSlug } from "../lib/utils";
@@ -20,11 +20,14 @@ export function DashboardPage() {
 
   const sellerSlug = user ? emailToSlug(user.email) : "my-store";
   const [recentProducts, setRecentProducts] = useState<SellerProduct[]>([]);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (!user) return;
+    // Track unmount so we don't setState on a dead component when slow APIs settle
+    let alive = true;
     getProducts(undefined, undefined, sellerSlug)
-      .then(ps => setMyProducts(ps.slice(0, 5)))
+      .then(ps => { if (alive) setMyProducts(ps.slice(0, 5)); })
       .catch(() => {});
     if (user.role === "seller" || user.role === "admin") {
       Promise.all([
@@ -33,19 +36,27 @@ export function DashboardPage() {
         getSellerTrending(),
         getSellerForecast(),
       ]).then(([stats, products, trending, fc]) => {
+        if (!alive) return;
         setSellerStats(stats);
         setRecentProducts(products.sort((a, b) => b.ar_views - a.ar_views).slice(0, 4));
         setTrendingProducts(trending);
         setForecast(fc);
       }).catch(() => {});
     }
+    return () => { alive = false; };
   }, [user, sellerSlug]);
+
+  // Clear "copied" toast timer if the user navigates away mid-toast
+  useEffect(() => () => {
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+  }, []);
 
   const copyRef = async (productId: number) => {
     const url = `${window.location.origin}/s/${sellerSlug}/${productId}`;
     await navigator.clipboard.writeText(url).catch(() => {});
     setCopiedId(productId);
-    setTimeout(() => setCopiedId(null), 3000);
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = setTimeout(() => setCopiedId(null), 3000);
     toast.success("Ссылка скопирована — отправьте клиенту!", "📎");
   };
 

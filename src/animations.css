@@ -1,0 +1,102 @@
+/* Animation keyframes — extracted from index.css for organisation. */
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+@keyframes ar-pulse {
+  0%   { transform: scale(.85); opacity: .6; }
+  50%  { transform: scale(1.1);  opacity: 1; }
+  100% { transform: scale(.85); opacity: .6; }
+}
+
+@keyframes slideUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+@keyframes pulse-dot {
+  0%,100% { box-shadow: 0 0 0 3px rgba(52,199,89,.25); }
+  50%      { box-shadow: 0 0 0 6px rgba(52,199,89,.1); }
+}
+
+@keyframes cta-pulse {
+  0%,100% { box-shadow: 0 4px 14px var(--cta-glow); }
+  50%      { box-shadow: 0 4px 28px rgba(249,115,22,.5); }
+}
+
+@keyframes skeletonShimmer {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@keyframes pageFadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pageSlideIn {
+  from { opacity: 0; transform: translateX(18px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes tapPulse {
+  0%   { transform: scale(1); }
+  50%  { transform: scale(0.94); }
+  100% { transform: scale(1); }
+}
+
+@keyframes fadeOut { to { opacity: 0; transform: translateX(-50%) translateY(8px); } }
+
+@keyframes doorAppear {
+  from { transform: translate(-50%, -50%) scale(0.7); opacity: 0; }
+  to   { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+}
+
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+@keyframes slideUp {
+  from { transform: translateY(100%); }
+  to   { transform: translateY(0); }
+}
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateX(-50%) translateY(8px); }
+  to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+
+@keyframes cookie-slide-in {
+  from { transform: translateY(120%); opacity: 0; }
+  to   { transform: translateY(0);    opacity: 1; }
+}
+
+@keyframes my-product-spin { to { transform: rotate(360deg); } }
+
+@keyframes aha-slide-up {
+  from { transform: translateX(-50%) translateY(24px); opacity: 0; }
+  to   { transform: translateX(-50%) translateY(0);   opacity: 1; }
+}
+
+@keyframes ar-hint-pulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: .75; }
+}
+
+@keyframes processing-pulse {
+  0%,100% { opacity: .4; }
+  50% { opacity: 1; }
+}
+
+@keyframes pipeline-pulse {
+  0%,100% { box-shadow: 0 0 0 0 rgba(0,113,227,.15); }
+  50% { box-shadow: 0 0 0 6px rgba(0,113,227,.0); }
+}
+
+@keyframes cta-pulse-orange {
+  0%   { box-shadow: 0 4px 14px var(--cta-glow); }
+  50%  { box-shadow: 0 4px 28px rgba(249,115,22,.55); }
+  100% { box-shadow: 0 4px 14px var(--cta-glow); }
+}
+
+@keyframes shimmer {
+  0%   { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
