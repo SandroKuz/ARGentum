@@ -141,6 +141,21 @@ db.exec(`
     event_uid    TEXT UNIQUE NOT NULL,
     received_at  DATETIME DEFAULT CURRENT_TIMESTAMP
   );
+  -- Source of truth for every BePaid checkout we created. Webhook verifies
+  -- amount/currency against this table before granting Pro/credits — replays
+  -- with tampered amount cannot upgrade an account to a 1-kopeck plan.
+  CREATE TABLE IF NOT EXISTS payment_orders (
+    id           TEXT PRIMARY KEY,           -- order_id we sent to BePaid
+    user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    kind         TEXT NOT NULL,              -- 'pro' | 'credits'
+    pack_size    INTEGER,                    -- AR views for credits packs
+    amount       INTEGER NOT NULL,           -- kopecks (BYN minor units)
+    currency     TEXT NOT NULL DEFAULT 'BYN',
+    status       TEXT NOT NULL DEFAULT 'pending', -- 'pending' | 'paid' | 'failed'
+    created_at   DATETIME DEFAULT CURRENT_TIMESTAMP,
+    paid_at      DATETIME
+  );
+  CREATE INDEX IF NOT EXISTS idx_payment_orders_user ON payment_orders(user_id, created_at DESC);
   CREATE TABLE IF NOT EXISTS ar_history (
     id          TEXT PRIMARY KEY,
     user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
