@@ -4,9 +4,10 @@ import { useAuthGuard } from "../hooks/useAuthGuard";
 import { MetaTags } from "../components/MetaTags";
 import { generate3d, poll3d, createSellerProduct, isApiError } from "../lib/api";
 import { toast } from "../hooks/useToast";
+import { ALL_CATEGORIES, type CategorySlug } from "../lib/categories";
 
 type Step = "upload" | "processing" | "done";
-type Category = "entrance" | "interior" | "furniture" | "lighting";
+type Category = CategorySlug;
 
 const PIPELINE = [
   { key: "upload",   label: "Фото",       icon: "📸", desc: "Загрузка изображения" },
@@ -183,18 +184,13 @@ export function AddProductPage() {
                 inputMode="decimal"
               />
               <div className="add-category-row">
-                {(["interior","entrance","furniture","lighting"] as const).map(c => {
-                  const labels: Record<Category, string> = {
-                    interior: "Межкомнатная", entrance: "Входная",
-                    furniture: "Мебель", lighting: "Освещение",
-                  };
-                  return (
-                    <button key={c}
-                      className={`add-category-btn ${category === c ? "active" : ""}`}
-                      onClick={() => setCategory(c)}
-                    >{labels[c]}</button>
-                  );
-                })}
+                {ALL_CATEGORIES.map(c => (
+                  <button key={c.slug}
+                    className={`add-category-btn ${category === c.slug ? "active" : ""}`}
+                    onClick={() => setCategory(c.slug as Category)}
+                    title={c.ru}
+                  >{c.emoji ? `${c.emoji} ` : ""}{c.short}</button>
+                ))}
               </div>
             </div>
 

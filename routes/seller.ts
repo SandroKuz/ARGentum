@@ -8,6 +8,7 @@ import path from "path";
 import type { RouteDeps, AuthRequest } from "./_types.js";
 import { validate, schemas } from "../lib/validate.js";
 import { catalogCache } from "../lib/cache.js";
+import { VALID_CATEGORIES } from "../src/lib/categories.js";
 import { sendSellerNewProduct } from "../lib/email.js";
 import { pushToUser, type PushPayload } from "./push.js";
 import { notifyNewProduct } from "../lib/telegram.js";
@@ -181,11 +182,7 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
     const priceNum = Number(price);
     if (!priceNum || priceNum <= 0) return res.status(400).json({ error: "price must be positive" });
 
-    const VALID_CATS = new Set([
-      "entrance", "interior", "furniture", "lighting",
-      "bathroom", "kitchen", "bedroom", "office", "outdoor", "decor",
-    ]);
-    const cat = VALID_CATS.has(category) ? category : "furniture";
+    const cat = VALID_CATEGORIES.has(category) ? category : "furniture";
 
     const result = db.prepare(`
       INSERT INTO products (name, price, category, model_url, thumbnail_url,

@@ -3,8 +3,7 @@ import { createHash } from "crypto";
 import { rateLimit } from "express-rate-limit";
 import type { RouteDeps, AuthRequest, ProductRow, ManufacturerRow, ReferralRow } from "./_types.js";
 import { catalogCache } from "../lib/cache.js";
-
-const VALID_CATS = new Set(["entrance", "interior", "furniture", "lighting"]);
+import { VALID_CATEGORIES as VALID_CATS } from "../src/lib/categories.js";
 
 const searchLimiter = rateLimit({
   windowMs: 60 * 1000,

@@ -10,12 +10,8 @@ import { DoorVote } from "../components/DoorVote";
 import { LazyImg } from "../components/LazyImg";
 import { MetaTags } from "../components/MetaTags";
 import { CITY_BY_SLUG } from "../lib/cities";
+import { VALID_CATEGORIES, CATEGORY_LABELS as CATEGORY_LABELS_GLOBAL } from "../lib/categories";
 import type { Product, Manufacturer } from "../types";
-
-const VALID_CATEGORIES = new Set([
-  "entrance", "interior", "furniture", "lighting",
-  "bathroom", "kitchen", "bedroom", "office", "outdoor", "decor",
-]);
 
 // Door silhouette SVG placeholder (no heavy 3D model per card)
 function DoorThumb({ category }: { category: string }) {
@@ -133,19 +129,10 @@ export function CatalogPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { t } = useLocale();
 
-  // Category label map — uses t() for locale-aware labels
-  const CATEGORY_LABELS: Record<string, string> = {
-    entrance:  t("catalog.entrance"),
-    interior:  t("catalog.interior"),
-    furniture: t("catalog.furniture"),
-    lighting:  t("catalog.lighting"),
-    bathroom:  t("catalog.bathroom"),
-    kitchen:   t("catalog.kitchen"),
-    bedroom:   t("catalog.bedroom"),
-    office:    t("catalog.office"),
-    outdoor:   t("catalog.outdoor"),
-    decor:     t("catalog.decor"),
-  };
+  // Category labels come from src/lib/categories.ts — single source of truth
+  // shared with backend. Russian-only is fine: the language switcher is hidden
+  // for the BY launch (CLAUDE.md). When i18n returns we'll route through t() again.
+  const CATEGORY_LABELS = CATEGORY_LABELS_GLOBAL;
 
   const [products, setProducts] = useState<Product[]>([]);
   const [manufacturers, setManufacturers] = useState<Manufacturer[]>([]);

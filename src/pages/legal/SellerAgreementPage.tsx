@@ -21,8 +21,8 @@ export function SellerAgreementPage() {
         <section>
           <h2>1. Стороны</h2>
           <p>
-            <strong>Платформа:</strong> ИП «ARdesign»,
-            г. Минск (далее — «Платформа»).
+            <strong>Платформа:</strong> ООО «Айсоур» (бренд ARdesign),
+            г. Минск, Республика Беларусь (далее — «Платформа»).
           </p>
           <p>
             <strong>Продавец:</strong> юридическое лицо или индивидуальный

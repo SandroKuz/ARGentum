@@ -9,6 +9,7 @@ import { Logo } from "../components/Logo";
 import { toast } from "../hooks/useToast";
 import { MetaTags } from "../components/MetaTags";
 import { apiFetch } from "../lib/api";
+import { CATEGORY_LABELS } from "../lib/categories";
 
 interface AdminProduct {
   id: number;
@@ -86,9 +87,7 @@ function StatCard({ label, value, sub, color = "var(--accent,#0071e3)" }: {
 }
 
 function CategoryBadge({ cat }: { cat: string }) {
-  const labels: Record<string, string> = {
-    entrance: "Входная", interior: "Межкомнатная", furniture: "Мебель", lighting: "Освещение",
-  };
+  const labels = CATEGORY_LABELS;
   return (
     <span className={`admin-cat-badge admin-cat-${cat}`}>
       {labels[cat] ?? cat}

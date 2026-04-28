@@ -23,6 +23,7 @@ import { promisify } from "util";
 import type { RouteDeps, AuthRequest } from "./_types.js";
 import type { Response, NextFunction } from "express";
 import { validate, schemas } from "../lib/validate.js";
+import { VALID_CATEGORIES as VALID_CATS } from "../src/lib/categories.js";
 
 const dnsResolve = promisify(dnsLookup);
 
@@ -84,7 +85,6 @@ const upload = multer({
   },
 });
 
-const VALID_CATS = new Set(["entrance", "interior", "furniture", "lighting", "bathroom", "kitchen", "bedroom", "office", "outdoor", "decor"]);
 
 export function importRouter({ db, authenticate, GEMINI_API_KEY, MESHY_API_KEY }: RouteDeps) {
   const router = Router();
