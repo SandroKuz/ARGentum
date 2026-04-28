@@ -7,10 +7,16 @@
 > ВСЕ пуши, PR, issues → идут в **ARGentum**.
 
 **Brand:** ARdesign (бренд / логотип / UI)
+**Legal entity:** ООО «Айсоур» (юр. лицо в РБ, бренд ARdesign)
 **Domain:** ardesign.by (домен, все URL)
 **GitHub repo:** ARGentum (SandroKuz/ARGentum — только для GitHub)
 **Local dir:** /home/user/ARGentum (путь файловой системы — не название проекта!)
 **Tagline:** "Примерь интерьер до покупки"
+**Scope:** WebAR-каталог любых физических объектов интерьера и экстерьера —
+  двери (entrance/interior), мебель (furniture/lighting/bathroom/kitchen/
+  bedroom/office/decor), экстерьер (outdoor/stairs/fence/windows/gate).
+  Категории — единый источник в `src/lib/categories.ts`, импортируется и
+  клиентом и сервером. Чтобы добавить категорию — правишь только этот файл.
 **Prod URL:** https://ardesign.by
 **Emails:** admin@ardesign.by | privacy@ardesign.by | support@ardesign.by | pay@ardesign.by
 
@@ -266,3 +272,5 @@ Key routing rules:
 | czlonkowski/n8n-mcp | Rejected | n8n automation not on roadmap |
 | mbailey/voicemode | Rejected | Voice input gimmick |
 | Pentest-Swarm-AI | Rejected (for now) | Go binary + Postgres + pgvector — heavy. Use `cso` + `dependency-auditor` instead until needed |
+| publora/skills | Rejected | Paid SaaS lock-in ($2.99/account/month + Publora MCP server + their API key). No free fallback for organic-only marketing. |
+| Adam-CAD/CADAM | Rejected | Text→OpenSCAD→STL parametric CAD. Wrong output: door/furniture/stairs need photo-real GLB, our Meshy AI pipeline already covers this. CADAM fits machined-part prototyping, not interior visualisation. |

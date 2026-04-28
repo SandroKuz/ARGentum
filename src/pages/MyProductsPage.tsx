@@ -6,13 +6,8 @@ import { EmptyState } from "../components/EmptyState";
 import { getMyProducts, updateMyProduct, deleteMyProduct } from "../lib/api";
 import { toast } from "../hooks/useToast";
 import { formatPrice } from "../lib/utils";
+import { CATEGORY_SHORT_LABELS as CATEGORY_LABELS } from "../lib/categories";
 import type { SellerProduct } from "../lib/api";
-
-const CATEGORY_LABELS: Record<string, string> = {
-  entrance: "Входная", interior: "Межком.", furniture: "Мебель",
-  lighting: "Освещение", bathroom: "Ванная", kitchen: "Кухня",
-  bedroom: "Спальня", office: "Офис", outdoor: "Улица", decor: "Декор",
-};
 
 export function MyProductsPage() {
   useAuthGuard();

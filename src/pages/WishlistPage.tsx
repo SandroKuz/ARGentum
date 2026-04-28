@@ -5,6 +5,7 @@ import { useSession } from "../hooks/useSession";
 import { getWishlist } from "../lib/api";
 import { getProducts } from "../lib/api";
 import { formatPrice } from "../lib/utils";
+import { ALL_CATEGORIES } from "../lib/categories";
 import { WishlistBtn } from "../components/WishlistBtn";
 import { EmptyState } from "../components/EmptyState";
 import { MetaTags } from "../components/MetaTags";
@@ -42,9 +43,10 @@ export function WishlistPage() {
     const load = user
       // Authenticated: use /api/wishlist which already has product details
       ? getWishlist().then(data => data.items as unknown as Product[])
-      // Guest: fetch all products and filter by local IDs
-      : Promise.all([getProducts("entrance"), getProducts("interior"), getProducts("furniture"), getProducts("lighting")])
-          .then(([a, b, c, d]) => [...a, ...b, ...c, ...d].filter(p => ids.includes(p.id)));
+      // Guest: fetch every category in parallel and filter by local IDs.
+      // Adding a new category in lib/categories.ts auto-includes it here.
+      : Promise.all(ALL_CATEGORIES.map(c => getProducts(c.slug)))
+          .then(lists => lists.flat().filter(p => ids.includes(p.id)));
 
     load.catch(() => [] as Product[])
       .then(setProducts)

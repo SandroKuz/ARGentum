@@ -26,8 +26,14 @@ export const CITY_BY_SLUG: Record<string, CityInfo> = Object.fromEntries(
   CITIES.map(c => [c.slug, c]),
 );
 
-/** Categories that get programmatic SEO landing pages per city (top-of-funnel). */
-export const SEO_CATEGORIES = ["entrance", "interior", "furniture", "lighting"] as const;
+/**
+ * Categories that get programmatic SEO landing pages per city (top-of-funnel).
+ * Curated subset of ALL_CATEGORIES — high BY search volume, leaves long-tail
+ * categories out of the sitemap to keep crawl budget focused.
+ *
+ * 6 cities × 6 categories = 36 indexable city-scoped URLs.
+ */
+export const SEO_CATEGORIES = ["entrance", "interior", "furniture", "lighting", "stairs", "fence"] as const;
 export type SeoCategory = typeof SEO_CATEGORIES[number];
 
 /** True if a slug is one of the indexable BY cities. Constant-time lookup. */

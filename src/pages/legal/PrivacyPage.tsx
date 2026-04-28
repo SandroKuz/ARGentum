@@ -25,8 +25,9 @@ export function PrivacyPage() {
         <section>
           <h2>1. Оператор персональных данных</h2>
           <p>
-            ИП «ARdesign», г. Минск, Республика Беларусь.<br />
-            Ответственное лицо: <strong>privacy@ardesign.by</strong>
+            <strong>Общество с ограниченной ответственностью «Айсоур»</strong>
+            (ООО «Айсоур», бренд ARdesign), г. Минск, Республика Беларусь.<br />
+            Ответственное лицо за обработку: <a href="mailto:privacy@ardesign.by">privacy@ardesign.by</a>
           </p>
         </section>
 

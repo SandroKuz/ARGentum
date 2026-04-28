@@ -9,6 +9,7 @@ import { useAuthGuard } from "../hooks/useAuthGuard";
 import { MetaTags } from "../components/MetaTags";
 import { apiFetch } from "../lib/api";
 import { toast } from "../hooks/useToast";
+import { CATEGORY_LABELS } from "../lib/categories";
 
 type Mode = "url" | "csv";
 
@@ -26,11 +27,6 @@ interface UrlExtracted {
 
 interface CsvJob { row: number; name: string; status: string; id?: number; error?: string }
 interface CsvResult { queued: number; total: number; jobs: CsvJob[] }
-
-const CATEGORY_LABELS: Record<string, string> = {
-  entrance: "Входные двери", interior: "Межкомнатные",
-  furniture: "Мебель", lighting: "Освещение",
-};
 
 export function ImportPage() {
   useAuthGuard();
