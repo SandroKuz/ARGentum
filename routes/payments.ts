@@ -70,7 +70,7 @@ async function createBePaydCheckout(
           success_url: successUrl,
           decline_url: successUrl.replace(/\?.*/, "") + "?error=1",
           fail_url:    successUrl.replace(/\?.*/, "") + "?error=1",
-          notification_url: `${process.env.API_URL || "http://localhost:3000"}/api/payments/webhook`,
+          notification_url: `${process.env.API_URL || process.env.APP_URL || "https://ardesign.by"}/api/payments/webhook`,
           language: "ru",
         },
       },

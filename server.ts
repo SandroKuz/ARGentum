@@ -432,6 +432,24 @@ async function startServer() {
   if (isProd && !process.env.ALLOWED_ORIGINS) {
     throw new Error("FATAL: ALLOWED_ORIGINS env var not set in production");
   }
+  // Hard-fail in prod for vars whose absence makes critical features silently broken.
+  if (isProd) {
+    const requiredProd = ["APP_URL"] as const;
+    for (const v of requiredProd) {
+      if (!process.env[v]) throw new Error(`FATAL: ${v} env var not set in production`);
+    }
+    // Soft-warn for vars where graceful-degradation is acceptable but probably not desired.
+    const recommendedProd = [
+      ["API_URL",         "BePaid webhook URL — defaults to APP_URL"],
+      ["BEPAID_SHOP_ID",  "Payments fall back to demo mode"],
+      ["BEPAID_SHOP_KEY", "Payments fall back to demo mode + webhook is no-op"],
+      ["R2_BUCKET",       "Seller GLB uploads will fail at runtime"],
+      ["SMTP_HOST",       "Welcome / payment-receipt emails won't send"],
+    ] as const;
+    for (const [v, why] of recommendedProd) {
+      if (!process.env[v]) console.warn(`[startup] WARN: ${v} not set — ${why}`);
+    }
+  }
   app.use((req, res, next) => {
     const origin = req.headers.origin;
     if (origin && ALLOWED_ORIGINS.has(origin)) {
