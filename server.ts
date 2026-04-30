@@ -76,7 +76,7 @@ db.exec(`
     model_url       TEXT NOT NULL,
     thumbnail_url   TEXT,
     price           REAL,
-    category        TEXT CHECK(category IN ('entrance','interior')) NOT NULL,
+    category        TEXT NOT NULL,
     manufacturer_id INTEGER REFERENCES manufacturers(id),
     seller_id       INTEGER REFERENCES users(id),
     width_mm        INTEGER DEFAULT 900,
@@ -262,29 +262,38 @@ db.exec(`
   }
 }
 
-// Migrate products.category CHECK to include furniture + lighting
+// Drop legacy CHECK(category IN (...)) constraint on products.
+// Category validation now lives in src/lib/categories.ts + Zod (lib/validate.ts)
+// so the DB doesn't need to know the enum — adding categories never requires
+// a schema migration. This block runs once on legacy DBs and is a no-op on
+// fresh ones (CREATE TABLE above already has no CHECK constraint).
 {
   // Recovery: if a previous migration was interrupted, _products_old may still exist
   const orphan = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='_products_old'").get();
   if (orphan) {
     const productsExists = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='products'").get();
     if (!productsExists) {
-      // Migration was interrupted after RENAME but before CREATE — rename back
       db.exec("ALTER TABLE _products_old RENAME TO products");
     } else {
-      // Migration completed but DROP was missed — clean up
       db.exec("DROP TABLE _products_old");
     }
   }
 
   const row = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='products'").get() as { sql: string } | undefined;
-  if (row && !row.sql.includes("furniture")) {
+  if (row && /CHECK\s*\(\s*category\s+IN/i.test(row.sql)) {
     // legacy_alter_table = ON prevents SQLite 3.26+ from auto-rewriting
-    // foreign-key references in other tables (ar_views, etc.) during RENAME,
-    // which would leave them pointing at the dropped _products_old table.
+    // foreign-key references in other tables during RENAME.
     db.pragma("legacy_alter_table = ON");
     db.pragma("foreign_keys = OFF");
     try {
+      // Read the actual current column list — the live schema may include
+      // ALTER-added columns (e.g. forecast_views_next_week) that aren't in
+      // any single CREATE TABLE statement. Hard-coding column names here is
+      // exactly what broke the previous migration.
+      const cols = (db.prepare("PRAGMA table_info(products)").all() as { name: string }[])
+        .map(c => c.name);
+      const colList = cols.map(c => `"${c}"`).join(", ");
+
       db.exec("ALTER TABLE products RENAME TO _products_old");
       db.exec(`CREATE TABLE products (
         id              INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -293,7 +302,7 @@ db.exec(`
         model_url       TEXT NOT NULL,
         thumbnail_url   TEXT,
         price           REAL,
-        category        TEXT CHECK(category IN ('entrance','interior','furniture','lighting')) NOT NULL,
+        category        TEXT NOT NULL,
         manufacturer_id INTEGER REFERENCES manufacturers(id),
         seller_id       INTEGER REFERENCES users(id),
         width_mm        INTEGER DEFAULT 900,
@@ -302,9 +311,26 @@ db.exec(`
         is_active       BOOLEAN DEFAULT 1,
         created_at      DATETIME DEFAULT CURRENT_TIMESTAMP
       )`);
-      db.exec("INSERT INTO products SELECT * FROM _products_old");
+      // Re-add ALTER-injected columns so we can copy them. PRAGMA gave us
+      // the live shape; recreate any column not in the base CREATE.
+      const baseCols = new Set([
+        "id","name","description","model_url","thumbnail_url","price",
+        "category","manufacturer_id","seller_id","width_mm","height_mm",
+        "depth_mm","is_active","created_at",
+      ]);
+      for (const c of cols) {
+        if (!baseCols.has(c)) {
+          // Column type is recoverable from PRAGMA; default to INTEGER 0
+          // since the only ALTER-added column today is forecast_views_next_week.
+          // If more get added later, extend this map.
+          const type = c === "forecast_views_next_week" ? "INTEGER DEFAULT 0" : "TEXT";
+          db.exec(`ALTER TABLE products ADD COLUMN "${c}" ${type}`);
+        }
+      }
+
+      db.exec(`INSERT INTO products (${colList}) SELECT ${colList} FROM _products_old`);
       db.exec("DROP TABLE _products_old");
-      console.log("✓ Migration: products.category expanded to include furniture + lighting");
+      console.log("✓ Migration: dropped legacy products.category CHECK constraint");
     } finally {
       db.pragma("foreign_keys = ON");
       db.pragma("legacy_alter_table = OFF");
