@@ -557,6 +557,84 @@ button { font: inherit; cursor: pointer; }
   gap: 8px;
 }
 
+/* ── ArCustomize (W × H × D + side flip) ─────────────────────── */
+.ar-custom { margin-top: 14px; }
+.ar-custom-toggle {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: none; border: 1px solid rgba(0,0,0,.08);
+  padding: 8px 14px; border-radius: 14px;
+  font-size: 13px; font-weight: 500; color: #1d1d1f;
+  cursor: pointer; transition: background .15s;
+}
+.ar-custom-toggle:hover { background: #f5f5f7; }
+.ar-custom-toggle.is-open { background: #f0f0f3; }
+.ar-custom-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: #0071e3;
+}
+.ar-custom-chev { color: #6e6e73; }
+.ar-custom-body {
+  margin-top: 12px;
+  padding: 14px;
+  background: #fafafa;
+  border-radius: 14px;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.ar-custom-row {
+  display: grid;
+  grid-template-columns: 64px 1fr 80px;
+  align-items: center;
+  gap: 12px;
+}
+.ar-custom-row-label {
+  font-size: 12px; color: #6e6e73; font-weight: 500;
+}
+.ar-custom-row-value {
+  font-size: 12px; font-variant-numeric: tabular-nums;
+  color: #1d1d1f; text-align: right; font-weight: 600;
+}
+.ar-custom-slider {
+  width: 100%;
+  -webkit-appearance: none; appearance: none;
+  height: 4px; border-radius: 2px;
+  background: linear-gradient(to right, #0071e3 0%, #d2d2d7 0%);
+  background-size: 100% 100%;
+  outline: none;
+  cursor: pointer;
+}
+.ar-custom-slider::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  width: 18px; height: 18px; border-radius: 50%;
+  background: #fff; border: 2px solid #0071e3;
+  box-shadow: 0 1px 3px rgba(0,0,0,.15);
+  cursor: pointer;
+}
+.ar-custom-slider::-moz-range-thumb {
+  width: 18px; height: 18px; border-radius: 50%;
+  background: #fff; border: 2px solid #0071e3;
+  cursor: pointer;
+}
+.ar-custom-side {
+  display: flex; gap: 6px; grid-column: 2 / 4;
+}
+.ar-side-btn {
+  flex: 1; padding: 8px 10px;
+  background: #fff; border: 1px solid rgba(0,0,0,.1);
+  border-radius: 10px; font-size: 12px; font-weight: 500;
+  color: #1d1d1f; cursor: pointer; transition: all .15s;
+}
+.ar-side-btn:hover { background: #f5f5f7; }
+.ar-side-btn.is-active {
+  background: #0071e3; color: #fff; border-color: #0071e3;
+}
+.ar-custom-reset {
+  align-self: flex-end;
+  background: none; border: none;
+  font-size: 12px; color: #0071e3; font-weight: 500;
+  cursor: pointer; padding: 4px 0;
+}
+.ar-custom-reset:hover { text-decoration: underline; }
+
 /* Product card */
 /* Cards: Gestalt Law of Prägnanz — clear, complete shapes with elevation system */
 .product-card {

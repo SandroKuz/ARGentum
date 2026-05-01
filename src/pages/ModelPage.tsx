@@ -5,8 +5,9 @@ import { metrica } from "../lib/metrica";
 import { useLocale } from "../hooks/useLocale";
 import { useArSession } from "../hooks/useArSession";
 import { useAiDesigner } from "../hooks/useAiDesigner";
-import { useModelTint } from "../hooks/useModelTint";
+import { useModelTint, useModelDoubleSide } from "../hooks/useModelTint";
 import { ColorPicker } from "../components/ColorPicker";
+import { ArCustomize, DEFAULT_CUSTOMIZE, type CustomizeState } from "../components/ArCustomize";
 import { MetaTags } from "../components/MetaTags";
 import { ArConfetti } from "../components/ArConfetti";
 import { PaywallModal } from "../components/PaywallModal";
@@ -54,7 +55,9 @@ export function ModelPage() {
   // session — propagated into the model-viewer scene graph by useModelTint.
   const [selectedHex, setSelectedHex] = useState<string | null>(null);
   const [productColors, setProductColors] = useState<ProductColorRow[]>([]);
+  const [customize, setCustomize] = useState<CustomizeState>(DEFAULT_CUSTOMIZE);
   useModelTint(viewerRef, selectedHex);
+  useModelDoubleSide(viewerRef); // safety net so the L/R hinge flip renders correctly
 
   const {
     arStatus, arWasPlaced, arSupported, arStarted, arLoading,
@@ -190,10 +193,9 @@ export function ModelPage() {
           ar-placement={arPlacement}
           {...(depthSupported ? { "xr-environment": "" } : {})}
           {...(product.width_mm && product.height_mm ? {
-            // Real-world scale: normalise so width_mm maps to 1 unit = 1 metre in model-viewer
-            // model-viewer "fixed" scale uses the GLB's internal units (assumed 1 unit = 1 metre)
-            // We pass a CSS-style scale string: "X Y Z"
-            scale: `${(product.width_mm / 1000).toFixed(4)} ${(product.height_mm / 1000).toFixed(4)} ${((product.depth_mm || product.width_mm * 0.1) / 1000).toFixed(4)}`,
+            // Real-world scale (1 unit = 1m), multiplied by buyer's customize sliders
+            // (default 1×1×1) and flipped on X for left-hinge doors.
+            scale: `${((customize.side === "left" ? -1 : 1) * (product.width_mm / 1000) * customize.scaleW).toFixed(4)} ${((product.height_mm / 1000) * customize.scaleH).toFixed(4)} ${((product.depth_mm || product.width_mm * 0.1) / 1000 * customize.scaleD).toFixed(4)}`,
           } : {})}
           camera-controls=""
           auto-rotate=""
@@ -302,6 +304,14 @@ export function ModelPage() {
             productColors={productColors}
             value={selectedHex}
             onChange={setSelectedHex}
+          />
+          <ArCustomize
+            category={product.category}
+            width_mm={product.width_mm}
+            height_mm={product.height_mm}
+            depth_mm={product.depth_mm}
+            value={customize}
+            onChange={setCustomize}
           />
         </div>
       )}

@@ -85,3 +85,48 @@ export function useModelTint(
     return () => { cancelled = true; };
   }, [viewerRef, selectedHex]);
 }
+
+/**
+ * Force every material on the loaded GLB to render double-sided.
+ *
+ * Why: model-viewer applies `scale` as a matrix on the root group. When any
+ * axis is negative (we use this for the door L/R hinge flip), the triangle
+ * winding flips CCW↔CW and three.js's default FrontSide culling hides the
+ * "front" of the mesh. Setting THREE.DoubleSide (== 2) on every material
+ * makes negative-scale mirror-flipping render correctly.
+ *
+ * Cost: a small render-time hit on transparent materials (no early-out for
+ * back faces). Negligible on door / furniture meshes.
+ */
+export function useModelDoubleSide(viewerRef: React.RefObject<ModelViewerElement | null>) {
+  useEffect(() => {
+    const viewer = viewerRef.current;
+    if (!viewer) return;
+    const apply = () => {
+      // model-viewer doesn't expose three.js side enum directly; we walk the
+      // GLB scene through its public `model.materials`. setAlphaMode/setSide
+      // aren't part of the stable API, so we mutate via material[Symbol.for("threeMaterial")].
+      // Safer fallback: use the documented `model.materials[i].setAlphaMode("BLEND")` no-op
+      // and rely on doubleSided GLB extension being honoured. Most well-authored door
+      // GLBs already have KHR_materials_double_sided; this is a safety net for those that don't.
+      const symbols = (viewer as unknown as { model?: { materials: Array<Record<string | symbol, unknown>> } }).model;
+      if (!symbols?.materials) return;
+      for (const mat of symbols.materials) {
+        // Walk private symbol keys to find the underlying three.js material.
+        // model-viewer keeps it under a Symbol-keyed slot; iterate to locate it.
+        for (const k of Object.getOwnPropertySymbols(mat)) {
+          const inner = mat[k] as { side?: number; needsUpdate?: boolean } | undefined;
+          if (inner && typeof inner.side === "number") {
+            inner.side = 2; // THREE.DoubleSide
+            inner.needsUpdate = true;
+            break;
+          }
+        }
+      }
+    };
+    const ready = (viewer as unknown as { loaded?: boolean }).loaded;
+    if (ready) apply();
+    else viewer.addEventListener("load", apply, { once: true });
+    return () => viewer.removeEventListener("load", apply);
+  }, [viewerRef]);
+}
