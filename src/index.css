@@ -471,6 +471,92 @@ button { font: inherit; cursor: pointer; }
   gap: 10px;
 }
 
+/* ── ColorPicker (model page tint chooser) ────────────────────── */
+.model-color-section {
+  padding: 14px 16px 0;
+  background: #fff;
+}
+.model-color-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #6e6e73;
+  margin: 0 0 8px;
+}
+.color-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.color-picker-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(0, 0, 0, 0.08);
+  cursor: pointer;
+  padding: 0;
+  transition: transform .15s, box-shadow .15s, border-color .15s;
+  position: relative;
+}
+.swatch:hover { transform: scale(1.08); }
+.swatch.is-selected {
+  border-color: #0071e3;
+  box-shadow: 0 0 0 3px rgba(0, 113, 227, .25);
+}
+.swatch--none {
+  background: #fff;
+  color: #8e8e93;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.swatch-cross {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+}
+.color-picker-more {
+  margin-left: auto;
+  background: none;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  color: #1d1d1f;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 6px 10px;
+  border-radius: 14px;
+  cursor: pointer;
+}
+.color-picker-more:hover { background: #f5f5f7; }
+.color-picker-full {
+  max-height: 320px;
+  overflow-y: auto;
+  border-top: 1px solid #f0f0f3;
+  padding-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.color-picker-group-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: #6e6e73;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin: 0 0 6px;
+}
+.color-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(28px, 1fr));
+  gap: 8px;
+}
+
 /* Product card */
 /* Cards: Gestalt Law of Prägnanz — clear, complete shapes with elevation system */
 .product-card {

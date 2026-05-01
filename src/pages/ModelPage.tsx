@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useParams, useSearchParams, useNavigate } from "react-router-dom";
-import { getProduct, getSimilarProducts } from "../lib/api";
+import { getProduct, getSimilarProducts, getProductColors, type ProductColorRow } from "../lib/api";
 import { metrica } from "../lib/metrica";
 import { useLocale } from "../hooks/useLocale";
 import { useArSession } from "../hooks/useArSession";
 import { useAiDesigner } from "../hooks/useAiDesigner";
+import { useModelTint } from "../hooks/useModelTint";
+import { ColorPicker } from "../components/ColorPicker";
 import { MetaTags } from "../components/MetaTags";
 import { ArConfetti } from "../components/ArConfetti";
 import { PaywallModal } from "../components/PaywallModal";
@@ -48,6 +50,11 @@ export function ModelPage() {
   const [sheet, setSheet] = useState<Sheet>(null);
   const [showBeforeAfter, setShowBeforeAfter] = useState(false);
   const [arPlacement, setArPlacement] = useState<"floor" | "wall">("wall");
+  // Buyer-selected tint (null = original GLB colour). Persists for the AR
+  // session — propagated into the model-viewer scene graph by useModelTint.
+  const [selectedHex, setSelectedHex] = useState<string | null>(null);
+  const [productColors, setProductColors] = useState<ProductColorRow[]>([]);
+  useModelTint(viewerRef, selectedHex);
 
   const {
     arStatus, arWasPlaced, arSupported, arStarted, arLoading,
@@ -87,9 +94,11 @@ export function ModelPage() {
   useEffect(() => {
     if (!product) return;
     metrica.productView(product.id, product.category);
-    getSimilarProducts(product.id)
-      .then(setSimilarProducts)
-      .catch(() => {});
+    let alive = true;
+    getSimilarProducts(product.id).then(r => { if (alive) setSimilarProducts(r); }).catch(() => {});
+    // Load seller-defined colour palette; fall back to RAL-only inside ColorPicker.
+    getProductColors(product.id).then(r => { if (alive) setProductColors(r); }).catch(() => {});
+    return () => { alive = false; };
   }, [product?.id]);
 
   // Preload GLB as soon as product data is available (improves AR start time)
@@ -283,6 +292,17 @@ export function ModelPage() {
           </svg>
           <span>{t("product.recommended")} <strong>{sellerName(sellerSlug!)}</strong></span>
           <span className="seller-ref-free">{t("product.ar_free")}</span>
+        </div>
+      )}
+
+      {!inAr && (
+        <div className="model-color-section">
+          <p className="model-color-label">Цвет в AR</p>
+          <ColorPicker
+            productColors={productColors}
+            value={selectedHex}
+            onChange={setSelectedHex}
+          />
         </div>
       )}
 

@@ -388,6 +388,56 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
     }
   });
 
+  // ── Product colours (RAL preset OR seller custom hex) ─────────────────
+  // POST /api/seller/products/:id/colors  { hex, name, ral_code? }
+  // PATCH /api/seller/products/:id/colors/:colorId  { name?, sort_order? }
+  // DELETE /api/seller/products/:id/colors/:colorId
+  router.post("/products/:id/colors", authenticate, requireSeller, (req: AuthRequest, res) => {
+    const productId = parseId(req.params.id);
+    if (!productId) return res.status(400).json({ error: "Invalid product id" });
+
+    // Ownership check — sellers may only configure their own products
+    const owns = db.prepare("SELECT 1 FROM products WHERE id = ? AND seller_id = ?").get(productId, req.user!.id);
+    if (!owns) return res.status(404).json({ error: "Product not found" });
+
+    // Validate hex client-side (#rgb or #rrggbb) — rejecting at the boundary,
+    // not at the DB. Name is bounded, ral_code optional but bounded.
+    const rawHex = typeof req.body.hex === "string" ? req.body.hex.trim() : "";
+    if (!/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(rawHex)) {
+      return res.status(422).json({ error: "Hex must be #rgb or #rrggbb" });
+    }
+    const hex = rawHex.toLowerCase().length === 4
+      ? `#${rawHex[1]}${rawHex[1]}${rawHex[2]}${rawHex[2]}${rawHex[3]}${rawHex[3]}`.toLowerCase()
+      : rawHex.toLowerCase();
+    const name = typeof req.body.name === "string" ? req.body.name.trim().slice(0, 60) : "";
+    if (!name) return res.status(422).json({ error: "Name required" });
+    const ralCode = typeof req.body.ral_code === "string"
+      ? req.body.ral_code.trim().slice(0, 16) || null
+      : null;
+
+    const result = db.prepare(`
+      INSERT INTO product_colors (product_id, hex, name, ral_code, sort_order)
+      VALUES (?, ?, ?, ?, COALESCE((SELECT MAX(sort_order)+1 FROM product_colors WHERE product_id = ?), 0))
+    `).run(productId, hex, name, ralCode, productId);
+
+    res.status(201).json({ id: result.lastInsertRowid, product_id: productId, hex, name, ral_code: ralCode });
+  });
+
+  router.delete("/products/:id/colors/:colorId", authenticate, requireSeller, (req: AuthRequest, res) => {
+    const productId = parseId(req.params.id);
+    const colorId = parseId(req.params.colorId);
+    if (!productId || !colorId) return res.status(400).json({ error: "Invalid id" });
+
+    // Single statement guards both ownership and color membership.
+    const r = db.prepare(`
+      DELETE FROM product_colors
+      WHERE id = ? AND product_id = ?
+        AND product_id IN (SELECT id FROM products WHERE seller_id = ?)
+    `).run(colorId, productId, req.user!.id);
+    if (r.changes === 0) return res.status(404).json({ error: "Colour not found" });
+    res.json({ ok: true });
+  });
+
   return router;
 }
 
