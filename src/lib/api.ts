@@ -262,6 +262,30 @@ export interface SearchResult {
   is_active: number; manufacturer_name: string | null;
 }
 
+// ─── Product colours (RAL + seller custom) ────────────────────
+export interface ProductColorRow {
+  id: number;
+  hex: string;
+  name: string;
+  ral_code: string | null;
+  sort_order: number;
+}
+
+export async function getProductColors(productId: number): Promise<ProductColorRow[]> {
+  return request(`/api/products/${productId}/colors`);
+}
+
+export async function addProductColor(productId: number, body: { hex: string; name: string; ral_code?: string }): Promise<ProductColorRow> {
+  return request(`/api/seller/products/${productId}/colors`, {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}
+
+export async function deleteProductColor(productId: number, colorId: number): Promise<void> {
+  await request(`/api/seller/products/${productId}/colors/${colorId}`, { method: "DELETE" });
+}
+
 export async function searchProducts(q: string, limit = 20): Promise<SearchResult[]> {
   if (!q || q.length < 2) return [];
   const params = new URLSearchParams({ q, limit: String(limit) });

@@ -175,6 +175,21 @@ export function catalogRouter({ db, stmts, optionalAuth, parseId }: RouteDeps) {
     sendCached(res, { product, discount }, 30);
   });
 
+  // GET /api/products/:id/colors — RAL + seller-custom palette
+  // Public; returns [] for products without any custom colours (UI then falls
+  // back to a baseline RAL palette client-side).
+  router.get("/products/:id/colors", (req, res) => {
+    const id = parseId(req.params.id);
+    if (!id) return res.status(400).json({ error: "Invalid product id" });
+    const rows = db.prepare(`
+      SELECT id, hex, name, ral_code, sort_order
+      FROM product_colors
+      WHERE product_id = ?
+      ORDER BY sort_order ASC, id ASC
+    `).all(id);
+    res.json(rows);
+  });
+
   // GET /api/products/:id/similar — collaborative filtering recommendations
   // "Users who viewed this also viewed..." + same-category fallback
   router.get("/products/:id/similar", (req, res) => {

@@ -198,6 +198,19 @@ db.exec(`
     UNIQUE(user_id, product_id)
   );
   CREATE INDEX IF NOT EXISTS idx_wishlist_user ON wishlist(user_id);
+  -- Per-product custom colour palette: each row is either a RAL preset
+  -- (ral_code set) or a seller-defined hex (ral_code NULL). Buyers see all
+  -- rows for a product as a chooser; the AR coloriser tints the GLB by hex.
+  CREATE TABLE IF NOT EXISTS product_colors (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    product_id  INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+    hex         TEXT NOT NULL,
+    name        TEXT NOT NULL,
+    ral_code    TEXT,
+    sort_order  INTEGER DEFAULT 0,
+    created_at  DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE INDEX IF NOT EXISTS idx_product_colors_product ON product_colors(product_id, sort_order);
   CREATE TABLE IF NOT EXISTS push_subscriptions (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
