@@ -5,7 +5,7 @@ import { metrica } from "../lib/metrica";
 import { useLocale } from "../hooks/useLocale";
 import { useArSession } from "../hooks/useArSession";
 import { useAiDesigner } from "../hooks/useAiDesigner";
-import { useModelTint } from "../hooks/useModelTint";
+import { useModelTint, useModelDoubleSide } from "../hooks/useModelTint";
 import { ColorPicker } from "../components/ColorPicker";
 import { ArCustomize, DEFAULT_CUSTOMIZE, type CustomizeState } from "../components/ArCustomize";
 import { MetaTags } from "../components/MetaTags";
@@ -57,6 +57,7 @@ export function ModelPage() {
   const [productColors, setProductColors] = useState<ProductColorRow[]>([]);
   const [customize, setCustomize] = useState<CustomizeState>(DEFAULT_CUSTOMIZE);
   useModelTint(viewerRef, selectedHex);
+  useModelDoubleSide(viewerRef); // safety net so the L/R hinge flip renders correctly
 
   const {
     arStatus, arWasPlaced, arSupported, arStarted, arLoading,
