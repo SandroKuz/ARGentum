@@ -13,6 +13,39 @@ if (import.meta.env.PROD && import.meta.env.VITE_SENTRY_DSN) {
       release: (globalThis as Record<string, unknown>).__APP_VERSION__ as string | undefined,
       tracesSampleRate: 0.1,
       replaysOnErrorSampleRate: 0,
+      // Defence-in-depth — never ship user PII to Sentry.
+      // Drops: Authorization / Cookie headers, URL query strings (refs, search),
+      // user.email / user.ip, and any breadcrumb data field that looks like
+      // email / password / token / jwt / sid / secret / hex.
+      sendDefaultPii: false,
+      beforeSend(event) {
+        if (event.request) {
+          if (event.request.headers) {
+            delete event.request.headers["Authorization"];
+            delete event.request.headers["authorization"];
+            delete event.request.headers["Cookie"];
+            delete event.request.headers["cookie"];
+          }
+          if (event.request.url) event.request.url = event.request.url.split("?")[0];
+          delete event.request.query_string;
+          delete event.request.cookies;
+        }
+        if (event.user) {
+          event.user = event.user.id ? { id: event.user.id } : undefined;
+        }
+        return event;
+      },
+      beforeBreadcrumb(b) {
+        if (b.data && typeof b.data === "object") {
+          const data = b.data as Record<string, unknown>;
+          for (const k of Object.keys(data)) {
+            if (/email|password|token|jwt|sid|secret|hex/i.test(k)) {
+              data[k] = "[redacted]";
+            }
+          }
+        }
+        return b;
+      },
       integrations: [],
     });
   }).catch(() => {/* non-blocking */});
