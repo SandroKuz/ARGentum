@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 import { MetaTags } from "../components/MetaTags";
 import { EmptyState } from "../components/EmptyState";
+import { SellerColorManager } from "../components/SellerColorManager";
 import { getMyProducts, updateMyProduct, deleteMyProduct } from "../lib/api";
 import { toast } from "../hooks/useToast";
 import { formatPrice } from "../lib/utils";
@@ -284,6 +285,10 @@ function ProductCard({ product: p, isEditing, editName, editPrice, saving,
           </>
         )}
       </div>
+      <details className="my-product-colors-details">
+        <summary className="my-product-colors-summary">Цвета и палитра</summary>
+        <SellerColorManager productId={p.id} />
+      </details>
     </div>
   );
 }
