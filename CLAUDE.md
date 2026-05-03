@@ -129,3 +129,9 @@ bash scripts/monitor.sh  # quality gate
 - Maestro/MiroFish/safeclaw/modddif — non-fit
 - publora/skills — paid SaaS lock-in ($2.99/account/mo)
 - Adam-CAD/CADAM — text→OpenSCAD→STL, wrong output (нужен фотореализм)
+- KalyanKS-NLP/llm-engineer-toolkit — Python LLM training/serving libs, не наш стек
+- rowboatlabs/rowboat — AI agent framework Python, нет use-case
+- OpenBMB/ChatDev — Python multi-agent dev sim, академический
+- HKUDS/OpenSpace — Python research, уже отклонено
+- Z4nzu/hackingtool — pentest collection, уже есть EarlyBird+npm audit+Helmet
+- styles.refero.design — design-systems reference, у нас уже full system в index.css
