@@ -680,6 +680,63 @@ async function startServer() {
 
   // robots.txt: served from public/robots.txt (with explicit AI-bot allowlist).
 
+  // ── SEO: dynamic OG / preview card SVG per product ──────────────────────
+  // SVG works on Twitter/X, Discord, Slack, web previews. VK/Telegram preview
+  // card prefers PNG — next iteration will rasterise via Sharp + cache to R2.
+  // For MVP launch (PH / IndieHackers / Habr / dev TG channels), SVG suffices.
+  app.get("/og/product/:id.svg", (req, res) => {
+    const id = parseInt(req.params.id, 10);
+    if (!Number.isInteger(id) || id <= 0) return res.status(400).end();
+    const p = db.prepare(`
+      SELECT p.name, p.price, p.category, p.width_mm, p.height_mm, p.depth_mm,
+             m.name AS manufacturer_name
+      FROM products p
+      LEFT JOIN manufacturers m ON m.id = p.manufacturer_id
+      WHERE p.id = ? AND p.is_active = 1
+    `).get(id) as { name: string; price: number; category: string; width_mm: number; height_mm: number; depth_mm: number; manufacturer_name: string | null } | undefined;
+    if (!p) return res.status(404).end();
+
+    const esc = (s: string) => s
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    const name = esc(p.name).slice(0, 60);
+    const mfr = p.manufacturer_name ? esc(p.manufacturer_name) : "ARdesign";
+    const price = p.price.toLocaleString("ru-BY") + " BYN";
+    const dims = `${p.width_mm}×${p.height_mm}${p.depth_mm ? `×${p.depth_mm}` : ""} мм`;
+
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0a0a12"/>
+      <stop offset="100%" stop-color="#1a1a2e"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <!-- Brand mark (flat charcoal aperture, scaled-down version of public/logo.svg) -->
+  <g transform="translate(72,72) scale(0.9)" fill="#cbd0cc" opacity="0.85">
+    <g><path d="M3,-7 C9,-19 22,-32 14,-44 C5,-50 -14,-38 -18,-25 C-21,-14 -10,-4 3,-7 Z" transform="translate(50,50)"/></g>
+    <g transform="translate(50,50) rotate(45)"><path d="M3,-7 C9,-19 22,-32 14,-44 C5,-50 -14,-38 -18,-25 C-21,-14 -10,-4 3,-7 Z"/></g>
+    <g transform="translate(50,50) rotate(90)"><path d="M3,-7 C9,-19 22,-32 14,-44 C5,-50 -14,-38 -18,-25 C-21,-14 -10,-4 3,-7 Z"/></g>
+    <g transform="translate(50,50) rotate(135)"><path d="M3,-7 C9,-19 22,-32 14,-44 C5,-50 -14,-38 -18,-25 C-21,-14 -10,-4 3,-7 Z"/></g>
+    <g transform="translate(50,50) rotate(180)"><path d="M3,-7 C9,-19 22,-32 14,-44 C5,-50 -14,-38 -18,-25 C-21,-14 -10,-4 3,-7 Z"/></g>
+    <g transform="translate(50,50) rotate(225)"><path d="M3,-7 C9,-19 22,-32 14,-44 C5,-50 -14,-38 -18,-25 C-21,-14 -10,-4 3,-7 Z"/></g>
+    <g transform="translate(50,50) rotate(270)"><path d="M3,-7 C9,-19 22,-32 14,-44 C5,-50 -14,-38 -18,-25 C-21,-14 -10,-4 3,-7 Z"/></g>
+    <g transform="translate(50,50) rotate(315)"><path d="M3,-7 C9,-19 22,-32 14,-44 C5,-50 -14,-38 -18,-25 C-21,-14 -10,-4 3,-7 Z"/></g>
+  </g>
+  <text x="172" y="120" fill="#cbd0cc" font-family="'Outfit',sans-serif" font-size="26" font-weight="300" letter-spacing="0.04em">Ardesign</text>
+  <!-- Product name (max 2 lines, server-side wrap not done here — UI test on long names is on QA) -->
+  <text x="80" y="320" fill="#fff" font-family="'Outfit',sans-serif" font-size="64" font-weight="600" letter-spacing="-0.02em">${name}</text>
+  <text x="80" y="380" fill="#8e9ab0" font-family="'Inter',sans-serif" font-size="24" font-weight="400">${esc(mfr)} · ${dims}</text>
+  <text x="80" y="490" fill="#0a84ff" font-family="'Inter',sans-serif" font-size="56" font-weight="700" letter-spacing="-0.01em">${price}</text>
+  <text x="80" y="540" fill="#8e9ab0" font-family="'Inter',sans-serif" font-size="20" font-weight="400">Примерь в AR — без приложений</text>
+  <text x="1120" y="570" fill="#5d6678" font-family="'Inter',sans-serif" font-size="18" font-weight="500" text-anchor="end">ardesign.by</text>
+</svg>`;
+
+    res.type("image/svg+xml")
+      .setHeader("Cache-Control", "public, max-age=3600, stale-while-revalidate=86400")
+      .send(svg);
+  });
+
   // ── SEO: dynamic sitemap.xml from active products ───────────────────────
   app.get("/sitemap.xml", (_req, res) => {
     const APP_URL = process.env.APP_URL || "https://ardesign.by";

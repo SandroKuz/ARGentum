@@ -145,7 +145,9 @@ export function ModelPage() {
       <MetaTags
         title={product.name}
         description={`${product.name} — примерьте в AR у себя дома. ${product.width_mm}×${product.height_mm}мм. ${formatPrice(product.price)}. ARdesign`}
-        image={product.thumbnail_url ?? undefined}
+        // Dynamic OG card with name + dims + price; falls back gracefully on
+        // platforms that strip SVG (VK/TG) until we ship Sharp+R2 PNG cache.
+        image={`https://ardesign.by/og/product/${product.id}.svg`}
         url={`https://ardesign.by/model/${product.id}`}
         jsonLd={{
           "@context": "https://schema.org",
