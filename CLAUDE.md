@@ -135,3 +135,4 @@ bash scripts/monitor.sh  # quality gate
 - HKUDS/OpenSpace — Python research, уже отклонено
 - Z4nzu/hackingtool — pentest collection, уже есть EarlyBird+npm audit+Helmet
 - styles.refero.design — design-systems reference, у нас уже full system в index.css
+- midudev/autoskills — CC BY-NC 4.0 (non-commercial); ARdesign — коммерческий продукт, license-блокер

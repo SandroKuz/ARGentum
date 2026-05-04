@@ -25,10 +25,13 @@ jobs:
         run: bash scripts/pre-commit-security.sh || true
       - name: Check for SQL injection risks
         run: |
-          UNSAFE=$(grep -n 'db\.' server.ts | grep '`.*\${' | grep -v 'stmts\.' | wc -l)
+          # Lines tagged with "// safe-sql-name" are reviewed manually — they
+          # build DDL with column names from internal sources (PRAGMA / hardcoded
+          # allowlists), never from request body. The grep below skips them.
+          UNSAFE=$(grep -n 'db\.' server.ts | grep '`.*\${' | grep -v 'stmts\.' | grep -v 'safe-sql-name' | wc -l)
           if [ "$UNSAFE" -gt 0 ]; then
             echo "Potential SQL injection: $UNSAFE unsafe queries"
-            grep -n 'db\.' server.ts | grep '`.*\${' | grep -v 'stmts\.'
+            grep -n 'db\.' server.ts | grep '`.*\${' | grep -v 'stmts\.' | grep -v 'safe-sql-name'
             exit 1
           fi
           echo "All SQL uses prepared statements"

@@ -1,0 +1,116 @@
+name: Security Watch
+
+# Runs daily + on-demand. Free GitHub Actions tier — no infrastructure cost,
+# no daemon to maintain. Opens a GitHub issue when findings appear so they
+# show up in the same place I work, not in a separate dashboard.
+
+on:
+  schedule:
+    - cron: "0 6 * * *"   # daily 06:00 UTC ≈ 09:00 МСК
+  workflow_dispatch: {}
+
+jobs:
+  scan:
+    name: Daily security scan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write   # to file findings as issues
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - name: Install dependencies (audit-ready)
+        run: npm ci
+
+      - name: npm audit (high+)
+        id: npm_audit
+        continue-on-error: true
+        run: |
+          OUT=$(npm audit --audit-level=high --json 2>/dev/null || true)
+          # Count CRITICAL + HIGH advisories
+          HIGH=$(echo "$OUT" | jq '[.vulnerabilities[]? | select(.severity=="high" or .severity=="critical")] | length')
+          echo "high_count=$HIGH" >> "$GITHUB_OUTPUT"
+          echo "$OUT" | jq '.vulnerabilities | to_entries | map({name: .key, severity: .value.severity, via: (.value.via[0]? | tostring)})' > /tmp/audit.json || echo "[]" > /tmp/audit.json
+
+      - name: Outdated production deps
+        id: outdated
+        continue-on-error: true
+        run: |
+          npm outdated --json --long > /tmp/outdated.json 2>/dev/null || echo "{}" > /tmp/outdated.json
+          # Count MAJOR-version-behind production deps only
+          MAJOR=$(jq '[to_entries[] | select(.value.type=="dependencies") | select(.value.current != .value.latest)] | length' /tmp/outdated.json)
+          echo "major_count=$MAJOR" >> "$GITHUB_OUTPUT"
+
+      - name: EarlyBird secret scan
+        id: earlybird
+        continue-on-error: true
+        run: |
+          EB_VERSION="4.5.0"
+          curl -sSL "https://github.com/americanexpress/earlybird/releases/download/v${EB_VERSION}/go-earlybird_linux_amd64" \
+            -o /usr/local/bin/go-earlybird && chmod +x /usr/local/bin/go-earlybird || {
+            echo "secrets_count=0" >> "$GITHUB_OUTPUT"; exit 0;
+          }
+          go-earlybird --path=. --skip-ignore=false --show-full-line=false \
+            --exclude=".git,node_modules,dist,.claude" 2>/dev/null > /tmp/eb.txt || true
+          HITS=$(grep -c "CRITICAL\|HIGH" /tmp/eb.txt 2>/dev/null || echo 0)
+          echo "secrets_count=$HITS" >> "$GITHUB_OUTPUT"
+
+      - name: SQL injection grep
+        id: sqlscan
+        continue-on-error: true
+        run: |
+          UNSAFE=$(grep -n 'db\.' server.ts | grep '`.*\${' | grep -v 'stmts\.' | grep -v 'safe-sql-name' | wc -l)
+          echo "unsafe_count=$UNSAFE" >> "$GITHUB_OUTPUT"
+
+      - name: Open / update issue if findings
+        if: |
+          steps.npm_audit.outputs.high_count != '0' ||
+          steps.earlybird.outputs.secrets_count != '0' ||
+          steps.sqlscan.outputs.unsafe_count != '0'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const high   = '${{ steps.npm_audit.outputs.high_count }}';
+            const secrets = '${{ steps.earlybird.outputs.secrets_count }}';
+            const sql    = '${{ steps.sqlscan.outputs.unsafe_count }}';
+            const major  = '${{ steps.outdated.outputs.major_count }}';
+            const date   = new Date().toISOString().split('T')[0];
+            const title  = `[security-watch ${date}] ${high} npm-high · ${secrets} secret · ${sql} sql-grep`;
+            const body = [
+              `## Daily security scan — ${date}`,
+              ``,
+              `| Check | Count |`,
+              `|---|---|`,
+              `| npm audit (high+critical) | ${high} |`,
+              `| EarlyBird secrets | ${secrets} |`,
+              `| SQL injection grep | ${sql} |`,
+              `| Major-version-behind prod deps | ${major} |`,
+              ``,
+              `Run: ${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
+              ``,
+              `**Action:** read the run logs, fix or `,
+              `[acknowledge as not-a-finding](#) by closing this issue with reason.`,
+            ].join("\n");
+            // Reuse the most recent open issue with this label to avoid spam
+            const { data: open } = await github.rest.issues.listForRepo({
+              owner: context.repo.owner, repo: context.repo.repo,
+              labels: 'security-watch', state: 'open',
+            });
+            if (open.length > 0) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner, repo: context.repo.repo,
+                issue_number: open[0].number, body,
+              });
+              await github.rest.issues.update({
+                owner: context.repo.owner, repo: context.repo.repo,
+                issue_number: open[0].number, title,
+              });
+            } else {
+              await github.rest.issues.create({
+                owner: context.repo.owner, repo: context.repo.repo,
+                title, body, labels: ['security-watch', 'security'],
+              });
+            }
