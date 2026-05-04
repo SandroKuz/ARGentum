@@ -10,6 +10,7 @@
     "seed": "tsx scripts/seed.ts",
     "test:api": "python3 scripts/api-test.py",
     "monitor": "bash scripts/monitor-api.sh",
+    "smoke": "bash scripts/smoke.sh",
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist",

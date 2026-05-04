@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { MetaTags } from "../components/MetaTags";
 import { tryObject, pollTryObject, isApiError } from "../lib/api";
 import { toast } from "../hooks/useToast";
+import { metrica } from "../lib/metrica";
 import type { ModelViewerElement } from "@google/model-viewer";
 
 type Step = "upload" | "processing" | "done" | "error";
@@ -65,6 +66,7 @@ export function TryARPage() {
     setPipelineStep(0);
 
     try {
+      metrica.tryOwn();
       const { task_id } = await tryObject(imageDataUrl);
       setPipelineStep(1);
 

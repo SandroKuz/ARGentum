@@ -9,6 +9,7 @@ import { WishlistBtn } from "../components/WishlistBtn";
 import { DoorVote } from "../components/DoorVote";
 import { LazyImg } from "../components/LazyImg";
 import { MetaTags } from "../components/MetaTags";
+import { metrica } from "../lib/metrica";
 import { CITY_BY_SLUG } from "../lib/cities";
 import { VALID_CATEGORIES, CATEGORY_LABELS as CATEGORY_LABELS_GLOBAL } from "../lib/categories";
 import type { Product, Manufacturer } from "../types";
@@ -160,6 +161,11 @@ export function CatalogPage() {
       navigate("/", { replace: true });
     }
   }, [category, navigate]);
+
+  // Yandex.Metrica catalog_view goal — fires once per category visit
+  useEffect(() => {
+    if (category && VALID_CATEGORIES.has(category)) metrica.catalogView();
+  }, [category]);
 
   // Load manufacturers for dropdown
   useEffect(() => {

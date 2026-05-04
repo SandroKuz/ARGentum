@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { apiFetch } from "../lib/api";
+import { metrica } from "../lib/metrica";
 
 type AiState = "idle" | "thinking" | "done";
 
@@ -20,6 +21,7 @@ export function useAiDesigner() {
     currentColor?: string,
   ) => {
     setAiState("thinking");
+    metrica.aiDesigner();
     try {
       const rec = await apiFetch<AiRecommendation>("/api/ai/design", {
         method: "POST",

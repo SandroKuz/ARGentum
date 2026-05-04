@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useLocation, Link, useNavigate } from "react-router-dom";
 import { login, register, isApiError } from "../lib/api";
+import { metrica } from "../lib/metrica";
 import { useSession } from "../hooks/useSession";
 import { useLocale } from "../hooks/useLocale";
 import { Logo } from "../components/Logo";
@@ -42,6 +43,7 @@ export function AuthPage() {
       setUser(user);
       await refreshQuota();
       if (isRegister) {
+        metrica.register();
         navigate("/onboarding");
       } else if (from) {
         navigate(from, { replace: true });
