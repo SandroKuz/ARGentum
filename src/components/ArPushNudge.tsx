@@ -7,6 +7,7 @@ import { useState, useEffect, useCallback } from "react";
 import { apiFetch } from "../lib/api";
 import { getStorageString, setStorageString } from "../lib/storage";
 import { toast } from "../hooks/useToast";
+import { metrica } from "../lib/metrica";
 
 const ASKED_KEY  = "dsar_push_ar_asked";
 const PUSH_OK    = typeof window !== "undefined" && "serviceWorker" in navigator && "PushManager" in window;
@@ -70,6 +71,7 @@ export function ArPushNudge({ arPlaced, productName }: Props) {
         method: "POST",
         body: JSON.stringify({ subscription: sub.toJSON() }),
       });
+      metrica.pushSubscribed();
       setGranted(true);
       setStorageString(ASKED_KEY, "1");
       setTimeout(() => setVisible(false), 2000);

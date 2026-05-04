@@ -1,6 +1,7 @@
 import { useWishlist } from "../hooks/useWishlist";
 import { toast } from "../hooks/useToast";
 import { haptic } from "../lib/haptic";
+import { metrica } from "../lib/metrica";
 
 interface Props {
   productId: number;
@@ -19,8 +20,10 @@ export function WishlistBtn({ productId, className = "" }: Props) {
         const willSave = !saved;
         toggle(productId);
         haptic.tap();
-        if (willSave) toast.success("Добавлено в избранное", "♥");
-        else toast.info("Убрано из избранного", "♡");
+        if (willSave) {
+          metrica.wishlistAdd(productId);
+          toast.success("Добавлено в избранное", "♥");
+        } else toast.info("Убрано из избранного", "♡");
       }}
       aria-label={saved ? "Убрать из избранного" : "В избранное"}
     >

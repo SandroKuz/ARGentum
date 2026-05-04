@@ -83,6 +83,19 @@ test-only endpoint exposing a user's pending orders. Defer to post-launch.
   for `API_URL`/`BEPAID_*`/`R2_BUCKET`/`SMTP_HOST`
 - ✅ Currency `BYR` → `BYN` (BYR retired in 2016, would have rejected 100% of
   transactions)
+- ✅ CI fix: products migration — broken `INSERT SELECT *` (15 cols vs 14)
+  rewritten with dynamic column copy + dropped legacy CHECK constraint
+- ✅ Sentry init now has `beforeSend` + `beforeBreadcrumb` PII filters
+- ✅ Metrica goals 100% wired — `register / catalogView / wishlistAdd /
+  inquirySent / aiDesigner / pushSubscribed / tryOwn` were defined but
+  unused; this batch wires every goal to its real product event
+
+## Smoke check (post-deploy)
+
+`npm run smoke` (or `BASE_URL=https://staging.ardesign.by bash scripts/smoke.sh`)
+hits every public endpoint in &lt;60 sec: health, sitemap, robots, llms,
+catalog API surface, SPA fallback, auth boundaries (401), security headers.
+Exit code = number of failed checks → CI/cron-friendly.
 
 ## Deploy readiness checklist (when ООО «Айсоур» registered)
 
@@ -113,17 +126,15 @@ test-only endpoint exposing a user's pending orders. Defer to post-launch.
 
 ## Suggested next priorities (post-deploy)
 
-1. **OG-image generator** — dynamic per-product Open Graph images (use
-   `og-image` skill); biggest social-share win
-2. **Yandex.Metrica goals — coverage audit** — verify all `metrica.*` calls
-   actually fire on the real product events (15 goals defined, ~80% wired)
-3. **Sitemap split** — when product count > 50k, split into sitemap-index +
-   per-category sitemaps
-4. **Cookie banner i18n** — currently RU-only (BY launch). Wire t() when
+1. **PNG OG rasterizer** — current /og/product/:id.svg works on Twitter/Discord
+   /Slack/web. VK + Telegram strip SVG → next batch needs Sharp (≈30 MB native
+   binary) + R2 cache: render PNG once on first request, store in R2,
+   redirect there on subsequent. Defer until R2_BUCKET env is set.
+2. **Sitemap split** — when product count > 50k, sitemap-index + per-category
+3. **Cookie banner i18n** — currently RU-only (BY launch). Wire t() when
    language switcher returns
-5. **CategoryPage city-aware breadcrumbs** for the 36 programmatic-SEO URLs
-6. **Sentry** — `@sentry/react` is in deps + `vendor-sentry` chunk exists
-   (470KB), but no `Sentry.init()` call in code. Wire it up in prod.
+4. **CategoryPage city-aware breadcrumbs** for the 36 programmatic-SEO URLs
+5. **Playwright spec for /og/product/:id.svg** — body shape + 404 path
 
 ## Files / dirs that are actively shared between sessions
 

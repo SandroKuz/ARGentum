@@ -5,6 +5,7 @@
 import { useState, useCallback } from "react";
 import { apiFetch } from "../lib/api";
 import { toast } from "../hooks/useToast";
+import { metrica } from "../lib/metrica";
 
 interface Props {
   productId: number;
@@ -29,6 +30,7 @@ export function InquiryModal({ productId, productName, onClose }: Props) {
         body: JSON.stringify({ product_id: productId, name, contact, message }),
       });
       setSent(true);
+      metrica.inquirySent(productId);
       toast.success("Запрос отправлен продавцу!", "✓");
       setTimeout(onClose, 2000);
     } catch {
