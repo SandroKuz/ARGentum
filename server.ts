@@ -337,11 +337,11 @@ db.exec(`
           // since the only ALTER-added column today is forecast_views_next_week.
           // If more get added later, extend this map.
           const type = c === "forecast_views_next_week" ? "INTEGER DEFAULT 0" : "TEXT";
-          db.exec(`ALTER TABLE products ADD COLUMN "${c}" ${type}`);
+          db.exec(`ALTER TABLE products ADD COLUMN "${c}" ${type}`); // safe-sql-name: c from PRAGMA, type from hardcoded map
         }
       }
 
-      db.exec(`INSERT INTO products (${colList}) SELECT ${colList} FROM _products_old`);
+      db.exec(`INSERT INTO products (${colList}) SELECT ${colList} FROM _products_old`); // safe-sql-name: colList built from PRAGMA
       db.exec("DROP TABLE _products_old");
       console.log("✓ Migration: dropped legacy products.category CHECK constraint");
     } finally {
