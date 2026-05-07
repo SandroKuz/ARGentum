@@ -1,35 +1,35 @@
 /**
- * ARdesign Logo — three flat-design variants for selection.
+ * ARdesign Logo — five flat-design variants for selection.
  *
- *   variant="aperture" (default, current) — 8-blade aperture, flat charcoal.
+ *   variant="aperture"  (current default) — flat 8-blade aperture, charcoal.
  *                       Photography / vision metaphor → "we let you SEE it".
- *   variant="frame"   — minimal portal frame with corner brackets + interior
- *                       line. AR-bracket metaphor → "примерь в твоём пространстве".
- *   variant="cube"    — 3-face isometric cube, dark+mid+light triplet.
- *                       3D metaphor → instantly readable as "3D / spatial".
+ *   variant="frame"     minimal portal frame with corner brackets + dimension dots.
+ *                       AR-bracket metaphor → "примерь в твоём пространстве".
+ *   variant="cube"      isometric 3-face cube with 3 tonal stops.
+ *                       Most universal, immediate 3D meaning.
+ *   variant="spark"     ★ MY PICK ★ aperture with ONE coral-accent blade.
+ *                       Keeps brand DNA + adds B2C warmth, stays print-safe.
+ *   variant="monogram"  abstract A+R letterform monogram with negative-space.
+ *                       Most distinctive, best as favicon / app-icon.
  *
- * All three: flat fills, no gradients, no shadows. Print-safe at any size.
- * Wordmark: single-weight Outfit Light "Ardesign" with wide tracking.
- *
- * Selection guide:
- *   - "aperture"  most distinctive, slight learning curve
- *   - "frame"     literal AR / measure / fit message
- *   - "cube"      most universal, immediate 3D meaning
+ * All variants: flat fills, no gradients (except spark uses 2 fills), no shadows.
+ * Print-safe at any size, works on favicon AND billboard.
  */
 
-export type LogoVariant = "aperture" | "frame" | "cube";
+export type LogoVariant = "aperture" | "frame" | "cube" | "spark" | "monogram";
 
 interface LogoProps {
   size?: number;
   withText?: boolean;
   textColor?: string;
   className?: string;
-  dark?: boolean;                          // true → white wordmark on dark bg
-  layout?: "vertical" | "horizontal";     // default: "vertical"
-  variant?: LogoVariant;                   // default: "aperture"
+  dark?: boolean;
+  layout?: "vertical" | "horizontal";
+  variant?: LogoVariant;
 }
 
 export const LOGO_FILL = "#3a3a3a";
+export const LOGO_ACCENT = "#ff6b5b";   // Coral — single accent for "spark" + heading hover
 
 export function LogoIcon({
   size = 40,
@@ -51,6 +51,8 @@ export function LogoIcon({
       {variant === "aperture" && <ApertureMark fill={fill} />}
       {variant === "frame"    && <FrameMark    fill={fill} />}
       {variant === "cube"     && <CubeMark     fill={fill} />}
+      {variant === "spark"    && <SparkMark    fill={fill} accent={LOGO_ACCENT} />}
+      {variant === "monogram" && <MonogramMark fill={fill} />}
     </svg>
   );
 }
@@ -72,18 +74,14 @@ function ApertureMark({ fill }: { fill: string }) {
   );
 }
 
-/** Variant 2: AR portal frame — corner brackets + interior dimension line.
- *  Reads as "примерь в твоём пространстве" — literal AR/AEC bracket. */
+/** Variant 2: AR portal frame — corner brackets + interior dimension line. */
 function FrameMark({ fill }: { fill: string }) {
-  const stroke = fill;
   return (
-    <g fill="none" stroke={stroke} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round">
-      {/* Four corner brackets ⎡ ⎤ ⎣ ⎦ */}
+    <g fill="none" stroke={fill} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round">
       <path d="M18 32 V18 H32" />
       <path d="M68 18 H82 V32" />
       <path d="M82 68 V82 H68" />
       <path d="M32 82 H18 V68" />
-      {/* Interior dimension: small dot + line to indicate "scaling / measure" */}
       <line x1="35" y1="50" x2="65" y2="50" strokeWidth="4" />
       <circle cx="35" cy="50" r="4" fill={fill} stroke="none" />
       <circle cx="65" cy="50" r="4" fill={fill} stroke="none" />
@@ -91,24 +89,48 @@ function FrameMark({ fill }: { fill: string }) {
   );
 }
 
-/** Variant 3: isometric cube — 3 visible faces, 3 tonal stops.
- *  Reads instantly as "3D / spatial". Most universal of the three. */
+/** Variant 3: isometric cube — 3 visible faces, 3 tonal stops. */
 function CubeMark({ fill }: { fill: string }) {
-  // Three tonal stops derived from a single source colour for the 3 faces.
-  // Top:    fill  (lightest of the three since it catches "light")
-  // Left:   ~70% lightness shift toward black
-  // Right:  ~50% lightness shift toward black
-  const top   = fill;
-  const left  = "#1f1f1f";
-  const right = "#5a5a5a";
   return (
     <g transform="translate(50,50)">
-      {/* Top face (rhombus pointing up) */}
-      <path d="M0,-30 L26,-15 L0,0 L-26,-15 Z" fill={top} />
-      {/* Left face */}
-      <path d="M-26,-15 L0,0 L0,30 L-26,15 Z" fill={left} />
-      {/* Right face */}
-      <path d="M26,-15 L0,0 L0,30 L26,15 Z" fill={right} />
+      <path d="M0,-30 L26,-15 L0,0 L-26,-15 Z" fill={fill} />
+      <path d="M-26,-15 L0,0 L0,30 L-26,15 Z" fill="#1f1f1f" />
+      <path d="M26,-15 L0,0 L0,30 L26,15 Z"   fill="#5a5a5a" />
+    </g>
+  );
+}
+
+/** Variant 4 (recommended): aperture with ONE coral-accent blade.
+ *  Keeps the recognisable brand mark + adds B2C warmth. The accent blade
+ *  is at "11 o'clock" — naturally where the eye lands first. */
+function SparkMark({ fill, accent }: { fill: string; accent: string }) {
+  const blades = Array.from({ length: 8 }, (_, i) => i * 45);
+  const accentIndex = 5; // 5×45 = 225° → upper-left blade. Eye-magnet position.
+  return (
+    <g transform="translate(50,50)">
+      {blades.map((angle, i) => (
+        <g key={angle} transform={`rotate(${angle})`}>
+          <path
+            d="M3,-7 C9,-19 22,-32 14,-44 C5,-50 -14,-38 -18,-25 C-21,-14 -10,-4 3,-7 Z"
+            fill={i === accentIndex ? accent : fill}
+          />
+        </g>
+      ))}
+    </g>
+  );
+}
+
+/** Variant 5: A+R monogram with negative-space.
+ *  An "A" silhouette (slanted triangle + crossbar) overlapping with an "R"
+ *  curve on the right. Reads as "AR" but only after a beat — that beat is
+ *  what makes it memorable (Nike-swoosh principle: distinctive ≠ obvious). */
+function MonogramMark({ fill }: { fill: string }) {
+  return (
+    <g fill={fill} transform="translate(50,50)">
+      {/* A — left slanted form with negative-space crossbar */}
+      <path d="M-30,28 L-10,-32 L10,-32 L-2,28 L-12,28 L-9,18 L-21,18 L-24,28 Z M-18,8 L-13,8 L-15.5,-2 Z" fillRule="evenodd" />
+      {/* R — right vertical with bowl + leg */}
+      <path d="M10,-32 L24,-32 C32,-32 36,-26 36,-19 C36,-13 33,-8 28,-6 L37,28 L26,28 L19,-2 L18,-2 L18,28 L10,28 Z M18,-23 L18,-10 L22,-10 C25,-10 27,-13 27,-16 C27,-20 25,-23 22,-23 Z" fillRule="evenodd" />
     </g>
   );
 }
