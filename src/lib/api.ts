@@ -286,6 +286,14 @@ export async function deleteProductColor(productId: number, colorId: number): Pr
   await request(`/api/seller/products/${productId}/colors/${colorId}`, { method: "DELETE" });
 }
 
+// ─── Leads (lead-magnet email captures) ───────────────────────
+export async function captureLead(email: string, source: string): Promise<void> {
+  await request("/api/leads", {
+    method: "POST",
+    body: JSON.stringify({ email, source, consent: true }),
+  });
+}
+
 export async function searchProducts(q: string, limit = 20): Promise<SearchResult[]> {
   if (!q || q.length < 2) return [];
   const params = new URLSearchParams({ q, limit: String(limit) });

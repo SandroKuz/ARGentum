@@ -22,6 +22,7 @@ import { CITIES, SEO_CATEGORIES } from "./src/lib/cities.js";
 import { adminRouter }    from "./routes/admin.js";
 import { aiRouter }       from "./routes/ai.js";
 import { paymentsRouter } from "./routes/payments.js";
+import { leadsRouter }    from "./routes/leads.js";
 import { storageRouter }   from "./routes/storage.js";
 import { referralsRouter } from "./routes/referrals.js";
 import { importRouter }    from "./routes/import.js";
@@ -211,6 +212,18 @@ db.exec(`
     created_at  DATETIME DEFAULT CURRENT_TIMESTAMP
   );
   CREATE INDEX IF NOT EXISTS idx_product_colors_product ON product_colors(product_id, sort_order);
+  -- Lead-magnet email captures (e.g. AR-оценщик landing pre-launch).
+  -- Distinct from users table — these are anonymous prospects who haven't
+  -- signed up yet. UNIQUE(email, source) lets us know about return visits.
+  CREATE TABLE IF NOT EXISTS leads (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    email      TEXT NOT NULL,
+    source     TEXT NOT NULL,
+    consent    INTEGER DEFAULT 1,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(email, source)
+  );
+  CREATE INDEX IF NOT EXISTS idx_leads_source ON leads(source, created_at DESC);
   CREATE TABLE IF NOT EXISTS push_subscriptions (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -652,6 +665,7 @@ async function startServer() {
   app.use("/api/admin",    requireAdmin, adminRouter(deps));
   app.use("/api/ai",       aiRouter(deps));
   app.use("/api/payments", paymentsRouter(deps));
+  app.use("/api/leads",    leadsRouter(deps));
   app.use("/api/storage",   storageRouter(deps));
   app.use("/api/referrals", referralsRouter(deps));
   app.use("/api/import",    importRouter(deps));

@@ -707,6 +707,37 @@ button { font: inherit; cursor: pointer; }
   box-shadow: 0 0 0 2px #0071e3;
 }
 
+/* ── Try-AR lead magnet ────────────────────────────────────── */
+.try-ar-leadmagnet {
+  margin-top: 24px;
+  padding: 16px;
+  background: linear-gradient(135deg, rgba(0,113,227,.06), rgba(0,113,227,.02));
+  border: 1px solid rgba(0,113,227,.15);
+  border-radius: 14px;
+}
+.try-ar-leadmagnet-title { font-size: 15px; font-weight: 600; color: #1d1d1f; margin: 0 0 4px; }
+.try-ar-leadmagnet-sub { font-size: 13px; color: #6e6e73; margin: 0 0 12px; }
+.try-ar-leadmagnet-row { display: flex; gap: 8px; margin-bottom: 8px; }
+.try-ar-leadmagnet-input {
+  flex: 1; padding: 10px 14px; font-size: 14px;
+  border: 1px solid rgba(0,0,0,.1); border-radius: 10px; background: #fff;
+}
+.try-ar-leadmagnet-btn {
+  padding: 10px 16px; font-size: 13px; font-weight: 600;
+  background: #0071e3; color: #fff; border: none; border-radius: 10px;
+  cursor: pointer; white-space: nowrap;
+}
+.try-ar-leadmagnet-btn:hover { background: #005bb5; }
+.try-ar-leadmagnet-legal {
+  font-size: 11px; color: #8e8e93; margin: 0;
+}
+.try-ar-leadmagnet-legal a { color: #0071e3; text-decoration: none; }
+.try-ar-leadmagnet-thanks {
+  margin-top: 24px; padding: 14px;
+  background: rgba(52,199,89,.08); border: 1px solid rgba(52,199,89,.25);
+  border-radius: 12px; text-align: center; font-size: 14px; color: #1a7c33; font-weight: 500;
+}
+
 /* Product card */
 /* Cards: Gestalt Law of Prägnanz — clear, complete shapes with elevation system */
 .product-card {
