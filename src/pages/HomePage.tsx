@@ -608,7 +608,7 @@ export function HomePage() {
         </div>
         {/* Обязательное раскрытие по Закону РБ об электронной торговле */}
         <address className="footer-v2-legal">
-          ООО «Айсоур» · г. Минск, Республика Беларусь<br />
+          ООО «АйСоур» · УНП 291943813 · г. Брест, Республика Беларусь<br />
           <a href="mailto:support@ardesign.by">support@ardesign.by</a>
           {" · "}
           <a href="tel:+375000000000">+375 (00) 000-00-00</a>

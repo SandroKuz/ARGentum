@@ -9,6 +9,11 @@ const TEST_SERVER_ENV = {
   // Required for webhook HMAC tests — without it webhook accepts everything
   BEPAID_SHOP_KEY: "test-bepaid-key-for-ci",
   DISABLE_RATE_LIMIT: "1",
+  // CI runs the server with NODE_ENV=production to test the prod path,
+  // which means the strict env-var guards in server.ts fire — supply them.
+  ALLOWED_ORIGINS: "http://127.0.0.1:3000,http://localhost:3000",
+  APP_URL: "http://127.0.0.1:3000",
+  API_URL: "http://127.0.0.1:3000",
   ...(process.env.CI ? { NODE_ENV: "production" } : {}),
 };
 
