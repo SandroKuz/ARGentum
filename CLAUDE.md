@@ -3,7 +3,7 @@
 > **Единственный репозиторий:** https://github.com/SandroKuz/ARGentum
 > Прокси `SandroKuz/DesignAR` — локальный алиас. Все PR/issues → ARGentum.
 
-**Brand:** ARdesign · **Legal entity:** ООО «Айсоур» (РБ) · **Domain:** ardesign.by
+**Brand:** ARdesign · **Legal entity:** ООО «АйСоур», УНП 291943813, г. Брест (зарегистрировано 7 мая 2026) · **Domain:** ardesign.by
 **Local dir:** `/home/user/ARGentum` · **Tagline:** «Примерь интерьер до покупки»
 **Scope:** WebAR-каталог любых объектов интерьера/экстерьера. Категории — единый
 источник в `src/lib/categories.ts` (импортируется клиентом и сервером).
@@ -60,7 +60,7 @@ bash scripts/monitor.sh  # quality gate
 `DISABLE_RATE_LIMIT=1` (CI/Playwright only).
 
 ## Belarus legal (99-З + МАРТ)
-- ООО «Айсоур», УНП публикуется после регистрации
+- ООО «АйСоур», УНП 291943813, г. Брест (зарегистрировано 7 мая 2026)
 - Cookie consent: 3 опции, no pre-check, gates Yandex.Metrica
 - Право на удаление: `DELETE /api/auth/account` (анонимизация + cascade)
 - Право на отзыв consent: Settings → Конфиденциальность
@@ -136,3 +136,22 @@ bash scripts/monitor.sh  # quality gate
 - Z4nzu/hackingtool — pentest collection, уже есть EarlyBird+npm audit+Helmet
 - styles.refero.design — design-systems reference, у нас уже full system в index.css
 - midudev/autoskills — CC BY-NC 4.0 (non-commercial); ARdesign — коммерческий продукт, license-блокер
+- nexu-io/open-design — design tool разработчиков; у нас уже full design system в src/index.css
+- JuliusBrussee/caveman — Python research; не наш стек
+- ship-it.md — CLI deploy automation; у нас deploy/deploy-hoster.sh + smoke.sh уже работают
+- crimeacs/meta-graph-cli — research/experimental; нет чёткого fit
+- anthropic.com/news/finance-agents — Anthropic announcement (не tool); не для дверного e-commerce
+- skillsbench.ai/skills — paid SaaS marketplace; cost-блокер для solo
+- bytedance/deer-flow — Python research framework; не наш Node стек
+- affaan-m/everything-claude-code — awesome-list aggregator; уже cherry-picked нужное
+- Unity AI Assistant docs — Unity-specific; мы web app, не game dev
+- Figma design-md-generator — Figma plugin; нет Figma file для ARdesign в работе
+- claude.ai/design — Anthropic platform feature, не библиотека
+- superset-sh/superset — Apache Superset BI; heavy infra, нет analytics dashboard need
+- VoltAgent/awesome-design-md — list of design.md examples; pattern-only, не tool
+- lazyweb.com — design system reference site; уже есть свой в index.css
+- higgsfield.ai/mcp — video/image AI MCP; не наш use case
+- claude.com/blog/managed-agents-memory — feature blog, не tool; Anthropic Managed Agents уже отклонены
+- magnific.com/3d-models — paid commercial 3D AI; Meshy AI дешевле и интегрирован
+- bytedance/seed3d — research, не production-ready
+- Claude Blender/Adobe/Ableton/Autodesk/SketchUp integrations — desktop creative tools; ARdesign — web app, integrations не релевантны (можно использовать локально для подготовки контента)

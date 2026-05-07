@@ -17,7 +17,7 @@ Last 10 commits on the working branch:
 ```
 (see git log --oneline -10)
 fix(payments)+feat: production-ready BePaid checkout + webhook with payment_orders source-of-truth
-feat: expand to universal interior+exterior AR catalog; centralize categories; ООО «Айсоур» legal entity
+feat: expand to universal interior+exterior AR catalog; centralize categories; ООО «АйСоур» legal entity
 feat(seo): programmatic city pages — 24 indexable BY catalog URLs
 feat(privacy+seo): gate Metrica behind 99-Z consent, /llms.txt, AI-bot allowlist
 refactor(ui): extract <EmptyState>
@@ -97,7 +97,7 @@ hits every public endpoint in &lt;60 sec: health, sitemap, robots, llms,
 catalog API surface, SPA fallback, auth boundaries (401), security headers.
 Exit code = number of failed checks → CI/cron-friendly.
 
-## Deploy readiness checklist (when ООО «Айсоур» registered)
+## Deploy readiness checklist (when ООО «АйСоур» registered)
 
 1. Buy hoster.by VPS (РБ-юрисдикция required)
 2. DNS: `ardesign.by` A-record → VPS IP, через Cloudflare для CDN+SSL

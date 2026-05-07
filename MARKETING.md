@@ -1,6 +1,6 @@
 # ARdesign — Launch & Marketing Plan (BY market, 2026)
 
-> Юр. лицо: ООО «Айсоур» · Бренд: ARdesign · Домен: ardesign.by
+> Юр. лицо: ООО «АйСоур», УНП 291943813, г. Брест · Бренд: ARdesign · Домен: ardesign.by
 > Стратегия: **виральный AR-первый, organic + content, минимум платного**.
 > 4 фазы по 2-4 недели каждая.
 
