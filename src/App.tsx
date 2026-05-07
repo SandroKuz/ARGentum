@@ -38,6 +38,7 @@ const AdminPage           = lazy(() => import("./pages/AdminPage").then(m => ({ 
 const ReferralsPage       = lazy(() => import("./pages/ReferralsPage").then(m => ({ default: m.ReferralsPage })));
 const ImportPage          = lazy(() => import("./pages/ImportPage").then(m => ({ default: m.ImportPage })));
 const ArHistoryPage       = lazy(() => import("./pages/ArHistoryPage").then(m => ({ default: m.ArHistoryPage })));
+const LogoPreviewPage     = lazy(() => import("./pages/LogoPreviewPage").then(m => ({ default: m.LogoPreviewPage })));
 
 function PageLoader() {
   return (
@@ -118,6 +119,9 @@ export default function App() {
           <Route path="/referrals"               element={<ReferralsPage />} />
           <Route path="/import"                  element={<ImportPage />} />
           <Route path="/admin"                   element={<AdminPage />} />
+          {/* Internal — logo variant chooser; remove after default is locked in */}
+          <Route path="/dev/logo"                element={<LogoPreviewPage />} />
+          <Route path="/dev/logo-preview"        element={<LogoPreviewPage />} />
 
           {/* ── Legal (lazy) ── */}
           <Route path="/legal/oferta"            element={<OfertaPage />} />

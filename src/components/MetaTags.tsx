@@ -56,7 +56,7 @@ function removeJsonLd() {
 export function MetaTags({ title, description, image, url, jsonLd }: Props) {
   useEffect(() => {
     const base      = "ARdesign";
-    const fullTitle = title ? `${title} — ARdesign` : `${base} — Примерь интерьер до покупки`;
+    const fullTitle = title ? `${title} — ARdesign` : `${base} — Сначала примерь. Потом купи.`;
     const desc      = description ?? "Примерь любую дверь в своей комнате до покупки — WebAR прямо в браузере, без приложений.";
     const img       = image ?? `${APP_URL}/og-image.jpg`;
     const href      = url ?? window.location.href;

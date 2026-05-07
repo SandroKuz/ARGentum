@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, type DragEvent } from "react";
 import { Link } from "react-router-dom";
 import { MetaTags } from "../components/MetaTags";
-import { tryObject, pollTryObject, isApiError } from "../lib/api";
+import { tryObject, pollTryObject, isApiError, captureLead } from "../lib/api";
 import { toast } from "../hooks/useToast";
 import { metrica } from "../lib/metrica";
 import type { ModelViewerElement } from "@google/model-viewer";
@@ -33,6 +33,9 @@ export function TryARPage() {
   const [modelUrl, setModelUrl] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  // Lead-magnet: email captured after AR success — soft, optional, post-value.
+  const [leadEmail, setLeadEmail] = useState("");
+  const [leadSent, setLeadSent] = useState(false);
 
   useEffect(() => () => { if (pollRef.current) clearInterval(pollRef.current); }, []);
 
@@ -279,9 +282,45 @@ export function TryARPage() {
               <button className="try-ar-reset-btn" onClick={reset}>Загрузить другое фото</button>
             </div>
             <div className="try-ar-catalog-cta">
-              <p>Понравилось? Смотрите каталог дверей с готовыми AR-моделями</p>
+              <p>Понравилось? Смотрите каталог с готовыми AR-моделями</p>
               <Link to="/doors/entrance" className="try-ar-catalog-link">Открыть каталог →</Link>
             </div>
+            {/* Lead-magnet — soft email capture AFTER user got value (3D model). */}
+            {!leadSent ? (
+              <form
+                className="try-ar-leadmagnet"
+                onSubmit={async e => {
+                  e.preventDefault();
+                  if (!/^.+@.+\..+$/.test(leadEmail)) return toast.error("Введите корректный email");
+                  try {
+                    await captureLead(leadEmail.trim().toLowerCase(), "ar-evaluator");
+                    setLeadSent(true);
+                    toast.success("Подписка оформлена — пришлём ранний доступ", "✓");
+                  } catch {
+                    toast.error("Не удалось подписать — попробуйте позже");
+                  }
+                }}
+              >
+                <p className="try-ar-leadmagnet-title">Получите ранний доступ к полному каталогу</p>
+                <p className="try-ar-leadmagnet-sub">+ гайд «Как выбрать дверь в Минске 2026» (PDF)</p>
+                <div className="try-ar-leadmagnet-row">
+                  <input
+                    type="email"
+                    placeholder="ваш@email.by"
+                    value={leadEmail}
+                    onChange={e => setLeadEmail(e.target.value)}
+                    className="try-ar-leadmagnet-input"
+                    required
+                  />
+                  <button type="submit" className="try-ar-leadmagnet-btn">Подписаться</button>
+                </div>
+                <p className="try-ar-leadmagnet-legal">
+                  Соглашаюсь на обработку email согласно <Link to="/legal/privacy">Политике 99-З</Link>
+                </p>
+              </form>
+            ) : (
+              <p className="try-ar-leadmagnet-thanks">✓ Готово! Письмо придёт когда запустимся</p>
+            )}
           </div>
         )}
 
