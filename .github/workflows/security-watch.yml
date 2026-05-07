@@ -9,10 +9,17 @@ on:
     - cron: "0 6 * * *"   # daily 06:00 UTC ≈ 09:00 МСК
   workflow_dispatch: {}
 
+# Don't pile up runs if GitHub Runner availability fluctuates.
+# Older runs get cancelled; the most recent always wins.
+concurrency:
+  group: security-watch
+  cancel-in-progress: true
+
 jobs:
   scan:
     name: Daily security scan
     runs-on: ubuntu-latest
+    timeout-minutes: 10   # if a step hangs (npm reg outage, etc.), don't block the queue
     permissions:
       contents: read
       issues: write   # to file findings as issues
