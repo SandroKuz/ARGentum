@@ -4,7 +4,7 @@
 > Прокси `SandroKuz/DesignAR` — локальный алиас. Все PR/issues → ARGentum.
 
 **Brand:** ARdesign · **Legal entity:** ООО «АйСоур», УНП 291943813, г. Брест (зарегистрировано 7 мая 2026) · **Domain:** ardesign.by
-**Local dir:** `/home/user/ARGentum` · **Tagline:** «Примерь интерьер до покупки»
+**Local dir:** `/home/user/ARGentum` · **Tagline:** «Сначала примерь. Потом купи.»
 **Scope:** WebAR-каталог любых объектов интерьера/экстерьера. Категории — единый
 источник в `src/lib/categories.ts` (импортируется клиентом и сервером).
 **Emails:** admin@ / privacy@ / support@ / pay@ardesign.by
