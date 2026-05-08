@@ -603,6 +603,7 @@ export function HomePage() {
         <div className="footer-v2-links">
           <Link to="/legal/oferta">{t("footer.terms")}</Link>
           <Link to="/legal/privacy">{t("footer.privacy")}</Link>
+          <Link to="/legal/refund">Возврат средств</Link>
           <Link to="/legal/seller-agreement">{t("footer.sellers")}</Link>
           <Link to="/login">{t("footer.login")}</Link>
         </div>
