@@ -12,11 +12,13 @@ import { Logo, type LogoVariant } from "../components/Logo";
  * and remove this page if no longer needed.
  */
 export function LogoPreviewPage() {
-  const [picked, setPicked] = useState<LogoVariant>("aperture");
-  const variants: { id: LogoVariant; title: string; subtitle: string; vibe: string }[] = [
-    { id: "aperture", title: "Aperture", subtitle: "8-blade diaphragm",  vibe: "Distinctive · Editorial · Vision metaphor" },
-    { id: "frame",    title: "Frame",    subtitle: "AR-bracket portal", vibe: "Literal · «Примерь в твоём пространстве»" },
-    { id: "cube",     title: "Cube",     subtitle: "Isometric 3 faces", vibe: "Universal · Instant 3D reading" },
+  const [picked, setPicked] = useState<LogoVariant>("spark");
+  const variants: { id: LogoVariant; title: string; subtitle: string; vibe: string; recommended?: boolean }[] = [
+    { id: "spark",    title: "Spark",    subtitle: "Aperture + coral accent", vibe: "★ MY PICK ★ Brand DNA + B2C warmth · print-safe", recommended: true },
+    { id: "monogram", title: "Monogram", subtitle: "A+R negative space",      vibe: "Most distinctive · best favicon / app-icon" },
+    { id: "aperture", title: "Aperture", subtitle: "8-blade diaphragm",       vibe: "Editorial · current · safe" },
+    { id: "frame",    title: "Frame",    subtitle: "AR-bracket portal",      vibe: "Literal AR / measure / fit" },
+    { id: "cube",     title: "Cube",     subtitle: "Isometric 3 faces",      vibe: "Universal · instant 3D reading" },
   ];
 
   return (
@@ -45,14 +47,23 @@ export function LogoPreviewPage() {
               onClick={() => setPicked(v.id)}
               style={{
                 background: "#fff",
-                border: picked === v.id ? "2px solid #0071e3" : "2px solid transparent",
+                border: picked === v.id ? "2px solid #0071e3" : v.recommended ? "2px solid #ff6b5b" : "2px solid transparent",
                 borderRadius: 16,
                 padding: 24,
                 cursor: "pointer",
                 textAlign: "left",
                 transition: "all .15s",
+                position: "relative",
               }}
             >
+              {v.recommended && (
+                <span style={{
+                  position: "absolute", top: 12, right: 12,
+                  fontSize: 10, fontWeight: 700, color: "#fff",
+                  background: "#ff6b5b", padding: "3px 8px", borderRadius: 6,
+                  textTransform: "uppercase", letterSpacing: "0.06em",
+                }}>Рекомендую</span>
+              )}
               <div style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: "20px 0 24px" }}>
                 <Logo size={90} variant={v.id} layout="vertical" />
               </div>

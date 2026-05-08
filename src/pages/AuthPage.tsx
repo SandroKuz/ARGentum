@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { useLocation, Link, useNavigate } from "react-router-dom";
+import React, { useState, useMemo } from "react";
+import { useLocation, useSearchParams, Link, useNavigate } from "react-router-dom";
 import { login, register, isApiError } from "../lib/api";
 import { metrica } from "../lib/metrica";
 import { useSession } from "../hooks/useSession";
@@ -13,6 +13,13 @@ export function AuthPage() {
   const { setUser, refreshQuota } = useSession();
   const { t } = useLocale();
   const isRegister = location.pathname === "/register";
+  // ?ref=<base36-of-inviter-id> — gives the inviter +1 AR credit when this
+  // user completes their first AR placement (handled server-side in routes/ar.ts)
+  const [searchParams] = useSearchParams();
+  const refCode = useMemo(() => {
+    const r = searchParams.get("ref");
+    return r && /^[0-9a-z]{1,8}$/i.test(r) ? r : undefined;
+  }, [searchParams]);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -38,7 +45,7 @@ export function AuthPage() {
     setLoading(true);
     try {
       const user = isRegister
-        ? await register(email, password, role, inviteCode.trim() || undefined)
+        ? await register(email, password, role, inviteCode.trim() || undefined, refCode)
         : await login(email, password);
       setUser(user);
       await refreshQuota();

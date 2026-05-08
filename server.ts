@@ -172,6 +172,12 @@ db.exec(`
 try { db.exec("ALTER TABLE users ADD COLUMN ar_credits INTEGER DEFAULT 0"); } catch { /* already exists */ }
 try { db.exec("ALTER TABLE users ADD COLUMN company_name TEXT"); } catch { /* already exists */ }
 try { db.exec("ALTER TABLE users ADD COLUMN company_country TEXT DEFAULT 'BY'"); } catch { /* already exists */ }
+// Buyer-to-buyer referral: invitee.referred_by = inviter.id. Inviter
+// receives +1 AR credit (capped at FREE_AR_LIMIT × 5) the first time the
+// invitee successfully completes an AR placement. One reward per invitee.
+try { db.exec("ALTER TABLE users ADD COLUMN referred_by INTEGER REFERENCES users(id)"); } catch { /* already exists */ }
+try { db.exec("ALTER TABLE users ADD COLUMN referral_rewarded INTEGER DEFAULT 0"); } catch { /* already exists */ }
+try { db.exec("CREATE INDEX IF NOT EXISTS idx_users_referred_by ON users(referred_by)"); } catch { /* already exists */ }
 try { db.exec("ALTER TABLE products ADD COLUMN forecast_views_next_week INTEGER DEFAULT 0"); } catch { /* already exists */ }
 
 // ar_insights — AR Scout market intelligence entries

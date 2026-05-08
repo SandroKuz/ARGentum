@@ -136,6 +136,11 @@ bash scripts/monitor.sh  # quality gate
 - Z4nzu/hackingtool — pentest collection, уже есть EarlyBird+npm audit+Helmet
 - styles.refero.design — design-systems reference, у нас уже full system в index.css
 - midudev/autoskills — CC BY-NC 4.0 (non-commercial); ARdesign — коммерческий продукт, license-блокер
+- allenai/WildDet3D — research-репо AI2 для 3D detection в wild scenes (Python, computer vision); мы не distillyem 3D, а размещаем готовые GLB через model-viewer — нет fit
+- higgsfield.ai (AI video gen) — paid SaaS $15-50/mo; pre-launch у нас нет volume контента чтобы окупить; CapCut + ручная съёмка партнёра = 0 BYN/мес и работает
+- groq.com (LLM inference) — substitution Gemini, не addition; Gemini уже wired для AI-designer + payment-success emails; switching = эффорт без proven cost benefit
+- browser-use/video-use — Python automation; не Node стек, maintenance overhead для solo
+- Скрапинг конкурентов (Onliner / 21vek / Mile / AlfaShop) — robots.txt + TOS + legal risk в РБ; **строим directory мы OWN** (data/manufacturers-by-doors.csv + публичные регистры МАРТ / Торговый реестр)
 - nexu-io/open-design — design tool разработчиков; у нас уже full design system в src/index.css
 - JuliusBrussee/caveman — Python research; не наш стек
 - ship-it.md — CLI deploy automation; у нас deploy/deploy-hoster.sh + smoke.sh уже работают

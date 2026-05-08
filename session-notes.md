@@ -124,6 +124,23 @@ Exit code = number of failed checks → CI/cron-friendly.
   splits hit diminishing returns
 - Don't enable noscript Metrica pixel — violates 99-З consent gating
 
+## Deferred growth features (Council vetted — defer with rationale)
+
+These came from the user's 9-idea growth list. Each was scored
+impact × shippable-now; the three above the line shipped in this commit
+(buyer referral, retail QR, manufacturer seed). Below are intentional
+defers — building them now is anti-Pareto.
+
+| Idea | Why defer | When to build |
+|---|---|---|
+| Email/SMS drip ("after AR view → 5% off tomorrow") | Needs queue/cron + email templates + segment logic (3-4h) | After 100 active users — segment-of-1 doesn't justify the engine |
+| Gamification (points + redemption) | Schema + endpoints + UI; plus low confidence in PMF — points won't move people who don't yet exist | After T+30 metrics — only if first-time-AR-to-second-AR conversion < 30% |
+| AI-designer expansion ("free AI прихожая" — door + light + furniture combo) | Validate current single-product version first via `metrica.aiDesigner()` engagement | If engagement > 10% on launch traffic — extend prompt + product references |
+| A/B headline test | Needs variant-assignment + conversion tracking + stats analysis (2h) | Standalone clean PR after launch — needs at least 1k visitors/wk for meaningful stats |
+| Lookalike FB/IG | Marketing ops, not code. Already in MARKETING.md | T+30 paid acquisition phase |
+| Local influencers | Marketing ops. Already in MARKETING.md (5 × 200 BYN budget) | T-7 launch coordination |
+| Higgsfield.ai / Groq / video-use | Paid AI tools / Python framework — pre-launch we have CapCut + manual = 0 BYN/mo | Only when content volume > 30 pieces/wk and CapCut bottlenecks |
+
 ## Suggested next priorities (post-deploy)
 
 1. **PNG OG rasterizer** — current /og/product/:id.svg works on Twitter/Discord
