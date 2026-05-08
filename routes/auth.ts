@@ -8,7 +8,10 @@ import { notifyNewSeller } from "../lib/telegram.js";
 
 // Match the flags used when the cookie is set (server.ts cookieOpts) so
 // browsers reliably remove it instead of orphaning a SameSite/secure cookie.
-const CLEAR_SID_OPTS = { httpOnly: true, sameSite: "lax" as const, secure: process.env.NODE_ENV === "production" };
+// Honors the same COOKIE_SECURE override (test/CI runs prod-mode over HTTP).
+const CLEAR_SECURE = process.env.COOKIE_SECURE === "0" ? false :
+                     process.env.COOKIE_SECURE === "1" ? true  : process.env.NODE_ENV === "production";
+const CLEAR_SID_OPTS = { httpOnly: true, sameSite: "lax" as const, secure: CLEAR_SECURE };
 
 export function authRouter({ db, stmts, rotateSession, createAuthToken, authenticate }: RouteDeps) {
   const router = Router();

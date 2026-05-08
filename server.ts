@@ -587,7 +587,14 @@ async function startServer() {
 
   // ── Session middleware ───────────────────────────────────────────────────
   const SESSION_MAX_AGE = 90 * 24 * 60 * 60 * 1000;
-  const cookieOpts = () => ({ httpOnly: true, sameSite: "lax" as const, secure: isProd, maxAge: SESSION_MAX_AGE });
+  // `secure` defaults to isProd, but CI runs the prod-mode server over plain
+  // HTTP on 127.0.0.1 — Playwright's HTTP client refuses to send Secure
+  // cookies over a non-https origin → /logout would lose its sid cookie.
+  // Set COOKIE_SECURE=0 in test env to disable the flag without dropping
+  // NODE_ENV=production (we still want to exercise the rest of the prod path).
+  const COOKIE_SECURE = process.env.COOKIE_SECURE === "0" ? false :
+                        process.env.COOKIE_SECURE === "1" ? true  : isProd;
+  const cookieOpts = () => ({ httpOnly: true, sameSite: "lax" as const, secure: COOKIE_SECURE, maxAge: SESSION_MAX_AGE });
 
   function rotateSession(req: AuthRequest, res: express.Response, userId: number): string {
     const newSid = randomUUID();
