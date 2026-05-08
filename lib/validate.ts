@@ -28,6 +28,7 @@ export const schemas = {
     password,
     consent: z.literal(true, "Consent is required"),
     invite_code: z.string().min(1).max(32).optional(),
+    ref: z.string().regex(/^[0-9a-z]{1,8}$/i, "Invalid ref code").optional(),
   }),
 
   login: z.object({

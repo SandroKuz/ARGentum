@@ -14,7 +14,7 @@ export function authRouter({ db, stmts, rotateSession, createAuthToken, authenti
   const router = Router();
 
   router.post("/register", validate(schemas.register), async (req: AuthRequest, res) => {
-    const { email, password, invite_code } = req.body as { email: string; password: string; invite_code?: string };
+    const { email, password, invite_code, ref } = req.body as { email: string; password: string; invite_code?: string; ref?: string };
     const ip = clientIp(req as Parameters<typeof clientIp>[0]);
     const hash = await bcrypt.hash(password, 12);
 
@@ -32,6 +32,18 @@ export function authRouter({ db, stmts, rotateSession, createAuthToken, authenti
       }
     }
 
+    // Buyer-to-buyer referral: `ref` is the inviter's user id encoded base36.
+    // Resolved to a real id; reward grant happens later (on first AR view of
+    // the new user) — see routes/ar.ts. Self-referral guarded.
+    let referredBy: number | null = null;
+    if (typeof ref === "string" && /^[0-9a-z]{1,8}$/.test(ref)) {
+      const candidate = parseInt(ref, 36);
+      if (Number.isInteger(candidate) && candidate > 0) {
+        const exists = db.prepare("SELECT 1 FROM users WHERE id = ?").get(candidate);
+        if (exists) referredBy = candidate;
+      }
+    }
+
     try {
       const trialEndsAt = inviteRow
         ? new Date(Date.now() + inviteRow.trial_days * 86_400_000).toISOString()
@@ -46,6 +58,10 @@ export function authRouter({ db, stmts, rotateSession, createAuthToken, authenti
         audit(db, { userId, action: "seller_trial_start", target: `${invite_code}:${inviteRow.trial_days}d`, ip });
         notifyNewSeller(email).catch(() => {});
       }
+      if (referredBy && referredBy !== userId) {
+        db.prepare("UPDATE users SET referred_by = ? WHERE id = ?").run(referredBy, userId);
+        audit(db, { userId, action: "referral_signup", target: String(referredBy), ip });
+      }
 
       rotateSession(req, res, userId);
       const token = createAuthToken(userId);
@@ -56,6 +72,16 @@ export function authRouter({ db, stmts, rotateSession, createAuthToken, authenti
     } catch {
       res.status(409).json({ error: "Email already registered" });
     }
+  });
+
+  // GET /api/auth/my-ref-link — returns { code, share_url } so authed buyer
+  // can copy/share. Tiny endpoint: no rate limit, no DB write — just encode
+  // the user id base36 and slot it into APP_URL.
+  router.get("/my-ref-link", authenticate, (req: AuthRequest, res) => {
+    const userId = req.user!.id;
+    const code = userId.toString(36);
+    const APP_URL = process.env.APP_URL || "https://ardesign.by";
+    res.json({ code, share_url: `${APP_URL}/register?ref=${code}` });
   });
 
   router.post("/login", validate(schemas.login), async (req: AuthRequest, res) => {

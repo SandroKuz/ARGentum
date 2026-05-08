@@ -52,13 +52,21 @@ export async function login(email: string, password: string) {
   return data.user;
 }
 
-export async function register(email: string, password: string, role: string = "user", inviteCode?: string) {
+export async function register(email: string, password: string, role: string = "user", inviteCode?: string, ref?: string) {
   const data = await request<{ token: string; user: User }>("/api/auth/register", {
     method: "POST",
-    body: JSON.stringify({ email, password, role, consent: true, ...(inviteCode ? { invite_code: inviteCode } : {}) }),
+    body: JSON.stringify({
+      email, password, role, consent: true,
+      ...(inviteCode ? { invite_code: inviteCode } : {}),
+      ...(ref ? { ref } : {}),
+    }),
   });
   setToken(data.token);
   return data.user;
+}
+
+export async function getMyRefLink(): Promise<{ code: string; share_url: string }> {
+  return request("/api/auth/my-ref-link");
 }
 
 export async function getMe(): Promise<User | null> {

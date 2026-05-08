@@ -145,6 +145,29 @@ export function arRouter({ db, stmts, optionalAuth, authenticate, parseId, count
     }
 
     stmts.insertArView.run(req.sessionId, user?.id ?? null, modelId);
+
+    // Buyer-to-buyer referral reward — first AR view of an invited user
+    // grants the inviter +1 AR credit (capped at FREE_AR_LIMIT × 5 = 15
+    // through stmts.creditBonus). Single reward per invitee enforced by
+    // referral_rewarded flag → no infinite-loop self-rewards.
+    if (user?.id) {
+      const ref = db.prepare(
+        "SELECT referred_by, referral_rewarded FROM users WHERE id = ?"
+      ).get(user.id) as { referred_by: number | null; referral_rewarded: number } | undefined;
+      if (ref?.referred_by && !ref.referral_rewarded && ref.referred_by !== user.id) {
+        db.transaction(() => {
+          db.prepare("UPDATE users SET referral_rewarded = 1 WHERE id = ?").run(user.id);
+          stmts.creditBonus.run(1, FREE_AR_LIMIT * 5, ref.referred_by);
+        })();
+        // Best-effort audit; non-blocking.
+        try {
+          db.prepare(
+            "INSERT INTO audit_log (user_id, action, target) VALUES (?, 'referral_reward', ?)"
+          ).run(ref.referred_by, String(user.id));
+        } catch { /* audit_log shape may differ in legacy DBs — ignore */ }
+      }
+    }
+
     res.json({ allowed: true, plan: "free", used: used + 1, limit: effectiveLimit, remaining: effectiveLimit - used - 1 });
   });
 

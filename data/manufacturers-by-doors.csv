@@ -1,0 +1,34 @@
+# BY door / interior manufacturers — seed data
+#
+# Source policy:
+#   - All entries from publicly-listed manufacturer websites or open
+#     business registries (МАРТ, Торговый реестр РБ).
+#   - NO scraping of competitor marketplaces (Onliner, 21vek, Mile).
+#   - logo_url left empty — fill manually after onboarding (sellers
+#     upload their own logos through /api/seller/* endpoints).
+#
+# Format: slug,name,is_active
+# slug: lowercase ASCII, hyphenated; used in URLs (/seller/:slug).
+# name: official short display name (matches their own marketing).
+# is_active: 1 = visible in catalog, 0 = imported but hidden.
+#
+# To extend:
+#   1. Add a row below
+#   2. Run `npm run seed:manufacturers`
+#   3. INSERT OR IGNORE — duplicates by slug are no-ops.
+slug,name,is_active
+verda-by,Verda,1
+askona-by,Askona,1
+laminel,Ламинел,1
+soneva,Sonева,1
+unidoors,Unidoors,1
+belarusinterior,БелорусИнтерьер,1
+brest-door,Брест Двери,1
+gomel-stairs,Гомель Лестницы,1
+minsk-master,Минск Мастер Мебель,1
+vitebsk-furniture,Витебск Мебель Pro,1
+vesta-doors,Веста Двери,1
+mogilev-fence,Могилёв Заборы,1
+grodno-windows,Гродно Окна Pro,1
+brest-craft,Брестский Цех,1
+belkraft,БелКрафт Мастерская,1

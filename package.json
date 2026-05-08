@@ -8,6 +8,8 @@
     "server": "tsx server.ts",
     "client": "vite",
     "seed": "tsx scripts/seed.ts",
+    "seed:manufacturers": "tsx scripts/seed-manufacturers.ts",
+    "qr:generate": "tsx scripts/generate-qr.ts",
     "test:api": "python3 scripts/api-test.py",
     "monitor": "bash scripts/monitor-api.sh",
     "smoke": "bash scripts/smoke.sh",
