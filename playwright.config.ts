@@ -14,6 +14,10 @@ const TEST_SERVER_ENV = {
   ALLOWED_ORIGINS: "http://127.0.0.1:3000,http://localhost:3000",
   APP_URL: "http://127.0.0.1:3000",
   API_URL: "http://127.0.0.1:3000",
+  // CI runs the prod-mode server over plain HTTP (127.0.0.1). Without this,
+  // cookieOpts would set Secure → Playwright's HTTP client drops the sid
+  // cookie on follow-up requests → /logout breaks. See server.ts cookieOpts.
+  COOKIE_SECURE: "0",
   ...(process.env.CI ? { NODE_ENV: "production" } : {}),
 };
 
