@@ -15,6 +15,7 @@ import { MeasurementGuide } from "../components/MeasurementGuide";
 import { ArOverlay } from "../components/ArOverlay";
 import { BeforeAfter } from "../components/BeforeAfter";
 import { ShareBonus } from "../components/ShareBonus";
+import { SocialShareMenu } from "../components/SocialShareMenu";
 import { AhaMoment } from "../components/AhaMoment";
 import { ProductReviews } from "../components/ProductReviews";
 import { InquiryModal } from "../components/InquiryModal";
@@ -350,8 +351,12 @@ export function ModelPage() {
       />
 
       {arWasPlaced && !inAr && (
-        <div style={{ padding: "12px 20px 0" }}>
+        <div style={{ padding: "12px 20px 0", display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
           <ShareBonus productName={product.name} productId={product.id} />
+          {/* Channel-specific deep links — pre-filled copy per platform, fires
+              metrica.share(channel) so we know which channels actually drive
+              virality (vs generic navigator.share which is opaque). */}
+          <SocialShareMenu productName={product.name} productId={product.id} />
         </div>
       )}
 
