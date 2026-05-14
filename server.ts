@@ -617,18 +617,34 @@ async function startServer() {
   });
 
   // ── Auth middleware ──────────────────────────────────────────────────────
+  // Accepts EITHER Authorization: Bearer <JWT> OR sid cookie linked to a user
+  // (set by register/login via rotateSession). Bearer takes precedence.
   function authenticate(req: AuthRequest, res: express.Response, next: express.NextFunction) {
     const token = req.headers.authorization?.split(" ")[1];
-    if (!token) return res.status(401).json({ error: "Unauthorized" });
-    try {
-      const decoded = jwt.verify(token, JWT_SECRET, { algorithms: [JWT_ALGO] }) as JwtPayload;
-      const user = stmts.getUserById.get(decoded.id);
-      if (!user) return res.status(401).json({ error: "Unauthorized" });
-      req.user = user as SafeUserRow;
-      next();
-    } catch {
-      res.status(401).json({ error: "Unauthorized" });
+    if (token) {
+      try {
+        const decoded = jwt.verify(token, JWT_SECRET, { algorithms: [JWT_ALGO] }) as JwtPayload;
+        const user = stmts.getUserById.get(decoded.id);
+        if (!user) return res.status(401).json({ error: "Unauthorized" });
+        req.user = user as SafeUserRow;
+        return next();
+      } catch {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
     }
+    // Fallback: session cookie → user_id linked via linkSessionUser
+    const sid = req.cookies[SESSION_COOKIE];
+    if (sid && typeof sid === "string") {
+      const sess = stmts.getSession.get(sid) as { user_id: number | null } | undefined;
+      if (sess?.user_id) {
+        const user = stmts.getUserById.get(sess.user_id);
+        if (user) {
+          req.user = user as SafeUserRow;
+          return next();
+        }
+      }
+    }
+    return res.status(401).json({ error: "Unauthorized" });
   }
 
   function optionalAuth(req: AuthRequest, _res: express.Response, next: express.NextFunction) {
@@ -687,21 +703,24 @@ async function startServer() {
   app.use("/api/ar-history",  arHistoryRouter(deps));
 
   // ── Health endpoint ──────────────────────────────────────────────────────
+  // Contract (matches tests/e2e/api.spec.ts): { ok: boolean, uptime: number, ... }
   app.get("/api/health", (_req, res) => {
     try {
       const dbOk = (db.prepare("SELECT 1 as ok").get() as { ok: number }).ok === 1;
       const productCount = (db.prepare("SELECT COUNT(*) as c FROM products WHERE is_active=1").get() as { c: number }).c;
       const mem = process.memoryUsage();
       res.json({
+        ok: dbOk,
         status: dbOk ? "ok" : "degraded",
         uptime: Math.floor(process.uptime()),
         db: dbOk ? "ok" : "error",
         products: productCount,
         mem_mb: Math.round(mem.rss / 1024 / 1024),
+        env: isProd ? "production" : "development",
         ts: new Date().toISOString(),
       });
     } catch (e) {
-      res.status(503).json({ status: "error", error: String(e) });
+      res.status(503).json({ ok: false, status: "error", error: String(e) });
     }
   });
 
@@ -815,13 +834,6 @@ async function startServer() {
     res.type("application/xml")
       .setHeader("Cache-Control", "public, max-age=3600, stale-while-revalidate=86400")
       .send(xml);
-  });
-
-  // ── Health check — Railway / uptime monitors (exempt from rate limits) ──
-  app.get("/api/health", (_req, res) => {
-    const uptime = process.uptime();
-    const dbOk = !!db.prepare("SELECT 1").get();
-    res.json({ ok: dbOk, uptime: Math.floor(uptime), env: isProd ? "production" : "development", ts: Date.now() });
   });
 
   // ── Vite dev / Static prod ───────────────────────────────────────────────
