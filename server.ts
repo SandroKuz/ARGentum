@@ -837,6 +837,69 @@ async function startServer() {
   });
 
   // ── Vite dev / Static prod ───────────────────────────────────────────────
+  // CLOSED_BETA gate (premortem Risk #7 mitigation): when set, all HTML
+  // pageviews show a Coming Soon page with email capture; API endpoints
+  // and static assets pass through unchanged. Bypass via `?invite=<code>`
+  // query → sets HttpOnly cookie `beta_invite=1` (90-day). Public launch
+  // is gated on БелГИЭ confirmation arriving on paper — only then unset.
+  const CLOSED_BETA = process.env.CLOSED_BETA === "1";
+  const BETA_INVITE_CODE = process.env.CLOSED_BETA_INVITE_CODE || "";
+  if (CLOSED_BETA) {
+    app.use((req, res, next) => {
+      // Pass through: API, static assets, OG SVGs, sitemap, robots, WS
+      if (req.path.startsWith("/api/") || req.path.startsWith("/og/") ||
+          req.path === "/sitemap.xml" || req.path === "/robots.txt" ||
+          req.path === "/ws" || /\.[a-z0-9]{2,5}$/i.test(req.path)) {
+        return next();
+      }
+      // Bypass via ?invite=<code>
+      const invite = req.query.invite;
+      if (typeof invite === "string" && BETA_INVITE_CODE && invite === BETA_INVITE_CODE) {
+        res.cookie("beta_invite", "1", { httpOnly: true, sameSite: "lax", secure: isProd, maxAge: 90 * 24 * 60 * 60 * 1000 });
+        return res.redirect(302, req.path);
+      }
+      if (req.cookies?.beta_invite === "1") return next();
+      // Render Coming Soon page
+      res.setHeader("Cache-Control", "no-store").type("html").send(`<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ARdesign — Скоро / Сначала примерь. Потом купи.</title>
+<meta property="og:title" content="ARdesign — Сначала примерь. Потом купи."><meta property="og:description" content="WebAR-каталог мебели и дверей. Запуск этим летом.">
+<style>
+*,*::before,*::after{box-sizing:border-box}html,body{margin:0;padding:0;background:#0a0e1a;color:#e6e8ee;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,sans-serif;line-height:1.55;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:32px;-webkit-font-smoothing:antialiased}
+.box{max-width:520px;text-align:center}
+.logo{font-size:13px;letter-spacing:.22em;color:#f97316;font-weight:600;margin-bottom:24px;text-transform:uppercase}
+h1{font-size:42px;letter-spacing:-.025em;line-height:1.1;margin:0 0 18px;color:#fff;font-weight:700}
+.sub{color:#8b94a9;font-size:17px;margin:0 0 36px}
+.form{display:flex;gap:8px;margin:0 auto 16px;max-width:380px}
+.form input{flex:1;background:#15192b;border:1px solid #1e2638;color:#fff;padding:14px 16px;border-radius:8px;font-size:15px;outline:none;font-family:inherit}
+.form input:focus{border-color:#f97316}
+.form button{background:#f97316;color:#fff;border:0;padding:14px 22px;border-radius:8px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap}
+.form button:hover{background:#ea580c}
+.note{font-size:13px;color:#6b7384;margin-top:24px}
+.ok{color:#10b981;font-size:15px;margin-top:14px}
+.err{color:#ef4444;font-size:14px;margin-top:8px}
+footer{position:fixed;bottom:18px;left:0;right:0;text-align:center;color:#4b5363;font-size:11px}
+</style></head><body><div class="box">
+<div class="logo">ARdesign</div>
+<h1>Сначала примерь.<br>Потом купи.</h1>
+<p class="sub">WebAR-каталог мебели и дверей для Беларуси.<br>Запуск этим летом. Оставь email — пригласим первыми.</p>
+<form class="form" id="f"><input type="email" name="email" placeholder="ваш@email.by" required autocomplete="email"><button type="submit">Жду</button></form>
+<div id="msg"></div>
+<p class="note">ardesign.by · ООО «АйСоур», УНП 291943813, г. Брест</p>
+</div><footer>© 2026 АйСоур · Closed beta</footer>
+<script>
+document.getElementById("f").addEventListener("submit",async e=>{
+  e.preventDefault();const fd=new FormData(e.target);const email=fd.get("email");
+  const msg=document.getElementById("msg");msg.innerHTML="";
+  try{const r=await fetch("/api/leads",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,source:"closed-beta-gate"})});
+    if(r.ok){msg.innerHTML='<div class="ok">✓ Добавили в список. Напишем на launch.</div>';e.target.reset()}
+    else{msg.innerHTML='<div class="err">Не получилось. Попробуйте ещё раз.</div>'}
+  }catch(_){msg.innerHTML='<div class="err">Сеть. Попробуйте через минуту.</div>'}
+});
+</script></body></html>`);
+    });
+  }
+
   if (!isProd) {
     const vite = await createViteServer({ server: { middlewareMode: true }, appType: "spa" });
     app.use(vite.middlewares);
