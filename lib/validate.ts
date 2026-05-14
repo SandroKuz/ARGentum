@@ -26,7 +26,7 @@ export const schemas = {
   register: z.object({
     email,
     password,
-    consent: z.literal(true, "Consent is required"),
+    consent: z.literal(true, { error: "Необходимо принять условия обработки персональных данных (99-З)" }),
     invite_code: z.string().min(1).max(32).optional(),
     ref: z.string().regex(/^[0-9a-z]{1,8}$/i, "Invalid ref code").optional(),
   }),

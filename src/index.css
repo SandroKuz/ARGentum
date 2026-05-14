@@ -738,6 +738,36 @@ button { font: inherit; cursor: pointer; }
   border-radius: 12px; text-align: center; font-size: 14px; color: #1a7c33; font-weight: 500;
 }
 
+/* ── SocialShareMenu — per-channel deep links ──────────────── */
+.social-share { position: relative; display: inline-block; }
+.social-share-trigger {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 14px; border: 1px solid rgba(0,0,0,.1); border-radius: 12px;
+  background: #fff; color: #1d1d1f; font-size: 13px; font-weight: 500;
+  cursor: pointer; transition: all .15s;
+}
+.social-share-trigger:hover { background: #f5f5f7; }
+.social-share-menu {
+  position: absolute; top: calc(100% + 8px); right: 0; z-index: 50;
+  display: flex; flex-direction: column; gap: 2px;
+  min-width: 180px; padding: 6px;
+  background: #fff; border: 1px solid rgba(0,0,0,.08);
+  border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.12);
+}
+.social-share-item {
+  text-align: left; padding: 9px 14px; border: none; background: none;
+  font-size: 13px; font-weight: 500; color: #1d1d1f;
+  border-radius: 8px; cursor: pointer; transition: background .12s;
+}
+.social-share-item:hover { background: #f5f5f7; }
+.social-share--vk      { color: #2787f5; }
+.social-share--tg      { color: #2aabee; }
+.social-share--wa      { color: #25d366; }
+.social-share--x       { color: #1d1d1f; }
+.social-share--fb      { color: #1877f2; }
+.social-share--copy    { color: #6e6e73; border-top: 1px solid #f0f0f3; margin-top: 4px; padding-top: 11px; }
+.social-share--native  { color: #6e6e73; }
+
 /* Product card */
 /* Cards: Gestalt Law of Prägnanz — clear, complete shapes with elevation system */
 .product-card {
