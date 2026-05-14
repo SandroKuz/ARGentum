@@ -21,7 +21,9 @@
     "watch:security": "npx tsx scripts/security-watch.ts",
     "hooks:install": "bash scripts/install-hooks.sh",
     "optimize:glb": "tsx scripts/optimize-glb.ts",
-    "optimize:glb:dry": "tsx scripts/optimize-glb.ts --dry-run"
+    "optimize:glb:dry": "tsx scripts/optimize-glb.ts --dry-run",
+    "convert:usdz": "tsx scripts/glb-to-usdz.ts",
+    "convert:usdz:force": "tsx scripts/glb-to-usdz.ts --force"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.88.0",
@@ -73,6 +75,7 @@
     "@types/nodemailer": "^8.0.0",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
+    "@types/three": "^0.184.1",
     "@types/web-push": "^3.6.4",
     "@types/ws": "^8.18.1",
     "autoprefixer": "^10.4.21",
@@ -80,6 +83,7 @@
     "meshoptimizer": "^1.1.1",
     "playwright": "^1.59.1",
     "tailwindcss": "^4.1.14",
+    "three": "^0.184.0",
     "tsx": "^4.21.0",
     "typescript": "~5.8.2",
     "vite": "^6.2.0"

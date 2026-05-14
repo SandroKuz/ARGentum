@@ -172,3 +172,4 @@ bash scripts/monitor.sh  # quality gate
 - magnific.com/3d-models — paid commercial 3D AI; Meshy AI дешевле и интегрирован
 - bytedance/seed3d — research, не production-ready
 - Claude Blender/Adobe/Ableton/Autodesk/SketchUp integrations — desktop creative tools; ARdesign — web app, integrations не релевантны (можно использовать локально для подготовки контента)
+- anthropics/claude-for-legal — enterprise legal suite (80+ агентов, Apache 2.0). Assumes GDPR/CCPA + Westlaw + matter-workspace + retained attorney. Мы — solo SaaS под 99-З в РБ. **Cherry-picked**: DSAR framework (acknowledgement→substantive letter, systems-list walk, exemption analysis) → adapted в `docs/legal/DSAR-PLAYBOOK.md` под 99-З. Полная установка suite = noise.
