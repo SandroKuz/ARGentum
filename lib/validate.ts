@@ -107,7 +107,12 @@ export function validate<T extends z.ZodTypeAny>(schema: T) {
         path: e.path.join("."),
         message: e.message,
       }));
-      res.status(422).json({ error: "Validation failed", details });
+      // body.error is the FIRST issue's human-readable message (localised),
+      // not a generic "Validation failed" — both the UI toast and the
+      // E2E tests assert on the actual content (e.g. "99-З" in the consent
+      // error). Full details still available under body.details for debug.
+      const primary = details[0]?.message ?? "Validation failed";
+      res.status(422).json({ error: primary, details });
       return;
     }
     req.body = result.data;
