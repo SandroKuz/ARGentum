@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Premortem — ARdesign, ноябрь 2026</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:#0a0e1a;color:#e6e8ee;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.55;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1180px;margin:0 auto;padding:48px 28px}
+  header{border-bottom:1px solid #1e2638;padding-bottom:28px;margin-bottom:36px}
+  .stamp{display:inline-block;background:#7c1d1d;color:#fee;font-size:11px;letter-spacing:.16em;text-transform:uppercase;padding:5px 11px;border-radius:3px;margin-bottom:14px;font-weight:600}
+  h1{font-size:36px;margin:0 0 8px;letter-spacing:-.02em;line-height:1.15;color:#fff}
+  .sub{color:#8b94a9;font-size:15px}
+  .frame{background:#15192b;border-left:4px solid #ef4444;padding:16px 22px;margin:30px 0;border-radius:0 6px 6px 0}
+  .frame em{color:#fda4af;font-style:normal;font-weight:600}
+  h2{font-size:22px;letter-spacing:-.01em;color:#fff;margin:48px 0 18px;display:flex;align-items:center;gap:10px}
+  h2 .num{display:inline-block;background:#1e2638;color:#8b94a9;font-size:13px;font-weight:600;padding:3px 9px;border-radius:4px}
+  .synth{background:linear-gradient(180deg,#15192b 0%,#10141f 100%);border:1px solid #1e2638;border-radius:10px;padding:24px 28px;margin:18px 0}
+  .synth h3{margin:0 0 10px;font-size:17px;color:#fff;display:flex;align-items:center;gap:8px}
+  .synth h3 .tag{font-size:10px;padding:2px 8px;border-radius:3px;letter-spacing:.1em;text-transform:uppercase;font-weight:600}
+  .tag-likely{background:#854d0e;color:#fde68a}
+  .tag-danger{background:#7c1d1d;color:#fee}
+  .tag-hidden{background:#3b0764;color:#e9d5ff}
+  .tag-plan{background:#164e63;color:#cffafe}
+  .tag-check{background:#14532d;color:#bbf7d0}
+  .synth p,.synth li{color:#cbd2e0;font-size:15px}
+  .synth strong{color:#fff}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:18px;margin:18px 0 0}
+  .card{background:#0f1322;border:1px solid #1e2638;border-radius:10px;padding:22px;display:flex;flex-direction:column;gap:12px;position:relative;overflow:hidden}
+  .card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--accent,#6366f1)}
+  .card[data-c="1"]{--accent:#f59e0b}
+  .card[data-c="2"]{--accent:#ec4899}
+  .card[data-c="3"]{--accent:#a855f7}
+  .card[data-c="4"]{--accent:#06b6d4}
+  .card[data-c="5"]{--accent:#10b981}
+  .card[data-c="6"]{--accent:#ef4444}
+  .card[data-c="7"]{--accent:#f97316}
+  .card[data-c="8"]{--accent:#3b82f6}
+  .card h3{margin:0;font-size:16px;color:#fff;display:flex;align-items:baseline;gap:8px}
+  .card h3 .n{color:var(--accent);font-weight:700;font-size:14px;letter-spacing:.05em}
+  .severity{display:inline-flex;gap:6px;font-size:11px;color:#8b94a9;align-items:center;margin-bottom:4px;letter-spacing:.06em;text-transform:uppercase}
+  .severity .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent)}
+  .story{font-size:14px;color:#bdc4d5;line-height:1.6}
+  .pull{background:#0a0e1a;border:1px solid #1e2638;padding:11px 14px;border-radius:6px;font-size:13px}
+  .pull-label{color:#8b94a9;font-size:11px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:4px;font-weight:600}
+  .signs{font-size:13px;color:#bdc4d5}
+  .signs ol{margin:6px 0 0 18px;padding:0}
+  .signs li{margin:3px 0}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}
+  table th,table td{border-bottom:1px solid #1e2638;padding:9px 11px;text-align:left;vertical-align:top}
+  table th{color:#8b94a9;font-weight:600;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+  table td:first-child{color:var(--accent,#6366f1);font-weight:600;text-align:center;width:32px}
+  ul.check{list-style:none;padding:0;margin:8px 0}
+  ul.check li{padding:10px 0 10px 30px;position:relative;border-bottom:1px solid #1e2638;font-size:14px;color:#cbd2e0}
+  ul.check li:before{content:"☐";position:absolute;left:6px;top:8px;color:#10b981;font-size:18px}
+  footer{margin-top:48px;padding-top:24px;border-top:1px solid #1e2638;color:#6b7384;font-size:13px;text-align:center}
+  .meta{display:flex;gap:18px;flex-wrap:wrap;color:#8b94a9;font-size:13px;margin-top:6px}
+  .meta span{display:inline-flex;align-items:center;gap:5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="stamp">Premortem · Gary Klein method</div>
+  <h1>ARdesign провалился. Ноябрь 2026.</h1>
+  <p class="sub">Прошло 6 месяцев с запланированного launch. Домен ardesign.by ведёт на 503. Revenue = 0. ООО «АйСоур» формально живо. Что произошло?</p>
+  <div class="meta">
+    <span>📅 Запуск анализа: 14 мая 2026</span>
+    <span>🎯 Target launch: середина августа 2026</span>
+    <span>🔍 Failure scenarios: 8</span>
+    <span>⚙️ Метод: prospective hindsight (Klein 2007)</span>
+  </div>
+</header>
+
+<div class="frame">
+  <strong>Frame: </strong><em>«Сейчас ноябрь 2026 года. Прошло 6 месяцев с launch. ARdesign не существует как работающий бизнес. Нет paying users, нет sellers, домен ведёт на 503 или редирект. ООО АйСоур формально живо, но revenue = 0. Что произошло?»</em>
+</div>
+
+<h2><span class="num">SYNTH</span> Синтез — что читать в первую очередь</h2>
+
+<div class="synth">
+  <h3>1. Most Likely Failure <span class="tag tag-likely">P ≈ 0.45</span></h3>
+  <p><strong>#6 Альфа-Банк Bottleneck.</strong> Solo-founder + sole-employee + sole-shareholder + foreign API outflows — это <strong>классический red-flag pattern для AML-офицеров любого банка в РБ</strong>. Альфа НЕ откажет, но 6-10 недель compliance review — <strong>норма</strong>, не исключение. БСБ Банк, Технобанк — то же самое. Без банк-счёта не подать BePaid, не получить revenue, не продолжить.</p>
+</div>
+
+<div class="synth">
+  <h3>2. Most Dangerous Failure <span class="tag tag-danger">P ≈ 0.20 · damage catastrophic</span></h3>
+  <p><strong>#7 МАРТ / Минсвязь блокировка домена.</strong> Менее вероятно (если БелГИЭ сделать честно), но damage больше: блокировка домена на 60 дней = <strong>effective endgame</strong>. SEO ranking сгорает, sellers default'аются, media narrative («заблокированный стартап») невозможно отмыть. Trigger trivial: один disgruntled user + хотлайн 115.</p>
+</div>
+
+<div class="synth">
+  <h3>3. The Hidden Assumption <span class="tag tag-hidden">root cause</span></h3>
+  <p><strong>«Я могу запараллелить все pre-launch блокеры — банк, БелГИЭ, BePaid, sellers, content — потому что у меня есть 90 дней.»</strong></p>
+  <p>На самом деле эти процессы строго <strong>sequential</strong> в РБ:</p>
+  <ol>
+    <li>Банк-счёт → 6-10 weeks</li>
+    <li>→ БелГИЭ filing (требует юр. адреса + банка) → 4-8 weeks</li>
+    <li>→ BePaid (требует банк-счёта + 3 мес истории) → 8-12 weeks</li>
+    <li>→ Public launch (требует БелГИЭ + BePaid)</li>
+  </ol>
+  <p>Реальный critical path: <strong>18-30 weeks, не 13</strong>. Честная launch date: <strong>декабрь 2026 — февраль 2027</strong>, не август.</p>
+</div>
+
+<div class="synth">
+  <h3>4. The Revised Plan <span class="tag tag-plan">action mapping</span></h3>
+  <table>
+    <thead><tr><th>#</th><th>Failure</th><th>Mitigation</th><th>Deadline</th></tr></thead>
+    <tbody>
+      <tr style="--accent:#f59e0b"><td>1</td><td>VPS procrastination</td><td>Купить VPS THIS WEEK (week of 14 May); поднять nginx с placeholder; домен на инфру</td><td>T+7d</td></tr>
+      <tr style="--accent:#ec4899"><td>2</td><td>Двор Беларуси</td><td>1 partner pilot в Бресте на 200 BYN (не 500); QR→email &lt;1% = abort оставшиеся events</td><td>T+30d</td></tr>
+      <tr style="--accent:#a855f7"><td>3</td><td>Burnout</td><td>SMM contractor 800 BYN/мес ДО launch + co-founder offer 5-10% equity маркетологу BY</td><td>T+14d</td></tr>
+      <tr style="--accent:#06b6d4"><td>4</td><td>Catalog 12 не 100</td><td>Pivot цели: 30 моделей в 3 категориях + 2 anchor brands; 2 photo-shoots по 250 BYN</td><td>T+45d</td></tr>
+      <tr style="--accent:#10b981"><td>5</td><td>BePaid отказ</td><td>Параллельно ЕРИП с первого дня банк-счёта; manual ЕРИП-invoice до approve BePaid</td><td>T+30d</td></tr>
+      <tr style="--accent:#ef4444"><td>6</td><td>Альфа bottleneck</td><td>Подать в Альфа + БСБ + Технобанк <strong>одновременно</strong>, не sequentially</td><td>T+7d</td></tr>
+      <tr style="--accent:#f97316"><td>7</td><td>МАРТ/Минсвязь</td><td>Public launch только после БелГИЭ confirmation в руках. Closed beta пока — yes; public — no</td><td>pre-launch</td></tr>
+      <tr style="--accent:#3b82f6"><td>8</td><td>Onliner copy</td><td>НЕ давать dev.by/Habr deep-dive до launch. SDK B2B outreach 5 mid-tier retailers до августа</td><td>pre-launch</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="synth">
+  <h3>5. Pre-Launch Checklist <span class="tag tag-check">5 must-verify</span></h3>
+  <ul class="check">
+    <li><strong>Bank account active</strong> — реальный business current account на ООО АйСоур, не personal Альфа карта. Test: payment from VPS provider visible on business statement.</li>
+    <li><strong>БелГИЭ confirmation в руках</strong> — paper certificate / email с № регистрации. Если still pending — public launch <strong>забыли</strong>, только invite-only beta.</li>
+    <li><strong>Payment rail tested with real 1 BYN charge</strong> — BePaid OR ЕРИП OR обоих. Test: реальная карта → `payment_orders.status='paid'` → email confirmation.</li>
+    <li><strong>Catalog ≥30 models в ≥3 категориях</strong> — repeat-visit не показывает identical inventory. Test: incognito session, scroll, count unique items.</li>
+    <li><strong>Cookie consent + Metrica gating verified</strong> — incognito DevTools Network: `mc.yandex.ru/metrika/tag.js` НЕ fires до consent accept.</li>
+  </ul>
+</div>
+
+<h2><span class="num">8</span> Failure deep-dives — детальные сценарии</h2>
+
+<div class="grid">
+
+  <div class="card" data-c="1">
+    <div class="severity"><span class="dot"></span>Probability medium · Damage high</div>
+    <h3><span class="n">#1</span> VPS Procrastination</h3>
+    <div class="story">Александр имеет работающий MVP на Linux, ООО зарегистрировано 7 мая, DEPLOY-RUNBOOK с 11 шагами. Bookmark на hoster.by checkout. "This weekend." Polishing feels like progress; provisioning feels like commitment. June: refactors. July: optimizes GLB -94.8%. August: rewrites dashboard. 250 BYN/мес "real money leaving" — keeps not signing up. БелГИЭ T-90 window closes silently. By October — "next month" 4 times. By November — closes pinned Firefox tab.</div>
+    <div class="pull"><div class="pull-label">Underlying assumption</div>Polishing code on localhost is launch progress — regulatory clock starts only after VPS+DNS live.</div>
+    <div class="signs"><div class="pull-label">Early warning signs</div>
+      <ol>
+        <li>By 1 June 2026 — no charge from hoster.by on bank statement.</li>
+        <li>`dig ardesign.by` returns NXDOMAIN 3 weeks past planned date.</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="card" data-c="2">
+    <div class="severity"><span class="dot"></span>Probability high · Damage medium</div>
+    <h3><span class="n">#2</span> «Двор Беларуси» Channel Failure</h3>
+    <div class="story">Event #1 Минск: 47 сканов QR, 41 на /try, <strong>2 email</strong> (один школьник, один конкурент). Event #2 Брест: стенд зажат фуд-кортом, 23 скана, 0 email. Event #3 Гомель: дождь +6°C, партнёр форс-мажор, 11 сканов, 1 email — администратор ТРЦ. Итого: 1500 BYN sunk + 3 weekends + 380 км, 3 лида, 0 paying. Двор — это discovery, не intent: люди приходят за драниками, не за диваном за 2000 BYN.</div>
+    <div class="pull"><div class="pull-label">Underlying assumption</div>«High foot traffic + wow-эффект AR» = качественные лиды. Реальность: интент к мебели формируется при ремонте/переезде, не на фестивале.</div>
+    <div class="signs"><div class="pull-label">Early warning signs</div>
+      <ol>
+        <li>На первом event QR→email &lt;1% — продолжил вместо pivot.</li>
+        <li>Партнёр после event #1 не привёл ни одного клиента в свой шоурум — канал мёртвый и для него.</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="card" data-c="3">
+    <div class="severity"><span class="dot"></span>Probability high · Damage high</div>
+    <h3><span class="n">#3</span> Founder Burnout Month 4</h3>
+    <div class="story">60-70 hr/wk × 3 месяца pre-launch. БелГИЭ filing + BePaid review + Двор activations по выходным = Sunday rule умер за 2 недели. 1500 BYN SMM buffer оказался wishful: usable freelancer = 700-900 BYN/мес. Advisor retainer 600 BYN/мес проиграл SMM. July: cognitive wall — commits flat 25/wk, но 60% trivial (README, deps). BePaid HMAC bug сидит 11 дней. By August 8: 4 дня без laptop. По месяцу — frozen project.</div>
+    <div class="pull"><div class="pull-label">Underlying assumption</div>1500 BYN one-time buffer + self-imposed rules заменяют organisational redundancy, когда нет второго человека с commit access.</div>
+    <div class="signs"><div class="pull-label">Early warning signs</div>
+      <ol>
+        <li>Commit composition shift: ratio trivial/substantive с 20/80 на 60/40 к 6-й неделе.</li>
+        <li>Sunday-rule breach в первые 14 дней post-launch — "just five minutes" reply = правило косметическое.</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="card" data-c="4">
+    <div class="severity"><span class="dot"></span>Probability high · Damage medium</div>
+    <h3><span class="n">#4</span> Catalog Stayed at 12 Models</h3>
+    <div class="story">Meshy AI math: $20 × 200 credits = 100 models. Реальность июля: 47 попыток, 12 принято, $80 потрачено. Pipeline graveyard: warped door handles, melted chair legs. Photos с Telegram чатов под флуоресцентом, без back-side. Average attempts/usable: 7. Average time/model: 4.8h, не 1. 5 сellers × 50 BYN/wk × 4w = 1000 BYN: 2 не загрузили, 2 загрузили 3 SKU, 1 refund'нул. Launch day: 12 models + 8 SKUs. 71% bounce. Repeat cohort видит то же — не возвращается.</div>
+    <div class="pull"><div class="pull-label">Underlying assumption</div>Meshy AI — content factory. Реально это content amplifier, требующий уже-хороших фото и уже-хорошего curation labor.</div>
+    <div class="signs"><div class="pull-label">Early warning signs</div>
+      <ol>
+        <li>Week 2 Meshy: attempts-per-usable &gt;3 (хит 7, рационализировано).</li>
+        <li>First paid seller week 1: 0 SKUs uploaded к пятнице — extension вместо refund.</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="card" data-c="5">
+    <div class="severity"><span class="dot"></span>Probability medium · Damage high</div>
+    <h3><span class="n">#5</span> BePaid Merchant Rejected</h3>
+    <div class="story">Late May 2026: application submitted. payment_orders table, HMAC-SHA256 webhook, idempotency keys — dev side ready. Has nowhere to POST. Week 4: risk team просит 3 мес bank statements (счёт открыт неделю назад). Week 8: MCC ambiguous, "AR e-commerce" не маппится в стандарт. Week 11: counter — personal guarantor + property collateral OR 6-month escrow ≈11,400 BYN. Week 12: rejection letter. ЕРИП fallback никогда не открыт — bet на BePaid. November: 47 trial users клик'нули "Оплатить", получили error toast, churned. 0 revenue.</div>
+    <div class="pull"><div class="pull-label">Underlying assumption</div>Payment processor underwrite-нёт new ООО без operating history — потому что product technically ready.</div>
+    <div class="signs"><div class="pull-label">Early warning signs</div>
+      <ol>
+        <li>Week 4 request — bank statements которых физически нет, application уже в salvage mode.</li>
+        <li>К week 6 нет parallel ЕРИП заявки — single-vendor dep с 12-week SLA = ticking time bomb.</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="card" data-c="6">
+    <div class="severity"><span class="dot"></span>Probability high · Damage high · MOST LIKELY</div>
+    <h3><span class="n">#6</span> Альфа-Банк AML Bottleneck</h3>
+    <div class="story">18 мая 2026: пришёл в Альфа, ожидал 1-2 недели. Получил 14-page compliance questionnaire. Через 3 недели — AML officer: 100% sole shareholder + sole director + sole payee = классический shell-company pattern. ОКЭД 62.01 vs 63.11 vs 47.91 — не классифицируют. Сертификат-переводы Cloudflare/Meshy/Anthropic ToS на русский: 380 BYN + 12 рабочих дней. Week 7: счёта нет. 2140 BYN business expenses прошли через personal card. BePaid требует банк-сертификат → блокирован. Week 10: application returned. Runway 0 в ноябре.</div>
+    <div class="pull"><div class="pull-label">Underlying assumption</div>Альфа-Банк РБ treat solo-founder AR/3D SaaS как normal IT ООО. Реально: solo + foreign-API + consumer payments = highest-scrutiny AML.</div>
+    <div class="signs"><div class="pull-label">Early warning signs</div>
+      <ol>
+        <li>Первый визит — supplementary AML questionnaire = НЕ standard IT-ООО file.</li>
+        <li>Любой запрос certified translations → 6+ weeks, не 2. Старт parallel БСБ Банк в тот же день.</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="card" data-c="7">
+    <div class="severity"><span class="dot"></span>Probability low · Damage catastrophic · MOST DANGEROUS</div>
+    <h3><span class="n">#7</span> МАРТ / Минсвязь Domain Block</h3>
+    <div class="story">14 октября 2026: ardesign.by public-faced 5 дней до T-21 buffer. Founder бросил soft-launch "БелГИЭ confirmation придёт со дня на день". Day 19: конкурент (Mile или 21vek) подал жалобу на хотлайн 115 — unregistered telecom service. Domain suspension 4 ноября. Параллельно МАРТ: пользователь requested deletion, cascade-anonymise пропустил denormalised reviews.author_name. Audit вытащил network traces — Yandex.Metrica fired before consent gate. Fines 1036 BYN + 60-day domain block. К январю 2027 runway burned, 2 seller partners defected.</div>
+    <div class="pull"><div class="pull-label">Underlying assumption</div>BY-регуляторы не заметят small beta launch до paperwork — backfill compliance во время soft-launch.</div>
+    <div class="signs"><div class="pull-label">Early warning signs</div>
+      <ol>
+        <li>БелГИЭ заявка в "на рассмотрении" &gt;14 дней без follow-up — silent waiting is not progress.</li>
+        <li>audit_log: 0 entries `metrica_fire` events vs production Metrica pageview counts — gate bypassed.</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="card" data-c="8">
+    <div class="severity"><span class="dot"></span>Probability medium · Damage high</div>
+    <h3><span class="n">#8</span> Onliner / 21vek Competitor Copy</h3>
+    <div class="story">June 2026: USDZ shipped, slogan trending, dev.by reporter pitched 2000-word feature. 45-минутное интервью, name-drop Meshy AI, chicken-and-egg explanation. July 3: статья + Habr cross-post, 14k views. July 12: Onliner's product team прочитал дважды. Они уже имеют 100k+ SKUs, in-house team 9 чел, BePaid pre-approved, 3 из 15 наших партнёров уже знакомы. Code copying не нужен — model-viewer Apache 2.0. September 22: "Onliner AR — примерь мебель дома." 21vek через 2 недели в beta. By November: slogan на 3 competitor landings, traffic 8k MAU vs Onliner 280k AR sessions. SDK B2B Plan B активирован, runway 14 → 4 мес.</div>
+    <div class="pull"><div class="pull-label">Underlying assumption</div>9-месячная фора на AR tooling = moat. На самом деле это free roadmap published к incumbents с 100× distribution.</div>
+    <div class="signs"><div class="pull-label">Early warning signs</div>
+      <ol>
+        <li>dev.by/vc.ru/Habr журналист просит technical deep-dive interview — incumbents читают для competitive intel.</li>
+        <li>Onliner/21vek job posting "WebAR", "model-viewer", "3D-каталог" на rabota.by/hh.ru — 90 дней до ship.</li>
+      </ol>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  <div>Premortem report · ARdesign launch · ООО «АйСоур» УНП 291943813</div>
+  <div>Generated 2026-05-14T19:15:05Z via <code>premortem</code> skill (Klein method). Companion: <code>docs/PRE-MORTEM.md</code> (probability table), <code>docs/ARCHITECTURE-AUDIT.md</code> (8-domain readiness).</div>
+</footer>
+
+</div>
+</body>
+</html>
