@@ -190,6 +190,7 @@ export function ModelPage() {
           ref={viewerRef}
           id="ar-viewer"
           src={product.model_url?.startsWith("pending:") ? undefined : product.model_url}
+          ios-src={product.model_url?.startsWith("pending:") || !product.model_url ? undefined : product.model_url.replace(/\.glb(\?.*)?$/i, ".usdz$1")}
           ar=""
           ar-modes="webxr scene-viewer quick-look"
           ar-scale="fixed"
