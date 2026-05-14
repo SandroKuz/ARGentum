@@ -141,6 +141,18 @@ bash scripts/monitor.sh  # quality gate
 - groq.com (LLM inference) — substitution Gemini, не addition; Gemini уже wired для AI-designer + payment-success emails; switching = эффорт без proven cost benefit
 - browser-use/video-use — Python automation; не Node стек, maintenance overhead для solo
 - Скрапинг конкурентов (Onliner / 21vek / Mile / AlfaShop) — robots.txt + TOS + legal risk в РБ; **строим directory мы OWN** (data/manufacturers-by-doors.csv + публичные регистры МАРТ / Торговый реестр)
+- addyosmani/agent-skills — MIT, language-agnostic markdown workflows. **Cherry-picked 3** в `.claude/skills/`: `test-driven-development`, `debugging-and-error-recovery`, `context-engineering` (закрывают gaps в нашем skill-set). Остальные 20 — process-frameworks, дублируют наши existing (pr-review-expert / performance-profiler / security-watch / product-launch-checklist).
+- Owl-Listener/designer-skills — design-field specific, у нас frontend-design + BRAND-KIT уже покрывают
+- victorbuto/claude-skills — generic bundle, дубликат разных существующих
+- CloudAI-X/claude-workflow-v2 — overlap с нашим docs/ORCHESTRATION.md
+- sickn33/antigravity-awesome-skills — awesome-list aggregator, cherry-pick'аем on-demand
+- VoltAgent/awesome-agent-skills — adopt-pattern (6 subagents уже взяты), ещё на on-demand
+- agentation.com / skills.sh — paid SaaS marketplace, cost-блокер для solo
+- claude-code-setup@claude-plugins-official — Claude Code plugin, можно установить только пользователем через /plugin; для проекта не критично
+- multica-ai/andrej-karpathy-skills — Karpathy guidelines уже инлайнены в CLAUDE.md § «Behavioral guardrails»
+- rohitg00/agentmemory — agent-memory framework, claude-mem уже отклонён (конфликт session-per-branch)
+- Google Doc — private, недоступен для WebFetch
+- neurofoo/agent-skills — small repo, нет proven track record
 - nexu-io/open-design — design tool разработчиков; у нас уже full design system в src/index.css
 - JuliusBrussee/caveman — Python research; не наш стек
 - ship-it.md — CLI deploy automation; у нас deploy/deploy-hoster.sh + smoke.sh уже работают
