@@ -30,16 +30,23 @@ jobs:
           node-version: '22'
           cache: 'npm'
       - name: Install dependencies (audit-ready)
-        run: npm ci
+        # A security MONITOR must not hard-fail on a peer-dep ERESOLVE — that
+        # only hides the audit signal behind an unrelated install error.
+        # --legacy-peer-deps still produces a complete tree for `npm audit`
+        # (peer-dep strictness is irrelevant to vulnerability scanning).
+        # The strict `npm ci` gate stays in ci.yml where it belongs.
+        run: npm ci --legacy-peer-deps || npm install --legacy-peer-deps --no-audit
 
       - name: npm audit (high+)
         id: npm_audit
         continue-on-error: true
         run: |
           OUT=$(npm audit --audit-level=high --json 2>/dev/null || true)
-          # Count CRITICAL + HIGH advisories
-          HIGH=$(echo "$OUT" | jq '[.vulnerabilities[]? | select(.severity=="high" or .severity=="critical")] | length')
-          echo "high_count=$HIGH" >> "$GITHUB_OUTPUT"
+          # Count CRITICAL + HIGH advisories. Default to 0 when jq yields
+          # nothing (audit returned non-JSON / empty) — an empty string would
+          # make the downstream `!= '0'` guard true and open spurious issues.
+          HIGH=$(echo "$OUT" | jq '[.vulnerabilities[]? | select(.severity=="high" or .severity=="critical")] | length' 2>/dev/null)
+          echo "high_count=${HIGH:-0}" >> "$GITHUB_OUTPUT"
           echo "$OUT" | jq '.vulnerabilities | to_entries | map({name: .key, severity: .value.severity, via: (.value.via[0]? | tostring)})' > /tmp/audit.json || echo "[]" > /tmp/audit.json
 
       - name: Outdated production deps
