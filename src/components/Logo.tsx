@@ -195,10 +195,10 @@ function ScanMark({ fill, accent }: { fill: string; accent: string }) {
 /** Variant 7 — ★ DEFAULT — THE BRAND MARK ★ "Portal".
  *  Designer-panel convergent pick, refined to world-class craft.
  *  A true-semicircle doorway/threshold (architectural = timeless, vs a
- *  parabola which reads cheap) + a Living-Coral object whose silhouette
- *  RHYMES with the arch (same curve language) so the placed object
- *  feels intentional, not pasted — gestalt cohesion is what separates
- *  unicorn-grade marks from icon-pack ones. One idea, geometric, one-
+ *  parabola which reads cheap) + a Living-Coral soft-box object placed
+ *  inside (founder A/B pick "B": neutral/universal — does not narrow the
+ *  brand to furniture; max 16px legibility; no "pill/tombstone" misread
+ *  that the earlier bar shape risked). One idea, geometric, one-
  *  colour- & dark-safe, holds at 16px. Premium "dimensional" treatment
  *  lives in public/logo-hero.svg (marketing only — never the core mark;
  *  no unicorn brand ships a 3D render as its logo). */
@@ -213,10 +213,7 @@ function PortalMark({ fill, accent }: { fill: string; accent: string }) {
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <path
-        d="M41,80 L41,63 Q41,55 50,55 Q59,55 59,63 L59,80 Z"
-        fill={accent}
-      />
+      <rect x="40" y="58" width="20" height="22" rx="4.5" fill={accent} />
     </g>
   );
 }
