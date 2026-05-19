@@ -63,8 +63,8 @@
 
 | Колор | Hex | Использование |
 |---|---|---|
-| **Charcoal** (logo fill, text) | `#3a3a3a` | Логотип, основной текст, иконки |
-| **Coral accent** (logo spark, CTA) | `#ff6b5b` | Spark blade, primary CTA |
+| **Deep Neutral** (logo fill, text) | `#2b2b2b` | Логотип, основной текст, иконки — сильнее figure-ground, премиальнее, мягче чистого чёрного |
+| **Living Coral** (logo spark, CTA) | `#ff6f61` | Spark-лопасть (верхняя/crown), primary CTA — теплота, оптимизм, «по-человечески» (Pantone 16-1546) |
 | **iOS Blue** (existing) | `#0071e3` | Active states, links, picker selected |
 
 ### Secondary

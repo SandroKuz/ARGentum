@@ -7,8 +7,11 @@
  *                       AR-bracket metaphor → "примерь в твоём пространстве".
  *   variant="cube"      isometric 3-face cube with 3 tonal stops.
  *                       Most universal, immediate 3D meaning.
- *   variant="spark"     ★ MY PICK ★ aperture with ONE coral-accent blade.
- *                       Keeps brand DNA + adds B2C warmth, stays print-safe.
+ *   variant="spark"     aperture + ONE Living-Coral blade (crown).
+ *                       Brand DNA + B2C warmth — superseded by portal.
+ *   variant="portal"    ★ DEFAULT — THE BRAND MARK ★ doorway/threshold
+ *                       + a Living-Coral object placed inside. Designer-
+ *                       panel pick: ownable, 16px-safe, product-verb.
  *   variant="monogram"  abstract A+R letterform monogram with negative-space.
  *                       Most distinctive, best as favicon / app-icon.
  *   variant="scan"      vectorised distillation of the photoreal "scan
@@ -22,7 +25,7 @@
  * Print-safe at any size, works on favicon AND billboard.
  */
 
-export type LogoVariant = "aperture" | "frame" | "cube" | "spark" | "monogram" | "scan";
+export type LogoVariant = "aperture" | "frame" | "cube" | "spark" | "monogram" | "scan" | "portal";
 
 interface LogoProps {
   size?: number;
@@ -34,14 +37,19 @@ interface LogoProps {
   variant?: LogoVariant;
 }
 
-export const LOGO_FILL = "#3a3a3a";
-export const LOGO_ACCENT = "#ff6b5b";   // Coral — single accent for "spark" + heading hover
+export const LOGO_FILL = "#2b2b2b";
+// Living Coral (Pantone 16-1546) — proven mass-appeal hue: warmth, optimism,
+// human connection, "по-человечески". Reads friendlier & less "alert-red"
+// than the prior #ff6b5b, and its warm temperature harmonises with the
+// deep neutral #2b2b2b (stronger figure-ground than the old washed #3a3a3a
+// → reads premium + confident, while staying softer than harsh pure black).
+export const LOGO_ACCENT = "#ff6f61";   // single accent for "spark" + heading hover
 
 export function LogoIcon({
   size = 40,
   className = "",
   fill = LOGO_FILL,
-  variant = "aperture",
+  variant = "portal",
 }: Pick<LogoProps, "size" | "className" | "variant"> & { fill?: string }) {
   return (
     <svg
@@ -60,6 +68,7 @@ export function LogoIcon({
       {variant === "spark"    && <SparkMark    fill={fill} accent={LOGO_ACCENT} />}
       {variant === "monogram" && <MonogramMark fill={fill} />}
       {variant === "scan"     && <ScanMark     fill={fill} accent={LOGO_ACCENT} />}
+      {variant === "portal"   && <PortalMark   fill={fill} accent={LOGO_ACCENT} />}
     </svg>
   );
 }
@@ -107,12 +116,17 @@ function CubeMark({ fill }: { fill: string }) {
   );
 }
 
-/** Variant 4 (recommended): aperture with ONE coral-accent blade.
- *  Keeps the recognisable brand mark + adds B2C warmth. The accent blade
- *  is at "11 o'clock" — naturally where the eye lands first. */
+/** Variant 4 — ★ THE BRAND MARK (default) ★ aperture with ONE coral blade.
+ *  Recognisable camera/vision metaphor (AR = "we let you SEE it") + B2C
+ *  warmth from a single Living-Coral accent. Perception psychology:
+ *  the accent sits at the TOP blade — the crown/12-o'clock position
+ *  carries the most visual authority, is the first fixation point in a
+ *  centred mark, and reads as a positive "spark/highlight" (not a missing
+ *  piece, which a bottom/side accent risks). Stable across favicon,
+ *  app-icon and every lockup. Flat 2-fill, print- & dark-safe. */
 function SparkMark({ fill, accent }: { fill: string; accent: string }) {
   const blades = Array.from({ length: 8 }, (_, i) => i * 45);
-  const accentIndex = 5; // 5×45 = 225° → upper-left blade. Eye-magnet position.
+  const accentIndex = 0; // rotate(0) → top blade (12 o'clock): crown / first-fixation / "spark".
   return (
     <g transform="translate(50,50)">
       {blades.map((angle, i) => (
@@ -178,6 +192,34 @@ function ScanMark({ fill, accent }: { fill: string; accent: string }) {
   );
 }
 
+/** Variant 7 — ★ DEFAULT — THE BRAND MARK ★ "Portal".
+ *  Designer-panel convergent pick (brand strategist + art director;
+ *  AR designer's RETICLE idea moved to the AR-loader motion instead).
+ *  A bold open-bottom doorway/threshold + ONE Living-Coral object
+ *  "placed" inside it. Reads: «внеси предмет в своё пространство» —
+ *  the product verb, and the doorway nods to the hero category.
+ *  Ownable (no competitor/category mark looks like this), one-colour-
+ *  & dark-safe, and the thick arch + solid coral block survive 16px
+ *  where line/aperture marks turn to mush.
+ *  Craft notes applied: arch stroke ≈13% of height; bottom opening
+ *  ≈55% of base (reads as doorway, not a horseshoe); coral block
+ *  optically centred and grounded near the base (doesn't float). */
+function PortalMark({ fill, accent }: { fill: string; accent: string }) {
+  return (
+    <g>
+      <path
+        d="M27,82 L27,40 Q27,17 50,17 Q73,17 73,40 L73,82"
+        fill="none"
+        stroke={fill}
+        strokeWidth="11"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <rect x="40" y="52" width="20" height="30" rx="3" fill={accent} />
+    </g>
+  );
+}
+
 export function Logo({
   size = 40,
   withText = true,
@@ -185,7 +227,7 @@ export function Logo({
   dark = false,
   layout = "vertical",
   className = "",
-  variant = "aperture",
+  variant = "portal",
 }: LogoProps) {
   const tc = textColor ?? (dark ? "#ffffff" : LOGO_FILL);
 
