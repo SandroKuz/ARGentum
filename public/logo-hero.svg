@@ -1,0 +1,43 @@
+<!-- PREMIUM PRESENTATION TREATMENT — hero / OG / marketing ONLY.
+     This is NOT the core logo. The canonical mark is the flat
+     public/logo.svg (used for favicon, app-icon, in-product).
+     Same construction as PortalMark, with a tasteful 2.5D treatment
+     (soft chamfer gradient + warm glow + faint floor reflection) —
+     the Stripe/Linear/Vercel marketing approach. No photoreal 3D:
+     no unicorn brand ships a render as its logo. Vector, scalable. -->
+<svg width="512" height="512" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="ARdesign">
+  <defs>
+    <linearGradient id="arch" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%"  stop-color="#3a3a40"/>
+      <stop offset="55%" stop-color="#2b2b2b"/>
+      <stop offset="100%" stop-color="#202022"/>
+    </linearGradient>
+    <linearGradient id="obj" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%"  stop-color="#ff8a72"/>
+      <stop offset="100%" stop-color="#f0584a"/>
+    </linearGradient>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="3.4" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="soft" x="-40%" y="-40%" width="180%" height="180%">
+      <feDropShadow dx="0" dy="2.2" stdDeviation="2.4" flood-color="#000000" flood-opacity="0.28"/>
+    </filter>
+  </defs>
+
+  <!-- faint floor reflection (premium product-shot cue, still vector) -->
+  <g transform="translate(0,170) scale(1,-1)" opacity="0.12">
+    <path d="M28,84 L28,46 A22,22 0 0 1 72,46 L72,84" fill="none" stroke="#2b2b2b" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M41,80 L41,63 Q41,55 50,55 Q59,55 59,63 L59,80 Z" fill="#ff6f61"/>
+  </g>
+
+  <!-- arch with soft chamfer gradient + gentle depth -->
+  <path d="M28,84 L28,46 A22,22 0 0 1 72,46 L72,84"
+        fill="none" stroke="url(#arch)" stroke-width="11"
+        stroke-linecap="round" stroke-linejoin="round" filter="url(#soft)"/>
+
+  <!-- placed object: warm glow + 2-stop fill -->
+  <g filter="url(#glow)">
+    <path d="M41,80 L41,63 Q41,55 50,55 Q59,55 59,63 L59,80 Z" fill="url(#obj)"/>
+  </g>
+</svg>

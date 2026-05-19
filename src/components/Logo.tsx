@@ -193,29 +193,30 @@ function ScanMark({ fill, accent }: { fill: string; accent: string }) {
 }
 
 /** Variant 7 — ★ DEFAULT — THE BRAND MARK ★ "Portal".
- *  Designer-panel convergent pick (brand strategist + art director;
- *  AR designer's RETICLE idea moved to the AR-loader motion instead).
- *  A bold open-bottom doorway/threshold + ONE Living-Coral object
- *  "placed" inside it. Reads: «внеси предмет в своё пространство» —
- *  the product verb, and the doorway nods to the hero category.
- *  Ownable (no competitor/category mark looks like this), one-colour-
- *  & dark-safe, and the thick arch + solid coral block survive 16px
- *  where line/aperture marks turn to mush.
- *  Craft notes applied: arch stroke ≈13% of height; bottom opening
- *  ≈55% of base (reads as doorway, not a horseshoe); coral block
- *  optically centred and grounded near the base (doesn't float). */
+ *  Designer-panel convergent pick, refined to world-class craft.
+ *  A true-semicircle doorway/threshold (architectural = timeless, vs a
+ *  parabola which reads cheap) + a Living-Coral object whose silhouette
+ *  RHYMES with the arch (same curve language) so the placed object
+ *  feels intentional, not pasted — gestalt cohesion is what separates
+ *  unicorn-grade marks from icon-pack ones. One idea, geometric, one-
+ *  colour- & dark-safe, holds at 16px. Premium "dimensional" treatment
+ *  lives in public/logo-hero.svg (marketing only — never the core mark;
+ *  no unicorn brand ships a 3D render as its logo). */
 function PortalMark({ fill, accent }: { fill: string; accent: string }) {
   return (
     <g>
       <path
-        d="M27,82 L27,40 Q27,17 50,17 Q73,17 73,40 L73,82"
+        d="M28,84 L28,46 A22,22 0 0 1 72,46 L72,84"
         fill="none"
         stroke={fill}
         strokeWidth="11"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <rect x="40" y="52" width="20" height="30" rx="3" fill={accent} />
+      <path
+        d="M41,80 L41,63 Q41,55 50,55 Q59,55 59,63 L59,80 Z"
+        fill={accent}
+      />
     </g>
   );
 }
