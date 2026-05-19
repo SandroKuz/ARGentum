@@ -48,7 +48,7 @@ export function LogoPreviewPage() {
               onClick={() => setPicked(v.id)}
               style={{
                 background: "#fff",
-                border: picked === v.id ? "2px solid #0071e3" : v.recommended ? "2px solid #ff6b5b" : "2px solid transparent",
+                border: picked === v.id ? "2px solid #0071e3" : v.recommended ? "2px solid #ff6f61" : "2px solid transparent",
                 borderRadius: 16,
                 padding: 24,
                 cursor: "pointer",
@@ -61,7 +61,7 @@ export function LogoPreviewPage() {
                 <span style={{
                   position: "absolute", top: 12, right: 12,
                   fontSize: 10, fontWeight: 700, color: "#fff",
-                  background: "#ff6b5b", padding: "3px 8px", borderRadius: 6,
+                  background: "#ff6f61", padding: "3px 8px", borderRadius: 6,
                   textTransform: "uppercase", letterSpacing: "0.06em",
                 }}>Рекомендую</span>
               )}

@@ -7,8 +7,9 @@
  *                       AR-bracket metaphor → "примерь в твоём пространстве".
  *   variant="cube"      isometric 3-face cube with 3 tonal stops.
  *                       Most universal, immediate 3D meaning.
- *   variant="spark"     ★ MY PICK ★ aperture with ONE coral-accent blade.
- *                       Keeps brand DNA + adds B2C warmth, stays print-safe.
+ *   variant="spark"     ★ DEFAULT — THE BRAND MARK ★ aperture + ONE
+ *                       Living-Coral blade at the top (crown position).
+ *                       Brand DNA + B2C warmth, print- & dark-safe.
  *   variant="monogram"  abstract A+R letterform monogram with negative-space.
  *                       Most distinctive, best as favicon / app-icon.
  *   variant="scan"      vectorised distillation of the photoreal "scan
@@ -34,14 +35,19 @@ interface LogoProps {
   variant?: LogoVariant;
 }
 
-export const LOGO_FILL = "#3a3a3a";
-export const LOGO_ACCENT = "#ff6b5b";   // Coral — single accent for "spark" + heading hover
+export const LOGO_FILL = "#2b2b2b";
+// Living Coral (Pantone 16-1546) — proven mass-appeal hue: warmth, optimism,
+// human connection, "по-человечески". Reads friendlier & less "alert-red"
+// than the prior #ff6b5b, and its warm temperature harmonises with the
+// deep neutral #2b2b2b (stronger figure-ground than the old washed #3a3a3a
+// → reads premium + confident, while staying softer than harsh pure black).
+export const LOGO_ACCENT = "#ff6f61";   // single accent for "spark" + heading hover
 
 export function LogoIcon({
   size = 40,
   className = "",
   fill = LOGO_FILL,
-  variant = "aperture",
+  variant = "spark",
 }: Pick<LogoProps, "size" | "className" | "variant"> & { fill?: string }) {
   return (
     <svg
@@ -107,12 +113,17 @@ function CubeMark({ fill }: { fill: string }) {
   );
 }
 
-/** Variant 4 (recommended): aperture with ONE coral-accent blade.
- *  Keeps the recognisable brand mark + adds B2C warmth. The accent blade
- *  is at "11 o'clock" — naturally where the eye lands first. */
+/** Variant 4 — ★ THE BRAND MARK (default) ★ aperture with ONE coral blade.
+ *  Recognisable camera/vision metaphor (AR = "we let you SEE it") + B2C
+ *  warmth from a single Living-Coral accent. Perception psychology:
+ *  the accent sits at the TOP blade — the crown/12-o'clock position
+ *  carries the most visual authority, is the first fixation point in a
+ *  centred mark, and reads as a positive "spark/highlight" (not a missing
+ *  piece, which a bottom/side accent risks). Stable across favicon,
+ *  app-icon and every lockup. Flat 2-fill, print- & dark-safe. */
 function SparkMark({ fill, accent }: { fill: string; accent: string }) {
   const blades = Array.from({ length: 8 }, (_, i) => i * 45);
-  const accentIndex = 5; // 5×45 = 225° → upper-left blade. Eye-magnet position.
+  const accentIndex = 0; // rotate(0) → top blade (12 o'clock): crown / first-fixation / "spark".
   return (
     <g transform="translate(50,50)">
       {blades.map((angle, i) => (
@@ -185,7 +196,7 @@ export function Logo({
   dark = false,
   layout = "vertical",
   className = "",
-  variant = "aperture",
+  variant = "spark",
 }: LogoProps) {
   const tc = textColor ?? (dark ? "#ffffff" : LOGO_FILL);
 
