@@ -7,9 +7,11 @@
  *                       AR-bracket metaphor → "примерь в твоём пространстве".
  *   variant="cube"      isometric 3-face cube with 3 tonal stops.
  *                       Most universal, immediate 3D meaning.
- *   variant="spark"     ★ DEFAULT — THE BRAND MARK ★ aperture + ONE
- *                       Living-Coral blade at the top (crown position).
- *                       Brand DNA + B2C warmth, print- & dark-safe.
+ *   variant="spark"     aperture + ONE Living-Coral blade (crown).
+ *                       Brand DNA + B2C warmth — superseded by portal.
+ *   variant="portal"    ★ DEFAULT — THE BRAND MARK ★ doorway/threshold
+ *                       + a Living-Coral object placed inside. Designer-
+ *                       panel pick: ownable, 16px-safe, product-verb.
  *   variant="monogram"  abstract A+R letterform monogram with negative-space.
  *                       Most distinctive, best as favicon / app-icon.
  *   variant="scan"      vectorised distillation of the photoreal "scan
@@ -23,7 +25,7 @@
  * Print-safe at any size, works on favicon AND billboard.
  */
 
-export type LogoVariant = "aperture" | "frame" | "cube" | "spark" | "monogram" | "scan";
+export type LogoVariant = "aperture" | "frame" | "cube" | "spark" | "monogram" | "scan" | "portal";
 
 interface LogoProps {
   size?: number;
@@ -47,7 +49,7 @@ export function LogoIcon({
   size = 40,
   className = "",
   fill = LOGO_FILL,
-  variant = "spark",
+  variant = "portal",
 }: Pick<LogoProps, "size" | "className" | "variant"> & { fill?: string }) {
   return (
     <svg
@@ -66,6 +68,7 @@ export function LogoIcon({
       {variant === "spark"    && <SparkMark    fill={fill} accent={LOGO_ACCENT} />}
       {variant === "monogram" && <MonogramMark fill={fill} />}
       {variant === "scan"     && <ScanMark     fill={fill} accent={LOGO_ACCENT} />}
+      {variant === "portal"   && <PortalMark   fill={fill} accent={LOGO_ACCENT} />}
     </svg>
   );
 }
@@ -189,6 +192,34 @@ function ScanMark({ fill, accent }: { fill: string; accent: string }) {
   );
 }
 
+/** Variant 7 — ★ DEFAULT — THE BRAND MARK ★ "Portal".
+ *  Designer-panel convergent pick (brand strategist + art director;
+ *  AR designer's RETICLE idea moved to the AR-loader motion instead).
+ *  A bold open-bottom doorway/threshold + ONE Living-Coral object
+ *  "placed" inside it. Reads: «внеси предмет в своё пространство» —
+ *  the product verb, and the doorway nods to the hero category.
+ *  Ownable (no competitor/category mark looks like this), one-colour-
+ *  & dark-safe, and the thick arch + solid coral block survive 16px
+ *  where line/aperture marks turn to mush.
+ *  Craft notes applied: arch stroke ≈13% of height; bottom opening
+ *  ≈55% of base (reads as doorway, not a horseshoe); coral block
+ *  optically centred and grounded near the base (doesn't float). */
+function PortalMark({ fill, accent }: { fill: string; accent: string }) {
+  return (
+    <g>
+      <path
+        d="M27,82 L27,40 Q27,17 50,17 Q73,17 73,40 L73,82"
+        fill="none"
+        stroke={fill}
+        strokeWidth="11"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <rect x="40" y="52" width="20" height="30" rx="3" fill={accent} />
+    </g>
+  );
+}
+
 export function Logo({
   size = 40,
   withText = true,
@@ -196,7 +227,7 @@ export function Logo({
   dark = false,
   layout = "vertical",
   className = "",
-  variant = "spark",
+  variant = "portal",
 }: LogoProps) {
   const tc = textColor ?? (dark ? "#ffffff" : LOGO_FILL);
 

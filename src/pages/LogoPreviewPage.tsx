@@ -14,7 +14,8 @@ import { Logo, type LogoVariant } from "../components/Logo";
 export function LogoPreviewPage() {
   const [picked, setPicked] = useState<LogoVariant>("spark");
   const variants: { id: LogoVariant; title: string; subtitle: string; vibe: string; recommended?: boolean }[] = [
-    { id: "spark",    title: "Spark",    subtitle: "Aperture + coral accent", vibe: "★ MY PICK ★ Brand DNA + B2C warmth · print-safe", recommended: true },
+    { id: "portal",   title: "Portal",   subtitle: "Doorway + placed object", vibe: "★ DEFAULT ★ Designer-panel pick · ownable · 16px-safe · product-verb", recommended: true },
+    { id: "spark",    title: "Spark",    subtitle: "Aperture + coral accent", vibe: "Brand DNA + B2C warmth (superseded by portal)" },
     { id: "scan",     title: "Scan",     subtitle: "Lens + point-cloud ring", vibe: "Vectorised key-visual · LiDAR/photo→3D DNA · scalable" },
     { id: "monogram", title: "Monogram", subtitle: "A+R negative space",      vibe: "Most distinctive · best favicon / app-icon" },
     { id: "aperture", title: "Aperture", subtitle: "8-blade diaphragm",       vibe: "Editorial · current · safe" },
