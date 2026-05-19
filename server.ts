@@ -3,6 +3,7 @@ import { createServer as createViteServer } from "vite";
 import http from "http";
 import { WebSocketServer, WebSocket } from "ws";
 import path from "path";
+import fs from "fs";
 import Database from "better-sqlite3";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
@@ -905,7 +906,84 @@ document.getElementById("f").addEventListener("submit",async e=>{
     app.use(vite.middlewares);
   } else {
     app.use(express.static(path.join(process.cwd(), "dist")));
-    app.get("*", (_req, res) => res.sendFile(path.join(process.cwd(), "dist/index.html")));
+
+    // ── SEO shell: per-product meta + JSON-LD injection ────────────────────
+    // The honest 80/20 of "SSR for SEO": we do NOT server-render the React
+    // tree (weeks of rewrite for 0 traffic). We DO inject the SEO-critical
+    // <title>, <meta description>, OG tags and Product/BreadcrumbList
+    // JSON-LD into the static dist/index.html for product routes, so AI
+    // crawlers (GPTBot/ClaudeBot/PerplexityBot/Googlebot) get correct
+    // structured data before JS runs. The SPA hydrates on top for humans.
+    const APP_URL = process.env.APP_URL || "https://ardesign.by";
+    const SHELL = fs.readFileSync(path.join(process.cwd(), "dist/index.html"), "utf8");
+    const esc = (s: string) => String(s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+    const PRODUCT_PATH = /^\/(?:m|model)\/(\d+)\/?$/;
+
+    app.get("*", (req, res) => {
+      const m = req.path.match(PRODUCT_PATH);
+      if (!m) return res.send(SHELL);
+      const id = parseInt(m[1], 10);
+      const p = stmts.getProductById.get(id) as
+        | { id: number; name: string; category: string; price: number;
+            thumbnail_url?: string; manufacturer_name?: string } | undefined;
+      if (!p) return res.send(SHELL);
+
+      const title = `${esc(p.name)} — примерить в AR | ARdesign`;
+      const desc  = `Примерьте «${esc(p.name)}» в дополненной реальности прямо в браузере — без приложения. Реальный размер в вашем интерьере до покупки. ARdesign, Беларусь.`;
+      const img   = p.thumbnail_url ? esc(p.thumbnail_url) : `${APP_URL}/og/product/${p.id}.svg`;
+      const canon = `${APP_URL}/model/${p.id}`;
+      const jsonld = JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "Product",
+        name: p.name,
+        category: p.category,
+        image: img,
+        brand: { "@type": "Brand", name: p.manufacturer_name || "ARdesign" },
+        offers: {
+          "@type": "Offer",
+          price: String(p.price),
+          priceCurrency: "BYN",
+          availability: "https://schema.org/InStock",
+          url: canon,
+        },
+        subjectOf: {
+          "@type": "3DModel",
+          encodingFormat: ["model/gltf-binary", "model/vnd.usdz+zip"],
+        },
+      });
+      const breadcrumb = JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Каталог", item: APP_URL },
+          { "@type": "ListItem", position: 2, name: p.category, item: `${APP_URL}/doors/${esc(p.category)}` },
+          { "@type": "ListItem", position: 3, name: p.name, item: canon },
+        ],
+      });
+
+      const head = [
+        `<title>${title}</title>`,
+        `<meta name="description" content="${desc}" />`,
+        `<link rel="canonical" href="${canon}" />`,
+        `<meta property="og:type" content="product" />`,
+        `<meta property="og:title" content="${title}" />`,
+        `<meta property="og:description" content="${desc}" />`,
+        `<meta property="og:image" content="${img}" />`,
+        `<meta property="og:url" content="${canon}" />`,
+        `<meta name="twitter:card" content="summary_large_image" />`,
+        `<script type="application/ld+json">${jsonld}</script>`,
+        `<script type="application/ld+json">${breadcrumb}</script>`,
+      ].join("\n    ");
+
+      // Replace the static <title> then inject the rest before </head>.
+      const html = SHELL
+        .replace(/<title>[\s\S]*?<\/title>/, "")
+        .replace("</head>", `    ${head}\n  </head>`);
+      res.setHeader("Cache-Control", "public, max-age=300, stale-while-revalidate=3600");
+      res.send(html);
+    });
   }
 
   // ── HTTP + WebSocket server ──────────────────────────────────────────────

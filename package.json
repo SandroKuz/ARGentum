@@ -23,7 +23,9 @@
     "optimize:glb": "tsx scripts/optimize-glb.ts",
     "optimize:glb:dry": "tsx scripts/optimize-glb.ts --dry-run",
     "convert:usdz": "tsx scripts/glb-to-usdz.ts",
-    "convert:usdz:force": "tsx scripts/glb-to-usdz.ts --force"
+    "convert:usdz:force": "tsx scripts/glb-to-usdz.ts --force",
+    "seo:audit": "tsx scripts/seo-audit.ts",
+    "seo:indexnow": "tsx scripts/seo-indexnow.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.88.0",

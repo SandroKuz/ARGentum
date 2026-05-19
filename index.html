@@ -50,6 +50,66 @@
     <meta name="twitter:description" content="Дополненная реальность для интерьера в Беларуси — примерь до покупки" />
     <meta name="twitter:image"       content="https://ardesign.by/og-image.svg" />
 
+    <!-- ── Structured data (JSON-LD) — primary GEO/AEO citability lever ──
+         AI engines (ChatGPT, Perplexity, Google AIO, Claude) weight
+         schema.org markup heavily when deciding what to cite. Static
+         Organization + WebSite + SoftwareApplication always present in
+         raw HTML (no SSR needed — crawlers read this before JS runs).
+         Per-product Product/BreadcrumbList JSON-LD is injected
+         server-side for /m/:id and /model/:id — see server.ts SEO shell. -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Organization",
+          "@id": "https://ardesign.by/#org",
+          "name": "ARdesign",
+          "legalName": "ООО «АйСоур»",
+          "url": "https://ardesign.by",
+          "logo": "https://ardesign.by/logo.svg",
+          "email": "support@ardesign.by",
+          "slogan": "Сначала примерь. Потом купи.",
+          "taxID": "291943813",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Брест",
+            "addressCountry": "BY"
+          },
+          "areaServed": { "@type": "Country", "name": "Belarus" }
+        },
+        {
+          "@type": "WebSite",
+          "@id": "https://ardesign.by/#website",
+          "url": "https://ardesign.by",
+          "name": "ARdesign",
+          "inLanguage": "ru-BY",
+          "publisher": { "@id": "https://ardesign.by/#org" },
+          "potentialAction": {
+            "@type": "SearchAction",
+            "target": "https://ardesign.by/?q={search_term_string}",
+            "query-input": "required name=search_term_string"
+          }
+        },
+        {
+          "@type": "SoftwareApplication",
+          "name": "ARdesign WebAR",
+          "applicationCategory": "ShoppingApplication",
+          "operatingSystem": "Web (iOS Quick Look, Android Scene Viewer, WebXR)",
+          "url": "https://ardesign.by",
+          "offers": {
+            "@type": "Offer",
+            "price": "19",
+            "priceCurrency": "BYN",
+            "description": "PRO-подписка: 200 AR-просмотров/мес + AI-дизайнер"
+          },
+          "featureList": "Примерка мебели, дверей, освещения и экстерьера в дополненной реальности прямо в браузере без установки приложения",
+          "publisher": { "@id": "https://ardesign.by/#org" }
+        }
+      ]
+    }
+    </script>
+
     <!-- Dark mode theme color -->
     <meta name="theme-color" content="#0071e3" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#1a1a2e" media="(prefers-color-scheme: dark)" />
