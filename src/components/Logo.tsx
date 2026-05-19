@@ -11,12 +11,18 @@
  *                       Keeps brand DNA + adds B2C warmth, stays print-safe.
  *   variant="monogram"  abstract A+R letterform monogram with negative-space.
  *                       Most distinctive, best as favicon / app-icon.
+ *   variant="scan"      vectorised distillation of the photoreal "scan
+ *                       aperture" key visual: a clean lens silhouette
+ *                       (survives 16px) + a point-cloud ring (LiDAR/
+ *                       photo→3D DNA) + ONE coral focal dot. Keeps the
+ *                       cinematic concept but is reproducible & scalable
+ *                       — unlike the raster render it derives from.
  *
- * All variants: flat fills, no gradients (except spark uses 2 fills), no shadows.
+ * All variants: flat fills, no gradients (spark+scan use 2 fills), no shadows.
  * Print-safe at any size, works on favicon AND billboard.
  */
 
-export type LogoVariant = "aperture" | "frame" | "cube" | "spark" | "monogram";
+export type LogoVariant = "aperture" | "frame" | "cube" | "spark" | "monogram" | "scan";
 
 interface LogoProps {
   size?: number;
@@ -53,6 +59,7 @@ export function LogoIcon({
       {variant === "cube"     && <CubeMark     fill={fill} />}
       {variant === "spark"    && <SparkMark    fill={fill} accent={LOGO_ACCENT} />}
       {variant === "monogram" && <MonogramMark fill={fill} />}
+      {variant === "scan"     && <ScanMark     fill={fill} accent={LOGO_ACCENT} />}
     </svg>
   );
 }
@@ -131,6 +138,42 @@ function MonogramMark({ fill }: { fill: string }) {
       <path d="M-30,28 L-10,-32 L10,-32 L-2,28 L-12,28 L-9,18 L-21,18 L-24,28 Z M-18,8 L-13,8 L-15.5,-2 Z" fillRule="evenodd" />
       {/* R — right vertical with bowl + leg */}
       <path d="M10,-32 L24,-32 C32,-32 36,-26 36,-19 C36,-13 33,-8 28,-6 L37,28 L26,28 L19,-2 L18,-2 L18,28 L10,28 Z M18,-23 L18,-10 L22,-10 C25,-10 27,-13 27,-16 C27,-20 25,-23 22,-23 Z" fillRule="evenodd" />
+    </g>
+  );
+}
+
+/** Variant 6: vectorised "scan aperture".
+ *  Distillation of the photoreal key-visual the founder shared. Three
+ *  layers, each with a job at a different zoom level:
+ *   • Lens silhouette (stroke) — the recognisable mark; an eye/aperture
+ *     that survives favicon 16px where dot textures die.
+ *   • Point-cloud ring (30 dots) — the LiDAR / photo→3D brand DNA from
+ *     the render; reads as scan texture large, degrades to a soft halo
+ *     small (harmless, not noise).
+ *   • One coral focal dot at centre — brand accent + eye-magnet + the
+ *     "focus → примерь" semantic; visible at every size. */
+function ScanMark({ fill, accent }: { fill: string; accent: string }) {
+  const N = 30;
+  const dots = Array.from({ length: N }, (_, i) => {
+    const a = (i / N) * Math.PI * 2;
+    const x = +(44 * Math.cos(a)).toFixed(2);
+    const y = +(29 * Math.sin(a)).toFixed(2);
+    const r = +(1.15 + 0.55 * Math.abs(Math.sin(2 * a))).toFixed(2);
+    return { x, y, r };
+  });
+  return (
+    <g transform="translate(50,50)">
+      {dots.map((d, i) => (
+        <circle key={i} cx={d.x} cy={d.y} r={d.r} fill={fill} />
+      ))}
+      <path
+        d="M-33,0 C-20,-20 20,-20 33,0 C20,20 -20,20 -33,0 Z"
+        fill="none"
+        stroke={fill}
+        strokeWidth="5"
+        strokeLinejoin="round"
+      />
+      <circle cx="0" cy="0" r="5" fill={accent} />
     </g>
   );
 }
