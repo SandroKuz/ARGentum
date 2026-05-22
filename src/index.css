@@ -6108,10 +6108,12 @@ h1, h2, h3, h4, h5 {
   --hx-ink: #f5f7fc; --hx-ink-2: rgba(245,247,252,.64); --hx-ink-3: rgba(245,247,252,.40);
   --hx-line: rgba(255,255,255,.08); --hx-line-2: rgba(255,255,255,.14);
   --hx-blue: #3b82f6; --hx-amber: #fb923c; --hx-amber-d: #f97316; --hx-green: #22c55e;
-  min-height: 100dvh; background: var(--hx-bg); color: var(--hx-ink);
-  font-family: var(--font-body);
+  min-height: 100dvh; height: 100dvh; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  background: var(--hx-bg); color: var(--hx-ink);
+  font-family: var(--font-body); scrollbar-width: none;
   padding-bottom: calc(72px + env(safe-area-inset-bottom));
 }
+.catalog-v3::-webkit-scrollbar { display: none; }
 @keyframes cx-fade-up { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 @keyframes cx-shimmer { 0% { background-position: -340px 0; } 100% { background-position: 340px 0; } }
 

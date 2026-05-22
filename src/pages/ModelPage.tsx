@@ -310,14 +310,6 @@ export function ModelPage() {
             value={selectedHex}
             onChange={setSelectedHex}
           />
-          <ArCustomize
-            category={product.category}
-            width_mm={product.width_mm}
-            height_mm={product.height_mm}
-            depth_mm={product.depth_mm}
-            value={customize}
-            onChange={setCustomize}
-          />
         </div>
       )}
 
@@ -369,12 +361,6 @@ export function ModelPage() {
             thumbnail={product.thumbnail_url}
             productName={product.name}
           />
-        </div>
-      )}
-
-      {!inAr && (
-        <div className="model-reviews-wrap">
-          <ProductReviews productId={product.id} arUsed={arWasPlaced} />
         </div>
       )}
 
