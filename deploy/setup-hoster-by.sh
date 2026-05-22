@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # ================================================================
-#  ARGentum — Первоначальная настройка сервера hoster.by
-#  OS: Ubuntu 22.04 LTS / Ubuntu 24.04 LTS
-#  Запуск: sudo bash setup-hoster-by.sh
+#  ARdesign — первичная настройка + деплой на чистый Ubuntu VPS
+#  Провайдер: cloudvps.by (BeCloud) · OS: Ubuntu 24.04 / 22.04 LTS
+#  Запуск: из КОРНЯ склонированного репозитория, от root:
+#     sudo bash deploy/setup-hoster-by.sh
+#  (имя файла историческое; скрипт провайдер-агностичен)
 # ================================================================
 set -euo pipefail
 
@@ -11,124 +13,148 @@ APP_USER="ardesign"
 APP_DIR="/var/www/ardesign"
 NODE_VERSION="22"
 
+# Корень репозитория = родитель каталога этого скрипта
+REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
 RED='\033[0;31m'; GREEN='\033[0;32m'; YELLOW='\033[1;33m'; NC='\033[0m'
 log()  { echo -e "${GREEN}▸ $*${NC}"; }
 warn() { echo -e "${YELLOW}⚠  $*${NC}"; }
 die()  { echo -e "${RED}✗ $*${NC}"; exit 1; }
 
-[[ $EUID -ne 0 ]] && die "Запустите от root: sudo bash $0"
+[[ $EUID -ne 0 ]] && die "Запустите от root: sudo bash deploy/setup-hoster-by.sh"
+[[ -f "$REPO_DIR/server.ts" ]] || die "server.ts не найден в $REPO_DIR — запускайте из корня склонированного репозитория"
 
-log "=== ARGentum Setup для hoster.by ==="
-log "Домен: $DOMAIN | Директория: $APP_DIR"
+log "=== ARdesign setup + deploy ==="
+log "Репозиторий: $REPO_DIR | Домен: $DOMAIN | App dir: $APP_DIR"
 
-# ── 1. Обновление системы ────────────────────────────────────────
+# ── 1. Система ───────────────────────────────────────────────────
 log "Обновление пакетов..."
+export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq && apt-get upgrade -y -qq
 
-# ── 2. Базовые инструменты ───────────────────────────────────────
+# ── 2. Базовые пакеты ────────────────────────────────────────────
 log "Установка базовых пакетов..."
 apt-get install -y -qq \
-  curl wget git unzip htop \
+  curl wget git unzip htop rsync \
   ufw fail2ban \
   nginx certbot python3-certbot-nginx \
-  build-essential
+  build-essential python3 sqlite3
 
 # ── 3. Node.js LTS ───────────────────────────────────────────────
-log "Установка Node.js $NODE_VERSION LTS..."
-curl -fsSL https://deb.nodesource.com/setup_${NODE_VERSION}.x | bash -
-apt-get install -y nodejs
-node --version && npm --version
+if ! command -v node >/dev/null || [[ "$(node -v 2>/dev/null | cut -dv -f2 | cut -d. -f1)" != "$NODE_VERSION" ]]; then
+  log "Установка Node.js $NODE_VERSION LTS..."
+  curl -fsSL "https://deb.nodesource.com/setup_${NODE_VERSION}.x" | bash -
+  apt-get install -y nodejs
+fi
+log "Node $(node -v) / npm $(npm -v)"
 
 # ── 4. Пользователь приложения ───────────────────────────────────
-log "Создание пользователя $APP_USER..."
+log "Пользователь $APP_USER + каталог $APP_DIR..."
 id "$APP_USER" &>/dev/null || useradd -m -s /bin/bash "$APP_USER"
 mkdir -p "$APP_DIR"
-chown "$APP_USER:$APP_USER" "$APP_DIR"
 
-# ── 5. Firewall (UFW) ────────────────────────────────────────────
-log "Настройка UFW..."
-ufw --force reset
-ufw default deny incoming
-ufw default allow outgoing
-ufw allow ssh
-ufw allow 80/tcp
-ufw allow 443/tcp
+# ── 5. Деплой кода (repo → APP_DIR) ──────────────────────────────
+log "Копирование кода в $APP_DIR..."
+rsync -a --delete \
+  --exclude='.git' --exclude='node_modules' --exclude='dist' \
+  --exclude='.env' --exclude='.env.production' \
+  --exclude='*.db' --exclude='*.db-*' \
+  "$REPO_DIR/" "$APP_DIR/"
+chown -R "$APP_USER:$APP_USER" "$APP_DIR"
+
+# ── 6. .env.production (генерируем, если нет) ─────────────────────
+ENV_FILE="$APP_DIR/.env.production"
+if [[ ! -f "$ENV_FILE" ]]; then
+  log "Генерация $ENV_FILE (JWT_SECRET — случайный)..."
+  JWT="$(openssl rand -hex 32)"
+  INVITE="$(openssl rand -hex 8)"
+  cat > "$ENV_FILE" <<EOF
+# Сгенерировано setup-скриптом $(date -u +%Y-%m-%dT%H:%M:%SZ)
+NODE_ENV=production
+PORT=3000
+HOST=127.0.0.1
+JWT_SECRET=$JWT
+ALLOWED_ORIGINS=https://$DOMAIN,https://www.$DOMAIN
+APP_URL=https://$DOMAIN
+API_URL=https://$DOMAIN
+
+# Закрытая бета: сайт показывает Coming Soon с email-capture.
+# СНЯТЬ (CLOSED_BETA=0 или удалить) ТОЛЬКО после подтверждения БелГИЭ на бумаге.
+CLOSED_BETA=1
+CLOSED_BETA_INVITE_CODE=$INVITE
+
+# ── Заполнить по мере подключения сервисов (можно позже) ──
+# BEPAID_SHOP_ID=
+# BEPAID_SHOP_KEY=
+# R2_BUCKET=
+# R2_ACCESS_KEY_ID=
+# R2_SECRET_ACCESS_KEY=
+# R2_ENDPOINT=
+# SMTP_HOST=
+# SMTP_USER=
+# SMTP_PASS=
+# MESHY_API_KEY=
+# GEMINI_API_KEY=
+# SENTRY_DSN=
+EOF
+  chown "$APP_USER:$APP_USER" "$ENV_FILE"
+  chmod 600 "$ENV_FILE"
+  warn "Invite-код закрытой беты: $INVITE  (вход: https://$DOMAIN/?invite=$INVITE)"
+else
+  log ".env.production уже есть — не трогаю"
+fi
+
+# ── 7. Сборка (от имени app-пользователя) ────────────────────────
+log "npm ci + build + USDZ (это 2-5 минут)..."
+sudo -u "$APP_USER" bash -lc "cd '$APP_DIR' && npm ci --include=dev && npm run build && npm run convert:usdz" \
+  || die "Сборка упала — смотрите вывод выше"
+
+# ── 8. UFW ───────────────────────────────────────────────────────
+log "Файрвол UFW..."
+ufw --force reset >/dev/null
+ufw default deny incoming >/dev/null
+ufw default allow outgoing >/dev/null
+ufw allow ssh >/dev/null
+ufw allow 80/tcp >/dev/null
+ufw allow 443/tcp >/dev/null
 ufw --force enable
 ufw status
 
-# ── 6. Fail2ban ──────────────────────────────────────────────────
-log "Настройка fail2ban..."
+# ── 9. fail2ban ──────────────────────────────────────────────────
+log "fail2ban..."
 cat > /etc/fail2ban/jail.local <<'EOF'
 [DEFAULT]
 bantime  = 3600
 findtime = 600
 maxretry = 5
-
 [sshd]
 enabled = true
-
-[nginx-http-auth]
-enabled = true
-
-[nginx-limit-req]
-enabled  = true
-filter   = nginx-limit-req
-logpath  = /var/log/nginx/error.log
-maxretry = 10
 EOF
-systemctl enable fail2ban && systemctl restart fail2ban
+systemctl enable fail2ban >/dev/null && systemctl restart fail2ban
 
-# ── 7. Nginx конфигурация ────────────────────────────────────────
-log "Настройка nginx..."
+# ── 10. Nginx (HTTP-first; SSL добавит certbot позже) ────────────
+log "Nginx (HTTP)..."
+mkdir -p /var/www/certbot
 cat > /etc/nginx/sites-available/ardesign <<EOF
 server {
     listen 80;
+    listen [::]:80;
     server_name $DOMAIN www.$DOMAIN;
+
     location /.well-known/acme-challenge/ { root /var/www/certbot; }
-    location / { return 301 https://\$host\$request_uri; }
-}
-
-server {
-    listen 443 ssl http2;
-    server_name $DOMAIN www.$DOMAIN;
-
-    ssl_certificate     /etc/letsencrypt/live/$DOMAIN/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/$DOMAIN/privkey.pem;
-    ssl_protocols       TLSv1.2 TLSv1.3;
-    ssl_ciphers         ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384;
-    ssl_session_cache   shared:SSL:10m;
-    ssl_session_timeout 1d;
-    ssl_stapling        on;
-    ssl_stapling_verify on;
-
-    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload" always;
-    add_header X-Frame-Options DENY always;
-    add_header X-Content-Type-Options nosniff always;
-    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
 
     root $APP_DIR/dist;
     index index.html;
 
-    # GLB/GLTF модели — долгий кэш
-    location ~* \.(glb|gltf|usdz)$ {
+    location ~* \.(glb|gltf|usdz)\$ {
         root $APP_DIR/public;
         expires 30d;
         add_header Cache-Control "public, immutable";
         add_header Access-Control-Allow-Origin "*";
-        gzip off; # бинарные файлы не сжимаем
+        gzip off;
     }
+    location /assets/ { expires 1y; add_header Cache-Control "public, immutable"; gzip_static on; }
 
-    # Статика — долгий кэш
-    location /assets/ {
-        expires 1y;
-        add_header Cache-Control "public, immutable";
-        gzip_static on;
-    }
-
-    # security.txt
-    location /.well-known/security.txt { alias $APP_DIR/public/security.txt; }
-
-    # API → Node.js
     location /api/ {
         proxy_pass         http://127.0.0.1:3000;
         proxy_http_version 1.1;
@@ -142,59 +168,39 @@ server {
         proxy_buffering    off;
         client_max_body_size 20m;
     }
+    location /ws { proxy_pass http://127.0.0.1:3000; proxy_http_version 1.1; proxy_set_header Upgrade \$http_upgrade; proxy_set_header Connection "upgrade"; proxy_set_header Host \$host; }
 
-    # SPA
-    location / {
-        try_files \$uri \$uri/ /index.html;
-        expires -1;
-        add_header Cache-Control "no-store";
-    }
-
+    location / { try_files \$uri \$uri/ /index.html; expires -1; add_header Cache-Control "no-store"; }
     location ~ /\. { deny all; }
 
-    gzip on;
-    gzip_vary on;
+    gzip on; gzip_vary on;
     gzip_types text/plain text/css application/json application/javascript text/xml application/xml image/svg+xml;
     client_max_body_size 20m;
     access_log /var/log/nginx/ardesign-access.log;
     error_log  /var/log/nginx/ardesign-error.log;
 }
 EOF
-
 ln -sf /etc/nginx/sites-available/ardesign /etc/nginx/sites-enabled/
 rm -f /etc/nginx/sites-enabled/default
 nginx -t && systemctl reload nginx
 
-# ── 8. SSL Let's Encrypt ─────────────────────────────────────────
-log "Получение SSL-сертификата..."
-mkdir -p /var/www/certbot
-warn "Убедитесь что DNS A-запись $DOMAIN → $(curl -s ifconfig.me) настроена!"
-read -rp "Нажмите Enter после настройки DNS, Ctrl+C для отмены..."
-certbot --nginx -d "$DOMAIN" -d "www.$DOMAIN" \
-  --non-interactive --agree-tos \
-  --email "admin@$DOMAIN" \
-  --redirect
-
-# Автообновление
-echo "0 12 * * * root certbot renew --quiet --post-hook 'systemctl reload nginx'" \
-  > /etc/cron.d/certbot-renew
-
-# ── 9. Systemd сервис ────────────────────────────────────────────
-log "Настройка systemd-сервиса..."
+# ── 11. systemd-сервис ───────────────────────────────────────────
+log "systemd-сервис ardesign..."
+TSX_BIN="$APP_DIR/node_modules/.bin/tsx"
+[[ -x "$TSX_BIN" ]] || die "tsx не найден ($TSX_BIN) — npm ci с devDeps не отработал"
 cat > /etc/systemd/system/ardesign.service <<EOF
 [Unit]
-Description=ARGentum Node.js
+Description=ARdesign Node.js
 After=network.target
 
 [Service]
 Type=simple
 User=$APP_USER
 WorkingDirectory=$APP_DIR
-ExecStart=/usr/bin/node --import tsx $APP_DIR/server.ts
+ExecStart=$TSX_BIN server.ts
 Restart=always
 RestartSec=5
-Environment=NODE_ENV=production
-EnvironmentFile=$APP_DIR/.env
+EnvironmentFile=$APP_DIR/.env.production
 StandardOutput=journal
 StandardError=journal
 SyslogIdentifier=ardesign
@@ -207,46 +213,47 @@ LimitNOFILE=65536
 [Install]
 WantedBy=multi-user.target
 EOF
-
 systemctl daemon-reload
 systemctl enable ardesign
+systemctl restart ardesign
+sleep 3
 
-# ── 10. Логротация ───────────────────────────────────────────────
+# ── 12. Логротация + бэкап SQLite ────────────────────────────────
 cat > /etc/logrotate.d/ardesign <<'EOF'
 /var/log/nginx/ardesign-*.log {
-    daily
-    missingok
-    rotate 30
-    compress
-    delaycompress
-    notifempty
-    sharedscripts
-    postrotate
-        [ -f /var/run/nginx.pid ] && kill -USR1 $(cat /var/run/nginx.pid)
-    endscript
+    daily missingok rotate 30 compress delaycompress notifempty sharedscripts
+    postrotate [ -f /var/run/nginx.pid ] && kill -USR1 $(cat /var/run/nginx.pid); endscript
 }
 EOF
-
-# ── 11. Резервные копии БД ───────────────────────────────────────
-log "Настройка бэкапов SQLite..."
 mkdir -p /var/backups/ardesign
 cat > /usr/local/bin/ardesign-backup.sh <<EOF
 #!/bin/bash
 BACKUP_DIR=/var/backups/ardesign
 DB_FILE=$APP_DIR/database.db
 DATE=\$(date +%Y%m%d_%H%M)
-sqlite3 "\$DB_FILE" ".backup '\$BACKUP_DIR/db_\$DATE.sqlite'"
+[ -f "\$DB_FILE" ] && sqlite3 "\$DB_FILE" ".backup '\$BACKUP_DIR/db_\$DATE.sqlite'"
 find "\$BACKUP_DIR" -name "*.sqlite" -mtime +30 -delete
-echo "[\$DATE] Backup OK: \$BACKUP_DIR/db_\$DATE.sqlite" >> /var/log/ardesign-backup.log
+echo "[\$DATE] backup ok" >> /var/log/ardesign-backup.log
 EOF
 chmod +x /usr/local/bin/ardesign-backup.sh
 echo "0 3 * * * root /usr/local/bin/ardesign-backup.sh" > /etc/cron.d/ardesign-backup
 
-log "=== Настройка завершена ==="
+# ── 13. Smoke ────────────────────────────────────────────────────
+log "Проверка сервиса..."
+if curl -fsS http://127.0.0.1:3000/api/health >/dev/null 2>&1; then
+  log "✓ /api/health отвечает — Node-сервис жив"
+else
+  warn "Сервис не ответил на /api/health. Логи: journalctl -u ardesign -n 50 --no-pager"
+fi
+
 echo ""
-echo "Следующие шаги:"
-echo "  1. Скопируйте файлы: scp -r ./dist $APP_USER@$DOMAIN:$APP_DIR/"
-echo "  2. Создайте .env: cp .env.example $APP_DIR/.env && nano $APP_DIR/.env"
-echo "  3. Запустите сервис: systemctl start ardesign"
-echo "  4. Проверьте: systemctl status ardesign"
-echo "  5. Откройте: https://$DOMAIN"
+log "=== Готово (HTTP). Дальше: ==="
+echo "  1. Прописать DNS A-записи $DOMAIN, www, api → $(curl -s ifconfig.me 2>/dev/null || echo 'IP_СЕРВЕРА')"
+echo "  2. Дождаться propagation (dig +short $DOMAIN должен вернуть IP сервера)"
+echo "  3. Выпустить TLS:"
+echo "       certbot --nginx -d $DOMAIN -d www.$DOMAIN --non-interactive --agree-tos -m admin@$DOMAIN --redirect"
+echo "       echo \"0 12 * * * root certbot renew --quiet --post-hook 'systemctl reload nginx'\" > /etc/cron.d/certbot-renew"
+echo "  4. Проверить: curl -I https://$DOMAIN  и  curl https://$DOMAIN/api/health"
+echo "  5. Статус: systemctl status ardesign --no-pager"
+echo ""
+warn "CLOSED_BETA=1 → сайт показывает Coming Soon. Снять ТОЛЬКО после БелГИЭ."
