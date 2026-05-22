@@ -64,7 +64,9 @@
 | Колор | Hex | Использование |
 |---|---|---|
 | **Deep Neutral** (logo fill, text) | `#2b2b2b` | Логотип, основной текст, иконки — сильнее figure-ground, премиальнее, мягче чистого чёрного |
-| **Living Coral** (logo spark, CTA) | `#ff6f61` | Spark-лопасть (верхняя/crown), primary CTA — теплота, оптимизм, «по-человечески» (Pantone 16-1546) |
+| **Living Coral** (logo object, CTA) | `#ff6f61` | Portal-объект (soft-box внутри арки), primary CTA — теплота, оптимизм, «по-человечески» (Pantone 16-1546) |
+
+> **ФИНАЛЬНЫЙ ЗНАК: `portal`** (дефолт в `Logo.tsx`). Дверь/порог (истинная полуокружность) + Living-Coral soft-box «внесён в пространство». Выбран дизайн-панелью (2/3) + Советом (единогласно) + A/B формы объекта (founder pick «B» — нейтрально, не сужает scope, держит 16px). Каноничный плоский знак — `public/logo.svg`; премиум-подача для hero/OG/маркетинга — `public/logo-hero.svg` (НЕ ядро-знак). 3D-рендер логотипом не является ни у одного бренда уровня единорога.
 | **iOS Blue** (existing) | `#0071e3` | Active states, links, picker selected |
 
 ### Secondary

@@ -1,9 +1,23 @@
 # VPS-Day Playbook — день когда покупаешь VPS
 
-> **Когда читать**: за 30 минут до покупки VPS на hoster.by. Распечатать или открыть на втором экране.
-> **Цель**: за 90 минут от «купил VPS» до «ardesign.by показывает Coming Soon с email capture».
+> **Провайдер: cloudvps.by** (облачный VPS на дата-центре **BeCloud**, РБ).
+> hoster.by отпал — cloudvps по комплаенсу даже лучше: BeCloud = national-grade
+> РБ ЦОД Tier III+, закрывает закон 1019/2024 (PII на территории РБ). См.
+> анализ провайдера ниже.
+> **Тип:** это ОБЛАЧНЫЙ VPS (KVM-виртуалка на облачной платформе), не «кусок
+> одной коробки». Плюсы: resize на лету (под scaling-триггеры), снапшоты,
+> обычно выше аптайм. Для деплоя разницы НОЛЬ — тот же Ubuntu + root + SSH.
+> ⚠️ «Облачный» ≠ авто-HA: это всё равно один инстанс, если не доплатил за
+> отказоустойчивость. Реальные плюсы — resize + снапшоты + гибкий биллинг.
+> **Когда читать**: за 30 минут до покупки. Распечатать или открыть на 2-м экране.
+> **Цель**: за 90 минут от «купил» до «ardesign.by показывает Coming Soon с email capture».
 > **Premortem context**: закрывает Risk #1 (VPS procrastination — most common solo-founder failure).
-> **Companion**: `deploy/setup-hoster-by.sh` (главный скрипт), `docs/DEPLOY-RUNBOOK.md` (полный 11-step), `docs/legal/BANK-APPLICATION-PACK.md` (параллельно идут).
+> **Companion**: `deploy/setup-hoster-by.sh` (главный скрипт — Ubuntu-агностичен, имя историческое, пойдёт на любом Ubuntu+root), `docs/DEPLOY-RUNBOOK.md` (полный 11-step), `docs/legal/BANK-APPLICATION-PACK.md` (параллельно идут).
+
+## Контроль-панель (ISPmanager / FastPanel)?
+
+**НЕ брать. Чистый Ubuntu без панелей.** ISPmanager/FastPanel — для shared/LAMP/PHP-хостинга (домены, почта, MySQL, FTP через GUI). Наш стек — один Node-app + SQLite + git+systemd+nginx; всё, что делает панель, уже автоматизировано `setup-hoster-by.sh`. Панель = +attack surface (root-веб-сервис на сервере с ПД, регулярные CVE), конфликт с нашим nginx-конфигом, config drift вне git. Польза ≈ 0.
+Вместо панели (бесплатно, по делу): **Cloudflare-прокси** (DDoS+CDN+скрытие IP) · **UptimeRobot/BetterStack** (пинг `/api/health`, алерт в Telegram) · **снапшоты cloudvps** (если в тарифе).
 
 ## Anti-procrastination rule
 
@@ -14,37 +28,49 @@
 ## Pre-flight checklist (5 min)
 
 - [ ] Открыт `claude/continue-session-E1ypC` или новая сессия Claude Code
-- [ ] Под рукой: телефон с +375-номером (для SMS-подтверждения hoster.by)
-- [ ] Под рукой: банковская карта (можно personal на этапе VPS — миграция на business card после bank account open)
-- [ ] Открыта вкладка hoster.by → VPS → тарифы
+- [ ] Под рукой: телефон с +375-номером (для SMS-подтверждения)
+- [ ] Под рукой: банковская карта (можно personal на этапе VPS — миграция на business card после открытия счёта ООО). Промокод **VPSON** (бесплатный перенос + 1 мес в подарок)
+- [ ] Открыт конфигуратор cloudvps.by → VPS
 - [ ] Открыта эта инструкция
+
+## Step 0 — Проверить ДО оплаты (cloudvps.by, ты из РБ — сайт откроется)
+
+1. **Точная цена** конфигурации 4 vCPU / 8 GB / 100 GB NVMe в конфигураторе (ориентир 50–120 BYN/мес — вероятно дешевле hoster.by 250).
+2. **Ubuntu 24.04 LTS** в образах (если только 22.04 — скрипт тоже сработает, но 24.04 предпочтительно).
+3. **Выделенный IPv4** в комплекте (нужен для домена + TLS).
+4. **Снапшоты/бэкап** — есть ли авто-снапшоты, входят в цену или доплата.
+5. **DDoS-защита** на канале (или закрываем Cloudflare-прокси).
+6. **Закрывающие документы на ООО «АйСоур»** (счёт + акт) — для бухгалтерии и «белого» расхода под банк-комплаенс (premortem #6).
+
+Если пункты 1–3 ок — берём.
 
 ## Step 1 — Купить VPS (10 min)
 
-**Тариф рекомендуемый**: hoster.by **VPS-Start** или **VPS-Smart**
+**Конфигуратор cloudvps.by** — собрать ровно:
 
 | Параметр | Min | Recommended |
 |---|---|---|
 | CPU | 2 vCPU | 4 vCPU |
 | RAM | 4 GB | 8 GB |
-| SSD | 60 GB | 100 GB |
-| Bandwidth | 100 Mbit/s | 1 Gbit/s |
+| Диск | 60 GB NVMe | 100 GB NVMe |
+| Bandwidth | — | до 3 Гбит/с, 5 ТБ трафика (с запасом) |
 | OS | Ubuntu 22.04 LTS | **Ubuntu 24.04 LTS** |
-| Location | РБ (по 1019/2024 закону) | РБ |
-| Цена | 150 BYN/мес | 250 BYN/мес |
+| Location | BeCloud, РБ (1019/2024) | BeCloud, РБ |
+| Цена | ~50 BYN/мес `[уточнить]` | ~80–120 BYN/мес `[уточнить]` |
 
-**ВАЖНО**: выбрать **Ubuntu 24.04 LTS** при заказе (не Debian, не CentOS — `setup-hoster-by.sh` написан под Ubuntu).
+Промокод **VPSON** при заказе (бесплатный перенос + 1 мес в подарок).
 
-**ВАЖНО**: hosting **должен быть на территории РБ** (Минск ЦОД), не в Польше/Германии — закон 1019/2024 требует PII residency.
+**ВАЖНО**: выбрать **Ubuntu 24.04 LTS** (не Debian/CentOS — `setup-hoster-by.sh` под Ubuntu).
+**ВАЖНО**: дата-центр должен быть **BeCloud / РБ** (не РФ/EU) — закон 1019/2024 требует PII residency. У cloudvps это BeCloud по умолчанию ✓.
 
-После оплаты получишь email с:
+После оплаты/деплоя инстанса получишь:
 - IP-адрес сервера (например `45.84.221.X`)
-- Пароль root
-- SSH порт (обычно 22, иногда 2222)
+- Пароль root (или сразу загруженный SSH-ключ — у облачных часто есть опция указать ключ при создании)
+- SSH порт (обычно 22)
 
 ## Step 2 — Привязать домен ardesign.by (5 min)
 
-В личном кабинете hoster.by → Домены → ardesign.by → DNS:
+В кабинете регистратора домена ardesign.by → DNS:
 
 Заменить **A-записи** на IP нового VPS:
 
@@ -54,7 +80,7 @@ www         A    45.84.221.X     TTL 300
 api         A    45.84.221.X     TTL 300
 ```
 
-Если домен куплен в другом регистраторе — там же делать. TTL 300 для быстрого propagation сегодня; потом увеличить до 3600.
+Делать у того регистратора, где куплен домен. TTL 300 для быстрого propagation сегодня; потом увеличить до 3600. Если решишь ставить Cloudflare-прокси — A-записи прописываются в Cloudflare, а у регистратора меняются NS на cloudflare'овские (это отдельный шаг, можно после запуска).
 
 **Не ждать DNS propagation** — следующие шаги делаются по IP.
 
@@ -65,7 +91,7 @@ api         A    45.84.221.X     TTL 300
 ```bash
 # Заменить IP на свой
 VPS_IP=45.84.221.X
-ssh root@$VPS_IP   # ввести пароль из email hoster.by
+ssh root@$VPS_IP   # ввести пароль из письма cloudvps (или сразу зайдёт по SSH-ключу, если указал ключ при создании инстанса)
 ```
 
 После входа — **сразу сменить пароль root**:
@@ -260,7 +286,7 @@ cd ~/ARGentum
 git pull origin claude/continue-session-E1ypC
 
 # Создать тег v0.1.0-beta для launch tracking
-git tag -a v0.1.0-beta -m "First production deploy on hoster.by VPS"
+git tag -a v0.1.0-beta -m "First production deploy on cloudvps.by (BeCloud) VPS"
 git push origin v0.1.0-beta
 ```
 
@@ -366,7 +392,7 @@ dig +short ardesign.by
 
 **SSH lock-out:**
 
-В панели hoster.by есть **rescue console** (VNC). Зайти через неё, восстановить SSH config:
+В кабинете cloudvps есть **VNC / rescue-консоль** (у облачных VPS почти всегда). Зайти через неё, восстановить SSH config:
 
 ```bash
 sudo sed -i 's/^PasswordAuthentication no/PasswordAuthentication yes/' /etc/ssh/sshd_config
@@ -393,11 +419,12 @@ sudo systemctl restart ssh
 
 ## Бюджет Day 0
 
-- VPS hoster.by 250 BYN/мес = **250 BYN** (first month)
+- VPS cloudvps.by (BeCloud) ~50–120 BYN/мес `[уточнить в конфигураторе]`, **первый мес бесплатно по промо VPSON**
 - Domain ardesign.by — уже куплен
 - TLS-cert — бесплатно (Let's Encrypt)
+- Cloudflare-прокси / UptimeRobot — бесплатно (вместо платной панели)
 - Sentry Free tier — бесплатно
-- **Итого: 250 BYN**
+- **Итого Day 0: 0 BYN** (первый месяц VPS по промо), далее ~50–120 BYN/мес
 
 ## После Day 0 не забыть
 
