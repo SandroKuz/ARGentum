@@ -8,38 +8,28 @@ import { Logo } from "../components/Logo";
 import { MetaTags } from "../components/MetaTags";
 import type { Product } from "../types";
 
-const PIPELINE = [
-  { icon: "📸", label: "Фото",        desc: "Снимок вашей двери" },
-  { icon: "✦",  label: "AI (Meshy)",  desc: "Нейросеть генерирует геометрию" },
-  { icon: "◻",  label: "Raw модель",  desc: "Исходная 3D геометрия" },
-  { icon: "⚡", label: "Оптимизация", desc: "Упрощение полигонов и UV" },
-  { icon: "📦", label: "Сжатие",      desc: "DRACO + KTX2 текстуры" },
-  { icon: "🌐", label: "CDN",         desc: "Глобальная быстрая доставка" },
-  { icon: "◎",  label: "AR View",     desc: "Дверь в вашей комнате" },
-];
-
 const STATS = [
-  { value: "64%",  label: "меньше возвратов",   sub: "у продавцов с AR визуализацией" },
   { value: "75%",  label: "покупателей ждут AR", sub: "перед покупкой в 2026 году" },
-  { value: "2×",   label: "выше конверсия",      sub: "в магазинах с AR-примеркой" },
   { value: "<15с", label: "до AR примерки",      sub: "с момента открытия сайта" },
+  { value: "0",    label: "разочарований",       sub: "видишь вещь у себя ещё до оплаты" },
+  { value: "∞",    label: "примерок",            sub: "меняй цвет, размер, место — без лимита" },
 ];
 
 const PAIN_POINTS = [
   { icon: "😬", pain: "Брали не тот цвет?",        fix: "Теперь видите цвет в своём интерьере до покупки" },
-  { icon: "📏", pain: "Дверь не вписалась по размеру?", fix: "AR показывает точные размеры в вашем проёме" },
+  { icon: "📏", pain: "Не вписалось по размеру?",  fix: "AR показывает точные размеры прямо в вашем пространстве" },
   { icon: "🤔", pain: "Не уверены в стиле?",       fix: "AI-дизайнер подберёт под ваш интерьер" },
 ];
 
 const STEPS = [
-  { num: "1", title: "Выберите дверь", desc: "Листайте каталог входных и межкомнатных дверей", icon: "🚪" },
-  { num: "2", title: "Наведите камеру", desc: "Укажите смартфоном на пол у дверного проёма", icon: "📱" },
-  { num: "3", title: "Смотрите и делитесь", desc: "Фотографируйте, сравнивайте, отправляйте друзьям", icon: "📸" },
+  { num: "1", title: "Выберите предмет", desc: "Двери, мебель, освещение, экстерьер — или загрузите свой по фото", icon: "✨" },
+  { num: "2", title: "Наведите камеру", desc: "Укажите смартфоном на пол или стену в комнате", icon: "📱" },
+  { num: "3", title: "Смотрите и делитесь", desc: "Фотографируйте, сравнивайте, отправляйте близким", icon: "📸" },
 ];
 
 const REVIEWS = [
-  { name: "Марина К.", city: "Минск", text: "Боялась ошибиться с цветом. Примерила в AR — сразу поняла что нужен венге. Заказала и не пожалела!", stars: 5 },
-  { name: "Алексей В.", city: "Гродно", text: "Удобно что без приложения. Прямо с телефона смотрел дверь у себя в коридоре. Жена одобрила 😄", stars: 5 },
+  { name: "Марина К.", city: "Минск", text: "Боялась ошибиться с цветом. Примерила в AR — сразу поняла, подходит ли к интерьеру. Заказала и не пожалела!", stars: 5 },
+  { name: "Алексей В.", city: "Гродно", text: "Удобно что без приложения. Прямо с телефона посмотрел, как вещь встанет у меня в комнате. Жена одобрила 😄", stars: 5 },
   { name: "Светлана П.", city: "Брест", text: "Скинула скриншот мужу — он тоже посмотрел. Выбрали вместе. Очень практично!", stars: 5 },
 ];
 
@@ -126,8 +116,8 @@ function PhoneMockup() {
   return (
     <div className="phone-mockup">
       <MetaTags
-        title="ARdesign.by — примерьте дверь в AR"
-        description="Визуализируйте двери в вашем интерьере с помощью дополненной реальности. Каталог входных и межкомнатных дверей."
+        title="ARdesign — примерь интерьер в AR до покупки"
+        description="Примерьте мебель, двери, освещение и любой предмет интерьера или экстерьера в своём пространстве через камеру телефона — без приложений, прямо в браузере."
         jsonLd={[
           {
             "@context": "https://schema.org",
@@ -135,7 +125,7 @@ function PhoneMockup() {
             name: "ARdesign.by",
             url: "https://ardesign.by",
             logo: "https://ardesign.by/logo.png",
-            description: "WebAR примерка дверей в интерьер — без приложений, прямо в браузере.",
+            description: "WebAR примерка любого предмета интерьера и экстерьера — без приложений, прямо в браузере.",
             areaServed: { "@type": "Country", name: "Беларусь" },
           },
           {
@@ -281,12 +271,12 @@ export function HomePage() {
         <div className="hero-body">
           <p className="hero-eyebrow">WebAR · без приложений · Беларусь</p>
           <h1 className="hero-title">
-            Примерь дверь<br />у себя дома<br />
+            Примерь что угодно<br />у себя дома<br />
             <span className="hero-title-accent">до покупки</span>
           </h1>
           <p className="hero-subtitle">
             Без приложений. Без замерщика. Без ошибок.<br />
-            Наведи камеру — и дверь появится в твоей комнате.
+            Наведи камеру — и предмет появится в твоей комнате.
           </p>
 
           {/* Social proof counter — FOMO */}
@@ -338,7 +328,7 @@ export function HomePage() {
       <section className="pain-section">
         <div className="pain-header">
           <p className="pain-eyebrow">Узнаёшь себя?</p>
-          <h2 className="section-title">Покупка двери — это стресс</h2>
+          <h2 className="section-title">Покупка «вслепую» — это стресс</h2>
           <p className="section-sub">ARdesign решает все три главных страха</p>
         </div>
         <div className="pain-cards">
@@ -471,7 +461,7 @@ export function HomePage() {
             <h2 className="try-own-title">Сфотографируй<br />и примерь в AR</h2>
             <p className="try-own-desc">
               Диван, забор, светильник, шкаф — загрузи фото любого предмета.
-              Нейросеть создаст 3D за 2 минуты. Примеряй в своей комнате.
+              Через пару минут получишь 3D и примеришь в своей комнате.
             </p>
             <ul className="try-own-bullets">
               <li>Без регистрации</li>
@@ -536,37 +526,6 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* ══════════════════════════════════════════════════
-          PIPELINE — architecture
-      ══════════════════════════════════════════════════ */}
-      <section className="pipeline-section" id="pipeline">
-        <div className="pipeline-header">
-          <h2 className="section-title section-title-dark">Как работает AI-генерация</h2>
-          <p className="section-sub section-sub-dark">Загрузите фото двери — получите 3D модель за 2 минуты</p>
-        </div>
-        <div className="pipeline-steps">
-          {PIPELINE.map((s, i) => (
-            <div key={s.label} className="pipeline-item">
-              <div className="pipeline-item-inner">
-                <div className="pipeline-icon-wrap">
-                  <span className="pipeline-icon-emoji">{s.icon}</span>
-                </div>
-                <div>
-                  <p className="pipeline-item-label">{s.label}</p>
-                  <p className="pipeline-item-desc">{s.desc}</p>
-                </div>
-              </div>
-              {i < PIPELINE.length - 1 && (
-                <div className="pipeline-connector">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M12 5v14M5 12l7 7 7-7" />
-                  </svg>
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-      </section>
 
       {/* ══════════════════════════════════════════════════
           SELLER CTA
