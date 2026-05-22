@@ -27,8 +27,16 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         output: {
           manualChunks(id) {
-            if (id.includes("@google/model-viewer"))   return "vendor-viewer";
-            if (id.includes("three") || id.includes("Three")) return "vendor-viewer";
+            // Keep the WHOLE 3D cluster in one chunk. model-viewer depends on
+            // @monogrid/gainmap-js which depends on three; if gainmap lands in
+            // the catch-all "vendor" while three/model-viewer are in
+            // "vendor-viewer", rollup emits a circular chunk and the browser
+            // throws a TDZ ReferenceError ("Cannot access 'X' before
+            // initialization") → blank page in prod. Grouping them avoids it.
+            if (id.includes("@google/model-viewer") ||
+                id.includes("@monogrid") ||
+                id.includes("node_modules/three") ||
+                id.includes("three-stdlib")) return "vendor-viewer";
             if (id.includes("@sentry"))                return "vendor-sentry";
             if (id.includes("react-router") || id.includes("react-dom") || id.includes("/react/")) return "vendor-react";
             if (id.includes("lucide-react"))           return "vendor-icons";
