@@ -71,6 +71,8 @@ export function ModelPage() {
   const { aiState, setAiState, aiRec, handleAiDesigner } = useAiDesigner();
   const { t } = useLocale();
   const [depthSupported, setDepthSupported] = useState(false);
+  const [modelReady, setModelReady] = useState(false);
+  const [modelError, setModelError] = useState(false);
 
   // Detect WebXR Depth API (Chrome Android 90+)
   useEffect(() => {
@@ -86,6 +88,19 @@ export function ModelPage() {
       setDepthSupported(isChromiumAndroid);
     }).catch(() => {});
   }, []);
+
+  // Track 3D load so the viewer never sits as a blank box.
+  useEffect(() => {
+    const el = viewerRef.current;
+    if (!el) return;
+    setModelReady(false); setModelError(false);
+    if (el.loaded) { setModelReady(true); return; }
+    const onLoad = () => setModelReady(true);
+    const onErr = () => setModelError(true);
+    el.addEventListener("load", onLoad);
+    el.addEventListener("error", onErr);
+    return () => { el.removeEventListener("load", onLoad); el.removeEventListener("error", onErr); };
+  }, [product?.model_url]);
 
   useEffect(() => {
     if (!id) return;
@@ -197,11 +212,6 @@ export function ModelPage() {
           ar-scale="fixed"
           ar-placement={arPlacement}
           {...(depthSupported ? { "xr-environment": "" } : {})}
-          {...(product.width_mm && product.height_mm ? {
-            // Real-world scale (1 unit = 1m), multiplied by buyer's customize sliders
-            // (default 1×1×1) and flipped on X for left-hinge doors.
-            scale: `${((customize.side === "left" ? -1 : 1) * (product.width_mm / 1000) * customize.scaleW).toFixed(4)} ${((product.height_mm / 1000) * customize.scaleH).toFixed(4)} ${((product.depth_mm || product.width_mm * 0.1) / 1000 * customize.scaleD).toFixed(4)}`,
-          } : {})}
           camera-controls=""
           auto-rotate=""
           auto-rotate-delay="0"
@@ -213,7 +223,7 @@ export function ModelPage() {
           exposure="1.05"
           tone-mapping="neutral"
           poster={product.thumbnail_url || undefined}
-          style={{ width: "100%", height: "100%", backgroundColor: "transparent" }}
+          style={{ width: "100%", height: "100%", backgroundColor: "#0b0e18" }}
         >
           <button slot="ar-button" className="mv-ar-btn" onClick={handleArStart}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -224,6 +234,21 @@ export function ModelPage() {
             {depthSupported && <span className="mv-depth-badge">{t("product.depth_badge")}</span>}
           </button>
         </model-viewer>
+
+        {!modelReady && !modelError && !product.model_url?.startsWith("pending:") && (
+          <div className="model-loading-overlay" aria-hidden>
+            <div className="model-loading-spinner" />
+            <p className="model-loading-text">Загружаем 3D…</p>
+          </div>
+        )}
+        {modelError && (
+          <div className="model-loading-overlay">
+            {product.thumbnail_url
+              ? <img src={product.thumbnail_url} alt={product.name} className="model-err-thumb" />
+              : <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.3)" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2.5 21 7v10l-9 4.5L3 17V7Z" /><path d="M3 7l9 4.5M21 7l-9 4.5M12 11.5V21.5" /></svg>}
+            <p className="model-loading-text">3D пока недоступно — можно заказать по кнопке ниже</p>
+          </div>
+        )}
 
         {arStatus === "scanning" && (
           <ArOnboarding visible={true} onDismiss={() => {}} />

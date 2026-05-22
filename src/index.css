@@ -6321,3 +6321,14 @@ img.cx-compare-thumb { background: #eef0f4; }
 /* Locally-generated QR placeholder while the encoder lazy-loads */
 .ar-ns-qr--loading { border-radius: 10px; background: linear-gradient(90deg, #e9edf3 0%, #f4f6fa 50%, #e9edf3 100%); background-size: 240px 100%; animation: cx-shimmer 1.2s linear infinite; }
 [data-theme="dark"] .ar-ns-qr--loading { background: linear-gradient(90deg, #1a1f2e 0%, #222838 50%, #1a1f2e 100%); }
+
+/* 3D viewer loading / error state — never a blank white box */
+.model-loading-overlay {
+  position: absolute; inset: 0; z-index: 5;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  background: radial-gradient(120% 90% at 50% 35%, #11141f 0%, #06070d 75%);
+  color: rgba(255,255,255,.6); padding: 28px; text-align: center;
+}
+.model-loading-spinner { width: 38px; height: 38px; border-radius: 50%; border: 3px solid rgba(255,255,255,.12); border-top-color: #3b82f6; animation: spin .8s linear infinite; }
+.model-loading-text { font-size: 14px; line-height: 1.5; color: rgba(255,255,255,.55); max-width: 280px; }
+.model-err-thumb { width: 120px; height: 150px; object-fit: contain; border-radius: 12px; background: #eef0f4; padding: 10px; box-sizing: border-box; }
