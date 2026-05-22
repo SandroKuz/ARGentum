@@ -231,20 +231,21 @@ export function Logo({
 
   if (!withText) return <LogoIcon size={size} className={className} fill={dark ? "#ffffff" : LOGO_FILL} variant={variant} />;
 
-  // Single-weight Outfit wordmark — capital A, lowercase rest, wide tracking.
-  // Outfit is already preconnected in index.html (Google Fonts).
+  // Modern two-weight Outfit wordmark — brand-correct "ARdesign": bold "AR"
+  // (the product verb) + lighter "design", tight negative tracking for a
+  // technical, contemporary lockup. Outfit is preconnected in index.html.
   const wordmark = (
     <span
       className="logo-wordmark"
       style={{
         fontSize: layout === "vertical" ? Math.round(size * 0.62) : Math.round(size * 0.72),
-        fontWeight: 300,
-        letterSpacing: "0.02em",
+        letterSpacing: "-0.02em",
         color: tc,
+        lineHeight: 1,
         fontFamily: "'Outfit', -apple-system, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif",
       }}
     >
-      Ardesign
+      <span style={{ fontWeight: 700 }}>AR</span><span style={{ fontWeight: 400, opacity: 0.9 }}>design</span>
     </span>
   );
 

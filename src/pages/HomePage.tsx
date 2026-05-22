@@ -58,11 +58,6 @@ const IconCube = ({ s }: IconProps) => (
     <path d="M3 7l9 4.5M21 7l-9 4.5M12 11.5V21.5" />
   </svg>
 );
-const IconLayers = ({ s }: IconProps) => (
-  <svg {...stroke(s)}>
-    <path d="m12 3 9 5-9 5-9-5 9-5Z" /><path d="m3 13 9 5 9-5" />
-  </svg>
-);
 const IconCheck = ({ s }: IconProps) => (
   <svg {...stroke(s)}><path d="m4 12.5 5 5L20 6.5" /></svg>
 );
@@ -70,11 +65,11 @@ const IconArrowDown = ({ s }: IconProps) => (
   <svg {...stroke(s)}><path d="M12 5v14M6 13l6 6 6-6" /></svg>
 );
 
-const STATS = [
-  { value: "75%",  label: "покупателей хотят AR", sub: "перед покупкой в 2026 году" },
-  { value: "<15с", label: "до примерки",          sub: "с момента открытия сайта" },
-  { value: "0",    label: "разочарований",        sub: "видишь вещь у себя ещё до оплаты" },
-  { value: "∞",    label: "примерок",             sub: "цвет, размер, место — без лимита" },
+const BENEFITS: { stat?: string; title: string; sub: string; photo?: string; tone: string }[] = [
+  { stat: "75%",    title: "хотят примерить до покупки", sub: "таков спрос в 2026-м",       tone: "#2563eb" },
+  { stat: "15 сек", title: "и предмет у тебя в комнате", sub: "без приложений и замерщика", tone: "#f97316" },
+  {                 title: "Видишь предмет у себя",      sub: "ещё до оплаты",              tone: "#16a34a" },
+  { stat: "∞",      title: "примерок без лимита",        sub: "цвет · размер · место",      tone: "#9333ea" },
 ];
 
 const PAIN_POINTS = [
@@ -97,7 +92,12 @@ const REVIEWS: { name: string; city: string; text: string; photo?: string; tone:
   { name: "Светлана П.", city: "Брест",  tone: "#16a34a", text: "Скинула скриншот мужу — он тоже посмотрел. Выбрали вместе, не выходя из дома. Очень практично." },
 ];
 
-const HERO_MODEL = "/models/hero-door.glb";
+// Live hero carousel — real GLBs (decoder-free), proving "примерь любой предмет".
+const HERO_MODELS = [
+  { src: "/models/hero-door.glb", label: "Входная дверь" },
+  { src: "/models/sofa.glb",      label: "Диван" },
+  { src: "/models/chair.glb",     label: "Кресло" },
+];
 
 // Animated counter — memo prevents re-mounting on parent re-renders
 const Counter = React.memo(function Counter({ end, suffix = "" }: { end: number; suffix?: string }) {
@@ -170,12 +170,13 @@ function LiveNotification() {
   );
 }
 
-/* ── Live 3D hero stage — a real rotating GLB, our actual AR engine.
-   model-viewer (≈290 KB gzip) is loaded lazily AFTER first paint so the
-   hero text/layout never wait on it; a styled poster holds the space. ─── */
+/* ── Live 3D hero stage — a rotating carousel of real GLBs (door → sofa →
+   chair), proving "примерь любой предмет". model-viewer (≈290 KB gzip) loads
+   lazily AFTER first paint; a styled poster holds the space until ready. ─── */
 function HeroStage() {
-  const [mvLoaded, setMvLoaded] = useState(false); // custom element registered
-  const [modelReady, setModelReady] = useState(false); // GLB finished loading
+  const [mvLoaded, setMvLoaded] = useState(false);  // custom element registered
+  const [modelReady, setModelReady] = useState(false); // current GLB rendered
+  const [idx, setIdx] = useState(0);                // which model is showing
   const mvRef = useRef<ModelViewerElement | null>(null);
 
   useEffect(() => {
@@ -190,17 +191,29 @@ function HeroStage() {
     };
   }, []);
 
-  // React's `onLoad` is unreliable on custom elements — listen to the real event.
+  // React's `onLoad` is unreliable on custom elements — listen to the real
+  // event. Persists across src swaps; fires once per model load.
   useEffect(() => {
     if (!mvLoaded) return;
     const el = mvRef.current;
     if (!el) return;
-    if (el.loaded) { setModelReady(true); return; }
     const onLoad = () => setModelReady(true);
+    if (el.loaded) setModelReady(true);
     el.addEventListener("load", onLoad);
     return () => el.removeEventListener("load", onLoad);
   }, [mvLoaded]);
 
+  // Cycle through the objects once the viewer is live.
+  useEffect(() => {
+    if (!mvLoaded) return;
+    const id = window.setInterval(() => {
+      setModelReady(false);                            // fade out during swap
+      setIdx(i => (i + 1) % HERO_MODELS.length);
+    }, 5200);
+    return () => clearInterval(id);
+  }, [mvLoaded]);
+
+  const current = HERO_MODELS[idx];
   return (
     <div className={`hx-stage ${modelReady ? "is-ready" : ""}`}>
       <div className="hx-stage-glow" aria-hidden />
@@ -213,7 +226,7 @@ function HeroStage() {
       {mvLoaded && (
         <model-viewer
           ref={mvRef}
-          src={HERO_MODEL}
+          src={current.src}
           camera-controls=""
           auto-rotate=""
           auto-rotate-delay="0"
@@ -230,15 +243,14 @@ function HeroStage() {
           camera-orbit="25deg 80deg 105%"
           field-of-view="28deg"
           style={{ width: "100%", height: "100%", background: "transparent" }}
-          aria-label="3D-модель двери — вращается, как в реальной AR-примерке"
+          aria-label={`3D-модель: ${current.label} — вращается, как в реальной AR-примерке`}
         />
       )}
-      {/* Floating glass spec chips */}
       <div className="hx-chip hx-chip--tl">
         <span className="hx-chip-dot" />WebXR · live
       </div>
-      <div className="hx-chip hx-chip--br">
-        <IconLayers s={14} /> 4K PBR
+      <div className="hx-chip hx-chip--br" key={idx}>
+        <span className="hx-chip-dot hx-chip-dot--blue" />{current.label}
       </div>
       <div className="hx-stage-base" aria-hidden />
     </div>
@@ -339,13 +351,12 @@ export function HomePage() {
 
         <div className="hx-hero-body">
           <div className="hx-hero-copy">
-            <p className="hx-eyebrow"><span className="hx-eyebrow-dot" />WebAR · без приложений · Беларусь</p>
             <h1 className="hx-title">
-              Примерь<br /><em>что угодно</em><br />у себя дома
+              Сначала примерь.<br /><em>Потом купи.</em>
             </h1>
             <p className="hx-subtitle">
-              Без приложений. Без замерщика. Без ошибок. Наведи камеру —
-              и предмет появится в твоей комнате в реальном размере.
+              Любой предмет интерьера — у тебя дома, в реальном размере.
+              Наведи камеру и смотри, как он впишется.
             </p>
 
             <div className="hx-proof">
@@ -371,9 +382,39 @@ export function HomePage() {
           <HeroStage />
         </div>
 
-        <a href="#pain" className="hx-scroll-cue" aria-label="Листай вниз">
+        <a href="#own" className="hx-scroll-cue" aria-label="Листай вниз">
           <span>листай</span><IconArrowDown s={16} />
         </a>
+      </section>
+
+      {/* ═══════════════ TRY YOUR OWN — viral hook, featured high ═══════════════ */}
+      <section className="hx-own hx-own--feature" id="own">
+        <div className="hx-own-glow" aria-hidden />
+        <div className="hx-own-inner">
+          <div className="hx-own-copy">
+            <p className="hx-sec-eyebrow hx-sec-eyebrow--accent">Есть свой предмет?</p>
+            <h2 className="hx-own-title">Сфотографируй —<br />и примерь в AR</h2>
+            <p className="hx-own-desc">
+              Диван, забор, светильник, шкаф — загрузи фото любого предмета.
+              Через пару минут получишь 3D и примеришь в своей комнате.
+            </p>
+            <ul className="hx-own-bullets">
+              <li><IconCheck s={16} />Без регистрации</li>
+              <li><IconCheck s={16} />Без приложения</li>
+              <li><IconCheck s={16} />Любой предмет</li>
+            </ul>
+            <Link to="/try" className="hx-cta-primary">
+              <IconCamera s={18} />Загрузить фото
+            </Link>
+          </div>
+          <div className="hx-own-flow">
+            <div className="hx-own-node"><IconCamera s={26} /><span>Фото</span></div>
+            <div className="hx-own-line" />
+            <div className="hx-own-node hx-own-node--accent"><IconCube s={26} /><span>3D</span></div>
+            <div className="hx-own-line" />
+            <div className="hx-own-node hx-own-node--ok"><IconScan s={26} /><span>AR</span></div>
+          </div>
+        </div>
       </section>
 
       {/* ═══════════════ PAIN → SOLUTION ═══════════════ */}
@@ -395,15 +436,25 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* ═══════════════ STATS ═══════════════ */}
-      <section className="hx-stats">
-        <div className="hx-stats-grid">
-          {STATS.map((s, i) => (
-            <div key={i} className="hx-stat" style={{ animationDelay: `${i * 70}ms` }}>
-              <p className="hx-stat-val">{s.value}</p>
-              <p className="hx-stat-lbl">{s.label}</p>
-              <p className="hx-stat-sub">{s.sub}</p>
-            </div>
+      {/* ═══════════════ BENEFITS — photo-ready lifestyle cards ═══════════════
+          Слоты под реальные «довольные лица» клиентов: задай `photo` в BENEFITS
+          (файл в /public/photos) → фото станет фоном, подпись ляжет поверх. */}
+      <section className="hx-benefits">
+        <div className="hx-benefits-grid">
+          {BENEFITS.map((b, i) => (
+            <article
+              key={i}
+              className={`hx-benefit ${b.photo ? "has-photo" : ""}`}
+              style={{ "--tone": b.tone, animationDelay: `${i * 70}ms` } as React.CSSProperties}
+            >
+              {b.photo && <img src={b.photo} alt="" className="hx-benefit-photo" loading="lazy" />}
+              <div className="hx-benefit-veil" aria-hidden />
+              <div className="hx-benefit-body">
+                {b.stat && <p className="hx-benefit-stat">{b.stat}</p>}
+                <p className="hx-benefit-title">{b.title}</p>
+                <p className="hx-benefit-sub">{b.sub}</p>
+              </div>
+            </article>
           ))}
         </div>
       </section>
@@ -477,35 +528,6 @@ export function HomePage() {
             <p className="hx-cat-desc">Люстры, бра, напольные лампы</p>
             <span className="hx-cat-cta">Примерить <IconScan s={14} /></span>
           </Link>
-        </div>
-      </section>
-
-      {/* ═══════════════ TRY YOUR OWN — viral loop ═══════════════ */}
-      <section className="hx-own">
-        <div className="hx-own-inner">
-          <div className="hx-own-copy">
-            <p className="hx-sec-eyebrow hx-sec-eyebrow--accent">Есть свой предмет?</p>
-            <h2 className="hx-own-title">Сфотографируй<br />и примерь в AR</h2>
-            <p className="hx-own-desc">
-              Диван, забор, светильник, шкаф — загрузи фото любого предмета.
-              Через пару минут получишь 3D и примеришь в своей комнате.
-            </p>
-            <ul className="hx-own-bullets">
-              <li><IconCheck s={16} />Без регистрации</li>
-              <li><IconCheck s={16} />Без приложения</li>
-              <li><IconCheck s={16} />Любой предмет</li>
-            </ul>
-            <Link to="/try" className="hx-cta-primary">
-              <IconCamera s={18} />Загрузить фото
-            </Link>
-          </div>
-          <div className="hx-own-flow">
-            <div className="hx-own-node"><IconCamera s={26} /><span>Фото</span></div>
-            <div className="hx-own-line" />
-            <div className="hx-own-node hx-own-node--accent"><IconCube s={26} /><span>3D</span></div>
-            <div className="hx-own-line" />
-            <div className="hx-own-node hx-own-node--ok"><IconScan s={26} /><span>AR</span></div>
-          </div>
         </div>
       </section>
 
