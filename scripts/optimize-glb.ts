@@ -95,12 +95,14 @@ for (const srcPath of targets) {
   try {
     const doc = await io.read(srcPath);
 
+    // NOTE: no meshopt / quantize — Android Scene Viewer (the AR launcher) does
+    // NOT support EXT_meshopt_compression, so meshopt-compressed GLBs silently
+    // fail in AR. We keep geometry uncompressed and lean on webp textures
+    // (browser-native, AR-safe) for the size win. Do not re-add meshopt.
     await doc.transform(
       dedup(),
       prune(),
       weld(),
-      meshopt({ encoder: MeshoptEncoder }),
-      quantize(),
       textureCompress({
         encoder: undefined, // use sharp if available, fall through to canvas otherwise
         targetFormat: "webp",

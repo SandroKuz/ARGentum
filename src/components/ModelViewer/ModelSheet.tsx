@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { DiscountBadge } from "../DiscountBadge";
 import { QuotaBanner } from "../QuotaBanner";
+import { QrToPhone } from "../QrToPhone";
 import { formatPrice } from "../../lib/utils";
 import type { Product, Discount } from "../../types";
 
@@ -52,38 +53,9 @@ export function ModelSheet({
       <div className="model-sheet-row">
         <div className="model-sheet-info">
           <p className="model-sheet-name">{product.name}</p>
-          <p className="model-sheet-sub">
-            {product.manufacturer_name && `${product.manufacturer_name} · `}
-            {product.width_mm}&nbsp;×&nbsp;{product.height_mm}&nbsp;мм
-          </p>
+          {product.manufacturer_name && <p className="model-sheet-sub">{product.manufacturer_name}</p>}
         </div>
         <p className="model-sheet-price">{formatPrice(product.price)}</p>
-      </div>
-
-      {/* ── Quick info actions ── */}
-      <div className="model-quick-actions">
-        <button className="model-quick-btn model-quick-btn--measure" onClick={onMeasure}>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M2 12h20M2 12l3-3M2 12l3 3M22 12l-3-3M22 12l-3 3" />
-          </svg>
-          {product.width_mm}&thinsp;×&thinsp;{product.height_mm}&thinsp;мм
-        </button>
-        <button
-          className={`model-quick-btn ${showBeforeAfter ? "model-quick-btn--active" : ""}`}
-          onClick={onToggleBeforeAfter}
-        >
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-            <rect x="2" y="3" width="20" height="18" rx="2" />
-            <line x1="12" y1="3" x2="12" y2="21" />
-          </svg>
-          До / После
-        </button>
-        <button className="model-quick-btn" onClick={onMaterialFacts}>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" />
-          </svg>
-          О двери
-        </button>
       </div>
 
       {/* ── Guided AI mode — surfaced prominently ── */}
@@ -98,32 +70,6 @@ export function ModelSheet({
             <path d="M9 18l6-6-6-6" />
           </svg>
         </button>
-      )}
-
-      {/* ── AR placement toggle ── */}
-      {!arStarted && arSupported !== false && (
-        <div className="ar-placement-toggle">
-          <button
-            className={`ar-placement-btn ${arPlacement === "wall" ? "ar-placement-btn--active" : ""}`}
-            onClick={() => onArPlacementChange("wall")}
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              <rect x="3" y="3" width="18" height="18" rx="1" />
-              <line x1="3" y1="12" x2="21" y2="12" strokeDasharray="3 3" />
-            </svg>
-            На стену
-          </button>
-          <button
-            className={`ar-placement-btn ${arPlacement === "floor" ? "ar-placement-btn--active" : ""}`}
-            onClick={() => onArPlacementChange("floor")}
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M3 18 L12 6 L21 18" />
-              <line x1="3" y1="18" x2="21" y2="18" />
-            </svg>
-            На пол
-          </button>
-        </div>
       )}
 
       {/* ── Main AR CTA + first-visit hint ── */}
@@ -171,14 +117,7 @@ export function ModelSheet({
               <p className="ar-ns-sub">Отсканируйте QR-код телефоном — откроется сразу на эту страницу</p>
             </div>
           </div>
-          <img
-            className="ar-ns-qr"
-            src={`https://api.qrserver.com/v1/create-qr-code/?size=112x112&data=${encodeURIComponent(window.location.href)}&bgcolor=ffffff&color=000000&margin=6`}
-            alt="QR-код для открытия на смартфоне"
-            width={112}
-            height={112}
-            loading="lazy"
-          />
+          <QrToPhone url={window.location.href} size={112} />
         </div>
       )}
 

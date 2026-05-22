@@ -71,7 +71,7 @@ export function useArSession(
         if (!hasShownConfetti.current) {
           hasShownConfetti.current = true;
           setShowConfetti(true);
-          toast.success("Дверь установлена! 🎉", "✓");
+          toast.success("Готово — объект в вашей комнате");
           firePwaPromptEvent();
           if (product) metrica.arPlaced(product.id);
         }
