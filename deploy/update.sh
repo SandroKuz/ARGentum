@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# ================================================================
+#  ARdesign — обновление версии НА СЕРВЕРЕ (без переустановки инфры)
+#  Запуск на сервере от root из каталога клона:
+#     cd ~/ARGentum && git pull && bash deploy/update.sh
+#  НЕ трогает nginx/SSL/UFW/.env.production — только код, сборку, сервис.
+# ================================================================
+set -euo pipefail
+
+APP_DIR="/var/www/ardesign"
+APP_USER="ardesign"
+SERVICE="ardesign"
+REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+log() { echo "▸ $*"; }
+
+[[ $EUID -ne 0 ]] && { echo "Запустите от root: sudo bash deploy/update.sh"; exit 1; }
+[[ -f "$REPO_DIR/server.ts" ]] || { echo "Запускайте из корня клонированного репо"; exit 1; }
+
+log "Синхронизация кода $REPO_DIR → $APP_DIR (без node_modules/.env/db/nginx)..."
+rsync -a --delete \
+  --exclude='.git' --exclude='node_modules' --exclude='dist' \
+  --exclude='.env' --exclude='.env.production' \
+  --exclude='*.db' --exclude='*.db-*' \
+  "$REPO_DIR/" "$APP_DIR/"
+chown -R "$APP_USER:$APP_USER" "$APP_DIR"
+
+log "Зависимости (если менялись) + сборка + USDZ..."
+sudo -u "$APP_USER" bash -lc "cd '$APP_DIR' && npm ci --include=dev && npm run build && npm run convert:usdz"
+
+log "Рестарт сервиса (перечитает свежий dist/index.html)..."
+systemctl restart "$SERVICE"
+sleep 3
+
+if curl -fsS http://127.0.0.1:3000/api/health >/dev/null 2>&1; then
+  log "✓ /api/health отвечает — обновление развёрнуто"
+else
+  echo "⚠ Сервис не ответил. Логи: journalctl -u $SERVICE -n 50 --no-pager"
+  exit 1
+fi

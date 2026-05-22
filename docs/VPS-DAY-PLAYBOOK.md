@@ -134,131 +134,73 @@ sudo systemctl restart ssh
 
 ⚠️ **Важно**: ПЕРЕД отключением парольного входа убедись что SSH-ключ работает — потеряешь доступ к серверу иначе.
 
-## Step 4 — Запустить setup-hoster-by.sh (15 min)
+## Step 4 — Клонировать (приватный репо) + запустить setup (15 min)
 
-На VPS (под `sandro`):
+Репозиторий **приватный** → нужен read-only deploy-ключ (не пароль, не личный токен).
 
 ```bash
-# Клонировать репозиторий — public branch
-git clone https://github.com/SandroKuz/ARGentum.git
+# На VPS (под sandro): сгенерировать deploy-ключ
+ssh-keygen -t ed25519 -f ~/.ssh/ardesign_deploy -N "" -C "ardesign-vps-deploy"
+cat ~/.ssh/ardesign_deploy.pub
+```
+
+Скопировать вывод → GitHub: репо **SandroKuz/ARGentum** → Settings → Deploy keys →
+Add deploy key → вставить ключ, **Allow write access НЕ ставить** (только чтение) → Add.
+
+```bash
+# Сказать git использовать этот ключ для github
+cat >> ~/.ssh/config <<'EOF'
+Host github.com
+  IdentityFile ~/.ssh/ardesign_deploy
+  IdentitiesOnly yes
+EOF
+
+# Клонировать по SSH (не https) + нужную ветку
+git clone git@github.com:SandroKuz/ARGentum.git
 cd ARGentum
 git checkout claude/continue-session-E1ypC
 
-# Запустить главный setup-скрипт
+# Запустить главный setup-скрипт (он сам всё развернёт)
 sudo bash deploy/setup-hoster-by.sh
 ```
 
-Скрипт автоматически:
-- Обновит систему (`apt update && apt upgrade`)
-- Установит Node 22, nginx, certbot, ufw, fail2ban
-- Создаст app-user `ardesign` + директорию `/var/www/ardesign`
-- Скопирует туда код
-- Установит npm зависимости
-- Соберёт фронт `npm run build`
-- Сконвертирует USDZ `npm run convert:usdz`
-- Настроит systemd unit `ardesign.service`
-- Настроит nginx с reverse proxy на :3000
-- Откроет порты 80/443 в ufw
+Скрипт автоматически (end-to-end):
+- Обновит систему, поставит Node 22, nginx, certbot, ufw, fail2ban, sqlite3
+- Создаст app-user `ardesign` + `/var/www/ardesign`, скопирует код
+- `npm ci --include=dev` + `npm run build` + `npm run convert:usdz`
+- **Сгенерирует `.env.production`** со случайным `JWT_SECRET`, `CLOSED_BETA=1` и invite-кодом (выведет код в консоль — сохрани его)
+- Настроит nginx (HTTP), systemd-сервис, запустит его
+- Проверит `/api/health` и подскажет следующий шаг (DNS → TLS)
 
-Время выполнения: 10-15 минут (зависит от скорости сервера).
+Время: 5–10 минут. **TLS НЕ выпускается на этом шаге** — сначала DNS (Step 5).
 
-## Step 5 — Заполнить .env.production (10 min)
+## Step 5 — DNS + TLS (после Step 4)
 
-```bash
-cd /var/www/ardesign
-sudo cp .env.production.example .env.production
-sudo nano .env.production
-```
+`.env.production` уже создан скриптом — **редактировать НЕ нужно** для запуска (опциональные ключи BePaid/R2/SMTP добавишь позже). Сначала направить домен:
 
-**ОБЯЗАТЕЛЬНО заполнить** (без них сервер не стартует в `NODE_ENV=production`):
+1. Узнать IP сервера: `curl -s ifconfig.me` (на VPS).
+2. Прописать **A-записи** там, где управляется DNS ardesign.by
+   (если не знаешь где — `whois ardesign.by | grep -i "name server\|registrar"`
+   покажет регистратора/NS; обычно это hoster.by / domain.by / active.by — заходишь
+   в их кабинет → DNS домена):
+   ```
+   @     A   <IP_сервера>   TTL 300
+   www   A   <IP_сервера>   TTL 300
+   api   A   <IP_сервера>   TTL 300
+   ```
+3. Дождаться propagation: `dig +short ardesign.by` → должен вернуть IP сервера (5–60 мин).
+4. Выпустить TLS (на VPS, под root):
+   ```bash
+   certbot --nginx -d ardesign.by -d www.ardesign.by --non-interactive --agree-tos -m admin@ardesign.by --redirect
+   echo "0 12 * * * root certbot renew --quiet --post-hook 'systemctl reload nginx'" > /etc/cron.d/certbot-renew
+   ```
+5. Проверить: `curl -I https://ardesign.by` (200 или 503-Coming-Soon) и `curl https://ardesign.by/api/health` (`{"ok":true}`).
 
-```bash
-NODE_ENV=production
-PORT=3000
-HOST=127.0.0.1
-
-# Generate с твоей dev-машины:
-#   openssl rand -hex 32
-JWT_SECRET=<вставить-результат>
-
-ALLOWED_ORIGINS=https://ardesign.by,https://www.ardesign.by
-APP_URL=https://ardesign.by
-API_URL=https://ardesign.by
-
-# Включить closed-beta до получения БелГИЭ confirmation
-# (см. premortem Risk #7 — public launch только после БелГИЭ paper)
-CLOSED_BETA=1
-```
-
-**Опционально** (но рекомендуется к Day 0):
+### (опционально, позже) дозаполнить ключи
 
 ```bash
-# Sentry — error tracking (sentry.io → создать project)
-SENTRY_DSN=https://...@o.../...
-VITE_SENTRY_DSN=https://...@o.../...
-
-# Yandex.Metrica (после consent gate)
-VITE_METRICA_ID=12345678
-
-# Cookie security
-COOKIE_SECURE=1
-```
-
-**Оставить пустым** на Day 0, заполнить когда сервисы открыты:
-
-```bash
-# BePaid — заполнится после merchant approval (8-12 weeks)
-BEPAID_SHOP_ID=
-BEPAID_SHOP_KEY=
-
-# Cloudflare R2 — заполнить когда нужен seller upload (week 2-3)
-R2_BUCKET=
-R2_ACCESS_KEY_ID=
-R2_SECRET_ACCESS_KEY=
-R2_ENDPOINT=
-
-# SMTP — заполнить когда email-кампания нужна
-SMTP_HOST=
-SMTP_USER=
-SMTP_PASS=
-
-# Meshy AI — основной API key
-MESHY_API_KEY=
-
-# Gemini — для AI-designer
-GEMINI_API_KEY=
-```
-
-Сохранить (`Ctrl+O`, `Enter`, `Ctrl+X`), выставить permissions:
-
-```bash
-sudo chown ardesign:ardesign /var/www/ardesign/.env.production
-sudo chmod 600 /var/www/ardesign/.env.production
-```
-
-## Step 6 — Запустить + получить TLS-сертификат (10 min)
-
-```bash
-sudo systemctl enable ardesign
-sudo systemctl start ardesign
-sudo systemctl status ardesign  # должен быть active (running)
-```
-
-Получить Let's Encrypt cert:
-
-```bash
-sudo certbot --nginx -d ardesign.by -d www.ardesign.by --email admin@ardesign.by --agree-tos --no-eff-email
-```
-
-Certbot спросит про redirect HTTP→HTTPS — выбрать **2** (forced redirect).
-
-Проверить:
-
-```bash
-curl -I https://ardesign.by
-# должно быть HTTP/2 200 (или 503 если CLOSED_BETA=1 и нет invite-кода)
-curl https://ardesign.by/api/health
-# должно быть {"ok":true,"status":"ok",...}
+sudo nano /var/www/ardesign/.env.production   # BePaid / R2 / SMTP / Sentry — по мере подключения
+sudo systemctl restart ardesign                # после правок env
 ```
 
 ## Step 7 — Smoke-tests (5 min)
