@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { apiFetch } from "../lib/api";
 import { metrica } from "../lib/metrica";
+import { toast } from "./useToast";
 
 type AiState = "idle" | "thinking" | "done";
 
@@ -31,6 +32,7 @@ export function useAiDesigner() {
       setAiState("done");
     } catch {
       setAiState("idle");
+      toast.info("AI-дизайнер пока недоступен — попробуйте позже");
     }
   };
 

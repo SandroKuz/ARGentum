@@ -204,8 +204,14 @@ export function ModelPage() {
           } : {})}
           camera-controls=""
           auto-rotate=""
-          shadow-intensity="1"
+          auto-rotate-delay="0"
+          rotation-per-second="22deg"
+          interaction-prompt="none"
+          shadow-intensity="1.2"
+          shadow-softness="1"
           environment-image="neutral"
+          exposure="1.05"
+          tone-mapping="neutral"
           poster={product.thumbnail_url || undefined}
           style={{ width: "100%", height: "100%", backgroundColor: "transparent" }}
         >
