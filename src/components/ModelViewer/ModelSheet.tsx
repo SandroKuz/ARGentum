@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { DiscountBadge } from "../DiscountBadge";
 import { QuotaBanner } from "../QuotaBanner";
+import { QrToPhone } from "../QrToPhone";
 import { formatPrice } from "../../lib/utils";
 import type { Product, Discount } from "../../types";
 
@@ -171,14 +172,7 @@ export function ModelSheet({
               <p className="ar-ns-sub">Отсканируйте QR-код телефоном — откроется сразу на эту страницу</p>
             </div>
           </div>
-          <img
-            className="ar-ns-qr"
-            src={`https://api.qrserver.com/v1/create-qr-code/?size=112x112&data=${encodeURIComponent(window.location.href)}&bgcolor=ffffff&color=000000&margin=6`}
-            alt="QR-код для открытия на смартфоне"
-            width={112}
-            height={112}
-            loading="lazy"
-          />
+          <QrToPhone url={window.location.href} size={112} />
         </div>
       )}
 

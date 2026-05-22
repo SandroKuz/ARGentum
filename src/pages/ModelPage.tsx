@@ -117,11 +117,12 @@ export function ModelPage() {
     return () => { document.head.removeChild(link); };
   }, [product?.model_url]);
 
-  // Auto-start AR if ?ar=1
+  // Auto-start AR if ?ar=1 — only when AR is actually available (mobile).
+  // On desktop (arSupported === false) the sheet's QR panel guides to the phone.
   useEffect(() => {
-    if (autoAr && product && !loading) handleArStart();
+    if (autoAr && product && !loading && arSupported !== false) handleArStart();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoAr, product, loading]);
+  }, [autoAr, product, loading, arSupported]);
 
   if (loading || !product) {
     return (

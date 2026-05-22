@@ -6299,3 +6299,7 @@ img.cx-compare-thumb { background: #eef0f4; }
   .catalog-v3 *, .catalog-v3 *::before, .catalog-v3 *::after { animation: none !important; }
   .catalog-v3 .cx-card { opacity: 1 !important; transform: none !important; }
 }
+
+/* Locally-generated QR placeholder while the encoder lazy-loads */
+.ar-ns-qr--loading { border-radius: 10px; background: linear-gradient(90deg, #e9edf3 0%, #f4f6fa 50%, #e9edf3 100%); background-size: 240px 100%; animation: cx-shimmer 1.2s linear infinite; }
+[data-theme="dark"] .ar-ns-qr--loading { background: linear-gradient(90deg, #1a1f2e 0%, #222838 50%, #1a1f2e 100%); }
