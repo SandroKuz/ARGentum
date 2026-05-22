@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef } from "react";
 import { Link } from "react-router-dom";
+import type { ModelViewerElement } from "@google/model-viewer";
 import { useSession } from "../hooks/useSession";
 import { useLocale } from "../hooks/useLocale";
 import { getTrendingProducts } from "../lib/api";
@@ -8,39 +9,94 @@ import { Logo } from "../components/Logo";
 import { MetaTags } from "../components/MetaTags";
 import type { Product } from "../types";
 
-const PIPELINE = [
-  { icon: "📸", label: "Фото",        desc: "Снимок вашей двери" },
-  { icon: "✦",  label: "AI (Meshy)",  desc: "Нейросеть генерирует геометрию" },
-  { icon: "◻",  label: "Raw модель",  desc: "Исходная 3D геометрия" },
-  { icon: "⚡", label: "Оптимизация", desc: "Упрощение полигонов и UV" },
-  { icon: "📦", label: "Сжатие",      desc: "DRACO + KTX2 текстуры" },
-  { icon: "🌐", label: "CDN",         desc: "Глобальная быстрая доставка" },
-  { icon: "◎",  label: "AR View",     desc: "Дверь в вашей комнате" },
-];
+/* ────────────────────────────────────────────────────────────────────────
+   Crafted line/duotone icon set — replaces every emoji on the landing.
+   Stroke icons inherit `currentColor`; sized via the `s` prop.
+──────────────────────────────────────────────────────────────────────── */
+type IconProps = { s?: number };
+const stroke = (s = 24) => ({
+  width: s, height: s, viewBox: "0 0 24 24", fill: "none",
+  stroke: "currentColor", strokeWidth: 1.6,
+  strokeLinecap: "round" as const, strokeLinejoin: "round" as const,
+});
 
-const STATS = [
-  { value: "64%",  label: "меньше возвратов",   sub: "у продавцов с AR визуализацией" },
-  { value: "75%",  label: "покупателей ждут AR", sub: "перед покупкой в 2026 году" },
-  { value: "2×",   label: "выше конверсия",      sub: "в магазинах с AR-примеркой" },
-  { value: "<15с", label: "до AR примерки",      sub: "с момента открытия сайта" },
+const IconPalette = ({ s }: IconProps) => (
+  <svg {...stroke(s)}>
+    <path d="M12 2a10 10 0 1 0 0 20 2.5 2.5 0 0 0 2-4 2.5 2.5 0 0 1 2-4h2a4 4 0 0 0 4-4 10 10 0 0 0-10-8Z" />
+    <circle cx="7.5" cy="10.5" r="1" fill="currentColor" stroke="none" />
+    <circle cx="12" cy="7.5" r="1" fill="currentColor" stroke="none" />
+    <circle cx="16.5" cy="10.5" r="1" fill="currentColor" stroke="none" />
+  </svg>
+);
+const IconRuler = ({ s }: IconProps) => (
+  <svg {...stroke(s)}>
+    <path d="M3 8.5 8.5 3 21 15.5 15.5 21Z" />
+    <path d="M7 9.5 8.5 11M10 6.5 12 8.5M13 9.5 14.5 11M9.5 13 11 14.5" />
+  </svg>
+);
+const IconSpark = ({ s }: IconProps) => (
+  <svg {...stroke(s)}>
+    <path d="M12 3c.4 3.6 1.4 4.6 5 5-3.6.4-4.6 1.4-5 5-.4-3.6-1.4-4.6-5-5 3.6-.4 4.6-1.4 5-5Z" />
+    <path d="M18.5 14c.2 1.6.7 2.1 2.3 2.3-1.6.2-2.1.7-2.3 2.3-.2-1.6-.7-2.1-2.3-2.3 1.6-.2 2.1-.7 2.3-2.3Z" />
+  </svg>
+);
+const IconScan = ({ s }: IconProps) => (
+  <svg {...stroke(s)}>
+    <path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" />
+    <circle cx="12" cy="12" r="3" />
+  </svg>
+);
+const IconCamera = ({ s }: IconProps) => (
+  <svg {...stroke(s)}>
+    <path d="M4 8h2.5l1.2-2h8.6l1.2 2H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z" />
+    <circle cx="12" cy="13" r="3.2" />
+  </svg>
+);
+const IconCube = ({ s }: IconProps) => (
+  <svg {...stroke(s)}>
+    <path d="M12 2.5 21 7v10l-9 4.5L3 17V7Z" />
+    <path d="M3 7l9 4.5M21 7l-9 4.5M12 11.5V21.5" />
+  </svg>
+);
+const IconCheck = ({ s }: IconProps) => (
+  <svg {...stroke(s)}><path d="m4 12.5 5 5L20 6.5" /></svg>
+);
+const IconArrowDown = ({ s }: IconProps) => (
+  <svg {...stroke(s)}><path d="M12 5v14M6 13l6 6 6-6" /></svg>
+);
+
+const BENEFITS: { stat?: string; title: string; sub: string; photo?: string; tone: string }[] = [
+  { stat: "75%",    title: "хотят примерить до покупки", sub: "таков спрос в 2026-м",       tone: "#2563eb" },
+  { stat: "15 сек", title: "и предмет у тебя в комнате", sub: "без приложений и замерщика", tone: "#f97316" },
+  {                 title: "Видишь предмет у себя",      sub: "ещё до оплаты",              tone: "#16a34a" },
+  { stat: "∞",      title: "примерок без лимита",        sub: "цвет · размер · место",      tone: "#9333ea" },
 ];
 
 const PAIN_POINTS = [
-  { icon: "😬", pain: "Брали не тот цвет?",        fix: "Теперь видите цвет в своём интерьере до покупки" },
-  { icon: "📏", pain: "Дверь не вписалась по размеру?", fix: "AR показывает точные размеры в вашем проёме" },
-  { icon: "🤔", pain: "Не уверены в стиле?",       fix: "AI-дизайнер подберёт под ваш интерьер" },
+  { Icon: IconPalette, pain: "Взяли не тот цвет?",        fix: "Видите цвет в своём интерьере ещё до покупки" },
+  { Icon: IconRuler,   pain: "Не вписалось по размеру?",  fix: "AR показывает точные габариты прямо в комнате" },
+  { Icon: IconSpark,   pain: "Сомневаетесь в стиле?",     fix: "AI-дизайнер подбирает под ваш интерьер" },
 ];
 
 const STEPS = [
-  { num: "1", title: "Выберите дверь", desc: "Листайте каталог входных и межкомнатных дверей", icon: "🚪" },
-  { num: "2", title: "Наведите камеру", desc: "Укажите смартфоном на пол у дверного проёма", icon: "📱" },
-  { num: "3", title: "Смотрите и делитесь", desc: "Фотографируйте, сравнивайте, отправляйте друзьям", icon: "📸" },
+  { num: "01", Icon: IconCube,   title: "Выберите предмет", desc: "Двери, мебель, свет, экстерьер — или загрузите свой по фото" },
+  { num: "02", Icon: IconScan,   title: "Наведите камеру",  desc: "Укажите смартфоном на пол или стену в комнате" },
+  { num: "03", Icon: IconCamera, title: "Смотрите и делитесь", desc: "Фотографируйте, сравнивайте, отправляйте близким" },
 ];
 
-const REVIEWS = [
-  { name: "Марина К.", city: "Минск", text: "Боялась ошибиться с цветом. Примерила в AR — сразу поняла что нужен венге. Заказала и не пожалела!", stars: 5 },
-  { name: "Алексей В.", city: "Гродно", text: "Удобно что без приложения. Прямо с телефона смотрел дверь у себя в коридоре. Жена одобрила 😄", stars: 5 },
-  { name: "Светлана П.", city: "Брест", text: "Скинула скриншот мужу — он тоже посмотрел. Выбрали вместе. Очень практично!", stars: 5 },
+// `photo` — путь к реальному снимку клиента (положи в /public/photos/…).
+// Пока пусто → рендерится элегантный градиент-аватар с инициалом.
+const REVIEWS: { name: string; city: string; text: string; photo?: string; tone: string }[] = [
+  { name: "Марина К.",   city: "Минск",  tone: "#2563eb", text: "Боялась ошибиться с цветом. Примерила в AR — сразу поняла, подходит ли к интерьеру. Заказала и не пожалела." },
+  { name: "Алексей В.",  city: "Гродно", tone: "#f97316", text: "Удобно, что без приложения. Прямо с телефона посмотрел, как вещь встанет у меня в комнате. Решили за минуту." },
+  { name: "Светлана П.", city: "Брест",  tone: "#16a34a", text: "Скинула скриншот мужу — он тоже посмотрел. Выбрали вместе, не выходя из дома. Очень практично." },
+];
+
+// Live hero carousel — real GLBs (decoder-free), proving "примерь любой предмет".
+const HERO_MODELS = [
+  { src: "/models/hero-door.glb", label: "Входная дверь" },
+  { src: "/models/sofa.glb",      label: "Диван" },
+  { src: "/models/chair.glb",     label: "Кресло" },
 ];
 
 // Animated counter — memo prevents re-mounting on parent re-renders
@@ -59,8 +115,16 @@ const Counter = React.memo(function Counter({ end, suffix = "" }: { end: number;
   return <>{count.toLocaleString("ru-RU")}{suffix}</>;
 });
 
-function Stars({ n }: { n: number }) {
-  return <span style={{ color: "#ff9500", fontSize: 14 }}>{"★".repeat(n)}</span>;
+function Stars() {
+  return (
+    <span className="hx-stars" aria-label="5 из 5">
+      {[0,1,2,3,4].map(i => (
+        <svg key={i} width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+          <path d="m12 2 2.9 6.1 6.6.8-4.9 4.5 1.3 6.6L12 17.8 6.1 20l1.3-6.6L2.5 8.9l6.6-.8Z" />
+        </svg>
+      ))}
+    </span>
+  );
 }
 
 // Live activity notification — real data from /api/ar/recent
@@ -106,28 +170,136 @@ function LiveNotification() {
   );
 }
 
-// Phone mockup with animated AR screen
-function PhoneMockup() {
-  const [step, setStep] = useState(0); // 0=catalog 1=scanning 2=placed
+/* ── Live 3D hero stage — a rotating carousel of real GLBs (door → sofa →
+   chair), proving "примерь любой предмет". model-viewer (≈290 KB gzip) loads
+   lazily AFTER first paint; a styled poster holds the space until ready. ─── */
+function HeroStage() {
+  const [mvLoaded, setMvLoaded] = useState(false);  // custom element registered
+  const [modelReady, setModelReady] = useState(false); // current GLB rendered
+  const [idx, setIdx] = useState(0);                // which model is showing
+  const mvRef = useRef<ModelViewerElement | null>(null);
+
   useEffect(() => {
-    const timers = [
-      setTimeout(() => setStep(1), 2000),
-      setTimeout(() => setStep(2), 4500),
-      setTimeout(() => setStep(0), 8000),
-    ];
-    const cycle = setInterval(() => {
-      setStep(0);
-      setTimeout(() => setStep(1), 2000);
-      setTimeout(() => setStep(2), 4500);
-    }, 9000);
-    return () => { timers.forEach(clearTimeout); clearInterval(cycle); };
+    let alive = true;
+    // Defer to idle so it never competes with first paint / interactivity.
+    const start = () => { import("@google/model-viewer").then(() => { if (alive) setMvLoaded(true); }).catch(() => {}); };
+    const useIdle = "requestIdleCallback" in window;
+    const id = useIdle ? window.requestIdleCallback(start) : window.setTimeout(start, 200);
+    return () => {
+      alive = false;
+      if (useIdle) window.cancelIdleCallback(id); else clearTimeout(id);
+    };
   }, []);
 
+  // React's `onLoad` is unreliable on custom elements — listen to the real
+  // event. Persists across src swaps; fires once per model load.
+  useEffect(() => {
+    if (!mvLoaded) return;
+    const el = mvRef.current;
+    if (!el) return;
+    const onLoad = () => setModelReady(true);
+    if (el.loaded) setModelReady(true);
+    el.addEventListener("load", onLoad);
+    return () => el.removeEventListener("load", onLoad);
+  }, [mvLoaded]);
+
+  // Cycle through the objects once the viewer is live.
+  useEffect(() => {
+    if (!mvLoaded) return;
+    const id = window.setInterval(() => {
+      setModelReady(false);                            // fade out during swap
+      setIdx(i => (i + 1) % HERO_MODELS.length);
+    }, 5200);
+    return () => clearInterval(id);
+  }, [mvLoaded]);
+
+  const current = HERO_MODELS[idx];
   return (
-    <div className="phone-mockup">
+    <div className={`hx-stage ${modelReady ? "is-ready" : ""}`}>
+      <div className="hx-stage-glow" aria-hidden />
+      <div className="hx-stage-ring" aria-hidden />
+      {!modelReady && (
+        <div className="hx-stage-poster" aria-hidden>
+          <IconCube s={88} />
+        </div>
+      )}
+      {mvLoaded && (
+        <model-viewer
+          ref={mvRef}
+          src={current.src}
+          camera-controls=""
+          auto-rotate=""
+          auto-rotate-delay="0"
+          rotation-per-second="18deg"
+          interaction-prompt="none"
+          disable-zoom=""
+          disable-tap=""
+          shadow-intensity="1.4"
+          shadow-softness="1"
+          environment-image="neutral"
+          exposure="1.05"
+          tone-mapping="neutral"
+          loading="eager"
+          camera-orbit="25deg 80deg 105%"
+          field-of-view="28deg"
+          style={{ width: "100%", height: "100%", background: "transparent" }}
+          aria-label={`3D-модель: ${current.label} — вращается, как в реальной AR-примерке`}
+        />
+      )}
+      <div className="hx-chip hx-chip--tl">
+        <span className="hx-chip-dot" />WebXR · live
+      </div>
+      <div className="hx-chip hx-chip--br" key={idx}>
+        <span className="hx-chip-dot hx-chip-dot--blue" />{current.label}
+      </div>
+      <div className="hx-stage-base" aria-hidden />
+    </div>
+  );
+}
+
+// ── Trending this week row ─────────────────────────────────────────────────
+function TrendingRow() {
+  const { t } = useLocale();
+  const [items, setItems] = useState<Product[]>([]);
+  useEffect(() => {
+    getTrendingProducts(6).then(setItems).catch(() => {});
+  }, []);
+  if (!items.length) return null;
+  return (
+    <section className="hx-trending">
+      <div className="hx-trending-head">
+        <h2 className="hx-trending-title">{t("home.trending_title")}</h2>
+        <span className="hx-trending-sub">{t("home.trending_sub")}</span>
+      </div>
+      <div className="hx-trending-scroll">
+        {items.map(p => (
+          <Link key={p.id} to={`/model/${p.id}`} className="hx-trending-card">
+            {p.thumbnail_url
+              ? <img src={p.thumbnail_url} alt={p.name} className="hx-trending-thumb" loading="lazy" />
+              : <div className="hx-trending-thumb hx-trending-thumb--ph" />}
+            <div className="hx-trending-meta">
+              <p className="hx-trending-name">{p.name}</p>
+              <p className="hx-trending-price">{formatPrice(p.price)}</p>
+            </div>
+            <span className="hx-trending-ar">AR</span>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export function HomePage() {
+  const { user, logout } = useSession();
+  const { t } = useLocale();
+  // Stable random value — no re-init on re-renders
+  const viewCount = useRef(1240 + Math.floor(Math.random() * 30)).current;
+
+  return (
+    <div className="home-v3">
       <MetaTags
-        title="ARdesign.by — примерьте дверь в AR"
-        description="Визуализируйте двери в вашем интерьере с помощью дополненной реальности. Каталог входных и межкомнатных дверей."
+        title="ARdesign — примерь интерьер в AR до покупки"
+        description="Примерьте мебель, двери, освещение и любой предмет интерьера или экстерьера в своём пространстве через камеру телефона — без приложений, прямо в браузере."
         jsonLd={[
           {
             "@context": "https://schema.org",
@@ -135,7 +307,7 @@ function PhoneMockup() {
             name: "ARdesign.by",
             url: "https://ardesign.by",
             logo: "https://ardesign.by/logo.png",
-            description: "WebAR примерка дверей в интерьер — без приложений, прямо в браузере.",
+            description: "WebAR примерка любого предмета интерьера и экстерьера — без приложений, прямо в браузере.",
             areaServed: { "@type": "Country", name: "Беларусь" },
           },
           {
@@ -152,473 +324,275 @@ function PhoneMockup() {
           },
         ]}
       />
-      <div className="phone-frame">
-        <div className="phone-notch" />
-        <div className="phone-screen">
-          {step === 0 && (
-            <div className="phone-screen-catalog">
-              <div className="phone-screen-header">
-                <span className="phone-screen-title">Каталог</span>
-                <span className="phone-screen-badge">AR</span>
-              </div>
-              <div className="phone-door-grid">
-                {[0,1,2,3].map(i => (
-                  <div key={i} className="phone-door-card">
-                    <svg viewBox="0 0 40 60" fill="none" style={{ width: "100%", height: "100%" }}>
-                      <rect x="2" y="1" width="36" height="58" rx="2" fill={["#e8e8ed","#d1d1d6","#c7c7cc","#aeaeb2"][i]} />
-                      <rect x="5" y="4" width="30" height="50" rx="1" fill="rgba(0,0,0,.06)" />
-                      <rect x="28" y="27" width="3" height="8" rx="1.5" fill="rgba(0,0,0,.2)" />
-                    </svg>
-                  </div>
-                ))}
-              </div>
-              <div className="phone-ar-btn">
-                <span>Примерить в AR</span>
-              </div>
-            </div>
-          )}
-          {step === 1 && (
-            <div className="phone-screen-ar scanning">
-              <div className="phone-ar-scan-bg" />
-              <div className="phone-ar-ring" />
-              <p className="phone-ar-hint">Наведите на пол</p>
-            </div>
-          )}
-          {step === 2 && (
-            <div className="phone-screen-ar placed">
-              <div className="phone-ar-room-bg" />
-              <div className="phone-ar-door">
-                <svg viewBox="0 0 60 100" fill="none" style={{ width: "100%", height: "100%" }}>
-                  <rect x="2" y="2" width="56" height="96" rx="3" fill="#c9a97a" />
-                  <rect x="6" y="6" width="48" height="84" rx="2" fill="rgba(0,0,0,.1)" />
-                  <rect x="10" y="10" width="40" height="30" rx="1.5" fill="rgba(255,255,255,.15)" />
-                  <rect x="10" y="46" width="40" height="36" rx="1.5" fill="rgba(255,255,255,.15)" />
-                  <rect x="44" y="46" width="5" height="12" rx="2.5" fill="rgba(0,0,0,.3)" />
-                </svg>
-              </div>
-              <div className="phone-ar-placed-bar">
-                <span>Porta Prima</span>
-                <span>1 290 BYN</span>
-              </div>
-              <div className="phone-ar-success">✓ Установлена!</div>
-            </div>
-          )}
-        </div>
-        <div className="phone-home-indicator" />
-      </div>
-      {/* Glow effect */}
-      <div className="phone-glow" />
-    </div>
-  );
-}
 
-// ── Trending this week row ─────────────────────────────────────────────────
-function TrendingRow() {
-  const { t } = useLocale();
-  const [items, setItems] = useState<Product[]>([]);
-  useEffect(() => {
-    getTrendingProducts(6).then(setItems).catch(() => {});
-  }, []);
-  if (!items.length) return null;
-  return (
-    <section className="trending-section">
-      <div className="trending-header">
-        <span className="trending-badge">🔥</span>
-        <h2 className="trending-title">{t("home.trending_title")}</h2>
-        <span className="trending-sub">{t("home.trending_sub")}</span>
-      </div>
-      <div className="trending-scroll">
-        {items.map(p => (
-          <Link key={p.id} to={`/model/${p.id}`} className="trending-card">
-            {p.thumbnail_url
-              ? <img src={p.thumbnail_url} alt={p.name} className="trending-thumb" />
-              : <div className="trending-thumb trending-thumb-placeholder" />}
-            <p className="trending-name">{p.name}</p>
-            <p className="trending-price">{formatPrice(p.price)}</p>
-            <Link to={`/model/${p.id}?ar=1`} className="trending-ar-btn">AR →</Link>
-          </Link>
-        ))}
-      </div>
-    </section>
-  );
-}
+      {/* ═══════════════ HERO — cinematic spatial showroom ═══════════════ */}
+      <section className="hx-hero">
+        <div className="hx-hero-mesh" aria-hidden />
+        <div className="hx-hero-grain" aria-hidden />
 
-export function HomePage() {
-  const { user, logout } = useSession();
-  const { t } = useLocale();
-  // Stable random value — no re-init on re-renders
-  const viewCount = useRef(1240 + Math.floor(Math.random() * 30)).current;
-
-  return (
-    <div className="home-v2">
-
-      {/* ══════════════════════════════════════════════════
-          HERO — dark, cinematic, Apple-launch style
-      ══════════════════════════════════════════════════ */}
-      <section className="hero-section">
-        {/* Nav */}
-        <nav className="hero-nav">
-          <Link to="/" style={{ textDecoration: "none" }}><Logo size={28} withText={true} dark={true} layout="horizontal" /></Link>
-          <div className="hero-nav-actions">
+        <nav className="hx-nav">
+          <Link to="/" className="hx-nav-logo"><Logo size={28} withText dark layout="horizontal" /></Link>
+          <div className="hx-nav-actions">
             {user ? (
               <>
-                <Link to="/dashboard" className="hero-nav-link">{t("nav.dashboard")}</Link>
-                <button className="hero-nav-link" onClick={logout}>{t("nav.logout")}</button>
+                <Link to="/dashboard" className="hx-nav-link">{t("nav.dashboard")}</Link>
+                <button className="hx-nav-link" onClick={logout}>{t("nav.logout")}</button>
               </>
             ) : (
               <>
-                <Link to="/login" className="hero-nav-link">{t("nav.login")}</Link>
-                <Link to="/register" className="hero-nav-pill">{t("nav.start_free")}</Link>
+                <Link to="/login" className="hx-nav-link">{t("nav.login")}</Link>
+                <Link to="/register" className="hx-nav-pill">{t("nav.start_free")}</Link>
               </>
             )}
           </div>
         </nav>
 
-        {/* Live activity notification */}
         <LiveNotification />
 
-        {/* Hero body */}
-        <div className="hero-body">
-          <p className="hero-eyebrow">WebAR · без приложений · Беларусь</p>
-          <h1 className="hero-title">
-            Примерь дверь<br />у себя дома<br />
-            <span className="hero-title-accent">до покупки</span>
-          </h1>
-          <p className="hero-subtitle">
-            Без приложений. Без замерщика. Без ошибок.<br />
-            Наведи камеру — и дверь появится в твоей комнате.
-          </p>
-
-          {/* Social proof counter — FOMO */}
-          <div className="hero-social-proof">
-            <div className="hero-avatars">
-              {["М","А","С","О","Д"].map((l,i) => (
-                <div key={i} className="hero-avatar" style={{ background: ["#0071e3","#34c759","#ff9500","#af52de","#ff3b30"][i] }}>
-                  {l}
-                </div>
-              ))}
-            </div>
-            <p className="hero-social-text">
-              <strong><Counter end={viewCount} /></strong> белорусов уже примерили сегодня
+        <div className="hx-hero-body">
+          <div className="hx-hero-copy">
+            <h1 className="hx-title">
+              Сначала примерь.<br /><em>Потом купи.</em>
+            </h1>
+            <p className="hx-subtitle">
+              Любой предмет интерьера — у тебя дома, в реальном размере.
+              Наведи камеру и смотри, как он впишется.
             </p>
+
+            <div className="hx-proof">
+              <div className="hx-proof-avatars">
+                {["#2563eb","#16a34a","#f97316","#9333ea","#ef4444"].map((c,i) => (
+                  <span key={i} className="hx-proof-av" style={{ background: c }} />
+                ))}
+              </div>
+              <p className="hx-proof-text">
+                <strong><Counter end={viewCount} /></strong> белорусов уже примерили сегодня
+              </p>
+            </div>
+
+            <div className="hx-ctas">
+              <Link to="/doors/entrance" className="hx-cta-primary">
+                <IconScan s={18} />{t("home.cta_try")}
+              </Link>
+              <a href="#how" className="hx-cta-ghost">{t("home.cta_how")}</a>
+            </div>
+            <p className="hx-hint">{t("home.hint_no_reg")}</p>
           </div>
 
-          <div className="hero-ctas">
-            <Link to="/doors/entrance" className="btn-primary hero-cta-pulse">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M3 7V5a2 2 0 0 1 2-2h2" /><path d="M17 3h2a2 2 0 0 1 2 2v2" />
-                <path d="M21 17v2a2 2 0 0 1-2 2h-2" /><path d="M7 21H5a2 2 0 0 1-2-2v-2" />
-                <circle cx="12" cy="12" r="3" />
-              </svg>
-              {t("home.cta_try")}
+          <HeroStage />
+        </div>
+
+        <a href="#own" className="hx-scroll-cue" aria-label="Листай вниз">
+          <span>листай</span><IconArrowDown s={16} />
+        </a>
+      </section>
+
+      {/* ═══════════════ TRY YOUR OWN — viral hook, featured high ═══════════════ */}
+      <section className="hx-own hx-own--feature" id="own">
+        <div className="hx-own-glow" aria-hidden />
+        <div className="hx-own-inner">
+          <div className="hx-own-copy">
+            <p className="hx-sec-eyebrow hx-sec-eyebrow--accent">Есть свой предмет?</p>
+            <h2 className="hx-own-title">Сфотографируй —<br />и примерь в AR</h2>
+            <p className="hx-own-desc">
+              Диван, забор, светильник, шкаф — загрузи фото любого предмета.
+              Через пару минут получишь 3D и примеришь в своей комнате.
+            </p>
+            <ul className="hx-own-bullets">
+              <li><IconCheck s={16} />Без регистрации</li>
+              <li><IconCheck s={16} />Без приложения</li>
+              <li><IconCheck s={16} />Любой предмет</li>
+            </ul>
+            <Link to="/try" className="hx-cta-primary">
+              <IconCamera s={18} />Загрузить фото
             </Link>
-            <a href="#how-it-works" className="btn-ghost hero-btn-ghost">
-              {t("home.cta_how")}
-            </a>
           </div>
-
-          <p className="hero-demo-hint">{t("home.hint_no_reg")}</p>
-        </div>
-
-        {/* Phone mockup — visual demo */}
-        <div className="hero-phone-wrap">
-          <PhoneMockup />
-        </div>
-
-        {/* Live badge */}
-        <div className="hero-ar-badge">
-          <div className="hero-ar-dot" />
-          <span>Работает на iPhone и Android · WebXR</span>
+          <div className="hx-own-flow">
+            <div className="hx-own-node"><IconCamera s={26} /><span>Фото</span></div>
+            <div className="hx-own-line" />
+            <div className="hx-own-node hx-own-node--accent"><IconCube s={26} /><span>3D</span></div>
+            <div className="hx-own-line" />
+            <div className="hx-own-node hx-own-node--ok"><IconScan s={26} /><span>AR</span></div>
+          </div>
         </div>
       </section>
 
-      {/* ══════════════════════════════════════════════════
-          PAIN → SOLUTION
-      ══════════════════════════════════════════════════ */}
-      <section className="pain-section">
-        <div className="pain-header">
-          <p className="pain-eyebrow">Узнаёшь себя?</p>
-          <h2 className="section-title">Покупка двери — это стресс</h2>
-          <p className="section-sub">ARdesign решает все три главных страха</p>
-        </div>
-        <div className="pain-cards">
-          {PAIN_POINTS.map((p, i) => (
-            <div key={i} className="pain-card">
-              <div className="pain-emoji">{p.icon}</div>
-              <p className="pain-problem">"{p.pain}"</p>
-              <div className="pain-arrow">↓</div>
-              <p className="pain-solution">{p.fix}</p>
-            </div>
+      {/* ═══════════════ PAIN → SOLUTION ═══════════════ */}
+      <section className="hx-pain" id="pain">
+        <header className="hx-sec-head">
+          <p className="hx-sec-eyebrow hx-sec-eyebrow--warn">Узнаёшь себя?</p>
+          <h2 className="hx-sec-title">Покупка «вслепую» — это стресс</h2>
+          <p className="hx-sec-sub">ARdesign снимает три главных страха перед заказом</p>
+        </header>
+        <div className="hx-pain-grid">
+          {PAIN_POINTS.map(({ Icon, pain, fix }, i) => (
+            <article key={i} className="hx-pain-card" style={{ animationDelay: `${i * 80}ms` }}>
+              <div className="hx-pain-icon"><Icon s={24} /></div>
+              <p className="hx-pain-q">«{pain}»</p>
+              <div className="hx-pain-sep"><IconArrowDown s={16} /></div>
+              <p className="hx-pain-a">{fix}</p>
+            </article>
           ))}
         </div>
       </section>
 
-      {/* ══════════════════════════════════════════════════
-          STATS
-      ══════════════════════════════════════════════════ */}
-      <section className="stats-section">
-        <div className="stats-grid">
-          {STATS.map((s, i) => (
-            <div key={i} className="stat-card">
-              <p className="stat-value">{s.value}</p>
-              <p className="stat-label">{s.label}</p>
-              <p className="stat-sub">{s.sub}</p>
-            </div>
+      {/* ═══════════════ BENEFITS — photo-ready lifestyle cards ═══════════════
+          Слоты под реальные «довольные лица» клиентов: задай `photo` в BENEFITS
+          (файл в /public/photos) → фото станет фоном, подпись ляжет поверх. */}
+      <section className="hx-benefits">
+        <div className="hx-benefits-grid">
+          {BENEFITS.map((b, i) => (
+            <article
+              key={i}
+              className={`hx-benefit ${b.photo ? "has-photo" : ""}`}
+              style={{ "--tone": b.tone, animationDelay: `${i * 70}ms` } as React.CSSProperties}
+            >
+              {b.photo && <img src={b.photo} alt="" className="hx-benefit-photo" loading="lazy" />}
+              <div className="hx-benefit-veil" aria-hidden />
+              <div className="hx-benefit-body">
+                {b.stat && <p className="hx-benefit-stat">{b.stat}</p>}
+                <p className="hx-benefit-title">{b.title}</p>
+                <p className="hx-benefit-sub">{b.sub}</p>
+              </div>
+            </article>
           ))}
         </div>
       </section>
 
-      {/* ══════════════════════════════════════════════════
-          TRENDING THIS WEEK
-      ══════════════════════════════════════════════════ */}
+      {/* ═══════════════ TRENDING ═══════════════ */}
       <TrendingRow />
 
-      {/* ══════════════════════════════════════════════════
-          HOW IT WORKS — 3 steps
-      ══════════════════════════════════════════════════ */}
-      <section className="how-section" id="how-it-works">
-        <div className="how-header">
-          <h2 className="section-title">Три шага до AR примерки</h2>
-          <p className="section-sub">От открытия сайта до результата — меньше 15 секунд</p>
-        </div>
-        <div className="how-steps">
-          {STEPS.map((s, i) => (
-            <div key={i} className="how-step">
-              <div className="how-step-num">{s.num}</div>
-              <div className="how-step-icon">{s.icon}</div>
-              <p className="how-step-title">{s.title}</p>
-              <p className="how-step-desc">{s.desc}</p>
-            </div>
+      {/* ═══════════════ HOW IT WORKS ═══════════════ */}
+      <section className="hx-how" id="how">
+        <header className="hx-sec-head">
+          <h2 className="hx-sec-title hx-sec-title--light">Три шага до AR-примерки</h2>
+          <p className="hx-sec-sub hx-sec-sub--light">От открытия сайта до результата — меньше 15 секунд</p>
+        </header>
+        <div className="hx-how-track">
+          {STEPS.map(({ num, Icon, title, desc }, i) => (
+            <article key={i} className="hx-how-step" style={{ animationDelay: `${i * 90}ms` }}>
+              <span className="hx-how-num">{num}</span>
+              <div className="hx-how-icon"><Icon s={26} /></div>
+              <p className="hx-how-title">{title}</p>
+              <p className="hx-how-desc">{desc}</p>
+            </article>
           ))}
         </div>
-        <Link to="/doors/entrance" className="btn-primary how-cta">
-          {t("home.how_cta")}
-        </Link>
+        <Link to="/doors/entrance" className="hx-cta-primary hx-how-cta">{t("home.how_cta")}</Link>
       </section>
 
-      {/* ══════════════════════════════════════════════════
-          CATEGORIES
-      ══════════════════════════════════════════════════ */}
-      <section className="cats-section">
-        <div className="cats-header">
-          <h2 className="section-title">Каталог</h2>
-          <p className="section-sub">Примерьте любой предмет в своём интерьере</p>
-        </div>
-        <div className="cats-grid cats-grid-4">
-          <Link to="/doors/entrance" className="cat-card cat-card-entrance">
-            <div className="cat-card-content">
-              <div className="cat-card-icon">
-                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                  <rect x="3" y="2" width="18" height="20" rx="2" />
-                  <path d="M9 22V2" /><circle cx="15" cy="12" r="1" />
-                </svg>
-              </div>
-              <h3 className="cat-card-title">Входные двери</h3>
-              <p className="cat-card-desc">Стальные, утеплённые, с отделкой</p>
-              <span className="cat-card-cta">В AR →</span>
-            </div>
-          </Link>
-          <Link to="/doors/interior" className="cat-card cat-card-interior">
-            <div className="cat-card-content">
-              <div className="cat-card-icon">
-                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                  <rect x="5" y="2" width="14" height="20" rx="1" />
-                  <circle cx="15" cy="12" r="1" />
-                </svg>
-              </div>
-              <h3 className="cat-card-title">Межкомнатные</h3>
-              <p className="cat-card-desc">Массив, шпон, эмаль, экошпон</p>
-              <span className="cat-card-cta">В AR →</span>
-            </div>
-          </Link>
-          <Link to="/doors/furniture" className="cat-card cat-card-furniture">
-            <div className="cat-card-content">
-              <div className="cat-card-icon">
-                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M20 9V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v2" />
-                  <path d="M2 11a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4H2v-4z" />
-                  <path d="M4 15v4" /><path d="M20 15v4" />
-                </svg>
-              </div>
-              <h3 className="cat-card-title">Мебель</h3>
-              <p className="cat-card-desc">Диваны, столы, кресла в вашей комнате</p>
-              <span className="cat-card-cta">В AR →</span>
-            </div>
-          </Link>
-          <Link to="/doors/lighting" className="cat-card cat-card-lighting">
-            <div className="cat-card-content">
-              <div className="cat-card-icon">
-                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M9 18h6" /><path d="M10 22h4" />
-                  <path d="M12 2a7 7 0 0 1 7 7c0 2.38-1.19 4.47-3 5.74V17H8v-2.26C6.19 13.47 5 11.38 5 9a7 7 0 0 1 7-7z" />
-                </svg>
-              </div>
-              <h3 className="cat-card-title">Освещение</h3>
-              <p className="cat-card-desc">Люстры, бра, напольные лампы</p>
-              <span className="cat-card-cta">В AR →</span>
-            </div>
-          </Link>
-        </div>
-      </section>
-
-      {/* ══════════════════════════════════════════════════
-          TRY YOUR OWN OBJECT — viral loop hook
-      ══════════════════════════════════════════════════ */}
-      <section className="try-own-section">
-        <div className="try-own-inner">
-          <div className="try-own-text">
-            <p className="try-own-eyebrow">Есть свой предмет?</p>
-            <h2 className="try-own-title">Сфотографируй<br />и примерь в AR</h2>
-            <p className="try-own-desc">
-              Диван, забор, светильник, шкаф — загрузи фото любого предмета.
-              Нейросеть создаст 3D за 2 минуты. Примеряй в своей комнате.
-            </p>
-            <ul className="try-own-bullets">
-              <li>Без регистрации</li>
-              <li>Без приложения</li>
-              <li>Любой предмет</li>
-            </ul>
-            <Link to="/try" className="btn-primary try-own-btn">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="3" y="3" width="18" height="18" rx="2" />
-                <circle cx="8.5" cy="8.5" r="1.5" />
-                <polyline points="21 15 16 10 5 21" />
+      {/* ═══════════════ CATEGORIES ═══════════════ */}
+      <section className="hx-cats">
+        <header className="hx-sec-head">
+          <h2 className="hx-sec-title">Каталог</h2>
+          <p className="hx-sec-sub">Примерьте любой предмет в своём интерьере</p>
+        </header>
+        <div className="hx-cats-grid">
+          <Link to="/doors/entrance" className="hx-cat">
+            <div className="hx-cat-icon">
+              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="2" width="18" height="20" rx="2" /><path d="M9 22V2" /><circle cx="15" cy="12" r="1" />
               </svg>
-              Загрузить фото
-            </Link>
-          </div>
-          <div className="try-own-visual">
-            <div className="try-own-phone">
-              <div className="try-own-phone-screen">
-                <div className="try-own-upload-icon">
-                  <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.5 }}>
-                    <rect x="3" y="3" width="18" height="18" rx="2" />
-                    <circle cx="8.5" cy="8.5" r="1.5" />
-                    <polyline points="21 15 16 10 5 21" />
-                  </svg>
-                </div>
-                <div className="try-own-arrow">→</div>
-                <div className="try-own-cube">
-                  <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.7, color: "#0058a3" }}>
-                    <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
-                    <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
-                    <line x1="12" y1="22.08" x2="12" y2="12" />
-                  </svg>
-                </div>
-                <div className="try-own-arrow">→</div>
-                <div className="try-own-ar-icon">
-                  <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.7, color: "#34c759" }}>
-                    <path d="M3 7V5a2 2 0 0 1 2-2h2" /><path d="M17 3h2a2 2 0 0 1 2 2v2" />
-                    <path d="M21 17v2a2 2 0 0 1-2 2h-2" /><path d="M7 21H5a2 2 0 0 1-2-2v-2" />
-                    <circle cx="12" cy="12" r="3" />
-                  </svg>
-                </div>
-              </div>
-              <p className="try-own-phone-label">Фото → 3D → AR</p>
             </div>
-          </div>
+            <h3 className="hx-cat-title">Входные двери</h3>
+            <p className="hx-cat-desc">Стальные, утеплённые, с отделкой</p>
+            <span className="hx-cat-cta">Примерить <IconScan s={14} /></span>
+          </Link>
+          <Link to="/doors/interior" className="hx-cat">
+            <div className="hx-cat-icon">
+              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="5" y="2" width="14" height="20" rx="1" /><circle cx="15" cy="12" r="1" />
+              </svg>
+            </div>
+            <h3 className="hx-cat-title">Межкомнатные</h3>
+            <p className="hx-cat-desc">Массив, шпон, эмаль, экошпон</p>
+            <span className="hx-cat-cta">Примерить <IconScan s={14} /></span>
+          </Link>
+          <Link to="/doors/furniture" className="hx-cat">
+            <div className="hx-cat-icon">
+              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M20 9V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v2" /><path d="M2 11a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4H2v-4z" /><path d="M4 15v4" /><path d="M20 15v4" />
+              </svg>
+            </div>
+            <h3 className="hx-cat-title">Мебель</h3>
+            <p className="hx-cat-desc">Диваны, столы, кресла в вашей комнате</p>
+            <span className="hx-cat-cta">Примерить <IconScan s={14} /></span>
+          </Link>
+          <Link to="/doors/lighting" className="hx-cat">
+            <div className="hx-cat-icon">
+              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M9 18h6" /><path d="M10 22h4" /><path d="M12 2a7 7 0 0 1 7 7c0 2.38-1.19 4.47-3 5.74V17H8v-2.26C6.19 13.47 5 11.38 5 9a7 7 0 0 1 7-7z" />
+              </svg>
+            </div>
+            <h3 className="hx-cat-title">Освещение</h3>
+            <p className="hx-cat-desc">Люстры, бра, напольные лампы</p>
+            <span className="hx-cat-cta">Примерить <IconScan s={14} /></span>
+          </Link>
         </div>
       </section>
 
-      {/* ══════════════════════════════════════════════════
-          SOCIAL PROOF — reviews
-      ══════════════════════════════════════════════════ */}
-      <section className="reviews-section">
-        <h2 className="section-title" style={{ padding: "0 22px", marginBottom: 20 }}>Что говорят покупатели</h2>
-        <div className="reviews-scroll">
+      {/* ═══════════════ STORIES / reviews — photo-ready ═══════════════ */}
+      <section className="hx-stories">
+        <header className="hx-sec-head">
+          <h2 className="hx-sec-title hx-sec-title--light">Истории покупателей</h2>
+          <p className="hx-sec-sub hx-sec-sub--light">Реальные решения, принятые дома, без поездок в салон</p>
+        </header>
+        <div className="hx-stories-scroll">
           {REVIEWS.map((r, i) => (
-            <div key={i} className="review-card">
-              <Stars n={r.stars} />
-              <p className="review-text">«{r.text}»</p>
-              <p className="review-author">{r.name}, {r.city}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* ══════════════════════════════════════════════════
-          PIPELINE — architecture
-      ══════════════════════════════════════════════════ */}
-      <section className="pipeline-section" id="pipeline">
-        <div className="pipeline-header">
-          <h2 className="section-title section-title-dark">Как работает AI-генерация</h2>
-          <p className="section-sub section-sub-dark">Загрузите фото двери — получите 3D модель за 2 минуты</p>
-        </div>
-        <div className="pipeline-steps">
-          {PIPELINE.map((s, i) => (
-            <div key={s.label} className="pipeline-item">
-              <div className="pipeline-item-inner">
-                <div className="pipeline-icon-wrap">
-                  <span className="pipeline-icon-emoji">{s.icon}</span>
-                </div>
-                <div>
-                  <p className="pipeline-item-label">{s.label}</p>
-                  <p className="pipeline-item-desc">{s.desc}</p>
-                </div>
+            <article key={i} className="hx-story">
+              <Stars />
+              <p className="hx-story-text">«{r.text}»</p>
+              <div className="hx-story-author">
+                {r.photo
+                  ? <img src={r.photo} alt={r.name} className="hx-story-photo" />
+                  : <span className="hx-story-mono" style={{ background: `linear-gradient(135deg, ${r.tone}, ${r.tone}99)` }}>{r.name[0]}</span>}
+                <span className="hx-story-name">{r.name}<em>{r.city}</em></span>
               </div>
-              {i < PIPELINE.length - 1 && (
-                <div className="pipeline-connector">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M12 5v14M5 12l7 7 7-7" />
-                  </svg>
-                </div>
-              )}
-            </div>
+            </article>
           ))}
         </div>
       </section>
 
-      {/* ══════════════════════════════════════════════════
-          SELLER CTA
-      ══════════════════════════════════════════════════ */}
-      <section className="seller-section">
-        <div className="seller-card">
-          <p className="seller-eyebrow">{t("home.seller_eyebrow")}</p>
-          <h2 className="seller-title">{t("home.seller_title")}</h2>
-          <p className="seller-desc">{t("home.seller_desc")}</p>
-          <div className="seller-stats-row">
-            <div className="seller-stat"><p className="seller-stat-num">64%</p><p className="seller-stat-lbl">меньше возвратов</p></div>
-            <div className="seller-stat"><p className="seller-stat-num">2×</p><p className="seller-stat-lbl">конверсия</p></div>
-            <div className="seller-stat"><p className="seller-stat-num">∞</p><p className="seller-stat-lbl">AR просмотров</p></div>
+      {/* ═══════════════ SELLER CTA ═══════════════ */}
+      <section className="hx-seller">
+        <div className="hx-seller-card">
+          <div className="hx-seller-glow" aria-hidden />
+          <p className="hx-seller-eyebrow">{t("home.seller_eyebrow")}</p>
+          <h2 className="hx-seller-title">{t("home.seller_title")}</h2>
+          <p className="hx-seller-desc">{t("home.seller_desc")}</p>
+          <div className="hx-seller-stats">
+            <div className="hx-seller-stat"><p className="hx-seller-num">64%</p><p className="hx-seller-lbl">меньше возвратов</p></div>
+            <div className="hx-seller-stat"><p className="hx-seller-num">2×</p><p className="hx-seller-lbl">конверсия</p></div>
+            <div className="hx-seller-stat"><p className="hx-seller-num">∞</p><p className="hx-seller-lbl">AR-просмотров</p></div>
           </div>
-          <div className="seller-actions">
-            <Link to="/register" className="btn-primary seller-btn">
-              {t("home.seller_cta")}
-            </Link>
-            <Link to="/legal/seller-agreement" className="seller-link">
-              {t("home.seller_link")}
-            </Link>
+          <div className="hx-seller-actions">
+            <Link to="/register" className="hx-cta-primary hx-cta-on-dark">{t("home.seller_cta")}</Link>
+            <Link to="/legal/seller-agreement" className="hx-seller-link">{t("home.seller_link")}</Link>
           </div>
         </div>
       </section>
 
-      {/* ══════════════════════════════════════════════════
-          FOOTER
-      ══════════════════════════════════════════════════ */}
-      <footer className="home-footer-v2">
-        <div className="footer-v2-top">
-          <Logo size={28} withText={true} dark={true} layout="horizontal" />
-          <p className="footer-v2-tagline">{t("footer.tagline")}</p>
+      {/* ═══════════════ FOOTER ═══════════════ */}
+      <footer className="hx-footer">
+        <div className="hx-footer-top">
+          <Logo size={28} withText dark layout="horizontal" />
+          <p className="hx-footer-tagline">{t("footer.tagline")}</p>
         </div>
-        <div className="footer-v2-links">
+        <div className="hx-footer-links">
           <Link to="/legal/oferta">{t("footer.terms")}</Link>
           <Link to="/legal/privacy">{t("footer.privacy")}</Link>
           <Link to="/legal/refund">Возврат средств</Link>
           <Link to="/legal/seller-agreement">{t("footer.sellers")}</Link>
           <Link to="/login">{t("footer.login")}</Link>
         </div>
-        {/* Обязательное раскрытие по Закону РБ об электронной торговле */}
-        <address className="footer-v2-legal">
+        <address className="hx-footer-legal">
           ООО «АйСоур» · УНП 291943813 · г. Брест, Республика Беларусь<br />
           <a href="mailto:support@ardesign.by">support@ardesign.by</a>
           {" · "}
           <a href="tel:+375000000000">+375 (00) 000-00-00</a>
         </address>
-        <p className="footer-v2-copy">&copy; 2026 ARdesign. {t("footer.rights")}<br />
-          {t("footer.payments")}
-        </p>
+        <p className="hx-footer-copy">&copy; 2026 ARdesign. {t("footer.rights")}<br />{t("footer.payments")}</p>
       </footer>
-
     </div>
   );
 }
