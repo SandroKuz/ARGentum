@@ -7,6 +7,7 @@ import { getTrendingProducts } from "../lib/api";
 import { formatPrice } from "../lib/utils";
 import { Logo } from "../components/Logo";
 import { MetaTags } from "../components/MetaTags";
+import { ParticleField } from "../components/ParticleField";
 import type { Product } from "../types";
 
 /* ────────────────────────────────────────────────────────────────────────
@@ -294,6 +295,29 @@ export function HomePage() {
   const { t } = useLocale();
   // Stable random value — no re-init on re-renders
   const viewCount = useRef(1240 + Math.floor(Math.random() * 30)).current;
+  const heroRef = useRef<HTMLElement>(null);
+
+  // Cursor parallax — sets --px/--py (-1..1) on the hero; CSS drifts the mesh,
+  // particles and tilts the 3D stage for depth. Desktop pointer only.
+  useEffect(() => {
+    const el = heroRef.current;
+    if (!el) return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    if (!window.matchMedia?.("(pointer: fine)").matches) return;
+    let raf = 0;
+    const onMove = (e: PointerEvent) => {
+      const r = el.getBoundingClientRect();
+      const px = ((e.clientX - r.left) / r.width - 0.5) * 2;
+      const py = ((e.clientY - r.top) / r.height - 0.5) * 2;
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        el.style.setProperty("--px", px.toFixed(3));
+        el.style.setProperty("--py", py.toFixed(3));
+      });
+    };
+    el.addEventListener("pointermove", onMove);
+    return () => { el.removeEventListener("pointermove", onMove); cancelAnimationFrame(raf); };
+  }, []);
 
   return (
     <div className="home-v3">
@@ -326,8 +350,9 @@ export function HomePage() {
       />
 
       {/* ═══════════════ HERO — cinematic spatial showroom ═══════════════ */}
-      <section className="hx-hero">
+      <section className="hx-hero" ref={heroRef}>
         <div className="hx-hero-mesh" aria-hidden />
+        <ParticleField className="hx-particles" />
         <div className="hx-hero-grain" aria-hidden />
 
         <nav className="hx-nav">
@@ -379,7 +404,7 @@ export function HomePage() {
             <p className="hx-hint">{t("home.hint_no_reg")}</p>
           </div>
 
-          <HeroStage />
+          <div className="hx-stage-tilt"><HeroStage /></div>
         </div>
 
         <a href="#own" className="hx-scroll-cue" aria-label="Листай вниз">
