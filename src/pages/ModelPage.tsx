@@ -127,24 +127,16 @@ export function ModelPage() {
     return () => { alive = false; };
   }, [product?.id]);
 
-  // Preload GLB as soon as product data is available (improves AR start time)
+  // Auto-start AR if ?ar=1 — only once the model is actually loaded and AR is
+  // available (mobile). On desktop the sheet's QR panel guides to the phone.
+  const autoArFired = useRef(false);
   useEffect(() => {
-    if (!product?.model_url || product.model_url.startsWith("pending:")) return;
-    const link = document.createElement("link");
-    link.rel = "preload";
-    link.as = "fetch";
-    link.href = product.model_url;
-    link.crossOrigin = "anonymous";
-    document.head.appendChild(link);
-    return () => { document.head.removeChild(link); };
-  }, [product?.model_url]);
-
-  // Auto-start AR if ?ar=1 — only when AR is actually available (mobile).
-  // On desktop (arSupported === false) the sheet's QR panel guides to the phone.
-  useEffect(() => {
-    if (autoAr && product && !loading && arSupported !== false) handleArStart();
+    if (autoAr && product && !loading && arSupported !== false && modelReady && !autoArFired.current) {
+      autoArFired.current = true;
+      handleArStart();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoAr, product, loading, arSupported]);
+  }, [autoAr, product, loading, arSupported, modelReady]);
 
   if (loading || !product) {
     return (
