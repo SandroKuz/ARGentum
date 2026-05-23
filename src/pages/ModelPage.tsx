@@ -73,6 +73,7 @@ export function ModelPage() {
   const [depthSupported, setDepthSupported] = useState(false);
   const [modelReady, setModelReady] = useState(false);
   const [modelError, setModelError] = useState(false);
+  const [modelErrInfo, setModelErrInfo] = useState("");
 
   // Detect WebXR Depth API (Chrome Android 90+)
   useEffect(() => {
@@ -93,10 +94,16 @@ export function ModelPage() {
   useEffect(() => {
     const el = viewerRef.current;
     if (!el) return;
-    setModelReady(false); setModelError(false);
+    setModelReady(false); setModelError(false); setModelErrInfo("");
     if (el.loaded) { setModelReady(true); return; }
-    const onLoad = () => setModelReady(true);
-    const onErr = () => setModelError(true);
+    const onLoad = () => { setModelReady(true); setModelError(false); };
+    const onErr = (e: Event) => {
+      const d = (e as CustomEvent<{ type?: string; sourceError?: { message?: string } }>).detail;
+      // webglcontextlost is transient/non-fatal — don't blank the model for it.
+      if (d?.type === "webglcontextlost") return;
+      setModelError(true);
+      setModelErrInfo(d?.type || d?.sourceError?.message || "loadfailure");
+    };
     el.addEventListener("load", onLoad);
     el.addEventListener("error", onErr);
     return () => { el.removeEventListener("load", onLoad); el.removeEventListener("error", onErr); };
@@ -247,6 +254,16 @@ export function ModelPage() {
               ? <img src={product.thumbnail_url} alt={product.name} className="model-err-thumb" />
               : <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.3)" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2.5 21 7v10l-9 4.5L3 17V7Z" /><path d="M3 7l9 4.5M21 7l-9 4.5M12 11.5V21.5" /></svg>}
             <p className="model-loading-text">3D пока недоступно — можно заказать по кнопке ниже</p>
+            <button
+              className="model-retry-btn"
+              onClick={() => {
+                const el = viewerRef.current;
+                if (!el || !product.model_url) return;
+                setModelError(false); setModelErrInfo("");
+                el.setAttribute("src", `${product.model_url}${product.model_url.includes("?") ? "&" : "?"}r=${Date.now()}`);
+              }}
+            >Повторить</button>
+            {modelErrInfo && <p className="model-err-code">{modelErrInfo}</p>}
           </div>
         )}
 

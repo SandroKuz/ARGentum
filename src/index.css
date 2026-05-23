@@ -6332,3 +6332,6 @@ img.cx-compare-thumb { background: #eef0f4; }
 .model-loading-spinner { width: 38px; height: 38px; border-radius: 50%; border: 3px solid rgba(255,255,255,.12); border-top-color: #3b82f6; animation: spin .8s linear infinite; }
 .model-loading-text { font-size: 14px; line-height: 1.5; color: rgba(255,255,255,.55); max-width: 280px; }
 .model-err-thumb { width: 120px; height: 150px; object-fit: contain; border-radius: 12px; background: #eef0f4; padding: 10px; box-sizing: border-box; }
+.model-retry-btn { height: 42px; padding: 0 22px; border-radius: 100px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.06); color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; }
+.model-retry-btn:hover { background: rgba(255,255,255,.12); }
+.model-err-code { font-size: 11px; color: rgba(255,255,255,.3); font-family: ui-monospace, monospace; }
