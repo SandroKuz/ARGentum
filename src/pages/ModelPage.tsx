@@ -71,6 +71,9 @@ export function ModelPage() {
   const { aiState, setAiState, aiRec, handleAiDesigner } = useAiDesigner();
   const { t } = useLocale();
   const [depthSupported, setDepthSupported] = useState(false);
+  const [modelReady, setModelReady] = useState(false);
+  const [modelError, setModelError] = useState(false);
+  const [modelErrInfo, setModelErrInfo] = useState("");
 
   // Detect WebXR Depth API (Chrome Android 90+)
   useEffect(() => {
@@ -86,6 +89,25 @@ export function ModelPage() {
       setDepthSupported(isChromiumAndroid);
     }).catch(() => {});
   }, []);
+
+  // Track 3D load so the viewer never sits as a blank box.
+  useEffect(() => {
+    const el = viewerRef.current;
+    if (!el) return;
+    setModelReady(false); setModelError(false); setModelErrInfo("");
+    if (el.loaded) { setModelReady(true); return; }
+    const onLoad = () => { setModelReady(true); setModelError(false); };
+    const onErr = (e: Event) => {
+      const d = (e as CustomEvent<{ type?: string; sourceError?: { message?: string } }>).detail;
+      // webglcontextlost is transient/non-fatal — don't blank the model for it.
+      if (d?.type === "webglcontextlost") return;
+      setModelError(true);
+      setModelErrInfo(d?.type || d?.sourceError?.message || "loadfailure");
+    };
+    el.addEventListener("load", onLoad);
+    el.addEventListener("error", onErr);
+    return () => { el.removeEventListener("load", onLoad); el.removeEventListener("error", onErr); };
+  }, [product?.model_url]);
 
   useEffect(() => {
     if (!id) return;
@@ -105,24 +127,16 @@ export function ModelPage() {
     return () => { alive = false; };
   }, [product?.id]);
 
-  // Preload GLB as soon as product data is available (improves AR start time)
+  // Auto-start AR if ?ar=1 — only once the model is actually loaded and AR is
+  // available (mobile). On desktop the sheet's QR panel guides to the phone.
+  const autoArFired = useRef(false);
   useEffect(() => {
-    if (!product?.model_url || product.model_url.startsWith("pending:")) return;
-    const link = document.createElement("link");
-    link.rel = "preload";
-    link.as = "fetch";
-    link.href = product.model_url;
-    link.crossOrigin = "anonymous";
-    document.head.appendChild(link);
-    return () => { document.head.removeChild(link); };
-  }, [product?.model_url]);
-
-  // Auto-start AR if ?ar=1 — only when AR is actually available (mobile).
-  // On desktop (arSupported === false) the sheet's QR panel guides to the phone.
-  useEffect(() => {
-    if (autoAr && product && !loading && arSupported !== false) handleArStart();
+    if (autoAr && product && !loading && arSupported !== false && modelReady && !autoArFired.current) {
+      autoArFired.current = true;
+      handleArStart();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoAr, product, loading, arSupported]);
+  }, [autoAr, product, loading, arSupported, modelReady]);
 
   if (loading || !product) {
     return (
@@ -197,17 +211,18 @@ export function ModelPage() {
           ar-scale="fixed"
           ar-placement={arPlacement}
           {...(depthSupported ? { "xr-environment": "" } : {})}
-          {...(product.width_mm && product.height_mm ? {
-            // Real-world scale (1 unit = 1m), multiplied by buyer's customize sliders
-            // (default 1×1×1) and flipped on X for left-hinge doors.
-            scale: `${((customize.side === "left" ? -1 : 1) * (product.width_mm / 1000) * customize.scaleW).toFixed(4)} ${((product.height_mm / 1000) * customize.scaleH).toFixed(4)} ${((product.depth_mm || product.width_mm * 0.1) / 1000 * customize.scaleD).toFixed(4)}`,
-          } : {})}
           camera-controls=""
           auto-rotate=""
-          shadow-intensity="1"
+          auto-rotate-delay="0"
+          rotation-per-second="22deg"
+          interaction-prompt="none"
+          shadow-intensity="1.2"
+          shadow-softness="1"
           environment-image="neutral"
+          exposure="1.05"
+          tone-mapping="neutral"
           poster={product.thumbnail_url || undefined}
-          style={{ width: "100%", height: "100%", backgroundColor: "transparent" }}
+          style={{ width: "100%", height: "100%", backgroundColor: "#0b0e18" }}
         >
           <button slot="ar-button" className="mv-ar-btn" onClick={handleArStart}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -218,6 +233,31 @@ export function ModelPage() {
             {depthSupported && <span className="mv-depth-badge">{t("product.depth_badge")}</span>}
           </button>
         </model-viewer>
+
+        {!modelReady && !modelError && !product.model_url?.startsWith("pending:") && (
+          <div className="model-loading-overlay" aria-hidden>
+            <div className="model-loading-spinner" />
+            <p className="model-loading-text">Загружаем 3D…</p>
+          </div>
+        )}
+        {modelError && (
+          <div className="model-loading-overlay">
+            {product.thumbnail_url
+              ? <img src={product.thumbnail_url} alt={product.name} className="model-err-thumb" />
+              : <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.3)" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2.5 21 7v10l-9 4.5L3 17V7Z" /><path d="M3 7l9 4.5M21 7l-9 4.5M12 11.5V21.5" /></svg>}
+            <p className="model-loading-text">3D пока недоступно — можно заказать по кнопке ниже</p>
+            <button
+              className="model-retry-btn"
+              onClick={() => {
+                const el = viewerRef.current;
+                if (!el || !product.model_url) return;
+                setModelError(false); setModelErrInfo("");
+                el.setAttribute("src", `${product.model_url}${product.model_url.includes("?") ? "&" : "?"}r=${Date.now()}`);
+              }}
+            >Повторить</button>
+            {modelErrInfo && <p className="model-err-code">{modelErrInfo}</p>}
+          </div>
+        )}
 
         {arStatus === "scanning" && (
           <ArOnboarding visible={true} onDismiss={() => {}} />

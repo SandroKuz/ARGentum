@@ -31,21 +31,16 @@ export function useArSession(
   const hasShownConfetti = useRef(false);
   const scanHintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Detect AR support (WebXR or iOS Quick Look)
+  // Detect AR support. model-viewer does AR via Quick Look (iOS) and Scene
+  // Viewer (Android) WITHOUT WebXR — so any mobile is AR-capable. Gating on
+  // navigator.xr.isSessionSupported("immersive-ar") wrongly disabled the button
+  // on the many Android phones that report WebXR-AR false but run Scene Viewer.
   useEffect(() => {
-    const checkAr = async () => {
-      const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
-      if (isIos) { setArSupported(true); return; }
-      if ("xr" in navigator) {
-        try {
-          const ok = await (navigator as unknown as { xr: { isSessionSupported: (s: string) => Promise<boolean> } }).xr.isSessionSupported("immersive-ar");
-          setArSupported(ok);
-          return;
-        } catch { /* fall through */ }
-      }
-      setArSupported(/android/i.test(navigator.userAgent));
-    };
-    checkAr();
+    const ua = navigator.userAgent;
+    const isIos = /iphone|ipad|ipod/i.test(ua) || (/Macintosh/.test(ua) && "ontouchend" in document);
+    const isAndroid = /android/i.test(ua);
+    if (isIos || isAndroid) { setArSupported(true); return; }
+    setArSupported(false); // desktop → QR-to-phone handoff
   }, []);
 
   // Listen to model-viewer ar-status events for IKEA Place style UX
