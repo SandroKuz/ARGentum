@@ -148,6 +148,13 @@ server {
 
     location ~* \.(glb|gltf|usdz)\$ {
         root $APP_DIR/public;
+        # Android Scene Viewer (AR) requires correct MIME — octet-stream → white screen.
+        types {
+            model/gltf-binary  glb;
+            model/gltf+json    gltf;
+            model/vnd.usdz+zip usdz;
+        }
+        default_type model/gltf-binary;
         expires 30d;
         add_header Cache-Control "public, immutable";
         add_header Access-Control-Allow-Origin "*";

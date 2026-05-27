@@ -84,6 +84,33 @@ export function useArSession(
     };
   }, [product, viewerRef]);
 
+  // Direct AR launch — does not rely on model-viewer's canActivateAR (which can
+  // be false even in Chrome on some devices). Android → Scene Viewer intent;
+  // iOS → Quick Look anchor. Uses the viewer's resolved (versioned) URL so it
+  // bypasses the stale CDN cache. Must run inside the click gesture.
+  const launchArDirect = (el: ModelViewerElement | null) => {
+    const abs = el?.src || (product?.model_url ? new URL(product.model_url, location.origin).href : "");
+    if (!abs) throw new Error("no-model-url");
+    const ua = navigator.userAgent;
+    const isIos = /iphone|ipad|ipod/i.test(ua) || (/Macintosh/.test(ua) && "ontouchend" in document);
+    const a = document.createElement("a");
+    if (isIos) {
+      a.rel = "ar";
+      a.href = el?.iosSrc || abs.replace(/\.glb(\?.*)?$/i, ".usdz$1");
+      a.appendChild(document.createElement("img"));
+    } else {
+      const intent =
+        `intent://arvr.google.com/scene-viewer/1.0?file=${encodeURIComponent(abs)}` +
+        `&mode=ar_preferred&title=${encodeURIComponent(product?.name || "AR")}` +
+        `#Intent;scheme=https;package=com.google.android.googlequicksearchbox;` +
+        `action=android.intent.action.VIEW;S.browser_fallback_url=${encodeURIComponent(location.href)};end;`;
+      a.href = intent;
+    }
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  };
+
   // IMPORTANT: activateAR() must run synchronously inside the click gesture.
   // Scene Viewer (Android) / WebXR require transient user activation; awaiting
   // (trackArView) or deferring (requestAnimationFrame) before activateAR loses
@@ -100,7 +127,14 @@ export function useArSession(
     }
 
     try {
-      viewerRef.current?.activateAR();
+      const el = viewerRef.current;
+      // Prefer model-viewer's flow when it reports AR ready (best UX); otherwise
+      // launch Scene Viewer / Quick Look directly (works across browsers).
+      if (el?.canActivateAR) {
+        el.activateAR();
+      } else {
+        launchArDirect(el);
+      }
     } catch {
       toast.error("Не удалось запустить AR. Разрешите доступ к камере и попробуйте снова.");
       return;

@@ -28,6 +28,15 @@ chown -R "$APP_USER:$APP_USER" "$APP_DIR"
 log "Зависимости (если менялись) + сборка + USDZ..."
 sudo -u "$APP_USER" bash -lc "cd '$APP_DIR' && npm ci --include=dev && npm run build && npm run convert:usdz"
 
+# GLB/USDZ MIME types — Android Scene Viewer (AR) requires model/gltf-binary;
+# nginx serves .glb as application/octet-stream by default → AR shows a white
+# screen. Add the types to nginx's global mime map (idempotent) and reload.
+if [ -f /etc/nginx/mime.types ] && ! grep -q 'model/gltf-binary' /etc/nginx/mime.types; then
+  log "Добавляю MIME-типы GLB/USDZ в nginx (нужно для AR / Scene Viewer)..."
+  sed -i '/^}/i\    model/gltf-binary                glb;\n    model/gltf+json                 gltf;\n    model/vnd.usdz+zip                usdz;' /etc/nginx/mime.types
+  if nginx -t >/dev/null 2>&1; then systemctl reload nginx; log "✓ nginx перезагружен с MIME для GLB"; else echo "⚠ nginx -t не прошёл, перезагрузку пропустил"; fi
+fi
+
 log "Рестарт сервиса (перечитает свежий dist/index.html)..."
 systemctl restart "$SERVICE"
 sleep 3
