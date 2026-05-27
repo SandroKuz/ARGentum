@@ -30,6 +30,14 @@ import type { ModelViewerElement } from "@google/model-viewer";
 import type { Product, Discount } from "../types";
 import "@google/model-viewer";
 
+// Bump when /public/models/*.glb change — appends ?v= so a stale Cloudflare
+// edge cache (30-day TTL on /models/) can't serve an old meshopt-compressed
+// build that Scene Viewer / mobile GLTFLoader can't decode (→ loadfailure).
+const MODEL_VERSION = "3";
+function withVersion(url: string) {
+  return `${url}${url.includes("?") ? "&" : "?"}v=${MODEL_VERSION}`;
+}
+
 function sellerName(slug: string) {
   return slug.replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase());
 }
@@ -204,8 +212,8 @@ export function ModelPage() {
         <model-viewer
           ref={viewerRef}
           id="ar-viewer"
-          src={product.model_url?.startsWith("pending:") ? undefined : product.model_url}
-          ios-src={product.model_url?.startsWith("pending:") || !product.model_url ? undefined : product.model_url.replace(/\.glb(\?.*)?$/i, ".usdz$1")}
+          src={product.model_url?.startsWith("pending:") ? undefined : withVersion(product.model_url)}
+          ios-src={product.model_url?.startsWith("pending:") || !product.model_url ? undefined : withVersion(product.model_url.replace(/\.glb(\?.*)?$/i, ".usdz"))}
           ar=""
           ar-modes="webxr scene-viewer quick-look"
           ar-scale="fixed"
