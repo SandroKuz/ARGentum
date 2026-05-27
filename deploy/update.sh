@@ -37,6 +37,17 @@ if [ -f /etc/nginx/mime.types ] && ! grep -q 'model/gltf-binary' /etc/nginx/mime
   if nginx -t >/dev/null 2>&1; then systemctl reload nginx; log "✓ nginx перезагружен с MIME для GLB"; else echo "⚠ nginx -t не прошёл, перезагрузку пропустил"; fi
 fi
 
+# Self-check: print the ACTUAL Content-Type nginx serves for a GLB. Scene Viewer
+# (AR) needs 'model/gltf-binary'; anything else (octet-stream) → white screen.
+SAMPLE_GLB=$(ls "$APP_DIR/public/models/"*.glb 2>/dev/null | head -1)
+if [ -n "$SAMPLE_GLB" ]; then
+  CT=$(curl -sk -o /dev/null -w '%{content_type}' -H 'Host: ardesign.by' "https://127.0.0.1/models/$(basename "$SAMPLE_GLB")" 2>/dev/null)
+  log "════════════════════════════════════════════════"
+  log "ПРОВЕРКА AR: Content-Type для .glb = '${CT:-неизвестно}'"
+  if [ "$CT" = "model/gltf-binary" ]; then log "✓ MIME верный — Scene Viewer должен принять модель"; else log "✗ MIME НЕВЕРНЫЙ (нужно model/gltf-binary) — это причина белого экрана"; fi
+  log "════════════════════════════════════════════════"
+fi
+
 log "Рестарт сервиса (перечитает свежий dist/index.html)..."
 systemctl restart "$SERVICE"
 sleep 3
