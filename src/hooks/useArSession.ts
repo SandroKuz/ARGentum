@@ -84,39 +84,35 @@ export function useArSession(
     };
   }, [product, viewerRef]);
 
-  const handleArStart = async () => {
-    if (!product || arStarted || arLoading) return;
-    setArLoading(true);
+  // IMPORTANT: activateAR() must run synchronously inside the click gesture.
+  // Scene Viewer (Android) / WebXR require transient user activation; awaiting
+  // (trackArView) or deferring (requestAnimationFrame) before activateAR loses
+  // it and the browser silently blocks the AR launch. So we gate synchronously,
+  // launch AR immediately, then record the view in the background.
+  const handleArStart = () => {
+    if (!product || arStarted) return;
+
+    // Synchronous quota/paywall gate — no awaits before activateAR.
+    if (!quota) {
+      if (!isReferral && isDemoExhausted()) { setShowPaywall(true); metrica.paywallShown(); return; }
+    } else if (typeof quota.remaining === "number" && quota.remaining <= 0) {
+      setShowPaywall(true); metrica.paywallShown(); return;
+    }
+
     try {
-      if (!quota) {
-        if (!isReferral && isDemoExhausted()) {
-          setShowPaywall(true);
-          metrica.paywallShown();
-          return;
-        }
-        if (!isReferral) incrementDemo();
-      } else {
-        const result = await trackArView(product.id);
-        await refreshQuota();
-        if (!result.allowed) {
-          setShowPaywall(true);
-          metrica.paywallShown();
-          return;
-        }
-      }
-      metrica.arStart(product.id, product.category);
-      setArStarted(true);
-      requestAnimationFrame(() => {
-        try {
-          viewerRef.current?.activateAR();
-        } catch {
-          // AR session failed to start — show actionable message
-          setArStarted(false);
-          toast.error("Не удалось запустить AR. Разрешите доступ к камере и попробуйте снова.");
-        }
-      });
-    } finally {
-      setArLoading(false);
+      viewerRef.current?.activateAR();
+    } catch {
+      toast.error("Не удалось запустить AR. Разрешите доступ к камере и попробуйте снова.");
+      return;
+    }
+
+    metrica.arStart(product.id, product.category);
+    setArStarted(true);
+    // Record the view without blocking the AR launch.
+    if (!quota) {
+      if (!isReferral) incrementDemo();
+    } else {
+      trackArView(product.id).then(() => refreshQuota()).catch(() => {});
     }
   };
 
