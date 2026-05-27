@@ -100,7 +100,15 @@ export function useArSession(
     }
 
     try {
-      viewerRef.current?.activateAR();
+      const el = viewerRef.current;
+      // canActivateAR is false when the browser can't launch Scene Viewer /
+      // Quick Look / WebXR (e.g. Opera, Mi Browser, in-app webviews). Tell the
+      // user instead of silently doing nothing.
+      if (el && el.canActivateAR === false) {
+        toast.error("AR не запускается в этом браузере — откройте сайт в Google Chrome");
+        return;
+      }
+      el?.activateAR();
     } catch {
       toast.error("Не удалось запустить AR. Разрешите доступ к камере и попробуйте снова.");
       return;
