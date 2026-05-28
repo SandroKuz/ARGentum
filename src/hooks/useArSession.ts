@@ -89,21 +89,39 @@ export function useArSession(
   // iOS → Quick Look anchor. Uses the viewer's resolved (versioned) URL so it
   // bypasses the stale CDN cache. Must run inside the click gesture.
   const launchArDirect = (el: ModelViewerElement | null) => {
-    const abs = el?.src || (product?.model_url ? new URL(product.model_url, location.origin).href : "");
-    if (!abs) throw new Error("no-model-url");
+    // CRITICAL: Scene Viewer is a separate Android process; it needs an
+    // ABSOLUTE URL in the intent's file= param (it doesn't know the launching
+    // page's origin). model-viewer's `.src` returns the attribute value as
+    // set — which we set as a relative path like "/models/x.v6.glb" — so we
+    // must always resolve to absolute, never trust el.src as-is.
+    const rawSrc = el?.src || product?.model_url || "";
+    if (!rawSrc) throw new Error("no-model-url");
+    const abs = new URL(rawSrc, location.origin).href;
     const ua = navigator.userAgent;
     const isIos = /iphone|ipad|ipod/i.test(ua) || (/Macintosh/.test(ua) && "ontouchend" in document);
     const a = document.createElement("a");
     if (isIos) {
       a.rel = "ar";
-      a.href = el?.iosSrc || abs.replace(/\.glb(\?.*)?$/i, ".usdz$1");
+      const iosRaw = el?.iosSrc || abs.replace(/\.glb(\?.*)?$/i, ".usdz$1");
+      a.href = new URL(iosRaw, location.origin).href;
       a.appendChild(document.createElement("img"));
     } else {
+      // intent:// 1.2 WITHOUT a package constraint — Android's intent resolver
+      // routes to whichever installed app handles the `arvr.google.com/scene-
+      // viewer/1.2` URL (Scene Viewer / ARCore APK), without depending on
+      // `package=com.google.android.googlequicksearchbox` being installed
+      // (it's stripped/disabled on many MIUI/EMUI builds). HTTPS app-link form
+      // is unreliable when the device's ARCore APK didn't verify the link.
+      const params = new URLSearchParams({
+        file: abs,
+        mode: "ar_preferred",
+        link: location.href,
+        title: product?.name || "AR",
+      });
       const intent =
-        `intent://arvr.google.com/scene-viewer/1.0?file=${encodeURIComponent(abs)}` +
-        `&mode=ar_preferred&title=${encodeURIComponent(product?.name || "AR")}` +
-        `#Intent;scheme=https;package=com.google.android.googlequicksearchbox;` +
-        `action=android.intent.action.VIEW;S.browser_fallback_url=${encodeURIComponent(location.href)};end;`;
+        `intent://arvr.google.com/scene-viewer/1.2?${params.toString()}` +
+        `#Intent;scheme=https;action=android.intent.action.VIEW;` +
+        `S.browser_fallback_url=${encodeURIComponent(location.href)};end;`;
       a.href = intent;
     }
     document.body.appendChild(a);
