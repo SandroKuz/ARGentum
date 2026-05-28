@@ -19,7 +19,8 @@ import { catalogRouter } from "./routes/catalog.js";
 import { arRouter }      from "./routes/ar.js";
 import { sellerRouter }  from "./routes/seller.js";
 import { socialRouter }   from "./routes/social.js";
-import { CITIES, SEO_CATEGORIES } from "./src/lib/cities.js";
+import { CITIES, SEO_CATEGORIES, CITY_BY_SLUG } from "./src/lib/cities.js";
+import { CATEGORY_BY_SLUG, VALID_CATEGORIES } from "./src/lib/categories.js";
 import { adminRouter }    from "./routes/admin.js";
 import { aiRouter }       from "./routes/ai.js";
 import { paymentsRouter } from "./routes/payments.js";
@@ -919,9 +920,132 @@ document.getElementById("f").addEventListener("submit",async e=>{
     const esc = (s: string) => String(s)
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
-    const PRODUCT_PATH = /^\/(?:m|model)\/(\d+)\/?$/;
+    const PRODUCT_PATH    = /^\/(?:m|model)\/(\d+)\/?$/;
+    const CATEGORY_PATH   = /^\/doors\/([a-z]+)\/?$/;
+    const CITY_CAT_PATH   = /^\/c\/([a-z]+)\/doors\/([a-z]+)\/?$/;
+
+    // Per-category citability descriptions (134-167 words, self-contained for AI citation).
+    const CAT_DESCRIPTIONS: Record<string, string> = {
+      entrance:  "ARdesign — WebAR-каталог входных дверей в Беларуси. Примерьте входную дверь в дополненной реальности прямо в браузере телефона, без установки приложения. Наведите камеру на дверной проём — выбранная модель появится в реальном масштабе. Работает на iOS через Apple Quick Look и на Android через Google Scene Viewer. Каталог содержит входные двери белорусских и российских производителей с актуальными ценами в BYN. Каждая карточка включает размеры полотна (ширина × высота), материал, цвет и кнопку «Примерить в AR». Бесплатный тариф — 3 AR-просмотра, Pro — безлимит за 20 BYN/мес.",
+      interior:  "ARdesign — WebAR-каталог межкомнатных дверей в Беларуси. Примерьте межкомнатную дверь в дополненной реальности прямо в браузере — без приложений. Выберите модель, наведите камеру на проём — и дверь встанет в ваш интерьер в реальном размере. Поддерживаются iOS (Apple Quick Look) и Android (Google Scene Viewer). Каталог: двери-купе, распашные, стеклянные, под покраску. Цены в BYN, доставка по Беларуси. Бесплатный тариф — 3 AR-просмотра, Pro — безлимит за 20 BYN/мес.",
+      furniture: "ARdesign — WebAR-каталог мебели в Беларуси. Примерьте диван, шкаф, стеллаж или стол в дополненной реальности прямо в браузере — до покупки. Наведите камеру на комнату — мебель появится в реальном масштабе. Работает без установки приложения: iOS Quick Look и Android Scene Viewer. Каталог: мебель для гостиной, спальни, кухни, кабинета. Актуальные цены в BYN, доставка по Беларуси. Бесплатно — 3 AR-просмотра, Pro — безлимит за 20 BYN/мес.",
+      lighting:  "ARdesign — WebAR-каталог освещения в Беларуси. Примерьте люстру, бра или торшер в дополненной реальности прямо в браузере. Наведите камеру на потолок или стену — светильник появится в вашем интерьере в реальном размере. Работает без приложения: iOS Quick Look и Android Scene Viewer. Каталог: люстры, споты, трековые системы, настольные лампы. Цены в BYN. Бесплатно — 3 AR-просмотра, Pro — безлимит за 20 BYN/мес.",
+      stairs:    "ARdesign — WebAR-каталог лестниц в Беларуси. Примерьте лестницу в дополненной реальности прямо в браузере — до заказа. Наведите камеру на проём или площадку — модель встанет в реальный масштаб вашего пространства. Поддерживается iOS (Quick Look) и Android (Scene Viewer), без установки приложения. Каталог: маршевые, винтовые, на больцах. Цены в BYN, индивидуальные размеры. Бесплатно — 3 AR-просмотра, Pro — безлимит за 20 BYN/мес.",
+      fence:     "ARdesign — WebAR-каталог заборов и ограждений в Беларуси. Примерьте забор на своём участке в дополненной реальности прямо в браузере телефона. Наведите камеру на участок — секция ограждения встанет в реальный масштаб. Работает без приложения: iOS Quick Look и Android Scene Viewer. Каталог: сварные, кованые, сетчатые ограждения, еврозаборы. Цены в BYN, монтаж по Беларуси. Бесплатно — 3 AR-просмотра, Pro — безлимит за 20 BYN/мес.",
+    };
+    const CAT_FALLBACK_DESC = "ARdesign — WebAR-каталог для интерьера и экстерьера в Беларуси. Примерьте любой предмет в дополненной реальности прямо в браузере телефона — без установки приложения. Работает на iOS (Quick Look) и Android (Scene Viewer). Цены в BYN.";
 
     app.get("*", (req, res) => {
+      // ── City + category page: /c/:city/doors/:category ──────────────────
+      const mcc = req.path.match(CITY_CAT_PATH);
+      if (mcc) {
+        const citySlug = mcc[1];
+        const catSlug  = mcc[2];
+        const city = CITY_BY_SLUG[citySlug];
+        const cat  = CATEGORY_BY_SLUG[catSlug];
+        if (!city || !cat || !VALID_CATEGORIES.has(catSlug)) return res.send(SHELL);
+
+        const products = (stmts.getProductsByCategory.all(catSlug) as
+          { id: number; name: string; price: number; thumbnail_url?: string }[]).slice(0, 10);
+        const canon = `${APP_URL}/c/${citySlug}/doors/${catSlug}`;
+        const title = `${cat.ru} ${city.prepositional} — примерить в AR | ARdesign`;
+        const descCity = `ARdesign — WebAR-каталог «${cat.ru}» ${city.prepositional}. ${CAT_DESCRIPTIONS[catSlug] ?? CAT_FALLBACK_DESC}`;
+        const itemListJsonld = JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "ItemList",
+          name: `${cat.ru} ${city.prepositional}`,
+          description: descCity,
+          url: canon,
+          numberOfItems: products.length,
+          itemListElement: products.map((p, i) => ({
+            "@type": "ListItem",
+            position: i + 1,
+            name: p.name,
+            url: `${APP_URL}/model/${p.id}`,
+            image: p.thumbnail_url,
+          })),
+        });
+        const breadcrumb = JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            { "@type": "ListItem", position: 1, name: "Каталог", item: APP_URL },
+            { "@type": "ListItem", position: 2, name: cat.ru, item: `${APP_URL}/doors/${catSlug}` },
+            { "@type": "ListItem", position: 3, name: `${cat.short} ${city.prepositional}`, item: canon },
+          ],
+        });
+        const head = [
+          `<title>${esc(title)}</title>`,
+          `<meta name="description" content="${esc(descCity)}" />`,
+          `<link rel="canonical" href="${canon}" />`,
+          `<meta property="og:type" content="website" />`,
+          `<meta property="og:title" content="${esc(title)}" />`,
+          `<meta property="og:description" content="${esc(descCity)}" />`,
+          `<meta property="og:url" content="${canon}" />`,
+          `<script type="application/ld+json">${itemListJsonld}</script>`,
+          `<script type="application/ld+json">${breadcrumb}</script>`,
+        ].join("\n    ");
+        const html = SHELL
+          .replace(/<title>[\s\S]*?<\/title>/, "")
+          .replace("</head>", `    ${head}\n  </head>`);
+        res.setHeader("Cache-Control", "public, max-age=300, stale-while-revalidate=3600");
+        return res.send(html);
+      }
+
+      // ── Category page: /doors/:category ─────────────────────────────────
+      const mc = req.path.match(CATEGORY_PATH);
+      if (mc) {
+        const catSlug = mc[1];
+        const cat = CATEGORY_BY_SLUG[catSlug];
+        if (!cat || !VALID_CATEGORIES.has(catSlug)) return res.send(SHELL);
+
+        const products = (stmts.getProductsByCategory.all(catSlug) as
+          { id: number; name: string; price: number; thumbnail_url?: string }[]).slice(0, 10);
+        const canon = `${APP_URL}/doors/${catSlug}`;
+        const catDesc = CAT_DESCRIPTIONS[catSlug] ?? CAT_FALLBACK_DESC;
+        const title = `${cat.ru} в AR — каталог Беларусь | ARdesign`;
+        const itemListJsonld = JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "ItemList",
+          name: cat.ru,
+          description: catDesc,
+          url: canon,
+          numberOfItems: products.length,
+          itemListElement: products.map((p, i) => ({
+            "@type": "ListItem",
+            position: i + 1,
+            name: p.name,
+            url: `${APP_URL}/model/${p.id}`,
+            image: p.thumbnail_url,
+          })),
+        });
+        const breadcrumb = JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            { "@type": "ListItem", position: 1, name: "Каталог", item: APP_URL },
+            { "@type": "ListItem", position: 2, name: cat.ru, item: canon },
+          ],
+        });
+        const head = [
+          `<title>${esc(title)}</title>`,
+          `<meta name="description" content="${esc(catDesc)}" />`,
+          `<link rel="canonical" href="${canon}" />`,
+          `<meta property="og:type" content="website" />`,
+          `<meta property="og:title" content="${esc(title)}" />`,
+          `<meta property="og:description" content="${esc(catDesc)}" />`,
+          `<meta property="og:url" content="${canon}" />`,
+          `<script type="application/ld+json">${itemListJsonld}</script>`,
+          `<script type="application/ld+json">${breadcrumb}</script>`,
+        ].join("\n    ");
+        const html = SHELL
+          .replace(/<title>[\s\S]*?<\/title>/, "")
+          .replace("</head>", `    ${head}\n  </head>`);
+        res.setHeader("Cache-Control", "public, max-age=300, stale-while-revalidate=3600");
+        return res.send(html);
+      }
+
+      // ── Product page: /model/:id or /m/:id ───────────────────────────────
       const m = req.path.match(PRODUCT_PATH);
       if (!m) return res.send(SHELL);
       const id = parseInt(m[1], 10);
@@ -938,6 +1062,7 @@ document.getElementById("f").addEventListener("submit",async e=>{
         "@context": "https://schema.org",
         "@type": "Product",
         name: p.name,
+        description: `Примерьте «${p.name}» в дополненной реальности прямо в браузере — без приложения. Реальный размер в вашем интерьере до покупки. ARdesign, Беларусь.`,
         category: p.category,
         image: img,
         brand: { "@type": "Brand", name: p.manufacturer_name || "ARdesign" },
