@@ -106,9 +106,17 @@ export function useArSession(
       a.href = new URL(iosRaw, location.origin).href;
       a.appendChild(document.createElement("img"));
     } else {
+      // Scene Viewer v1.2 is the current path (v1.0 is legacy and white-screens
+      // on modern ARCore). Mirror model-viewer's own intent format: scene-viewer
+      // 1.2 + `link` (back/share URL) + `title`, package=googlequicksearchbox.
+      const params = new URLSearchParams({
+        file: abs,
+        mode: "ar_preferred",
+        link: location.href,
+        title: product?.name || "AR",
+      });
       const intent =
-        `intent://arvr.google.com/scene-viewer/1.0?file=${encodeURIComponent(abs)}` +
-        `&mode=ar_preferred&title=${encodeURIComponent(product?.name || "AR")}` +
+        `intent://arvr.google.com/scene-viewer/1.2?${params.toString()}` +
         `#Intent;scheme=https;package=com.google.android.googlequicksearchbox;` +
         `action=android.intent.action.VIEW;S.browser_fallback_url=${encodeURIComponent(location.href)};end;`;
       a.href = intent;
