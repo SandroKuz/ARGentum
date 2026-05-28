@@ -73,6 +73,7 @@ export function ModelPage() {
     showPaywall, setShowPaywall,
     showConfetti, setShowConfetti,
     showScanHint,
+    arFailed, dismissArFailed,
     handleArStart,
   } = useArSession(product, viewerRef, isReferral);
 
@@ -264,6 +265,33 @@ export function ModelPage() {
               }}
             >Повторить</button>
             {modelErrInfo && <p className="model-err-code">{modelErrInfo}</p>}
+          </div>
+        )}
+
+        {/* Honest fallback: Scene Viewer не запустил AR (нет ARCore / старый
+            Android) — пользователь не должен молча получать 3D-просмотрщик. */}
+        {arFailed && (
+          <div className="ar-failed-overlay" role="dialog" aria-modal="true">
+            <div className="ar-failed-card">
+              <div className="ar-failed-icon">
+                <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="6" y="2" width="12" height="20" rx="3" /><path d="M11 18h2" />
+                </svg>
+              </div>
+              <h3 className="ar-failed-title">AR не запустился на этом устройстве</h3>
+              <p className="ar-failed-sub">3D-модель прямо здесь — крути её пальцем. А «примерить в комнате» через камеру требует AR-поддержку на телефоне:</p>
+              <ul className="ar-failed-list">
+                <li>Обновите «<strong>Google Play Services for AR</strong>» в Play Store</li>
+                <li>Нужен Android 8.0+ с поддержкой ARCore (большинство флагманов: Pixel, Galaxy S/A 2020+, Xiaomi 11+, Huawei с GMS)</li>
+                <li>Откройте сайт на смартфоне с AR — отправь ссылку себе или попробуй другое устройство</li>
+              </ul>
+              <div className="ar-failed-actions">
+                <a className="ar-failed-btn ar-failed-btn--primary" href="https://play.google.com/store/apps/details?id=com.google.ar.core" target="_blank" rel="noopener noreferrer">
+                  Обновить ARCore →
+                </a>
+                <button className="ar-failed-btn ar-failed-btn--ghost" onClick={dismissArFailed}>Закрыть</button>
+              </div>
+            </div>
           </div>
         )}
 

@@ -6335,3 +6335,21 @@ img.cx-compare-thumb { background: #eef0f4; }
 .model-retry-btn { height: 42px; padding: 0 22px; border-radius: 100px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.06); color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; }
 .model-retry-btn:hover { background: rgba(255,255,255,.12); }
 .model-err-code { font-size: 11px; color: rgba(255,255,255,.3); font-family: ui-monospace, monospace; }
+
+/* AR failed fallback — honest message when Scene Viewer can't start AR on the
+   device (no ARCore / old Android). Replaces the silent 3D-only degradation. */
+.ar-failed-overlay { position: absolute; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(6,7,13,.85); backdrop-filter: blur(8px); animation: fadeIn .2s ease; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.ar-failed-card { max-width: 460px; width: 100%; background: #11141f; border: 1px solid rgba(255,255,255,.12); border-radius: 22px; padding: 26px 24px; color: #f5f7fc; font-family: var(--font-body, "Inter", sans-serif); }
+.ar-failed-icon { width: 54px; height: 54px; border-radius: 15px; display: flex; align-items: center; justify-content: center; background: rgba(249,115,22,.14); color: #fb923c; border: 1px solid rgba(249,115,22,.28); margin-bottom: 16px; }
+.ar-failed-title { font-family: var(--font-heading, "Outfit", sans-serif); font-size: 19px; font-weight: 700; letter-spacing: -.4px; color: #fff; margin: 0 0 10px; }
+.ar-failed-sub { font-size: 14px; line-height: 1.55; color: rgba(245,247,252,.7); margin: 0 0 14px; }
+.ar-failed-list { font-size: 13px; line-height: 1.65; color: rgba(245,247,252,.85); margin: 0 0 20px; padding-left: 20px; }
+.ar-failed-list li { margin-bottom: 6px; }
+.ar-failed-list strong { color: #fff; }
+.ar-failed-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.ar-failed-btn { display: inline-flex; align-items: center; justify-content: center; height: 46px; padding: 0 22px; border-radius: 100px; border: none; cursor: pointer; font-size: 14px; font-weight: 700; text-decoration: none; transition: transform .15s, background .15s; }
+.ar-failed-btn--primary { background: linear-gradient(135deg, #fb923c, #f97316); color: #1a1206; box-shadow: 0 8px 22px -8px rgba(249,115,22,.55); flex: 1; min-width: 180px; }
+.ar-failed-btn--primary:hover { transform: translateY(-1px); }
+.ar-failed-btn--ghost { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); color: #f5f7fc; }
+.ar-failed-btn--ghost:hover { background: rgba(255,255,255,.12); }

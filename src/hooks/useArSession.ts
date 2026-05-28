@@ -25,6 +25,10 @@ export function useArSession(
   const [arSupported, setArSupported] = useState<boolean | null>(null);
   const [arStarted, setArStarted] = useState(false);
   const [arLoading, setArLoading] = useState(false);
+  // arFailed = пользователь вернулся со Scene Viewer почти сразу без AR-сессии
+  // (видно по visibilitychange). На дешёвых Android без ARCore Scene Viewer
+  // отказывается запускаться при mode=ar_only → возврат в течение секунды.
+  const [arFailed, setArFailed] = useState(false);
   const [showPaywall, setShowPaywall] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
   const [showScanHint, setShowScanHint] = useState(false);
@@ -114,7 +118,11 @@ export function useArSession(
       // is unreliable when the device's ARCore APK didn't verify the link.
       const params = new URLSearchParams({
         file: abs,
-        mode: "ar_preferred",
+        // ar_only = принудительно AR. Без этого `ar_preferred` молча падает в
+        // 3D-просмотрщик Scene Viewer на устройствах без ARCore — пользователь
+        // видит модель на белом фоне и думает что сломано. Честнее показать
+        // явную ошибку и наш собственный фолбэк-диалог.
+        mode: "ar_only",
         link: location.href,
         title: product?.name || "AR",
       });
@@ -160,13 +168,35 @@ export function useArSession(
 
     metrica.arStart(product.id, product.category);
     setArStarted(true);
+    setArFailed(false);
     // Record the view without blocking the AR launch.
     if (!quota) {
       if (!isReferral) incrementDemo();
     } else {
       trackArView(product.id).then(() => refreshQuota()).catch(() => {});
     }
+
+    // Detect "AR не запустился". Если страница не уходит в hidden за 2.5с —
+    // intent ничего не открыл (нет ARCore-handler'а). Если ушла и вернулась
+    // за <1.2с — Scene Viewer открылся, увидел отсутствие ARCore при ar_only
+    // и сразу закрылся. В обоих случаях честно показываем фолбэк-панель.
+    const t0 = Date.now();
+    let wentHidden = false;
+    const cleanup = () => {
+      document.removeEventListener("visibilitychange", onVis);
+      window.clearTimeout(failTimer);
+    };
+    const onVis = () => {
+      if (document.hidden) { wentHidden = true; return; }
+      const elapsed = Date.now() - t0;
+      cleanup();
+      if (!wentHidden || elapsed < 1200) setArFailed(true);
+    };
+    document.addEventListener("visibilitychange", onVis);
+    const failTimer = window.setTimeout(() => { if (!wentHidden) { cleanup(); setArFailed(true); } }, 2500);
   };
+
+  const dismissArFailed = () => setArFailed(false);
 
   return {
     arStatus, arWasPlaced, arSupported,
@@ -174,6 +204,7 @@ export function useArSession(
     showPaywall, setShowPaywall,
     showConfetti, setShowConfetti,
     showScanHint,
+    arFailed, dismissArFailed,
     handleArStart,
   };
 }
