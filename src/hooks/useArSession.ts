@@ -106,21 +106,23 @@ export function useArSession(
       a.href = new URL(iosRaw, location.origin).href;
       a.appendChild(document.createElement("img"));
     } else {
-      // HTTPS app-link form — Google's modern recommended way to launch Scene
-      // Viewer (v1.2). Android's app-link resolver routes the URL to Scene
-      // Viewer (ARCore APK) without needing `intent://` + a specific package
-      // (the intent:// path with package=googlequicksearchbox silently fails
-      // when that package is missing/disabled, common on Xiaomi/Huawei → the
-      // intent goes straight to browser_fallback_url = our page → looks like
-      // "белый и вернулось"). If Scene Viewer isn't installed at all, the
-      // browser just opens Google's URL — graceful fallback.
+      // intent:// 1.2 WITHOUT a package constraint — Android's intent resolver
+      // routes to whichever installed app handles the `arvr.google.com/scene-
+      // viewer/1.2` URL (Scene Viewer / ARCore APK), without depending on
+      // `package=com.google.android.googlequicksearchbox` being installed
+      // (it's stripped/disabled on many MIUI/EMUI builds). HTTPS app-link form
+      // is unreliable when the device's ARCore APK didn't verify the link.
       const params = new URLSearchParams({
         file: abs,
         mode: "ar_preferred",
         link: location.href,
         title: product?.name || "AR",
       });
-      a.href = `https://arvr.google.com/scene-viewer/1.2?${params.toString()}`;
+      const intent =
+        `intent://arvr.google.com/scene-viewer/1.2?${params.toString()}` +
+        `#Intent;scheme=https;action=android.intent.action.VIEW;` +
+        `S.browser_fallback_url=${encodeURIComponent(location.href)};end;`;
+      a.href = intent;
     }
     document.body.appendChild(a);
     a.click();
