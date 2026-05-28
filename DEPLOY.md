@@ -1,6 +1,7 @@
-# ARdesign — Деплой на hoster.by (VPS)
+# ARdesign — Деплой на cloudvps.by (BeCloud)
 
-> Сервер: hoster.by · Ubuntu 22.04 · Node 22 LTS · Nginx · systemd
+> Провайдер: **cloudvps.by (BeCloud)** · Ubuntu 22.04/24.04 · Node 22 LTS · Nginx · systemd
+> *Имена скриптов `setup-hoster-by.sh` / `deploy-hoster.sh` — legacy от первоначального плана hoster.by; функционал актуален для cloudvps.by.*
 
 ---
 

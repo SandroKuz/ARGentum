@@ -30,12 +30,12 @@ import type { ModelViewerElement } from "@google/model-viewer";
 import type { Product, Discount } from "../types";
 import "@google/model-viewer";
 
-// Bump when /public/models/*.glb change — appends ?v= so a stale Cloudflare
-// edge cache (30-day TTL on /models/) can't serve an old meshopt-compressed
-// build that Scene Viewer / mobile GLTFLoader can't decode (→ loadfailure).
+// Versioned MODEL FILENAME (not a query string). Scene Viewer can mishandle a
+// `?query` in the file URL, and a fresh filename also dodges any stale cache.
+// Bump when /public/models/*.glb change (and create matching x.vN.glb copies).
 const MODEL_VERSION = "6";
 function withVersion(url: string) {
-  return `${url}${url.includes("?") ? "&" : "?"}v=${MODEL_VERSION}`;
+  return url.replace(/\.(glb|usdz)(\?.*)?$/i, `.v${MODEL_VERSION}.$1`);
 }
 
 function sellerName(slug: string) {
