@@ -1,26 +1,31 @@
 /**
- * AR diagnostic page — isolates "наша модель vs всё остальное".
+ * AR diagnostic page — isolates the "white screen" cause into ONE of:
+ *   (a) device has no working ARCore,
+ *   (b) our GLB isn't reachable from Scene Viewer's separate-process fetch,
+ *   (c) the `ar_only` launch mode itself,
+ *   (d) intent:// isn't routed to Scene Viewer at all.
  *
- * Loads Google's canonical Astronaut.glb (modelviewer.dev) into Scene Viewer
- * with the EXACT same launch path we use in production. Three possible outcomes:
+ * Тестирует НАШУ модель с НАШЕГО сервера (relative → absolute, тот же URL что
+ * в проде) РЯДОМ с эталонной моделью Google. Сравнение даёт точный диагноз —
+ * см. таблицу внизу страницы.
  *
- *   Astronaut встаёт в комнату      → Scene Viewer + ARCore + устройство ок,
- *                                     наша модель имеет специфическую несовместимость.
- *   Astronaut белый/возвращается    → проблема не в нашей модели — на этом устройстве
- *                                     не открывается Scene Viewer (ARCore, app-link,
- *                                     или другая системная вещь).
- *   Google's page открывается в браузере → intent:// не перехвачен, ARCore не зарегистрирован
- *                                          как handler — нужно обновить Google Play Services for AR.
- *
- * NOT linked from the main UI — only accessible via direct URL /ar-test.
+ * NOT linked from the main UI — only via direct URL /ar-test.
  */
-const TEST_MODELS = [
-  { name: "Astronaut (Google)", url: "https://modelviewer.dev/shared-assets/models/Astronaut.glb" },
-  { name: "Damaged Helmet (Khronos)", url: "https://modelviewer.dev/shared-assets/models/glTF-Sample-Assets/Models/DamagedHelmet/glTF-Binary/DamagedHelmet.glb" },
-];
 
-function launchTest(file: string, title: string, form: "intent" | "https") {
-  const params = new URLSearchParams({ file, mode: "ar_preferred", link: location.href, title });
+// Bump on every change so we can confirm the deployed build from the phone.
+const BUILD_TAG = "ar-diag-3";
+
+type Form = "intent" | "https";
+type Mode = "ar_only" | "ar_preferred";
+
+// Our production model, resolved to an ABSOLUTE same-origin URL exactly like
+// production does — so this hits the same file Scene Viewer gets in the app.
+function ourModelUrl() {
+  return new URL("/models/russian_entrance_door.glb", location.origin).href;
+}
+
+function launchTest(file: string, title: string, form: Form, mode: Mode) {
+  const params = new URLSearchParams({ file, mode, link: location.href, title });
   const url = form === "https"
     ? `https://arvr.google.com/scene-viewer/1.2?${params.toString()}`
     : `intent://arvr.google.com/scene-viewer/1.2?${params.toString()}` +
@@ -33,23 +38,53 @@ function launchTest(file: string, title: string, form: "intent" | "https") {
   a.remove();
 }
 
+const REFERENCE_MODELS = [
+  { name: "Astronaut (Google)", url: "https://modelviewer.dev/shared-assets/models/Astronaut.glb" },
+  { name: "Damaged Helmet (Khronos)", url: "https://modelviewer.dev/shared-assets/models/glTF-Sample-Assets/Models/DamagedHelmet/glTF-Binary/DamagedHelmet.glb" },
+];
+
 export function ArTestPage() {
+  const ourUrl = typeof window !== "undefined" ? ourModelUrl() : "";
+
   return (
     <div style={{ minHeight: "100dvh", background: "#06070d", color: "#f5f7fc", padding: "32px 20px", fontFamily: "Inter, sans-serif" }}>
-      <div style={{ maxWidth: 560, margin: "0 auto" }}>
-        <h1 style={{ fontSize: 24, fontWeight: 700, marginBottom: 12 }}>AR-диагностика</h1>
+      <div style={{ maxWidth: 600, margin: "0 auto" }}>
+        <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, marginBottom: 12 }}>
+          <h1 style={{ fontSize: 24, fontWeight: 700 }}>AR-диагностика</h1>
+          <code style={{ fontSize: 12, color: "#34d399", background: "rgba(52,211,153,.12)", padding: "3px 8px", borderRadius: 6 }}>{BUILD_TAG}</code>
+        </div>
         <p style={{ color: "rgba(245,247,252,.7)", lineHeight: 1.5, fontSize: 14, marginBottom: 24 }}>
-          Открой эту страницу в <strong>Google Chrome на телефоне</strong> и нажми кнопку.
-          Это запустит Scene Viewer с эталонной моделью Google, чтобы проверить,
-          работает ли AR-движок на твоём устройстве.
+          Открой в <strong>Google Chrome на телефоне</strong>. Нажимай кнопки сверху вниз
+          и запоминай результат каждой — потом сверься с таблицей внизу. Сначала скажи мне
+          метку сборки: <code style={{ color: "#34d399" }}>{BUILD_TAG}</code> — так я пойму,
+          что задеплоен свежий код.
         </p>
 
-        {TEST_MODELS.map(m => (
+        {/* ── 1. НАША модель с НАШЕГО сервера — главный тест ── */}
+        <section style={{ background: "#11141f", border: "1px solid rgba(52,211,153,.3)", borderRadius: 18, padding: 18, marginBottom: 14 }}>
+          <p style={{ fontWeight: 700, fontSize: 15, marginBottom: 4 }}>1. Наша дверь — с нашего сервера</p>
+          <p style={{ fontSize: 12, color: "rgba(245,247,252,.5)", marginBottom: 12, lineHeight: 1.5 }}>
+            Это тот же файл, что в приложении. Сравниваем два режима запуска.
+          </p>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+            <button onClick={() => launchTest(ourUrl, "ARdesign дверь", "intent", "ar_preferred")} style={btn("green")}>AR · ar_preferred</button>
+            <button onClick={() => launchTest(ourUrl, "ARdesign дверь", "intent", "ar_only")} style={btn("amber")}>AR · ar_only</button>
+          </div>
+          <p style={{ fontSize: 12, color: "rgba(245,247,252,.45)", marginTop: 12, lineHeight: 1.5 }}>
+            А ещё — просто открой файл, чтобы проверить, отдаёт ли его сервер вообще:
+          </p>
+          <a href={ourUrl} target="_blank" rel="noreferrer" style={{ display: "inline-block", marginTop: 8, fontSize: 13, color: "#60a5fa", wordBreak: "break-all" }}>
+            {ourUrl}
+          </a>
+        </section>
+
+        {/* ── 2. Эталонные модели Google — проверка устройства ── */}
+        {REFERENCE_MODELS.map(m => (
           <section key={m.url} style={{ background: "#11141f", border: "1px solid rgba(255,255,255,.08)", borderRadius: 18, padding: 18, marginBottom: 14 }}>
             <p style={{ fontWeight: 700, fontSize: 15, marginBottom: 10 }}>{m.name}</p>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-              <button onClick={() => launchTest(m.url, m.name, "intent")} style={btn("amber")}>intent://</button>
-              <button onClick={() => launchTest(m.url, m.name, "https")} style={btn("blue")}>https://</button>
+              <button onClick={() => launchTest(m.url, m.name, "intent", "ar_preferred")} style={btn("amber")}>intent://</button>
+              <button onClick={() => launchTest(m.url, m.name, "https", "ar_preferred")} style={btn("blue")}>https://</button>
             </div>
             <p style={{ fontSize: 12, color: "rgba(245,247,252,.45)", marginTop: 10, lineHeight: 1.5 }}>
               Файл: <code style={{ fontSize: 11, color: "rgba(245,247,252,.55)" }}>{m.url}</code>
@@ -57,12 +92,15 @@ export function ArTestPage() {
           </section>
         ))}
 
-        <div style={{ marginTop: 24, padding: 16, background: "rgba(59,130,246,.08)", border: "1px solid rgba(59,130,246,.2)", borderRadius: 12, fontSize: 13, lineHeight: 1.6, color: "rgba(245,247,252,.78)" }}>
-          <p style={{ fontWeight: 600, marginBottom: 6 }}>Что это диагностирует</p>
-          <ul style={{ margin: 0, paddingLeft: 18 }}>
-            <li><strong>Модель встаёт в AR</strong> — Scene Viewer и ARCore работают; наша модель имеет тонкость, чиню её.</li>
-            <li><strong>Белый экран / куб / возврат</strong> — наша модель тут не при чём; проблема в ARCore или системе Android.</li>
-            <li><strong>Открылась страница Google в браузере</strong> — Android не перехватил intent; нужно обновить «Google Play Services for AR».</li>
+        {/* ── Таблица диагноза ── */}
+        <div style={{ marginTop: 24, padding: 16, background: "rgba(59,130,246,.08)", border: "1px solid rgba(59,130,246,.2)", borderRadius: 12, fontSize: 13, lineHeight: 1.6, color: "rgba(245,247,252,.82)" }}>
+          <p style={{ fontWeight: 600, marginBottom: 8 }}>Как читать результат</p>
+          <ul style={{ margin: 0, paddingLeft: 18, display: "flex", flexDirection: "column", gap: 8 }}>
+            <li><strong>Astronaut встаёт, а наша дверь — белый экран</strong> → проблема в доставке нашего файла с сервера (или в самой модели). Чиню на нашей стороне.</li>
+            <li><strong>Наша дверь: ar_preferred показывает модель, ar_only — белый</strong> → устройство без ARCore; режим <code>ar_only</code> честно отказывается. Это ожидаемо для телефонов без «Google Play Services for AR».</li>
+            <li><strong>И наша дверь, и Astronaut — белый/возврат</strong> → у этого телефона нет рабочего ARCore. Не наш код. (Huawei без сервисов Google не сможет в принципе.)</li>
+            <li><strong>Открывается страница Google в браузере</strong> → Android не перехватил intent; обнови «Google Play Services for AR».</li>
+            <li><strong>Ссылка на файл выдаёт ошибку / не качается</strong> → сервер не отдаёт GLB наружу. Это и есть причина белого экрана.</li>
           </ul>
         </div>
 
@@ -74,11 +112,14 @@ export function ArTestPage() {
   );
 }
 
-function btn(color: "amber" | "blue"): React.CSSProperties {
-  const bg = color === "amber" ? "linear-gradient(135deg, #fb923c, #f97316)" : "linear-gradient(135deg, #3b82f6, #2563eb)";
-  const fg = color === "amber" ? "#1a1206" : "#fff";
+function btn(color: "amber" | "blue" | "green"): React.CSSProperties {
+  const bg =
+    color === "amber" ? "linear-gradient(135deg, #fb923c, #f97316)" :
+    color === "green" ? "linear-gradient(135deg, #34d399, #10b981)" :
+    "linear-gradient(135deg, #3b82f6, #2563eb)";
+  const fg = color === "blue" ? "#fff" : "#0a0f08";
   return {
-    flex: 1, minWidth: 140, height: 46, padding: "0 18px", border: "none", borderRadius: 100,
+    flex: 1, minWidth: 150, height: 46, padding: "0 18px", border: "none", borderRadius: 100,
     background: bg, color: fg, fontSize: 14, fontWeight: 700, cursor: "pointer",
   };
 }
