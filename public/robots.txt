@@ -32,6 +32,12 @@ Allow: /
 User-agent: YandexAdditional
 Allow: /
 
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
 # Sitemap (dynamic — Express serves it)
 Sitemap: https://ardesign.by/sitemap.xml
 
