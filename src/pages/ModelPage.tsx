@@ -30,14 +30,6 @@ import type { ModelViewerElement } from "@google/model-viewer";
 import type { Product, Discount } from "../types";
 import "@google/model-viewer";
 
-// Versioned MODEL FILENAME (not a query string). Scene Viewer can mishandle a
-// `?query` in the file URL, and a fresh filename also dodges any stale cache.
-// Bump when /public/models/*.glb change (and create matching x.vN.glb copies).
-const MODEL_VERSION = "6";
-function withVersion(url: string) {
-  return url.replace(/\.(glb|usdz)(\?.*)?$/i, `.v${MODEL_VERSION}.$1`);
-}
-
 function sellerName(slug: string) {
   return slug.replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase());
 }
@@ -213,8 +205,8 @@ export function ModelPage() {
         <model-viewer
           ref={viewerRef}
           id="ar-viewer"
-          src={product.model_url?.startsWith("pending:") ? undefined : withVersion(product.model_url)}
-          ios-src={product.model_url?.startsWith("pending:") || !product.model_url ? undefined : withVersion(product.model_url.replace(/\.glb(\?.*)?$/i, ".usdz"))}
+          src={product.model_url?.startsWith("pending:") ? undefined : product.model_url}
+          ios-src={product.model_url?.startsWith("pending:") || !product.model_url ? undefined : product.model_url.replace(/\.glb(\?.*)?$/i, ".usdz")}
           ar=""
           ar-modes="webxr scene-viewer quick-look"
           ar-scale="fixed"

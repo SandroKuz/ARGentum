@@ -96,7 +96,7 @@ export function useArSession(
     // CRITICAL: Scene Viewer is a separate Android process; it needs an
     // ABSOLUTE URL in the intent's file= param (it doesn't know the launching
     // page's origin). model-viewer's `.src` returns the attribute value as
-    // set — which we set as a relative path like "/models/x.v6.glb" — so we
+    // set — which we set as a relative path like "/models/x.glb" — so we
     // must always resolve to absolute, never trust el.src as-is.
     const rawSrc = el?.src || product?.model_url || "";
     if (!rawSrc) throw new Error("no-model-url");
@@ -190,7 +190,11 @@ export function useArSession(
       if (document.hidden) { wentHidden = true; return; }
       const elapsed = Date.now() - t0;
       cleanup();
-      if (!wentHidden || elapsed < 1200) setArFailed(true);
+      // Returned almost immediately → Scene Viewer showed its white loading
+      // screen, found no ARCore (mode=ar_only) and bailed. A real AR session
+      // (placing + viewing the object) always lasts well over 3s, so a quick
+      // return means AR never actually started → show the honest fallback.
+      if (!wentHidden || elapsed < 3000) setArFailed(true);
     };
     document.addEventListener("visibilitychange", onVis);
     const failTimer = window.setTimeout(() => { if (!wentHidden) { cleanup(); setArFailed(true); } }, 2500);
