@@ -8,13 +8,23 @@ import type { ModelViewerElement } from "@google/model-viewer";
 
 type Step = "upload" | "processing" | "done" | "error";
 
+// Crafted icons — kept consistent with the rest of the redesigned UI (no emoji)
+const Sx = { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor",
+  strokeWidth: 1.6, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+const IPhoto  = () => <svg {...Sx}><path d="M4 8h2.5l1.2-2h8.6l1.2 2H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.2"/></svg>;
+const ISpark  = () => <svg {...Sx}><path d="M12 3c.4 3.6 1.4 4.6 5 5-3.6.4-4.6 1.4-5 5-.4-3.6-1.4-4.6-5-5 3.6-.4 4.6-1.4 5-5Z"/></svg>;
+const ICube   = () => <svg {...Sx}><path d="M12 2.5 21 7v10l-9 4.5L3 17V7Z"/><path d="M3 7l9 4.5M21 7l-9 4.5M12 11.5V21.5"/></svg>;
+const ILayers = () => <svg {...Sx}><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></svg>;
+const IPack   = () => <svg {...Sx}><path d="M21 16V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg>;
+const IScan   = () => <svg {...Sx}><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/></svg>;
+
 const PIPELINE = [
-  { label: "Фото",         icon: "📸", desc: "Изображение загружено" },
-  { label: "AI анализ",    icon: "✦",  desc: "Нейросеть изучает форму" },
-  { label: "3D геометрия", icon: "◻",  desc: "Строится 3D модель" },
-  { label: "Текстуры",     icon: "⚡", desc: "Наносятся материалы" },
-  { label: "Оптимизация",  icon: "📦", desc: "Сжатие для мобильных" },
-  { label: "AR готова",    icon: "◎",  desc: "Можно примерить!" },
+  { label: "Фото",         Icon: IPhoto,  desc: "Изображение загружено" },
+  { label: "AI анализ",    Icon: ISpark,  desc: "Нейросеть изучает форму" },
+  { label: "3D геометрия", Icon: ICube,   desc: "Строится 3D модель" },
+  { label: "Текстуры",     Icon: ILayers, desc: "Наносятся материалы" },
+  { label: "Оптимизация",  Icon: IPack,   desc: "Сжатие для мобильных" },
+  { label: "AR готова",    Icon: IScan,   desc: "Можно примерить!" },
 ];
 
 const STATUS_TO_STEP: Record<string, number> = {
@@ -108,7 +118,7 @@ export function TryARPage() {
     } catch (e) {
       const msg = isApiError(e) ? (e.body?.error as string) || e.message : (e as Error).message;
       setErrorMsg(msg);
-      toast.error(msg, "⚠");
+      toast.error(msg);
       setStep("error");
     }
   };
@@ -127,7 +137,7 @@ export function TryARPage() {
       }
     } else {
       await navigator.clipboard.writeText(window.location.href);
-      toast.info("Ссылка скопирована!", "🔗");
+      toast.info("Ссылка скопирована");
     }
   };
 
@@ -240,7 +250,7 @@ export function TryARPage() {
             <div className="try-ar-pipeline">
               {PIPELINE.map((p, i) => (
                 <div key={i} className={`try-ar-pipeline-step ${i <= pipelineStep ? "try-ar-pipeline-step--done" : ""} ${i === pipelineStep + 1 ? "try-ar-pipeline-step--active" : ""}`}>
-                  <span className="try-ar-pipeline-icon">{p.icon}</span>
+                  <span className="try-ar-pipeline-icon"><p.Icon /></span>
                   <span className="try-ar-pipeline-label">{p.label}</span>
                 </div>
               ))}
@@ -250,7 +260,7 @@ export function TryARPage() {
 
         {step === "done" && modelUrl && (
           <div className="try-ar-done">
-            <p className="try-ar-done-title">3D готова! Примеряй в AR 🎉</p>
+            <p className="try-ar-done-title">3D готова — примеряй в AR</p>
             <div className="try-ar-viewer-wrap">
               <model-viewer
                 ref={modelRef}
