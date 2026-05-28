@@ -12,7 +12,7 @@
 - [ ] **Альфа-Банк**: счёт открыт, IBAN получен (см. `BANK-ANALYSIS.md` день-1)
 - [ ] **МТБанк**: резервный счёт открыт
 - [ ] **BePaid**: контракт подписан, sandbox `SHOP_ID` + `SHOP_KEY` получены, прошли тест транзакции
-- [ ] **hoster.by Cloud-3** (35 BYN/мес): VPS приобретён, IP-адрес записан, root-пароль получен (см. `PILOT-PLAYBOOK.md`)
+- [ ] **cloudvps.by (BeCloud)** VPS: приобретён, IP-адрес записан, root-пароль получен
 - [ ] **Домен ardesign.by**: куплен, NS делегирован на Cloudflare
 - [ ] **Cloudflare**: account создан, DNS records на VPS IP (A-записи + AAAA если IPv6)
 - [ ] **Cloudflare**: SSL мode = "Full (strict)"; включить "Always Use HTTPS"

@@ -30,7 +30,7 @@ ARdesign:          "Вот ваша дверь в вашей квартире, �
 | AR | @google/model-viewer (WebAR, без приложения) |
 | Auth | JWT HS256 + bcrypt(12) + HttpOnly cookies |
 | 3D Pipeline | Meshy AI: фото → GLB за 30 секунд |
-| Deploy | hoster.by (требование законодательства РБ) |
+| Deploy | cloudvps.by (BeCloud) — VPS в РБ (требование 99-З) |
 
 ## Быстрый старт
 
@@ -66,19 +66,19 @@ src/
   hooks/         — useSession, useToast, useWishlist…
   lib/           — apiFetch, haptic
 server.ts        — Express API + SQLite
-deploy/          — nginx, systemd, hoster.by скрипты
+deploy/          — nginx, systemd, скрипты VPS (cloudvps.by)
 docs/legal/      — юридический пакет РБ (7 документов)
 docs/STRATEGY.md — стратегия 2025-2027
 ```
 
-## Деплой на hoster.by
+## Деплой на cloudvps.by (BeCloud)
 
 ```bash
-# Настройка VPS (один раз)
-bash deploy/setup-hoster-by.sh
+# Настройка VPS (один раз) — на сервере, от root
+sudo bash deploy/setup-hoster-by.sh    # имя legacy, провайдер cloudvps.by
 
-# Деплой обновлений
-bash deploy/deploy-hoster.sh user@your-server.hoster.by
+# Обновление кода (каждый деплой)
+cd ~/ARGentum && git pull && sudo bash deploy/update.sh
 ```
 
 ## Безопасность

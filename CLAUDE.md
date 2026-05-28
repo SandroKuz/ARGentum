@@ -96,10 +96,10 @@ bash scripts/monitor.sh  # quality gate
 `skill-creator`
 
 ## Deploy
-- VPS: **hoster.by** (РБ закон требует РБ-хостинг)
+- VPS: **cloudvps.by (BeCloud)** (РБ закон требует РБ-хостинг)
 - App dir: `/var/www/ardesign` · Service: `ardesign.service` · Nginx → `:3000`
-- Init: `sudo bash deploy/setup-hoster-by.sh`
-- Update: `bash deploy/deploy-hoster.sh`
+- Init: `sudo bash deploy/setup-hoster-by.sh` *(имя скрипта legacy, провайдер — cloudvps.by)*
+- Update: `sudo bash deploy/update.sh`
 - See `DEPLOY.md` for full runbook + smoke checks
 
 ## Session continuity
