@@ -15,7 +15,7 @@
 import { useEffect, useState } from "react";
 
 // Bump on every change so we can confirm the deployed build from the phone.
-const BUILD_TAG = "ar-pkg-7";
+const BUILD_TAG = "ar-mv-8";
 
 type Form = "intent" | "https";
 type Mode = "ar_only" | "ar_preferred";
@@ -27,7 +27,7 @@ function ourModelClean() {
   return new URL("/models/russian_entrance_door.glb", location.origin).href;
 }
 function ourModelVersioned() {
-  return ourModelClean() + "?v=8";
+  return ourModelClean() + "?v=9";
 }
 
 function launchTest(file: string, title: string, form: Form, mode: Mode) {
