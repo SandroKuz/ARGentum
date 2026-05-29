@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>ARdesign — Маркетинговая стратегия 2026</title>
+<style>
+  :root {
+    --coral:   #ff6f61;
+    --coral-d: #e8553e;
+    --dark:    #2b2b2b;
+    --mid:     #555;
+    --light:   #f7f7f7;
+    --border:  #e0e0e0;
+    --white:   #ffffff;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--dark);
+    background: var(--white);
+  }
+
+  /* ── COVER ─────────────────────────────────────────────── */
+  .cover {
+    min-height: 100vh;
+    background: var(--dark);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 80px 100px;
+    position: relative;
+    overflow: hidden;
+    page-break-after: always;
+  }
+  .cover::before {
+    content: '';
+    position: absolute;
+    right: 120px; top: 50%;
+    transform: translateY(-50%);
+    width: 340px; height: 340px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,111,97,.18) 0%, transparent 70%);
+  }
+  .cover-logo {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 60px;
+  }
+  .cover-logo svg { flex-shrink: 0; }
+  .cover-logo-text {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--white);
+    letter-spacing: -.5px;
+  }
+  .cover-logo-text span { color: var(--coral); }
+  .cover h1 {
+    font-size: 52px;
+    font-weight: 700;
+    color: var(--white);
+    line-height: 1.1;
+    letter-spacing: -1px;
+    max-width: 600px;
+    margin-bottom: 20px;
+  }
+  .cover h1 em { color: var(--coral); font-style: normal; }
+  .cover .tagline {
+    font-size: 22px;
+    color: rgba(255,255,255,.65);
+    margin-bottom: 56px;
+  }
+  .cover-rule {
+    width: 60px; height: 4px;
+    background: var(--coral);
+    border-radius: 2px;
+    margin-bottom: 40px;
+  }
+  .cover-meta {
+    display: flex;
+    gap: 40px;
+    flex-wrap: wrap;
+  }
+  .cover-meta-item { }
+  .cover-meta-item .label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: rgba(255,255,255,.4);
+    margin-bottom: 4px;
+  }
+  .cover-meta-item .value {
+    font-size: 15px;
+    font-weight: 600;
+    color: rgba(255,255,255,.85);
+  }
+
+  /* Arch mark (cover top-right) */
+  .cover-mark {
+    position: absolute;
+    right: 80px; top: 50%;
+    transform: translateY(-50%);
+    opacity: .22;
+  }
+
+  /* ── LAYOUT ─────────────────────────────────────────────── */
+  .page {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 64px 48px;
+  }
+  @media print {
+    .page { padding: 40px 48px; }
+  }
+
+  /* ── SECTION HEADINGS ──────────────────────────────────── */
+  .section {
+    margin-bottom: 72px;
+    page-break-inside: avoid;
+  }
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 32px;
+    padding-bottom: 16px;
+    border-bottom: 2px solid var(--border);
+  }
+  .section-num {
+    width: 40px; height: 40px;
+    background: var(--coral);
+    color: var(--white);
+    font-size: 16px;
+    font-weight: 700;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .section-title {
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--dark);
+    letter-spacing: -.3px;
+  }
+  .section-subtitle {
+    font-size: 14px;
+    color: var(--mid);
+    margin-top: 2px;
+  }
+
+  h3 {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--dark);
+    margin: 32px 0 12px;
+  }
+  h4 {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--mid);
+    margin: 20px 0 8px;
+    text-transform: uppercase;
+    letter-spacing: .8px;
+    font-size: 12px;
+  }
+  p { margin-bottom: 12px; color: #444; }
+
+  /* ── CARDS ─────────────────────────────────────────────── */
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 20px;
+    margin: 24px 0;
+  }
+  .card {
+    background: var(--light);
+    border-radius: 12px;
+    padding: 24px;
+    border: 1px solid var(--border);
+  }
+  .card-icon {
+    width: 40px; height: 40px;
+    background: var(--coral);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 14px;
+    font-size: 18px;
+  }
+  .card h4 {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--dark);
+    text-transform: none;
+    letter-spacing: 0;
+    margin: 0 0 8px;
+  }
+  .card p {
+    font-size: 13px;
+    color: var(--mid);
+    margin: 0;
+    line-height: 1.5;
+  }
+
+  /* ── TABLE ─────────────────────────────────────────────── */
+  .tbl-wrap { overflow-x: auto; margin: 20px 0; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  th {
+    background: var(--dark);
+    color: var(--white);
+    text-align: left;
+    padding: 10px 14px;
+    font-weight: 600;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: .8px;
+  }
+  td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    color: #444;
+    vertical-align: top;
+  }
+  tr:nth-child(even) td { background: #fafafa; }
+  .tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .tag-red    { background: #fee2e2; color: #dc2626; }
+  .tag-yellow { background: #fef9c3; color: #92400e; }
+  .tag-green  { background: #dcfce7; color: #16a34a; }
+  .tag-coral  { background: #fff0ee; color: var(--coral-d); }
+
+  /* ── TIMELINE ──────────────────────────────────────────── */
+  .timeline { margin: 24px 0; }
+  .tl-row {
+    display: flex;
+    gap: 24px;
+    margin-bottom: 0;
+  }
+  .tl-phase {
+    flex: 1;
+    background: var(--light);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    position: relative;
+  }
+  .tl-phase::after {
+    content: '→';
+    position: absolute;
+    right: -18px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--border);
+    font-size: 20px;
+    font-weight: 300;
+  }
+  .tl-phase:last-child::after { display: none; }
+  .tl-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--coral);
+    margin-bottom: 6px;
+  }
+  .tl-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--dark);
+    margin-bottom: 10px;
+  }
+  .tl-items {
+    list-style: none;
+    font-size: 13px;
+    color: var(--mid);
+  }
+  .tl-items li::before {
+    content: '— ';
+    color: var(--coral);
+  }
+  .tl-items li { margin-bottom: 4px; }
+
+  /* ── HOOK BOX ──────────────────────────────────────────── */
+  .hooks {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 12px;
+    margin: 20px 0;
+  }
+  .hook {
+    background: var(--light);
+    border-left: 3px solid var(--coral);
+    padding: 12px 16px;
+    border-radius: 0 8px 8px 0;
+    font-size: 14px;
+    color: var(--dark);
+    line-height: 1.45;
+  }
+  .hook .num {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--coral);
+    margin-bottom: 4px;
+    text-transform: uppercase;
+    letter-spacing: .8px;
+  }
+
+  /* ── LOOP DIAGRAM ──────────────────────────────────────── */
+  .loop {
+    background: var(--dark);
+    border-radius: 16px;
+    padding: 32px;
+    margin: 24px 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0;
+    align-items: center;
+    justify-content: center;
+  }
+  .loop-step {
+    text-align: center;
+    padding: 16px 20px;
+    flex: 0 0 auto;
+  }
+  .loop-step .icon {
+    font-size: 28px;
+    margin-bottom: 8px;
+  }
+  .loop-step .text {
+    font-size: 12px;
+    color: rgba(255,255,255,.75);
+    max-width: 100px;
+    line-height: 1.4;
+  }
+  .loop-arrow {
+    color: var(--coral);
+    font-size: 22px;
+    flex: 0 0 auto;
+    opacity: .7;
+    align-self: center;
+  }
+
+  /* ── KPI TABLE ─────────────────────────────────────────── */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin: 24px 0;
+  }
+  .kpi-card {
+    background: var(--light);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+  }
+  .kpi-period {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--coral);
+    margin-bottom: 16px;
+  }
+  .kpi-item { margin-bottom: 12px; }
+  .kpi-value {
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--dark);
+    line-height: 1;
+  }
+  .kpi-label {
+    font-size: 12px;
+    color: var(--mid);
+    margin-top: 2px;
+  }
+
+  /* ── CALLOUT ───────────────────────────────────────────── */
+  .callout {
+    background: #fff0ee;
+    border: 1px solid #ffd5ce;
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin: 20px 0;
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+  }
+  .callout-icon { font-size: 22px; flex-shrink: 0; margin-top: 2px; }
+  .callout-body { font-size: 14px; color: #8b3620; line-height: 1.6; }
+  .callout-body strong { color: var(--coral-d); }
+
+  /* ── LOGO AUDIT ────────────────────────────────────────── */
+  .logo-compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin: 20px 0;
+  }
+  .logo-box {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    text-align: center;
+    background: var(--light);
+  }
+  .logo-box.good { border-color: #86efac; background: #f0fdf4; }
+  .logo-box.bad  { border-color: #fca5a5; background: #fef2f2; }
+  .logo-box .lbl {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 16px;
+    color: var(--mid);
+  }
+  .logo-box.good .lbl { color: #16a34a; }
+  .logo-box.bad  .lbl { color: #dc2626; }
+  .logo-box .note {
+    font-size: 13px;
+    margin-top: 12px;
+    color: var(--mid);
+  }
+
+  /* ── PRINT ─────────────────────────────────────────────── */
+  @media print {
+    .cover { page-break-after: always; }
+    .section { page-break-inside: avoid; }
+    body { font-size: 13px; }
+    .cover h1 { font-size: 40px; }
+    .tl-row { flex-direction: column; }
+    .tl-phase::after { display: none; }
+    .loop { display: none; }
+  }
+
+  /* ── FOOTER ────────────────────────────────────────────── */
+  .footer {
+    margin-top: 80px;
+    padding-top: 32px;
+    border-top: 2px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    color: var(--mid);
+  }
+  .footer strong { color: var(--dark); }
+
+  ul.bullets {
+    padding-left: 20px;
+    margin: 8px 0 16px;
+    color: #444;
+  }
+  ul.bullets li { margin-bottom: 6px; font-size: 14px; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════
+     COVER
+══════════════════════════════════════════════════════════════ -->
+<div class="cover">
+  <div class="cover-logo">
+    <!-- ARdesign arch mark -->
+    <svg width="52" height="52" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M28,84 L28,46 A22,22 0 0 1 72,46 L72,84" fill="none" stroke="#ffffff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="40" y="58" width="20" height="22" rx="4.5" fill="#ff6f61"/>
+    </svg>
+    <div class="cover-logo-text"><span>AR</span>design</div>
+  </div>
+
+  <div class="cover-rule"></div>
+
+  <h1>Маркетинговая<br/>стратегия <em>2026</em></h1>
+  <div class="tagline">Вирусный контент · GTM-план · Запуск на рынке Беларуси</div>
+
+  <div class="cover-meta">
+    <div class="cover-meta-item">
+      <div class="label">Компания</div>
+      <div class="value">ООО «АйСоур»</div>
+    </div>
+    <div class="cover-meta-item">
+      <div class="label">УНП</div>
+      <div class="value">291943813</div>
+    </div>
+    <div class="cover-meta-item">
+      <div class="label">Бренд</div>
+      <div class="value">ARdesign · ardesign.by</div>
+    </div>
+    <div class="cover-meta-item">
+      <div class="label">Дата</div>
+      <div class="value">Май 2026</div>
+    </div>
+  </div>
+
+  <!-- large arch mark in background -->
+  <div class="cover-mark">
+    <svg width="320" height="320" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M28,84 L28,46 A22,22 0 0 1 72,46 L72,84" fill="none" stroke="#ffffff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="40" y="58" width="20" height="22" rx="4.5" fill="#ff6f61"/>
+    </svg>
+  </div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════════════
+     BODY
+══════════════════════════════════════════════════════════════ -->
+<div class="page">
+
+  <!-- ─── 1. ПРОДУКТ ──────────────────────────────────────── -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-num">1</div>
+      <div>
+        <div class="section-title">Продукт и рынок</div>
+        <div class="section-subtitle">Северная звезда · позиционирование · конкурентное преимущество</div>
+      </div>
+    </div>
+
+    <div class="callout">
+      <div class="callout-icon">⚡</div>
+      <div class="callout-body">
+        <strong>Северная звезда:</strong> Загрузи фото → получи 3D → примерь в AR → купи.<br/>
+        ARdesign — первый в Беларуси WebAR-каталог интерьерных и экстерьерных товаров. Конкурентов с WebAR-каталогом в РБ: <strong>0</strong>.
+      </div>
+    </div>
+
+    <div class="cards">
+      <div class="card">
+        <div class="card-icon">🚪</div>
+        <h4>Проблема</h4>
+        <p>«Не знаю, как дверь / диван будет выглядеть в моей квартире» — боль каждого покупателя при ремонте.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">📱</div>
+        <h4>Решение</h4>
+        <p>Навёл камеру → товар появляется в вашей комнате в натуральную величину. Без приложения, просто браузер.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🏪</div>
+        <h4>Модель B2B2C</h4>
+        <p>Продавцы загружают GLB-модели, получают QR-коды для ценников. Покупатель сканирует → AR в браузере.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">📦</div>
+        <h4>Рынок РБ</h4>
+        <p>~$300M/год (двери $150M + мебель + освещение + экстерьер). Онлайн-проникновение ~20%, растёт.</p>
+      </div>
+    </div>
+
+    <h3>Защитные барьеры (Defensibility)</h3>
+    <div class="tbl-wrap">
+      <table>
+        <tr>
+          <th>Преимущество</th>
+          <th>Описание</th>
+          <th>Vs конкурент</th>
+        </tr>
+        <tr><td>⚡ Time-to-3D</td><td>30–60 сек через Meshy AI</td><td>5 дней inhouse = 100×</td></tr>
+        <tr><td>📈 Self-growing catalog</td><td>Продавцы загружают фото через /api/import/csv</td><td>Нет аналога в BY</td></tr>
+        <tr><td>🗺️ Programmatic SEO</td><td>36 city-scoped URL в sitemap</td><td>Expandable до 100+</td></tr>
+        <tr><td>💳 BePaid + ЕРИП</td><td>Эквайринг готов к запуску</td><td>Конкуренту 3 мес.</td></tr>
+        <tr><td>⚖️ 99-З compliance</td><td>Cookie consent, right-to-erasure</td><td>Конкуренту 1 мес.</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- ─── 2. ВИРУСНЫЙ КОНТЕНТ ──────────────────────────────── -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-num">2</div>
+      <div>
+        <div class="section-title">Вирусный контент</div>
+        <div class="section-subtitle">Механика вирусности · 5 форматов · хук-библиотека</div>
+      </div>
+    </div>
+
+    <h3>Почему AR-контент структурно вирален</h3>
+    <div class="cards">
+      <div class="card">
+        <div class="card-icon">🧠</div>
+        <h4>«Невозможный объект»</h4>
+        <p>Диван в реальной комнате нарушает визуальные ожидания мозга → немедленная реакция «отправить».</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🏠</div>
+        <h4>Персонализация = идентичность</h4>
+        <p>Человек делится не рекламой — а решением про свой дом. Доверие в 3× выше рекламного контента.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">📸</div>
+        <h4>Нулевой порог UGC</h4>
+        <p>Навёл камеру → товар в комнате → скриншот готов. Продукт сам создаёт контент.</p>
+      </div>
+    </div>
+
+    <h3>5 ключевых видео-форматов</h3>
+    <div class="tbl-wrap">
+      <table>
+        <tr>
+          <th>#</th>
+          <th>Формат</th>
+          <th>Суть (15–45 сек)</th>
+          <th>Платформа</th>
+          <th>Механизм</th>
+        </tr>
+        <tr>
+          <td><strong>1</strong></td>
+          <td>Было/Стало наоборот</td>
+          <td>«После» — AR до покупки. Пустая прихожая → дверь в AR</td>
+          <td>TikTok, Reels</td>
+          <td>Когнитивный двойной удар</td>
+        </tr>
+        <tr>
+          <td><strong>2</strong></td>
+          <td>Семейный спор решён</td>
+          <td>Пара — два варианта в AR одновременно, оба смеются</td>
+          <td>Instagram, TikTok</td>
+          <td>Эмоциональный резонанс 25–45</td>
+        </tr>
+        <tr>
+          <td><strong>3</strong></td>
+          <td>Эксперт показывает клиенту</td>
+          <td>Дизайнер с планшетом: «Смотрите, как это будет выглядеть»</td>
+          <td>VK, Instagram</td>
+          <td>B2B FOMO дизайнеров</td>
+        </tr>
+        <tr>
+          <td><strong>4</strong></td>
+          <td>Ужас без AR</td>
+          <td>«Купила дверь за 850р — вот что получила. Если бы проверила заранее…»</td>
+          <td>TikTok, VK</td>
+          <td>Loss aversion</td>
+        </tr>
+        <tr>
+          <td><strong>5</strong></td>
+          <td>Скрытая камера в магазине</td>
+          <td>Продавец → покупатель сканирует QR → реакция удивления</td>
+          <td>VK, YouTube</td>
+          <td>Proof в момент покупки</td>
+        </tr>
+      </table>
+    </div>
+
+    <h3>Хук-библиотека — топ-10 русских хуков</h3>
+    <div class="hooks">
+      <div class="hook"><div class="num">01 — Confession</div>«Я переделывал прихожую три раза. Вот почему я больше так не делаю.»</div>
+      <div class="hook"><div class="num">02 — Number</div>«Я сэкономила 1 200 рублей на ремонте, не выходя из квартиры.»</div>
+      <div class="hook"><div class="num">03 — Twist</div>«Купила дверь, не вставая с дивана. И нет, это не Wildberries.»</div>
+      <div class="hook"><div class="num">04 — Social proof</div>«Уже 47 человек из Минска выбрали двери вот так — прямо в своей квартире.»</div>
+      <div class="hook"><div class="num">05 — Tutorial bait</div>«Как за 10 секунд понять, подходит ли дверь к вашему интерьеру.»</div>
+      <div class="hook"><div class="num">06 — Expert challenge</div>«Мой дизайнер сказала брать дуб — я проверила в AR.»</div>
+      <div class="hook"><div class="num">07 — Specificity</div>«Тёмный венге в комнате 14 м² — вот как это выглядит на самом деле.»</div>
+      <div class="hook"><div class="num">08 — Vote</div>«Три двери — одна прихожая. Какую бы выбрали вы?»</div>
+      <div class="hook"><div class="num">09 — Conflict</div>«Мы поспорили с мужем. AR рассудил нас за 30 секунд.»</div>
+      <div class="hook"><div class="num">10 — Loss</div>«Всё. Больше никаких ошибок при ремонте. Смотри.»</div>
+    </div>
+  </div>
+
+  <!-- ─── 3. GTM 90 ДНЕЙ ───────────────────────────────────── -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-num">3</div>
+      <div>
+        <div class="section-title">GTM: 90-дневный план запуска</div>
+        <div class="section-subtitle">4 фазы · сегменты продавцов · скрипты холодного контакта</div>
+      </div>
+    </div>
+
+    <div class="timeline">
+      <div class="tl-row">
+        <div class="tl-phase">
+          <div class="tl-label">Нед 1–2</div>
+          <div class="tl-title">Phase 0<br/>Подготовка</div>
+          <ul class="tl-items">
+            <li>Waitlist форма на сайте</li>
+            <li>Telegram-канал t.me/ardesign_by</li>
+            <li>5 пилотных продавцов</li>
+            <li>Demo-kit: GLB + QR + PDF</li>
+          </ul>
+        </div>
+        <div class="loop-arrow">→</div>
+        <div class="tl-phase">
+          <div class="tl-label">Нед 3–4</div>
+          <div class="tl-title">Phase 1<br/>Мягкий запуск</div>
+          <ul class="tl-items">
+            <li>Личный онбординг пилотов</li>
+            <li>Первые GLB-модели</li>
+            <li>Снимаем контент Формата 5</li>
+            <li>QR-стикеры в магазинах</li>
+          </ul>
+        </div>
+        <div class="loop-arrow">→</div>
+        <div class="tl-phase">
+          <div class="tl-label">Мес 2</div>
+          <div class="tl-title">Phase 2<br/>Публичный запуск</div>
+          <ul class="tl-items">
+            <li>Самообслуживание signup</li>
+            <li>dev.by + Onliner.by PR</li>
+            <li>realt.by партнёрство</li>
+            <li>100 холодных писем</li>
+          </ul>
+        </div>
+        <div class="loop-arrow">→</div>
+        <div class="tl-phase">
+          <div class="tl-label">Мес 3</div>
+          <div class="tl-title">Phase 3<br/>Рост</div>
+          <ul class="tl-items">
+            <li>Реферал продавцов</li>
+            <li>Экспансия в Минск</li>
+            <li>Upsell GLB-создание</li>
+            <li>Первый paid VK-таргет</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <h3>Сегменты продавцов (приоритеты)</h3>
+    <div class="tbl-wrap">
+      <table>
+        <tr>
+          <th>Приоритет</th>
+          <th>Сегмент</th>
+          <th>Почему первые</th>
+          <th>Где искать</th>
+          <th>MVP-цель</th>
+        </tr>
+        <tr>
+          <td><span class="tag tag-red">1</span></td>
+          <td>Дверные дилеры</td>
+          <td>Боль максимальная, GLB простые, чек двери 300–1500 BYN</td>
+          <td>МАРТ ОКЭД 47.52.2, door.by, dveri.by</td>
+          <td>20 продавцов</td>
+        </tr>
+        <tr>
+          <td><span class="tag tag-yellow">2</span></td>
+          <td>Мебель (шкафы, кухни)</td>
+          <td>Высокая consideration, 3–5 визитов в магазин до покупки</td>
+          <td>МАРТ ОКЭД 47.59.1, mebel.by</td>
+          <td>10 продавцов</td>
+        </tr>
+        <tr>
+          <td><span class="tag tag-green">3</span></td>
+          <td>Освещение / декор / плитка</td>
+          <td>Отличный AR-эффект, дилеры меньше</td>
+          <td>Торговые ярмарки BY</td>
+          <td>Месяц 3+</td>
+        </tr>
+      </table>
+    </div>
+
+    <h3>Прайсинг для продавцов</h3>
+    <div class="tbl-wrap">
+      <table>
+        <tr><th>Тариф</th><th>BYN/мес</th><th>Моделей</th><th>Цель</th></tr>
+        <tr><td><strong>Старт</strong></td><td>0 (3 мес)</td><td>3</td><td>Снять барьер входа</td></tr>
+        <tr><td><strong>Базовый</strong></td><td>49</td><td>15</td><td>Основной тариф</td></tr>
+        <tr><td><strong>Про</strong></td><td>99</td><td>50</td><td>Сети, шоурумы</td></tr>
+        <tr><td><strong>Сеть</strong></td><td>от 199</td><td>∞</td><td>Мес 3+</td></tr>
+      </table>
+    </div>
+
+    <div class="callout">
+      <div class="callout-icon">💬</div>
+      <div class="callout-body">
+        <strong>Скрипт холодного DM (Telegram/WhatsApp):</strong><br/>
+        «Добрый день! Мы из ARdesign (ardesign.by). Покупатель наводит телефон на QR-код на вашем ценнике — и видит товар у себя дома, без приложения. Ищем 2–3 магазина дверей в [Городе] для бесплатного пилота на 1 месяц. Всё делаем сами — нужно 5 минут вашего времени. Интересно глянуть демо? [ссылка 30 сек]»
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── 4. SOCIAL MEDIA ───────────────────────────────────── -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-num">4</div>
+      <div>
+        <div class="section-title">Стратегия в социальных сетях</div>
+        <div class="section-subtitle">TikTok · Instagram · Telegram · VK · UGC-маховик</div>
+      </div>
+    </div>
+
+    <div class="cards">
+      <div class="card">
+        <div class="card-icon">🎵</div>
+        <h4>TikTok</h4>
+        <p>Аккаунт @ardesign.by. Форматы 1, 2, 4. 3× в нед (нед 1–4), 5× с нед 5. Хэштеги: #ремонтминск, #двериBY, #хрущевка2026.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">📷</div>
+        <h4>Instagram</h4>
+        <p>Reels 60% / Stories 30% / Feed 10%. Женская аудитория 25–40 BY. Дизайн-эстетика важна.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">✈️</div>
+        <h4>Telegram</h4>
+        <p>t.me/ardesign_by — дневник основателя. Участие в @minskremont, @dverirf, @design_minsk до любых промо.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">💙</div>
+        <h4>VK</h4>
+        <p>Аудитория 30+. Reels + длинные ремонт-гайды + голосования. Группы «Ремонт в Минске», «Двери и окна Беларусь».</p>
+      </div>
+    </div>
+
+    <h3>B2B viral loop — ключевой рычаг</h3>
+    <div class="loop">
+      <div class="loop-step"><div class="icon">🏪</div><div class="text">Продавец добавляет GLB-модели</div></div>
+      <div class="loop-arrow">→</div>
+      <div class="loop-step"><div class="icon">🏷️</div><div class="text">QR-код на ценнике в магазине</div></div>
+      <div class="loop-arrow">→</div>
+      <div class="loop-step"><div class="icon">📱</div><div class="text">Покупатель сканирует → AR в браузере</div></div>
+      <div class="loop-arrow">→</div>
+      <div class="loop-step"><div class="icon">📸</div><div class="text">Скриншот → Telegram-чат ремонта</div></div>
+      <div class="loop-arrow">→</div>
+      <div class="loop-step"><div class="icon">👥</div><div class="text">Новые пользователи → новые сессии</div></div>
+      <div class="loop-arrow">→</div>
+      <div class="loop-step"><div class="icon">📊</div><div class="text">Продавец видит аналитику → рассказывает коллегам</div></div>
+    </div>
+
+    <h3>UGC-маховик</h3>
+    <div class="tbl-wrap">
+      <table>
+        <tr><th>Уровень</th><th>Инструмент</th><th>Стоимость</th></tr>
+        <tr><td>Признание</td><td>Фичер в TG/VK-канале: «Пользователь X выбрала дверь»</td><td>0 BYN</td></tr>
+        <tr><td>Доступ</td><td>3 мес Pro за лучший скриншот недели</td><td>80 BYN/мес</td></tr>
+        <tr><td>Конкурс</td><td>«ARdesign Ремонт Месяца» — приз 6 мес Pro + главная страница</td><td>120 BYN/мес</td></tr>
+        <tr><td>Кэш</td><td>50–100 BYN за выдающийся контент-пост (редко)</td><td>По факту</td></tr>
+      </table>
+    </div>
+
+    <h3>Хэштег-стратегия</h3>
+    <ul class="bullets">
+      <li><strong>#ARdesignBY</strong> — первичный, уникальный, трекабельный. На каждом посте бренда с дня 0.</li>
+      <li><strong>#примерьвAR</strong> — action-хэштег для челленджа.</li>
+      <li><strong>#ремонтBY, #дизайнинтерьераBY</strong> — вторичные, для discovery.</li>
+    </ul>
+  </div>
+
+  <!-- ─── 5. АУДИТ ЛОГОТИПА ─────────────────────────────────── -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-num">5</div>
+      <div>
+        <div class="section-title">Аудит логотипа</div>
+        <div class="section-subtitle">Результаты дизайн-ревью · статус исправлений</div>
+      </div>
+    </div>
+
+    <div class="logo-compare">
+      <div class="logo-box bad">
+        <div class="lbl">❌ Было — og-image.svg</div>
+        <div style="font-size:52px;font-weight:700;color:#dc2626;letter-spacing:-1px;">Ardesign</div>
+        <div class="note">Нарушение brand rule. «AR» = Augmented Reality — должно быть в верхнем регистре. Появлялось в каждом превью ссылки в Telegram/VK.</div>
+      </div>
+      <div class="logo-box good">
+        <div class="lbl">✅ Стало — исправлено</div>
+        <div style="font-size:52px;font-weight:700;color:#2b2b2b;letter-spacing:-1px;"><span style="color:#ff6f61">AR</span>design</div>
+        <div class="note">Исправлено в коммите fix(brand). Запушено в main. Теперь все превью корректны.</div>
+      </div>
+    </div>
+
+    <h3>Полный список рекомендаций</h3>
+    <div class="tbl-wrap">
+      <table>
+        <tr><th>Проблема</th><th>Серьёзность</th><th>Статус</th></tr>
+        <tr>
+          <td>og-image.svg: «Ardesign» → «ARdesign»</td>
+          <td><span class="tag tag-red">Высокая</span></td>
+          <td><span class="tag tag-green">✅ Исправлено</span></td>
+        </tr>
+        <tr>
+          <td>Favicon: logo.svg (100px) сливается в пятно при ≤32px</td>
+          <td><span class="tag tag-yellow">Средняя</span></td>
+          <td><span class="tag tag-green">✅ Исправлено</span></td>
+        </tr>
+        <tr>
+          <td>Coral (#ff6f61) на белом: contrast ratio 2.8:1 — fail WCAG AA</td>
+          <td><span class="tag tag-yellow">Средняя</span></td>
+          <td><span class="tag tag-coral">Не использовать coral как цвет текста на белом</span></td>
+        </tr>
+        <tr>
+          <td>Арка читается как «дверная компания», не «AR-каталог»</td>
+          <td><span class="tag tag-green">Низкая</span></td>
+          <td>Принять на старте. Ревизия при расширении каталога</td>
+        </tr>
+        <tr>
+          <td>Арочные пропорции почти квадратные (44:38)</td>
+          <td><span class="tag tag-green">Эстетика</span></td>
+          <td>Опционально: favicon.svg уже с более высокой аркой (20:14)</td>
+        </tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- ─── 6. KPI ─────────────────────────────────────────────── -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-num">6</div>
+      <div>
+        <div class="section-title">KPI и метрики успеха</div>
+        <div class="section-subtitle">30 / 60 / 90 дней</div>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-period">День 30</div>
+        <div class="kpi-item"><div class="kpi-value">3</div><div class="kpi-label">платных продавца (пилоты)</div></div>
+        <div class="kpi-item"><div class="kpi-value">10</div><div class="kpi-label">моделей в каталоге</div></div>
+        <div class="kpi-item"><div class="kpi-value">50</div><div class="kpi-label">AR-сессий</div></div>
+        <div class="kpi-item"><div class="kpi-value">0 BYN</div><div class="kpi-label">MRR (пилоты бесплатно)</div></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-period">День 60</div>
+        <div class="kpi-item"><div class="kpi-value">10</div><div class="kpi-label">платных продавцов</div></div>
+        <div class="kpi-item"><div class="kpi-value">40</div><div class="kpi-label">моделей в каталоге</div></div>
+        <div class="kpi-item"><div class="kpi-value">500</div><div class="kpi-label">AR-сессий</div></div>
+        <div class="kpi-item"><div class="kpi-value">490 BYN</div><div class="kpi-label">MRR</div></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-period">День 90</div>
+        <div class="kpi-item"><div class="kpi-value">25</div><div class="kpi-label">платных продавцов</div></div>
+        <div class="kpi-item"><div class="kpi-value">100</div><div class="kpi-label">моделей в каталоге</div></div>
+        <div class="kpi-item"><div class="kpi-value">2 000</div><div class="kpi-label">AR-сессий</div></div>
+        <div class="kpi-item"><div class="kpi-value">1 225 BYN</div><div class="kpi-label">MRR</div></div>
+      </div>
+    </div>
+
+    <h3>Топ-3 риска и митигации</h3>
+    <div class="tbl-wrap">
+      <table>
+        <tr><th>Риск</th><th>Вероятность</th><th>Митигация</th></tr>
+        <tr>
+          <td><strong>GLB-моделей нет у продавцов</strong></td>
+          <td><span class="tag tag-red">Высокая</span></td>
+          <td>«Первые 3 модели делаем за вас» в оффере. Meshy AI ~30 мин/модель. Прайс 99–199 BYN/модель как отдельный продукт.</td>
+        </tr>
+        <tr>
+          <td><strong>Долгий цикл B2B-продаж в BY</strong></td>
+          <td><span class="tag tag-red">Высокая</span></td>
+          <td>Только звонок → демо в руки → email. Никогда холодный email первым. Бесплатный пилот убирает барьер.</td>
+        </tr>
+        <tr>
+          <td><strong>Торговый реестр МАРТ</strong></td>
+          <td><span class="tag tag-yellow">Средняя</span></td>
+          <td>Внести ardesign.by до начала платежей. Оферта с продавцом — BY-юрист ~200–400 BYN разово.</td>
+        </tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- ─── 7. БЮДЖЕТ ─────────────────────────────────────────── -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-num">7</div>
+      <div>
+        <div class="section-title">Бюджет запуска (90 дней)</div>
+        <div class="section-subtitle">Bootstrap · ≤1 400 BYN · ~450 USD</div>
+      </div>
+    </div>
+
+    <div class="tbl-wrap">
+      <table>
+        <tr><th>Статья</th><th>BYN</th><th>Комментарий</th></tr>
+        <tr><td>Paid Telegram/VK placements</td><td>300–500</td><td>2–3 рекламных поста в тематических каналах</td></tr>
+        <tr><td>GLB-модели для пилотов (Meshy AI)</td><td>0–200</td><td>~$2/модель</td></tr>
+        <tr><td>Юридическая консультация (оферта)</td><td>200–400</td><td>Разово</td></tr>
+        <tr><td>Командировки для демо (Минск)</td><td>100–200</td><td>1–2 поездки в мес 3</td></tr>
+        <tr><td>Раздаточный материал (печать)</td><td>50–100</td><td>Буклеты для встреч</td></tr>
+        <tr><td>UGC-призы (Pro-аккаунты)</td><td>80–200</td><td>Ежемесячный конкурс</td></tr>
+        <tr style="font-weight:700;"><td>ИТОГО</td><td>730–1 600 BYN</td><td>Break-even при 15 продавцах (735 BYN MRR)</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- ─── 8. СЛЕДУЮЩИЕ ШАГИ ────────────────────────────────── -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-num">8</div>
+      <div>
+        <div class="section-title">Следующие шаги (приоритет по ROI)</div>
+        <div class="section-subtitle">Что сделать прямо сейчас</div>
+      </div>
+    </div>
+
+    <div class="tbl-wrap">
+      <table>
+        <tr><th>Приоритет</th><th>Действие</th><th>Почему сейчас</th><th>Время</th></tr>
+        <tr>
+          <td><span class="tag tag-red">1</span></td>
+          <td>Снять Формат 5 с 2–3 продавцами</td>
+          <td>B2B + B2C контент + UGC-seed одновременно</td>
+          <td>Эта неделя</td>
+        </tr>
+        <tr>
+          <td><span class="tag tag-red">2</span></td>
+          <td>Создать t.me/ardesign_by</td>
+          <td>Главный WOM-канал BY — чем раньше, тем больше аудитория</td>
+          <td>Сегодня</td>
+        </tr>
+        <tr>
+          <td><span class="tag tag-red">3</span></td>
+          <td>Статья на Habr (tech + WebAR)</td>
+          <td>Highest ROI: 3ч → 6–12 мес SEO + B2B credibility</td>
+          <td>На этой неделе</td>
+        </tr>
+        <tr>
+          <td><span class="tag tag-yellow">4</span></td>
+          <td>15 холодных DM инфлюэнсерам</td>
+          <td>Скрипт готов. 15 аутрич → 2–3 контента</td>
+          <td>Нед 2</td>
+        </tr>
+        <tr>
+          <td><span class="tag tag-yellow">5</span></td>
+          <td>Активировать реферальные ссылки продавцам</td>
+          <td>B2B loop работает только при трекинге атрибуции</td>
+          <td>До launch-дня</td>
+        </tr>
+        <tr>
+          <td><span class="tag tag-green">6</span></td>
+          <td>Внести сайт в Торговый реестр МАРТ</td>
+          <td>Обязательно до приёма платежей по закону</td>
+          <td>Мес 1</td>
+        </tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="footer">
+    <div>
+      <strong>ARdesign</strong> · ardesign.by<br/>
+      ООО «АйСоур», УНП 291943813, г. Брест
+    </div>
+    <div style="text-align:right;">
+      Маркетинговая стратегия 2026<br/>
+      Версия 1.0 · Май 2026
+    </div>
+  </div>
+
+</div><!-- /page -->
+</body>
+</html>
