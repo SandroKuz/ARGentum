@@ -33,14 +33,20 @@
   <!-- warm halo behind the mark -->
   <circle cx="950" cy="315" r="300" fill="url(#halo)"/>
 
-  <!-- Portal hero mark (same construction as logo-hero.svg) -->
-  <g transform="translate(850,165) scale(3.0)">
-    <g transform="translate(0,170) scale(1,-1)" opacity="0.10">
-      <path d="M28,84 L28,46 A22,22 0 0 1 72,46 L72,84" fill="none" stroke="#ffffff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
-      <rect x="40" y="58" width="20" height="22" rx="4.5" fill="#ff6f61"/>
+  <!-- Portal hero mark v2 — PortalMark filled frame + arch portal cutout + coral sphere -->
+  <g transform="translate(820,155) scale(3.0)">
+    <!-- floor reflection -->
+    <g transform="translate(0,168) scale(1,-1)" opacity="0.08">
+      <path fill="#c8c8ce" fill-rule="evenodd"
+            d="M18,0 H82 Q100,0 100,18 V82 Q100,100 82,100 H18 Q0,100 0,82 V18 Q0,0 18,0 Z
+               M28,84 L28,46 A22,22 0 0 1 72,46 L72,84 Z"/>
     </g>
-    <path d="M28,84 L28,46 A22,22 0 0 1 72,46 L72,84" fill="none" stroke="url(#arch)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
-    <g filter="url(#glow)"><rect x="40" y="58" width="20" height="22" rx="4.5" fill="url(#obj)"/></g>
+    <!-- frame with gradient -->
+    <path fill="url(#arch)" fill-rule="evenodd"
+          d="M18,0 H82 Q100,0 100,18 V82 Q100,100 82,100 H18 Q0,100 0,82 V18 Q0,0 18,0 Z
+             M28,84 L28,46 A22,22 0 0 1 72,46 L72,84 Z"/>
+    <!-- AR sphere with glow -->
+    <g filter="url(#glow)"><circle cx="50" cy="64" r="10" fill="url(#obj)"/></g>
   </g>
 
   <!-- Wordmark -->

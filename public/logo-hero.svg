@@ -1,43 +1,42 @@
 <!-- PREMIUM PRESENTATION TREATMENT — hero / OG / marketing ONLY.
-     This is NOT the core logo. The canonical mark is the flat
-     public/logo.svg (used for favicon, app-icon, in-product).
-     Same construction as PortalMark, with a tasteful 2.5D treatment
-     (soft chamfer gradient + warm glow + faint floor reflection) —
-     the Stripe/Linear/Vercel marketing approach. No photoreal 3D:
-     no unicorn brand ships a render as its logo. Vector, scalable. -->
+     Canonical mark is public/logo.svg (flat, 2 elements).
+     This adds tasteful 2.5D depth: gradient frame + sphere glow + floor reflection.
+     PortalMark v2: dark rounded frame · arch portal cutout · coral AR sphere. -->
 <svg width="512" height="512" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="ARdesign">
   <defs>
-    <linearGradient id="arch" x1="0" y1="0" x2="0" y2="1">
+    <linearGradient id="frame" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%"  stop-color="#3a3a40"/>
       <stop offset="55%" stop-color="#2b2b2b"/>
-      <stop offset="100%" stop-color="#202022"/>
+      <stop offset="100%" stop-color="#1e1e22"/>
     </linearGradient>
-    <linearGradient id="obj" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%"  stop-color="#ff8a72"/>
-      <stop offset="100%" stop-color="#f0584a"/>
-    </linearGradient>
-    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
-      <feGaussianBlur stdDeviation="3.4" result="b"/>
+    <radialGradient id="sphere" cx="44%" cy="38%" r="60%">
+      <stop offset="0%"  stop-color="#ff9a84"/>
+      <stop offset="100%" stop-color="#e8432f"/>
+    </radialGradient>
+    <filter id="glow" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="4.5" result="b"/>
       <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
-    <filter id="soft" x="-40%" y="-40%" width="180%" height="180%">
-      <feDropShadow dx="0" dy="2.2" stdDeviation="2.4" flood-color="#000000" flood-opacity="0.28"/>
+    <filter id="frameDepth" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#000" flood-opacity="0.22"/>
     </filter>
   </defs>
 
-  <!-- faint floor reflection (premium product-shot cue, still vector) -->
-  <g transform="translate(0,170) scale(1,-1)" opacity="0.12">
-    <path d="M28,84 L28,46 A22,22 0 0 1 72,46 L72,84" fill="none" stroke="#2b2b2b" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
-    <rect x="40" y="58" width="20" height="22" rx="4.5" fill="#ff6f61"/>
+  <!-- faint floor reflection -->
+  <g transform="translate(0,168) scale(1,-1)" opacity="0.09">
+    <path fill="#2b2b2b" fill-rule="evenodd"
+          d="M18,0 H82 Q100,0 100,18 V82 Q100,100 82,100 H18 Q0,100 0,82 V18 Q0,0 18,0 Z
+             M28,84 L28,46 A22,22 0 0 1 72,46 L72,84 Z"/>
+    <circle cx="50" cy="64" r="10" fill="#ff6f61"/>
   </g>
 
-  <!-- arch with soft chamfer gradient + gentle depth -->
-  <path d="M28,84 L28,46 A22,22 0 0 1 72,46 L72,84"
-        fill="none" stroke="url(#arch)" stroke-width="11"
-        stroke-linecap="round" stroke-linejoin="round" filter="url(#soft)"/>
+  <!-- frame with gradient depth -->
+  <path fill="url(#frame)" fill-rule="evenodd" filter="url(#frameDepth)"
+        d="M18,0 H82 Q100,0 100,18 V82 Q100,100 82,100 H18 Q0,100 0,82 V18 Q0,0 18,0 Z
+           M28,84 L28,46 A22,22 0 0 1 72,46 L72,84 Z"/>
 
-  <!-- placed object: warm glow + 2-stop fill -->
+  <!-- AR sphere: radial highlight + warm glow -->
   <g filter="url(#glow)">
-    <rect x="40" y="58" width="20" height="22" rx="4.5" fill="url(#obj)"/>
+    <circle cx="50" cy="64" r="10" fill="url(#sphere)"/>
   </g>
 </svg>

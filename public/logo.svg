@@ -1,4 +1,11 @@
 <svg width="200" height="200" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="ARdesign">
-  <path d="M28,84 L28,46 A22,22 0 0 1 72,46 L72,84" fill="none" stroke="#2b2b2b" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="40" y="58" width="20" height="22" rx="4.5" fill="#ff6f61"/>
+  <!-- PortalMark v2 — canonical flat mark.
+       Single compound form: dark rounded frame with arch portal cut (evenodd).
+       Coral circle = AR-placed object floating inside the portal.
+       2 elements, 3 encoded ideas: window/portal · placed object · warmth.
+       Scalable to 64px+; favicon.svg handles ≤32px. -->
+  <path fill="#2b2b2b" fill-rule="evenodd"
+        d="M18,0 H82 Q100,0 100,18 V82 Q100,100 82,100 H18 Q0,100 0,82 V18 Q0,0 18,0 Z
+           M28,84 L28,46 A22,22 0 0 1 72,46 L72,84 Z"/>
+  <circle cx="50" cy="64" r="10" fill="#ff6f61"/>
 </svg>

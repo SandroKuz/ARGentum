@@ -1,11 +1,9 @@
 <svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="ARdesign">
-  <!-- Favicon-optimised mark for ≤32px.
-       Same construction as logo.svg (arch + placed object) but tuned for
-       small-size legibility: stroke-width scaled to same ~11% optical ratio,
-       rect enlarged and less rounded, arch given taller door proportions.
-       At 16px the arch and rect remain visually distinct. -->
-  <path d="M6,29 L6,15 A10,10 0 0 1 26,15 L26,29"
-        fill="none" stroke="#2b2b2b" stroke-width="3.5"
-        stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="11" y="17" width="10" height="10" rx="1.5" fill="#ff6f61"/>
+  <!-- PortalMark v2 — favicon variant for ≤32px.
+       Adapted proportions: wider arch opening, larger circle for 16px legibility.
+       Same concept: dark rounded frame + arch portal cutout + coral AR sphere. -->
+  <path fill="#2b2b2b" fill-rule="evenodd"
+        d="M6,0 H26 Q32,0 32,6 V26 Q32,32 26,32 H6 Q0,32 0,26 V6 Q0,0 6,0 Z
+           M9,28 L9,14 A7,7 0 0 1 23,14 L23,28 Z"/>
+  <circle cx="16" cy="22" r="4" fill="#ff6f61"/>
 </svg>
