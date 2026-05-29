@@ -6365,7 +6365,9 @@ img.cx-compare-thumb { background: #eef0f4; }
 
 /* AR failed fallback — honest message when Scene Viewer can't start AR on the
    device (no ARCore / old Android). Replaces the silent 3D-only degradation. */
-.ar-failed-overlay { position: absolute; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(6,7,13,.85); backdrop-filter: blur(8px); animation: fadeIn .2s ease; }
+/* Full-viewport modal (was `absolute` inside the viewer → spilled under the
+   page chrome on scroll on Xiaomi/Chrome). z-index above the sheet & header. */
+.ar-failed-overlay { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(6,7,13,.88); backdrop-filter: blur(10px); animation: fadeIn .2s ease; overscroll-behavior: contain; }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 .ar-failed-card { max-width: 460px; width: 100%; background: #11141f; border: 1px solid rgba(255,255,255,.12); border-radius: 22px; padding: 26px 24px; color: #f5f7fc; font-family: var(--font-body, "Inter", sans-serif); }
 .ar-failed-icon { width: 54px; height: 54px; border-radius: 15px; display: flex; align-items: center; justify-content: center; background: rgba(249,115,22,.14); color: #fb923c; border: 1px solid rgba(249,115,22,.28); margin-bottom: 16px; }
