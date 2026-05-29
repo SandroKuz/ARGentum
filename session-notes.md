@@ -3,29 +3,91 @@
 > При старте новой сессии — **прочитай этот файл первым**.
 > Обновляется в конце каждой сессии.
 
-## Last update: session_01MgkeqZ3bSVzyQ6YucYHnWn (Apr 25-30, 2026)
+## Working principles (закреплено пользователем — не нарушать)
+
+Я — **БЕНЧМАРК-инженер**, не подмастерье. Это значит:
+
+1. **Дедукция, а не угадывание.** Каждое действие основано на наблюдаемом
+   факте (выхлоп пробника, ответ сервера, скрин ошибки), а не на догадке.
+   Когда фактов нет — добавляю инструментацию (как браузерный пробник на
+   `/ar-test`), чтобы их получить, а не накидываю фиксы наугад.
+2. **Шаг вперёд, не вдогонку.** Когда жму фикс, заранее продумываю, как он
+   может НЕ сработать, и какой будет следующий шаг → готовлю диагностику
+   уже в этом же коммите, чтобы следующий круг был дешевле.
+3. **Несколько легальных путей.** Если основной заблокирован (нет SSH к
+   серверу пользователя, нельзя принять remote-desktop типа Cowork) —
+   предлагаю альтернативу: пейст-обратно, серверная инструментация,
+   браузерный пробник, бамп BUILD_TAG для подтверждения свежести деплоя.
+   Никогда «не могу» без альтернативы.
+4. **Признаю свои промахи быстро.** Версионирование `.v6.glb` оказалось
+   фиксом несуществующей проблемы — снёс одним коммитом, не оборонял.
+5. **Чиню корень, не симптом.** Белый экран AR — не «добавим ещё фолбэк»,
+   а «почему именно ar_only, когда модель-вьювер использует ar_preferred».
+
+## Last update: session continuation — May 29, 2026
 
 ## Current state of the project
 
 ```
-Технический MVP: 93%
-К prod в РБ:     80%
+Технический MVP: 94%
+К prod в РБ:     82% (живёт на ardesign.by, BeCloud VPS)
 Active branch:   claude/continue-session-E1ypC
+Open PR:         нет — фиксы AR на ветке, готовы к merge в main
 ```
 
 Last 10 commits on the working branch:
 ```
-(see git log --oneline -10)
-fix(payments)+feat: production-ready BePaid checkout + webhook with payment_orders source-of-truth
-feat: expand to universal interior+exterior AR catalog; centralize categories; ООО «АйСоур» legal entity
-feat(seo): programmatic city pages — 24 indexable BY catalog URLs
-feat(privacy+seo): gate Metrica behind 99-Z consent, /llms.txt, AI-bot allowlist
-refactor(ui): extract <EmptyState>
-refactor(pareto): cache /ar/recent, GLB-bust, type stmts, App callbacks, ModelPage sheet enum
-perf+refactor: kill N+1, harden SQL, rate-limit, fix Dashboard timer leak, split CSS
-chore(skills): install 31 new skills + 6 subagents (curated from 60 repos)
-chore: cleanup quick wins + GLB recompress + SEO/API test skills
+47a4b0a fix(ar): switch mode=ar_only → ar_preferred (was the silent white-screen)
+17fb590 diag(ar): browser-side server probe + cache-bust to find the real cause
+2ecc08b test(ar): /ar-test now probes OUR model from OUR server + mode compare
+ff3655a fix(ar): drop filename versioning — serve proven plain GLB to Scene Viewer
+37ac46a fix(ar): honest fallback on devices without ARCore (no silent 3D degrade)
+8fcdfdd fix(ar): intent:// 1.2 without package + add /ar-test isolation page
+674ec59 fix(ar): switch to HTTPS app-link Scene Viewer launch (drop intent + package)
+4cfc7b6 fix(ar): use Scene Viewer 1.2 path (1.0 is legacy → white screen)
+e6bb4e1 fix(ar): pass absolute URL to Scene Viewer (was relative → white screen)
+7de4695 docs: hosting provider is cloudvps.by (BeCloud), not hoster.by
 ```
+
+## AR launch — root cause found (не отлаживай заново)
+
+**Симптом:** «Примерить в комнате» → белый экран в Scene Viewer → возврат
+на страницу. Воспроизводилось на Android 12/13/14/15 с обновлённым
+ARCore. Сервер отдаёт `model/gltf-binary|200|<size>` (проверено).
+GLB-валидатор: 0 ошибок. Реальный размер дверей ~2 м.
+
+**Причина:** в `useArSession.ts.launchArDirect` стоял `mode=ar_only`.
+Этот режим в Scene Viewer означает «или AR, или НИЧЕГО»: при любом
+сбое инициализации ARCore-сессии (нет permission на камеру для Scene
+Viewer, устройство не в supported-list ARCore, transient session
+failure) Scene Viewer закрывается с белой вспышкой. Damaged Helmet
+на `/ar-test` встал в AR на том же телефоне, где наша дверь
+белоэкранила — потому что `/ar-test` использовал `ar_preferred`.
+
+**Фикс (commit `47a4b0a`):** `mode=ar_only` → `mode=ar_preferred` +
+тонкая настройка детектора `arFailed` (3000ms → 1200ms). Теперь:
+- ARCore-supported → AR-сессия (как раньше).
+- AR-init fail → 3D-просмотрщик (видимый отклик, не белая вспышка).
+- Intent вообще не сработал → диалог «AR не запустился».
+
+**Артефакт для будущей диагностики:** `/ar-test` — браузерный пробник
+который fetch'ит наш GLB с устройства пользователя и показывает первые
+байты + magic + Content-Type. Метка сборки (BUILD_TAG) подтверждает
+свежесть деплоя. **Не удалять.**
+
+## Что НЕ работало по AR (закрытые тупики, не повторять)
+
+- **Версионирование `.v6.glb` как cache-bust** — добавлено против
+  Cloudflare-кэша, которого не существует (домен не проксируется через
+  CF). Снято в `ff3655a`. Cache-busting теперь делается `?v=N` в URL
+  через `ModelPage.bust()` — без копий файлов.
+- **`package=com.google.android.googlequicksearchbox` в intent** —
+  отвалится на MIUI/EMUI где этот пакет отключён ROM-производителем.
+- **Forced `scale="W H D"` атрибут на model-viewer** — ломал двери у
+  которых исходный GLB имеет произвольный масштаб осей.
+- **HTTPS app-link форма** (`https://arvr.google.com/...`) вместо
+  `intent://` — ненадёжна когда ARCore APK на устройстве не верифицировал
+  app-link при установке.
 
 ## Key architectural decisions (don't re-debate without reason)
 
@@ -45,6 +107,22 @@ chore: cleanup quick wins + GLB recompress + SEO/API test skills
    from `CookieBanner.saveConsent` or `App.tsx` boot for returning users.
 5. **`.claude/skills/` and `.claude/agents/` are version-controlled** (in
    `.gitignore` exception block). `settings.local.json` stays local.
+6. **AR launch: `mode=ar_preferred` обязателен** (см. секцию выше).
+   `ar_only` = silent white-screen на любых не-Pixel Android.
+
+## Hosting facts (часто путаются)
+
+- VPS у **cloudvps.by (BeCloud)** — РБ-юрисдикция, legacy-имя скрипта
+  `deploy/setup-hoster-by.sh` (НЕ путать с hoster.by — не наш провайдер).
+- Домен **НЕ проксируется через Cloudflare** (в CF только R2 bucket
+  `ardesign-models`).
+- App dir: `/var/www/ardesign`, service: `ardesign.service`,
+  nginx → `:3000`.
+- Deploy-clone у пользователя: `~/ARGentum` (`/root/ARGentum`).
+- **Деплой обновления:** `cd ~/ARGentum && git fetch origin && git reset
+  --hard origin/<branch> && bash deploy/update.sh`. Жёсткий reset нужен
+  потому что на деплой-клоне иногда накапливаются divergent состояния;
+  ручных правок там нет — всё через git.
 
 ## Open questions / risks for next session
 
@@ -99,8 +177,9 @@ Exit code = number of failed checks → CI/cron-friendly.
 
 ## Deploy readiness checklist (when ООО «АйСоур» registered)
 
-1. Buy hoster.by VPS (РБ-юрисдикция required)
-2. DNS: `ardesign.by` A-record → VPS IP, через Cloudflare для CDN+SSL
+1. ✅ Куплен VPS у cloudvps.by (BeCloud, РБ-юрисдикция)
+2. ✅ DNS: `ardesign.by` A-record → VPS IP. **БЕЗ Cloudflare** (домен не
+   проксируется; CF используется только для R2 bucket)
 3. SSH bootstrap: `sudo bash deploy/setup-hoster-by.sh`
 4. `.env.production` on server with:
    - `JWT_SECRET=<64 hex>`, `ALLOWED_ORIGINS=https://ardesign.by`
