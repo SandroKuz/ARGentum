@@ -5878,7 +5878,7 @@ h1, h2, h3, h4, h5 {
   transform: translate(-50%,-50%); border-radius: 50%;
   border: 1px solid var(--hx-line);
   background:
-    conic-gradient(from 0deg, transparent 0deg, rgba(255,111,97,.55) 40deg, transparent 120deg) border-box;
+    conic-gradient(from 0deg, transparent 0deg, rgba(59,130,246,.55) 40deg, transparent 100deg, rgba(255,111,97,.48) 220deg, transparent 280deg) border-box;
   -webkit-mask: radial-gradient(circle, transparent 48%, #000 49%);
           mask: radial-gradient(circle, transparent 48%, #000 49%);
   animation: hx-ring 14s linear infinite; opacity: .6;
@@ -6197,6 +6197,86 @@ h1, h2, h3, h4, h5 {
 
 /* ── Eyebrow in sections — coral instead of blue ── */
 .hx-sec-eyebrow { color: rgba(255,111,97,.8); }
+
+/* ── Coral blob 3 — bottom-right warmth in hero ── */
+.hx-hero-blob3 {
+  position: absolute; bottom: 5%; right: 15%; z-index: 0; pointer-events: none;
+  width: 38vw; height: 38vw; max-width: 340px; max-height: 340px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,111,97,.18), transparent 65%);
+  filter: blur(60px);
+  animation: hx-float 11s ease-in-out infinite; animation-delay: -7s;
+}
+
+/* ── Feature strip — trust chips between hero and first section ── */
+.hx-feature-strip {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 10px;
+  padding: clamp(14px,3vw,22px) clamp(20px,6vw,40px);
+  background: linear-gradient(to bottom, var(--hx-bg) 0%, var(--hx-bg-2) 100%);
+  border-bottom: 1px solid var(--hx-line);
+  position: relative; z-index: 2;
+}
+.hx-feature-chip {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 9px 16px; border-radius: 100px;
+  background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.09);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  font-size: 13px; font-weight: 600; color: var(--hx-ink-2); white-space: nowrap;
+  transition: background .2s, border-color .2s, color .2s;
+}
+.hx-feature-chip:hover { background: rgba(255,111,97,.08); border-color: rgba(255,111,97,.25); color: var(--hx-ink); }
+.hx-feature-chip-dot {
+  width: 6px; height: 6px; border-radius: 50%; background: var(--hx-green);
+  box-shadow: 0 0 0 3px rgba(34,197,94,.2); flex-shrink: 0;
+}
+
+/* ── Section divider — coral/blue gradient rule ── */
+.hx-section-divider {
+  width: 100%; height: 1px;
+  background: linear-gradient(90deg, transparent 0%, rgba(255,111,97,.35) 30%, rgba(59,130,246,.35) 70%, transparent 100%);
+}
+
+/* ── 3D card hover — perspective tilt on category/trending cards ── */
+.hx-cat {
+  transform-style: preserve-3d; will-change: transform;
+  transition: transform .35s cubic-bezier(.2,.8,.2,1), box-shadow .35s, border-color .25s;
+}
+.hx-cat:hover {
+  transform: perspective(900px) rotateX(-3deg) rotateY(4deg) translateZ(8px);
+  border-color: rgba(255,111,97,.28);
+  box-shadow: 0 0 0 1px rgba(255,111,97,.12), 0 18px 50px -10px rgba(255,111,97,.24), 0 6px 20px rgba(0,0,0,.55);
+}
+.hx-trending-card {
+  transform-style: preserve-3d; will-change: transform;
+  transition: transform .3s cubic-bezier(.2,.8,.2,1), box-shadow .3s;
+}
+.hx-trending-card:hover {
+  transform: perspective(900px) translateZ(10px) rotateX(-2deg);
+  box-shadow: 0 0 0 1px rgba(59,130,246,.18), 0 16px 40px -8px rgba(59,130,246,.22), 0 4px 16px rgba(0,0,0,.5);
+  border-color: rgba(59,130,246,.3);
+}
+
+/* ── Ghost counter numbers on pain cards ── */
+.hx-pain { counter-reset: hx-pain-counter; }
+.hx-pain-card { counter-increment: hx-pain-counter; }
+.hx-pain-card::before {
+  content: '0' counter(hx-pain-counter);
+  position: absolute; top: 14px; right: 18px; pointer-events: none;
+  font-family: var(--font-heading); font-size: 52px; font-weight: 800;
+  color: rgba(255,255,255,.04); letter-spacing: -3px; line-height: 1;
+}
+
+/* ── CSS scroll-driven animations (progressive enhancement, Chrome 115+) ── */
+@supports (animation-timeline: scroll()) {
+  .hx-pain-card, .hx-how-step, .hx-benefit, .hx-cat {
+    animation: hx-fade-up linear both;
+    animation-timeline: view(); animation-range: entry 5% entry 40%;
+  }
+  .hx-pain-card:nth-child(2), .hx-how-step:nth-child(2),
+  .hx-benefit:nth-child(2), .hx-cat:nth-child(2) { animation-delay: 80ms; }
+  .hx-pain-card:nth-child(3), .hx-how-step:nth-child(3),
+  .hx-benefit:nth-child(3), .hx-cat:nth-child(3) { animation-delay: 160ms; }
+  .hx-pain-card:nth-child(4), .hx-benefit:nth-child(4), .hx-cat:nth-child(4) { animation-delay: 240ms; }
+}
 
 /* ── Desktop: hero becomes two-column, grids widen ── */
 @media (min-width: 860px) {

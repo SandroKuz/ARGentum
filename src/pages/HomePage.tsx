@@ -352,6 +352,7 @@ export function HomePage() {
       {/* ═══════════════ HERO — cinematic spatial showroom ═══════════════ */}
       <section className="hx-hero" ref={heroRef}>
         <div className="hx-hero-mesh" aria-hidden />
+        <div className="hx-hero-blob3" aria-hidden />
         <div className="hx-grid-floor" aria-hidden />
         <ParticleField className="hx-particles" />
         <div className="hx-hero-grain" aria-hidden />
@@ -422,6 +423,23 @@ export function HomePage() {
           <span>листай</span><IconArrowDown s={16} />
         </a>
       </section>
+
+      {/* ═══════════════ FEATURE STRIP — trust chips ═══════════════ */}
+      <div className="hx-feature-strip" role="list">
+        {[
+          { dot: true,  label: "WebAR — без приложений" },
+          { dot: false, label: "15 сек до примерки" },
+          { dot: false, label: "Любой предмет интерьера" },
+          { dot: false, label: "Беларусь · доставка" },
+          { dot: false, label: "BePaid · безопасно" },
+        ].map((f, i) => (
+          <span key={i} className="hx-feature-chip" role="listitem">
+            {f.dot && <span className="hx-feature-chip-dot" />}
+            {f.label}
+          </span>
+        ))}
+      </div>
+      <div className="hx-section-divider" aria-hidden />
 
       {/* ═══════════════ TRY YOUR OWN — viral hook, featured high ═══════════════ */}
       <section className="hx-own hx-own--feature" id="own">
