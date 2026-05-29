@@ -17,7 +17,7 @@ import type { ModelViewerElement } from "@google/model-viewer";
 import "@google/model-viewer";
 
 // Bump on every change so we can confirm the deployed build from the phone.
-const BUILD_TAG = "ar-mv-10";
+const BUILD_TAG = "ar-mv-11";
 
 type Form = "intent" | "https";
 type Mode = "ar_only" | "ar_preferred";
@@ -58,7 +58,10 @@ function NativeMV({ src, label }: { src: string; label: string }) {
         ar-modes="webxr scene-viewer quick-look"
         camera-controls
         touch-action="pan-y"
-        style={{ width: "100%", height: 260, background: "#06070d", borderRadius: 12 }}
+        environment-image="neutral"
+        exposure="1.1"
+        shadow-intensity="1"
+        style={{ width: "100%", height: 260, background: "#1a1d2b", borderRadius: 12 }}
       />
       <p style={{ fontSize: 12, color: "#34d399", marginTop: 8, fontFamily: "monospace" }}>{status}</p>
       <p style={{ fontSize: 11, color: "rgba(245,247,252,.45)", marginTop: 4 }}>
