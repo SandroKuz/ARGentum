@@ -15,7 +15,7 @@
 import { useEffect, useState } from "react";
 
 // Bump on every change so we can confirm the deployed build from the phone.
-const BUILD_TAG = "ar-test-6";
+const BUILD_TAG = "ar-pkg-7";
 
 type Form = "intent" | "https";
 type Mode = "ar_only" | "ar_preferred";
@@ -34,8 +34,13 @@ function launchTest(file: string, title: string, form: Form, mode: Mode) {
   const params = new URLSearchParams({ file, mode, link: location.href, title });
   const url = form === "https"
     ? `https://arvr.google.com/scene-viewer/1.2?${params.toString()}`
+    // package= matches model-viewer / Google's own intent. WITHOUT it, a
+    // device that can't serve the intent makes Chrome open arvr.google.com
+    // itself → 404 страница Google (the exact strand we saw). WITH it, the
+    // fallback returns to our page.
     : `intent://arvr.google.com/scene-viewer/1.2?${params.toString()}` +
-      `#Intent;scheme=https;action=android.intent.action.VIEW;` +
+      `#Intent;scheme=https;package=com.google.android.googlequicksearchbox;` +
+      `action=android.intent.action.VIEW;` +
       `S.browser_fallback_url=${encodeURIComponent(location.href)};end;`;
   const a = document.createElement("a");
   a.href = url;

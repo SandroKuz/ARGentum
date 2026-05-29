@@ -110,30 +110,30 @@ export function useArSession(
       a.href = new URL(iosRaw, location.origin).href;
       a.appendChild(document.createElement("img"));
     } else {
-      // intent:// 1.2 WITHOUT a package constraint — Android's intent resolver
-      // routes to whichever installed app handles the `arvr.google.com/scene-
-      // viewer/1.2` URL (Scene Viewer / ARCore APK), without depending on
-      // `package=com.google.android.googlequicksearchbox` being installed
-      // (it's stripped/disabled on many MIUI/EMUI builds). HTTPS app-link form
-      // is unreliable when the device's ARCore APK didn't verify the link.
+      // intent:// 1.2 WITH the package constraint — this is exactly what
+      // model-viewer (Google's own code) emits. The package matters for the
+      // FAILURE path, not the success path: WITHOUT it, when Scene Viewer
+      // can't handle the intent, Chrome sees scheme=https + host
+      // arvr.google.com and opens that URL itself as a web page → 404 страница
+      // Google, our browser_fallback_url ignored, user stranded off-site.
+      // WITH the package, the intent only matches the Google app; if it can't
+      // serve it, Chrome falls back to browser_fallback_url → back to OUR page
+      // where the honest 3D-fallback dialog shows. On GMS devices the package
+      // is always com.google.android.googlequicksearchbox; ROMs without it
+      // can't do AR anyway, so the clean fallback is the correct outcome.
       const params = new URLSearchParams({
         file: abs,
-        // ar_preferred — Google's own recommended mode. On ARCore-supported
-        // devices it goes straight to AR (same as ar_only would). On devices
-        // where ARCore fails to init for ANY reason — missing camera permission
-        // for Scene Viewer, ARCore-unsupported hardware despite the APK being
-        // installed, transient session failure — it falls back to a 3D viewer
-        // instead of a white screen + immediate return. Tested: with ar_only,
-        // Scene Viewer white-screens on most non-Pixel Android (the exact bug);
-        // with ar_preferred + the Damaged Helmet on /ar-test, AR worked. So
-        // ar_only was the silent killer, NOT the file or server.
+        // ar_preferred — Google's recommended mode: AR on capable devices,
+        // 3D viewer otherwise (not a white flash). ar_only was the earlier
+        // silent killer.
         mode: "ar_preferred",
         link: location.href,
         title: product?.name || "AR",
       });
       const intent =
         `intent://arvr.google.com/scene-viewer/1.2?${params.toString()}` +
-        `#Intent;scheme=https;action=android.intent.action.VIEW;` +
+        `#Intent;scheme=https;package=com.google.android.googlequicksearchbox;` +
+        `action=android.intent.action.VIEW;` +
         `S.browser_fallback_url=${encodeURIComponent(location.href)};end;`;
       a.href = intent;
     }
