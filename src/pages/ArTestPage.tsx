@@ -15,16 +15,19 @@
 import { useEffect, useState } from "react";
 
 // Bump on every change so we can confirm the deployed build from the phone.
-const BUILD_TAG = "ar-fix-5";
+const BUILD_TAG = "ar-test-6";
 
 type Form = "intent" | "https";
 type Mode = "ar_only" | "ar_preferred";
 
-// Our production model, resolved to an ABSOLUTE same-origin URL exactly like
-// production does (including the ?v=N cache-bust) — so this fetch hits the
-// same bytes Scene Viewer gets when launched from the app.
-function ourModelUrl() {
-  return new URL("/models/russian_entrance_door.glb?v=8", location.origin).href;
+// Our production model as an ABSOLUTE same-origin URL. Two forms so the user
+// can A/B whether the ?v= query string is what breaks Scene Viewer's loader
+// (a documented Scene Viewer footgun) vs the model itself.
+function ourModelClean() {
+  return new URL("/models/russian_entrance_door.glb", location.origin).href;
+}
+function ourModelVersioned() {
+  return ourModelClean() + "?v=8";
 }
 
 function launchTest(file: string, title: string, form: Form, mode: Mode) {
@@ -75,7 +78,8 @@ function useFileProbe(url: string): [Probe, () => void] {
 function ProbeCard({ url }: { url: string }) {
   const [s, run] = useFileProbe(url);
   useEffect(() => { run(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
-  const ok = s.status === "done" && s.httpStatus === 200 && s.magic === "glTF";
+  // 206 = Partial Content (our Range request) is just as valid as 200.
+  const ok = s.status === "done" && (s.httpStatus === 200 || s.httpStatus === 206) && s.magic === "glTF";
   const html = s.status === "done" && /text\/html|<!doc|<html/i.test((s.ctype || "") + " " + (s.magic || ""));
   const color = ok ? "#34d399" : html ? "#f87171" : "rgba(245,247,252,.55)";
   return (
@@ -105,7 +109,8 @@ function ProbeCard({ url }: { url: string }) {
 }
 
 export function ArTestPage() {
-  const ourUrl = typeof window !== "undefined" ? ourModelUrl() : "";
+  const clean = typeof window !== "undefined" ? ourModelClean() : "";
+  const versioned = typeof window !== "undefined" ? ourModelVersioned() : "";
 
   return (
     <div style={{ minHeight: "100dvh", background: "#06070d", color: "#f5f7fc", padding: "32px 20px", fontFamily: "Inter, sans-serif" }}>
@@ -115,57 +120,44 @@ export function ArTestPage() {
           <code style={{ fontSize: 12, color: "#34d399", background: "rgba(52,211,153,.12)", padding: "3px 8px", borderRadius: 6 }}>{BUILD_TAG}</code>
         </div>
         <p style={{ color: "rgba(245,247,252,.7)", lineHeight: 1.5, fontSize: 14, marginBottom: 24 }}>
-          Открой в <strong>Google Chrome на телефоне</strong>. Нажимай кнопки сверху вниз
-          и запоминай результат каждой — потом сверься с таблицей внизу. Сначала скажи мне
-          метку сборки: <code style={{ color: "#34d399" }}>{BUILD_TAG}</code> — так я пойму,
-          что задеплоен свежий код.
+          Открой в <strong>Google Chrome на телефоне</strong>. Сервер и файл уже проверены —
+          оба идеальны. Теперь жмём <strong>ровно 3 кнопки</strong> ниже (все через intent://)
+          и запоминаем, что показала <strong>каждая</strong>: дверь встала в комнате / показала
+          модель на белом / чисто белый экран и возврат. Это разведёт причину за один заход.
+          Метка сборки: <code style={{ color: "#34d399" }}>{BUILD_TAG}</code>.
         </p>
 
-        {/* ── 0. Серверная проверка из этого браузера — первая и главная ── */}
-        {ourUrl && <ProbeCard url={ourUrl} />}
+        {/* ── 0. Серверная проверка из этого браузера ── */}
+        {clean && <ProbeCard url={clean} />}
 
-        {/* ── 1. НАША модель с НАШЕГО сервера — главный тест ── */}
+        {/* ── A/B/C: чистый URL vs ?v= vs эталон Google ── */}
         <section style={{ background: "#11141f", border: "1px solid rgba(52,211,153,.3)", borderRadius: 18, padding: 18, marginBottom: 14 }}>
-          <p style={{ fontWeight: 700, fontSize: 15, marginBottom: 4 }}>1. Наша дверь — с нашего сервера</p>
-          <p style={{ fontSize: 12, color: "rgba(245,247,252,.5)", marginBottom: 12, lineHeight: 1.5 }}>
-            Это тот же файл, что в приложении. Сравниваем два режима запуска.
-          </p>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-            <button onClick={() => launchTest(ourUrl, "ARdesign дверь", "intent", "ar_preferred")} style={btn("green")}>AR · ar_preferred</button>
-            <button onClick={() => launchTest(ourUrl, "ARdesign дверь", "intent", "ar_only")} style={btn("amber")}>AR · ar_only</button>
-          </div>
-          <p style={{ fontSize: 12, color: "rgba(245,247,252,.45)", marginTop: 12, lineHeight: 1.5 }}>
-            А ещё — просто открой файл, чтобы проверить, отдаёт ли его сервер вообще:
-          </p>
-          <a href={ourUrl} target="_blank" rel="noreferrer" style={{ display: "inline-block", marginTop: 8, fontSize: 13, color: "#60a5fa", wordBreak: "break-all" }}>
-            {ourUrl}
-          </a>
-        </section>
-
-        {/* ── 2. Эталонные модели Google — проверка устройства ── */}
-        {REFERENCE_MODELS.map(m => (
-          <section key={m.url} style={{ background: "#11141f", border: "1px solid rgba(255,255,255,.08)", borderRadius: 18, padding: 18, marginBottom: 14 }}>
-            <p style={{ fontWeight: 700, fontSize: 15, marginBottom: 10 }}>{m.name}</p>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-              <button onClick={() => launchTest(m.url, m.name, "intent", "ar_preferred")} style={btn("amber")}>intent://</button>
-              <button onClick={() => launchTest(m.url, m.name, "https", "ar_preferred")} style={btn("blue")}>https://</button>
+          <p style={{ fontWeight: 700, fontSize: 15, marginBottom: 12 }}>Жми эти 3 по очереди</p>
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            <div>
+              <button onClick={() => launchTest(clean, "ARdesign дверь", "intent", "ar_preferred")} style={btn("green")}>A · Наша дверь — чистый URL</button>
+              <p style={{ fontSize: 11, color: "rgba(245,247,252,.45)", marginTop: 6, wordBreak: "break-all" }}>{clean}</p>
             </div>
-            <p style={{ fontSize: 12, color: "rgba(245,247,252,.45)", marginTop: 10, lineHeight: 1.5 }}>
-              Файл: <code style={{ fontSize: 11, color: "rgba(245,247,252,.55)" }}>{m.url}</code>
-            </p>
-          </section>
-        ))}
+            <div>
+              <button onClick={() => launchTest(versioned, "ARdesign дверь", "intent", "ar_preferred")} style={btn("amber")}>B · Наша дверь — с ?v=8</button>
+              <p style={{ fontSize: 11, color: "rgba(245,247,252,.45)", marginTop: 6, wordBreak: "break-all" }}>{versioned}</p>
+            </div>
+            <div>
+              <button onClick={() => launchTest(REFERENCE_MODELS[0].url, "Astronaut", "intent", "ar_preferred")} style={btn("blue")}>C · Astronaut (Google, эталон)</button>
+              <p style={{ fontSize: 11, color: "rgba(245,247,252,.45)", marginTop: 6, wordBreak: "break-all" }}>{REFERENCE_MODELS[0].url}</p>
+            </div>
+          </div>
+        </section>
 
         {/* ── Таблица диагноза ── */}
         <div style={{ marginTop: 24, padding: 16, background: "rgba(59,130,246,.08)", border: "1px solid rgba(59,130,246,.2)", borderRadius: 12, fontSize: 13, lineHeight: 1.6, color: "rgba(245,247,252,.82)" }}>
-          <p style={{ fontWeight: 600, marginBottom: 8 }}>Как читать результат</p>
+          <p style={{ fontWeight: 600, marginBottom: 8 }}>Что значит результат (пришли мне A / B / C)</p>
           <ul style={{ margin: 0, paddingLeft: 18, display: "flex", flexDirection: "column", gap: 8 }}>
-            <li><strong>Серверная проверка ВВЕРХУ красная (HTML вместо GLB)</strong> → причина найдена: nginx падает в SPA-фолбэк. Чиню один файл деплоя.</li>
-            <li><strong>Astronaut встаёт, а наша дверь — белый экран</strong> → проблема в доставке нашего файла с сервера (или в самой модели). Чиню на нашей стороне.</li>
-            <li><strong>Наша дверь: ar_preferred показывает модель, ar_only — белый</strong> → устройство без ARCore; режим <code>ar_only</code> честно отказывается. Это ожидаемо для телефонов без «Google Play Services for AR».</li>
-            <li><strong>И наша дверь, и Astronaut — белый/возврат</strong> → у этого телефона нет рабочего ARCore. Не наш код. (Huawei без сервисов Google не сможет в принципе.)</li>
-            <li><strong>Открывается страница Google в браузере</strong> → Android не перехватил intent; обнови «Google Play Services for AR».</li>
-            <li><strong>Ссылка на файл выдаёт ошибку / не качается</strong> → сервер не отдаёт GLB наружу. Это и есть причина белого экрана.</li>
+            <li><strong>C (Astronaut) тоже белый</strong> → дело в Scene Viewer/ARCore/камере ЭТОГО телефона, не в нашем коде. Проверь: разрешена ли камера для «Google Play Services for AR» в настройках приложений.</li>
+            <li><strong>C работает, A работает, B белый</strong> → причина = <code>?v=8</code> ломает загрузчик Scene Viewer. Убираю query из URL в проде — фикс на 100%.</li>
+            <li><strong>C работает, A и B белые</strong> → причина в самой модели (хоть валидатор чист). Перегенерирую дверь под Scene Viewer.</li>
+            <li><strong>Всё показывает модель на белом, но НЕ камеру</strong> → AR-сессия не стартует (камера/ARCore), но 3D работает. Это уже не «сломано». Разрешаем камеру Scene Viewer.</li>
+            <li><strong>Дверь встала в комнате</strong> → 🎉 всё работает, фикс закрыт.</li>
           </ul>
         </div>
 
