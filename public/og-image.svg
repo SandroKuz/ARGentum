@@ -45,7 +45,7 @@
 
   <!-- Wordmark -->
   <text x="100" y="262" font-family="'Outfit',-apple-system,BlinkMacSystemFont,'SF Pro Display',sans-serif"
-        font-size="92" font-weight="600" fill="#ffffff" letter-spacing="-1">Ardesign</text>
+        font-size="92" font-weight="600" fill="#ffffff" letter-spacing="-1">ARdesign</text>
 
   <!-- Coral accent rule -->
   <rect x="104" y="290" width="240" height="4" rx="2" fill="#ff6f61"/>
