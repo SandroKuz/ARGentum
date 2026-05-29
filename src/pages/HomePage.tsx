@@ -352,6 +352,7 @@ export function HomePage() {
       {/* ═══════════════ HERO — cinematic spatial showroom ═══════════════ */}
       <section className="hx-hero" ref={heroRef}>
         <div className="hx-hero-mesh" aria-hidden />
+        <div className="hx-grid-floor" aria-hidden />
         <ParticleField className="hx-particles" />
         <div className="hx-hero-grain" aria-hidden />
 
@@ -376,6 +377,9 @@ export function HomePage() {
 
         <div className="hx-hero-body">
           <div className="hx-hero-copy">
+            <div className="hx-eyebrow-pill">
+              <span className="hx-eyebrow-pill-dot" />WebAR · без приложений
+            </div>
             <h1 className="hx-title">
               Сначала примерь.<br /><em>Потом купи.</em>
             </h1>
@@ -404,7 +408,14 @@ export function HomePage() {
             <p className="hx-hint">{t("home.hint_no_reg")}</p>
           </div>
 
-          <div className="hx-stage-tilt"><HeroStage /></div>
+          <div className="hx-stage-tilt" style={{ position: "relative" }}>
+            <div className="hx-scan-tl" aria-hidden />
+            <div className="hx-scan-tr" aria-hidden />
+            <div className="hx-scan-bl" aria-hidden />
+            <div className="hx-scan-br" aria-hidden />
+            <div className="hx-scan-line" aria-hidden />
+            <HeroStage />
+          </div>
         </div>
 
         <a href="#own" className="hx-scroll-cue" aria-label="Листай вниз">
