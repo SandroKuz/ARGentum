@@ -1007,6 +1007,33 @@ button { font: inherit; cursor: pointer; }
 .ar-cta-btn:hover { background: var(--cta-dark); box-shadow: 0 6px 24px var(--cta-glow); }
 .ar-cta-btn:active { transform: scale(.97); background: var(--cta-dark); box-shadow: none; }
 
+/* Universal "view in 3D" — secondary outlined action under the AR CTA.
+   Works on every device (no Scene Viewer dependency), so it never looks
+   broken. Outlined so the solid orange AR button stays the visual lead. */
+.view3d-btn {
+  width: 100%;
+  height: 52px;
+  margin-top: 10px;
+  background: transparent;
+  color: var(--text);
+  border: 1.5px solid var(--border);
+  border-radius: 16px;
+  font-family: var(--font-heading);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -.2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+  transition: transform .12s, border-color .15s, background .15s;
+}
+.view3d-btn svg { color: var(--text-3); transition: color .15s; }
+.view3d-btn:hover { border-color: var(--text-3); background: var(--surface-2, rgba(0,0,0,.03)); }
+.view3d-btn:hover svg { color: var(--text); }
+.view3d-btn:active { transform: scale(.97); }
+
 /* ═══════════════════════════════════════════════════════════════════
    AR SESSION OVERLAYS — IKEA Place style
    ═══════════════════════════════════════════════════════════════════ */

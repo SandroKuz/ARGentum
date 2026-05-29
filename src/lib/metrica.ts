@@ -70,6 +70,11 @@ export const metrica = {
     ym("reachGoal", "ar_placed", { product_id: productId });
   },
 
+  /** User opened the universal fullscreen 3D viewer (AR-independent path) */
+  model3dView(productId: number) {
+    ym("reachGoal", "model_3d_view", { product_id: productId });
+  },
+
   /** Catalog page viewed */
   catalogView() {
     ym("reachGoal", "catalog_view");

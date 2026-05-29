@@ -88,60 +88,6 @@ export function useArSession(
     };
   }, [product, viewerRef]);
 
-  // Direct AR launch — does not rely on model-viewer's canActivateAR (which can
-  // be false even in Chrome on some devices). Android → Scene Viewer intent;
-  // iOS → Quick Look anchor. Uses the viewer's resolved (versioned) URL so it
-  // bypasses the stale CDN cache. Must run inside the click gesture.
-  const launchArDirect = (el: ModelViewerElement | null) => {
-    // CRITICAL: Scene Viewer is a separate Android process; it needs an
-    // ABSOLUTE URL in the intent's file= param (it doesn't know the launching
-    // page's origin). model-viewer's `.src` returns the attribute value as
-    // set — which we set as a relative path like "/models/x.glb" — so we
-    // must always resolve to absolute, never trust el.src as-is.
-    const rawSrc = el?.src || product?.model_url || "";
-    if (!rawSrc) throw new Error("no-model-url");
-    const abs = new URL(rawSrc, location.origin).href;
-    const ua = navigator.userAgent;
-    const isIos = /iphone|ipad|ipod/i.test(ua) || (/Macintosh/.test(ua) && "ontouchend" in document);
-    const a = document.createElement("a");
-    if (isIos) {
-      a.rel = "ar";
-      const iosRaw = el?.iosSrc || abs.replace(/\.glb(\?.*)?$/i, ".usdz$1");
-      a.href = new URL(iosRaw, location.origin).href;
-      a.appendChild(document.createElement("img"));
-    } else {
-      // intent:// 1.2 WITHOUT a package constraint — Android's intent resolver
-      // routes to whichever installed app handles the `arvr.google.com/scene-
-      // viewer/1.2` URL (Scene Viewer / ARCore APK), without depending on
-      // `package=com.google.android.googlequicksearchbox` being installed
-      // (it's stripped/disabled on many MIUI/EMUI builds). HTTPS app-link form
-      // is unreliable when the device's ARCore APK didn't verify the link.
-      const params = new URLSearchParams({
-        file: abs,
-        // ar_preferred — Google's own recommended mode. On ARCore-supported
-        // devices it goes straight to AR (same as ar_only would). On devices
-        // where ARCore fails to init for ANY reason — missing camera permission
-        // for Scene Viewer, ARCore-unsupported hardware despite the APK being
-        // installed, transient session failure — it falls back to a 3D viewer
-        // instead of a white screen + immediate return. Tested: with ar_only,
-        // Scene Viewer white-screens on most non-Pixel Android (the exact bug);
-        // with ar_preferred + the Damaged Helmet on /ar-test, AR worked. So
-        // ar_only was the silent killer, NOT the file or server.
-        mode: "ar_preferred",
-        link: location.href,
-        title: product?.name || "AR",
-      });
-      const intent =
-        `intent://arvr.google.com/scene-viewer/1.2?${params.toString()}` +
-        `#Intent;scheme=https;action=android.intent.action.VIEW;` +
-        `S.browser_fallback_url=${encodeURIComponent(location.href)};end;`;
-      a.href = intent;
-    }
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-  };
-
   // IMPORTANT: activateAR() must run synchronously inside the click gesture.
   // Scene Viewer (Android) / WebXR require transient user activation; awaiting
   // (trackArView) or deferring (requestAnimationFrame) before activateAR loses
@@ -157,17 +103,22 @@ export function useArSession(
       setShowPaywall(true); metrica.paywallShown(); return;
     }
 
+    const el = viewerRef.current;
+    // Use model-viewer's OWN AR launch — it's exactly what modelviewer.dev /
+    // Google use, and it places models in AR on the user's Xiaomi where our
+    // hand-rolled intent:// gave a 404. model-viewer has years of per-device
+    // Scene Viewer / Quick Look workarounds baked in; do NOT reinvent them.
+    // If model-viewer reports AR can't activate here, that's an honest signal —
+    // show the 3D fallback rather than forcing a broken intent (which produced
+    // the arvr.google.com 404 strand on this very device).
+    if (!el?.canActivateAR) {
+      setArFailed(true);
+      return;
+    }
     try {
-      const el = viewerRef.current;
-      // Prefer model-viewer's flow when it reports AR ready (best UX); otherwise
-      // launch Scene Viewer / Quick Look directly (works across browsers).
-      if (el?.canActivateAR) {
-        el.activateAR();
-      } else {
-        launchArDirect(el);
-      }
+      el.activateAR();
     } catch {
-      toast.error("Не удалось запустить AR. Разрешите доступ к камере и попробуйте снова.");
+      setArFailed(true);
       return;
     }
 
@@ -181,10 +132,10 @@ export function useArSession(
       trackArView(product.id).then(() => refreshQuota()).catch(() => {});
     }
 
-    // Detect "AR не запустился". Если страница не уходит в hidden за 2.5с —
-    // intent ничего не открыл (нет ARCore-handler'а). Если ушла и вернулась
-    // за <1.2с — Scene Viewer открылся, увидел отсутствие ARCore при ar_only
-    // и сразу закрылся. В обоих случаях честно показываем фолбэк-панель.
+    // Safety net around model-viewer's activateAR(): if the page never goes
+    // hidden within 2.5s, Scene Viewer/Quick Look never opened; if it returns
+    // in <1.2s, AR opened and bailed immediately. Either way show the honest
+    // 3D fallback. (model-viewer's own ar-status events cover the happy path.)
     const t0 = Date.now();
     let wentHidden = false;
     const cleanup = () => {

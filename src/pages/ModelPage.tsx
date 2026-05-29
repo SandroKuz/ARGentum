@@ -30,14 +30,6 @@ import type { ModelViewerElement } from "@google/model-viewer";
 import type { Product, Discount } from "../types";
 import "@google/model-viewer";
 
-// Bump when /public/models/*.glb change OR after a bad-file deploy — invalidates
-// Scene Viewer's per-URL device cache (which can pin an old broken GLB).
-const MODEL_CACHE_BUST = "8";
-function bust(url: string) {
-  if (!url) return url;
-  return url + (url.includes("?") ? "&" : "?") + "v=" + MODEL_CACHE_BUST;
-}
-
 function sellerName(slug: string) {
   return slug.replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase());
 }
@@ -136,6 +128,25 @@ export function ModelPage() {
     return () => { alive = false; };
   }, [product?.id]);
 
+  // Universal 3D inspection — fullscreen the model-viewer (rotate/zoom with
+  // camera-controls). Works on every device; the reliable counterpart to AR
+  // when Scene Viewer is unavailable/broken (e.g. MIUI). Fullscreen API needs
+  // a user gesture, which the button click provides.
+  const handleView3D = () => {
+    const el = viewerRef.current;
+    if (!el) return;
+    if (product) metrica.model3dView(product.id);
+    const req = el.requestFullscreen?.bind(el)
+      ?? (el as unknown as { webkitRequestFullscreen?: () => Promise<void> }).webkitRequestFullscreen?.bind(el);
+    if (req) {
+      Promise.resolve(req()).catch(() => { el.scrollIntoView({ behavior: "smooth", block: "start" }); });
+    } else {
+      // iOS Safari blocks element fullscreen — bring the viewer into view and
+      // let the user rotate it inline (camera-controls already enabled).
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
+
   // Auto-start AR if ?ar=1 — only once the model is actually loaded and AR is
   // available (mobile). On desktop the sheet's QR panel guides to the phone.
   const autoArFired = useRef(false);
@@ -213,8 +224,8 @@ export function ModelPage() {
         <model-viewer
           ref={viewerRef}
           id="ar-viewer"
-          src={product.model_url?.startsWith("pending:") ? undefined : bust(product.model_url)}
-          ios-src={product.model_url?.startsWith("pending:") || !product.model_url ? undefined : bust(product.model_url.replace(/\.glb(\?.*)?$/i, ".usdz"))}
+          src={product.model_url?.startsWith("pending:") ? undefined : product.model_url}
+          ios-src={product.model_url?.startsWith("pending:") || !product.model_url ? undefined : product.model_url.replace(/\.glb(\?.*)?$/i, ".usdz")}
           ar=""
           ar-modes="webxr scene-viewer quick-look"
           ar-scale="fixed"
@@ -268,32 +279,42 @@ export function ModelPage() {
           </div>
         )}
 
-        {/* Honest fallback: Scene Viewer не запустил AR (нет ARCore / старый
-            Android) — пользователь не должен молча получать 3D-просмотрщик. */}
-        {arFailed && (
+        {/* Honest fallback: Scene Viewer не отрисовал AR (краш Google app на
+            Xiaomi/MIUI, нет ARCore, etc). Не извиняемся — переводим внимание
+            на 3D-модель прямо на странице, она уже есть. */}
+        {arFailed && (() => {
+          const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
+          const isXiaomi = /xiaomi|redmi|poco|miui|hyperos/i.test(ua);
+          return (
           <div className="ar-failed-overlay" role="dialog" aria-modal="true">
             <div className="ar-failed-card">
               <div className="ar-failed-icon">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-                  <rect x="6" y="2" width="12" height="20" rx="3" /><path d="M11 18h2" />
+                  <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="m3.27 6.96 8.73 5.05 8.73-5.05"/><path d="M12 22.08V12"/>
                 </svg>
               </div>
-              <h3 className="ar-failed-title">AR не запустился на этом устройстве</h3>
-              <p className="ar-failed-sub">3D-модель прямо здесь — крути её пальцем. А «примерить в комнате» через камеру требует AR-поддержку на телефоне:</p>
-              <ul className="ar-failed-list">
-                <li>Обновите «<strong>Google Play Services for AR</strong>» в Play Store</li>
-                <li>Нужен Android 8.0+ с поддержкой ARCore (большинство флагманов: Pixel, Galaxy S/A 2020+, Xiaomi 11+, Huawei с GMS)</li>
-                <li>Откройте сайт на смартфоне с AR — отправь ссылку себе или попробуй другое устройство</li>
-              </ul>
+              <h3 className="ar-failed-title">
+                {isXiaomi ? "На Xiaomi AR-сервис Google нестабилен" : "AR на этом устройстве недоступен"}
+              </h3>
+              <p className="ar-failed-sub">
+                {isXiaomi
+                  ? "Это известная проблема MIUI/HyperOS — приложение Google падает в AR-режиме на части моделей Xiaomi. Не у нас, у Google. Зато модель полностью доступна в 3D — крути её, рассматривай детали."
+                  : "Зато 3D-модель прямо тут — крути пальцем, рассматривай детали. А «примерить в комнате» можно открыть на телефоне с рабочим ARCore."}
+              </p>
               <div className="ar-failed-actions">
-                <a className="ar-failed-btn ar-failed-btn--primary" href="https://play.google.com/store/apps/details?id=com.google.ar.core" target="_blank" rel="noopener noreferrer">
-                  Обновить ARCore →
-                </a>
-                <button className="ar-failed-btn ar-failed-btn--ghost" onClick={dismissArFailed}>Закрыть</button>
+                <button className="ar-failed-btn ar-failed-btn--primary" onClick={() => { dismissArFailed(); handleView3D(); }}>
+                  Крутить в 3D
+                </button>
+                {!isXiaomi && (
+                  <a className="ar-failed-btn ar-failed-btn--ghost" href="https://play.google.com/store/apps/details?id=com.google.ar.core" target="_blank" rel="noopener noreferrer">
+                    Обновить ARCore
+                  </a>
+                )}
               </div>
             </div>
           </div>
-        )}
+          );
+        })()}
 
         {arStatus === "scanning" && (
           <ArOnboarding visible={true} onDismiss={() => {}} />
@@ -403,6 +424,7 @@ export function ModelPage() {
           onInquiry={() => setSheet("inquiry")}
           onMaterialFacts={() => setSheet("material-facts")}
           onAiGuide={() => handleAiDesigner(product.name, product.category)}
+          onView3D={handleView3D}
           showBeforeAfter={showBeforeAfter}
           onToggleBeforeAfter={() => setShowBeforeAfter(v => !v)}
         />
