@@ -17,7 +17,11 @@ import type { ModelViewerElement } from "@google/model-viewer";
 import "@google/model-viewer";
 
 // Bump on every change so we can confirm the deployed build from the phone.
-const BUILD_TAG = "ar-mv-10";
+const BUILD_TAG = "ar-mv-14";
+
+// One timestamp per page load — appended to the door URL so the native viewer
+// bypasses nginx's 30-day immutable cache and always pulls the current file.
+const BOOT = Date.now();
 
 type Form = "intent" | "https";
 type Mode = "ar_only" | "ar_preferred";
@@ -58,7 +62,10 @@ function NativeMV({ src, label }: { src: string; label: string }) {
         ar-modes="webxr scene-viewer quick-look"
         camera-controls
         touch-action="pan-y"
-        style={{ width: "100%", height: 260, background: "#06070d", borderRadius: 12 }}
+        environment-image="neutral"
+        exposure="1.1"
+        shadow-intensity="1"
+        style={{ width: "100%", height: 260, background: "#1a1d2b", borderRadius: 12 }}
       />
       <p style={{ fontSize: 12, color: "#34d399", marginTop: 8, fontFamily: "monospace" }}>{status}</p>
       <p style={{ fontSize: 11, color: "rgba(245,247,252,.45)", marginTop: 4 }}>
@@ -166,7 +173,7 @@ export function ArTestPage() {
   const versioned = typeof window !== "undefined" ? ourModelVersioned() : "";
 
   return (
-    <div style={{ minHeight: "100dvh", background: "#06070d", color: "#f5f7fc", padding: "32px 20px", fontFamily: "Inter, sans-serif" }}>
+    <div style={{ height: "100dvh", overflowY: "auto", WebkitOverflowScrolling: "touch", background: "#06070d", color: "#f5f7fc", padding: "32px 20px 60px", fontFamily: "Inter, sans-serif" }}>
       <div style={{ maxWidth: 600, margin: "0 auto" }}>
         <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, marginBottom: 12 }}>
           <h1 style={{ fontSize: 24, fontWeight: 700 }}>AR-диагностика</h1>
@@ -181,7 +188,7 @@ export function ArTestPage() {
         </p>
 
         {/* ── ГЛАВНЫЙ ТЕСТ: родной model-viewer, как modelviewer.dev ── */}
-        <NativeMV src={clean} label="① Наша дверь — через сам model-viewer" />
+        <NativeMV src={clean + (clean.includes("?") ? "&" : "?") + "fresh=" + BOOT} label="① Наша дверь — через сам model-viewer (свежий файл, мимо кэша)" />
         <NativeMV src="https://modelviewer.dev/shared-assets/models/glTF-Sample-Assets/Models/DamagedHelmet/glTF-Binary/DamagedHelmet.glb" label="② Шлем Google — через сам model-viewer (эталон)" />
         <div style={{ marginBottom: 24, padding: 14, background: "rgba(52,211,153,.06)", border: "1px solid rgba(52,211,153,.2)", borderRadius: 12, fontSize: 13, lineHeight: 1.55, color: "rgba(245,247,252,.8)" }}>
           <strong>Что мне прислать:</strong> для ① и ② — (а) что написано зелёным под моделью (canActivateAR),

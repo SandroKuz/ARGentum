@@ -30,6 +30,16 @@ import type { ModelViewerElement } from "@google/model-viewer";
 import type { Product, Discount } from "../types";
 import "@google/model-viewer";
 
+// nginx serves /models/*.glb with `Cache-Control: public, immutable` for 30d,
+// so when a model file's CONTENT changes at the same URL, devices that cached
+// the old bytes keep serving them. Bump this to force a fresh fetch after a
+// model is re-exported/fixed. (Plain version query — Scene Viewer handles it.)
+const MODEL_REV = "13";
+function rev(url: string) {
+  if (!url || url.startsWith("pending:")) return url;
+  return url + (url.includes("?") ? "&" : "?") + "rev=" + MODEL_REV;
+}
+
 function sellerName(slug: string) {
   return slug.replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase());
 }
@@ -235,8 +245,8 @@ export function ModelPage() {
         <model-viewer
           ref={viewerRef}
           id="ar-viewer"
-          src={product.model_url?.startsWith("pending:") ? undefined : product.model_url}
-          ios-src={product.model_url?.startsWith("pending:") || !product.model_url ? undefined : product.model_url.replace(/\.glb(\?.*)?$/i, ".usdz")}
+          src={product.model_url?.startsWith("pending:") ? undefined : rev(product.model_url)}
+          ios-src={product.model_url?.startsWith("pending:") || !product.model_url ? undefined : rev(product.model_url.replace(/\.glb(\?.*)?$/i, ".usdz"))}
           ar=""
           ar-modes="webxr scene-viewer quick-look"
           ar-scale="fixed"
