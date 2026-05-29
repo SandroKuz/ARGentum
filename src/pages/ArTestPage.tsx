@@ -12,16 +12,19 @@
  * NOT linked from the main UI — only via direct URL /ar-test.
  */
 
+import { useEffect, useState } from "react";
+
 // Bump on every change so we can confirm the deployed build from the phone.
-const BUILD_TAG = "ar-diag-3";
+const BUILD_TAG = "ar-diag-4";
 
 type Form = "intent" | "https";
 type Mode = "ar_only" | "ar_preferred";
 
 // Our production model, resolved to an ABSOLUTE same-origin URL exactly like
-// production does — so this hits the same file Scene Viewer gets in the app.
+// production does (including the ?v=N cache-bust) — so this fetch hits the
+// same bytes Scene Viewer gets when launched from the app.
 function ourModelUrl() {
-  return new URL("/models/russian_entrance_door.glb", location.origin).href;
+  return new URL("/models/russian_entrance_door.glb?v=8", location.origin).href;
 }
 
 function launchTest(file: string, title: string, form: Form, mode: Mode) {
@@ -43,6 +46,64 @@ const REFERENCE_MODELS = [
   { name: "Damaged Helmet (Khronos)", url: "https://modelviewer.dev/shared-assets/models/glTF-Sample-Assets/Models/DamagedHelmet/glTF-Binary/DamagedHelmet.glb" },
 ];
 
+// Probe the server from the phone's BROWSER — same fetch path that Scene Viewer
+// would use (separate process, same TLS, same nginx vhost). The goal is to
+// catch nginx serving HTML (SPA fallback) instead of the GLB, which model-viewer
+// recovers from but Scene Viewer can't → white screen.
+type Probe = { status: "idle" | "loading" | "done" | "error"; httpStatus?: number; ctype?: string; len?: string; magic?: string; first?: string; err?: string };
+function useFileProbe(url: string): [Probe, () => void] {
+  const [s, setS] = useState<Probe>({ status: "idle" });
+  const run = async () => {
+    setS({ status: "loading" });
+    try {
+      // Range request: 0-15 bytes is enough to see the GLB magic ("glTF" + version)
+      // OR the start of the HTML SPA fallback ("<!doctype" / "<html").
+      const r = await fetch(url, { headers: { Range: "bytes=0-15" }, cache: "no-store" });
+      const ctype = r.headers.get("content-type") || "";
+      const len = r.headers.get("content-length") || r.headers.get("content-range") || "";
+      const buf = new Uint8Array(await r.arrayBuffer());
+      const magic = String.fromCharCode(...buf.slice(0, 4));
+      const first = [...buf.slice(0, 12)].map(b => b.toString(16).padStart(2, "0")).join(" ");
+      setS({ status: "done", httpStatus: r.status, ctype, len, magic, first });
+    } catch (e) {
+      setS({ status: "error", err: e instanceof Error ? e.message : String(e) });
+    }
+  };
+  return [s, run];
+}
+
+function ProbeCard({ url }: { url: string }) {
+  const [s, run] = useFileProbe(url);
+  useEffect(() => { run(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
+  const ok = s.status === "done" && s.httpStatus === 200 && s.magic === "glTF";
+  const html = s.status === "done" && /text\/html|<!doc|<html/i.test((s.ctype || "") + " " + (s.magic || ""));
+  const color = ok ? "#34d399" : html ? "#f87171" : "rgba(245,247,252,.55)";
+  return (
+    <section style={{ background: "#11141f", border: `1px solid ${ok ? "rgba(52,211,153,.4)" : html ? "rgba(248,113,113,.4)" : "rgba(255,255,255,.08)"}`, borderRadius: 18, padding: 18, marginBottom: 14 }}>
+      <p style={{ fontWeight: 700, fontSize: 15, marginBottom: 8 }}>
+        Что сервер реально отдаёт этому телефону
+      </p>
+      {s.status === "loading" && <p style={{ fontSize: 13, color: "rgba(245,247,252,.55)" }}>Проверяю…</p>}
+      {s.status === "error" && <p style={{ fontSize: 13, color: "#f87171" }}>Ошибка fetch: {s.err}</p>}
+      {s.status === "done" && (
+        <ul style={{ margin: 0, paddingLeft: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 6, fontSize: 13, lineHeight: 1.5 }}>
+          <li><strong>HTTP:</strong> <code style={{ color }}>{s.httpStatus}</code></li>
+          <li><strong>Content-Type:</strong> <code style={{ color }}>{s.ctype || "(нет)"}</code></li>
+          <li><strong>Размер/Range:</strong> <code>{s.len || "(нет)"}</code></li>
+          <li><strong>Первые байты:</strong> <code>{s.first}</code> → magic <code style={{ color }}>"{s.magic}"</code></li>
+          <li style={{ marginTop: 6, fontSize: 12, color: "rgba(245,247,252,.7)" }}>
+            {ok && "✓ Это валидный GLB. Сервер отдаёт правильно — белый экран НЕ из-за файла."}
+            {html && "✗ Сервер отдаёт HTML вместо GLB. Это и есть причина — nginx падает в SPA-фолбэк. Чиню."}
+            {!ok && !html && "⚠ Странный ответ. Скопируй и пришли мне."}
+          </li>
+        </ul>
+      )}
+      <button onClick={run} style={{ marginTop: 12, background: "transparent", color: "rgba(245,247,252,.7)", border: "1px solid rgba(255,255,255,.2)", borderRadius: 100, padding: "8px 16px", fontSize: 13, cursor: "pointer" }}>Проверить ещё раз</button>
+      <p style={{ fontSize: 11, color: "rgba(245,247,252,.4)", marginTop: 10, wordBreak: "break-all" }}>{url}</p>
+    </section>
+  );
+}
+
 export function ArTestPage() {
   const ourUrl = typeof window !== "undefined" ? ourModelUrl() : "";
 
@@ -59,6 +120,9 @@ export function ArTestPage() {
           метку сборки: <code style={{ color: "#34d399" }}>{BUILD_TAG}</code> — так я пойму,
           что задеплоен свежий код.
         </p>
+
+        {/* ── 0. Серверная проверка из этого браузера — первая и главная ── */}
+        {ourUrl && <ProbeCard url={ourUrl} />}
 
         {/* ── 1. НАША модель с НАШЕГО сервера — главный тест ── */}
         <section style={{ background: "#11141f", border: "1px solid rgba(52,211,153,.3)", borderRadius: 18, padding: 18, marginBottom: 14 }}>
@@ -96,6 +160,7 @@ export function ArTestPage() {
         <div style={{ marginTop: 24, padding: 16, background: "rgba(59,130,246,.08)", border: "1px solid rgba(59,130,246,.2)", borderRadius: 12, fontSize: 13, lineHeight: 1.6, color: "rgba(245,247,252,.82)" }}>
           <p style={{ fontWeight: 600, marginBottom: 8 }}>Как читать результат</p>
           <ul style={{ margin: 0, paddingLeft: 18, display: "flex", flexDirection: "column", gap: 8 }}>
+            <li><strong>Серверная проверка ВВЕРХУ красная (HTML вместо GLB)</strong> → причина найдена: nginx падает в SPA-фолбэк. Чиню один файл деплоя.</li>
             <li><strong>Astronaut встаёт, а наша дверь — белый экран</strong> → проблема в доставке нашего файла с сервера (или в самой модели). Чиню на нашей стороне.</li>
             <li><strong>Наша дверь: ar_preferred показывает модель, ar_only — белый</strong> → устройство без ARCore; режим <code>ar_only</code> честно отказывается. Это ожидаемо для телефонов без «Google Play Services for AR».</li>
             <li><strong>И наша дверь, и Astronaut — белый/возврат</strong> → у этого телефона нет рабочего ARCore. Не наш код. (Huawei без сервисов Google не сможет в принципе.)</li>
