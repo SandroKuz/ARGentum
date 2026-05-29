@@ -123,30 +123,11 @@ export function useArSession(
     } else {
       trackArView(product.id).then(() => refreshQuota()).catch(() => {});
     }
-
-    // Safety net around model-viewer's activateAR(): if the page never goes
-    // hidden within 2.5s, Scene Viewer/Quick Look never opened; if it returns
-    // in <1.2s, AR opened and bailed immediately. Either way show the honest
-    // 3D fallback. (model-viewer's own ar-status events cover the happy path.)
-    const t0 = Date.now();
-    let wentHidden = false;
-    const cleanup = () => {
-      document.removeEventListener("visibilitychange", onVis);
-      window.clearTimeout(failTimer);
-    };
-    const onVis = () => {
-      if (document.hidden) { wentHidden = true; return; }
-      const elapsed = Date.now() - t0;
-      cleanup();
-      // With mode=ar_preferred, Scene Viewer falls back to a 3D viewer when AR
-      // can't start — that's still useful (user sees the model rotating). We
-      // only show the honest-fallback dialog when Scene Viewer NEVER opened
-      // (intent didn't route) or returned so fast they couldn't have seen
-      // anything (<1.2s = white-flash + return, the classic "broken" feel).
-      if (!wentHidden || elapsed < 1200) setArFailed(true);
-    };
-    document.addEventListener("visibilitychange", onVis);
-    const failTimer = window.setTimeout(() => { if (!wentHidden) { cleanup(); setArFailed(true); } }, 2500);
+    // No visibilitychange/timer heuristic: model-viewer's activateAR() Promise
+    // rejection (above) is the authoritative "AR unavailable" signal, and its
+    // ar-status events drive the in-AR UX. The old timer was a leftover from
+    // the hand-rolled intent era and could false-trigger the fallback over a
+    // successful (slightly slow) Scene Viewer launch.
   };
 
   const dismissArFailed = () => setArFailed(false);
