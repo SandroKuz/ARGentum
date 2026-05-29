@@ -268,32 +268,42 @@ export function ModelPage() {
           </div>
         )}
 
-        {/* Honest fallback: Scene Viewer не запустил AR (нет ARCore / старый
-            Android) — пользователь не должен молча получать 3D-просмотрщик. */}
-        {arFailed && (
+        {/* Honest fallback: Scene Viewer не отрисовал AR (краш Google app на
+            Xiaomi/MIUI, нет ARCore, etc). Не извиняемся — переводим внимание
+            на 3D-модель прямо на странице, она уже есть. */}
+        {arFailed && (() => {
+          const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
+          const isXiaomi = /xiaomi|redmi|poco|miui|hyperos/i.test(ua);
+          return (
           <div className="ar-failed-overlay" role="dialog" aria-modal="true">
             <div className="ar-failed-card">
               <div className="ar-failed-icon">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-                  <rect x="6" y="2" width="12" height="20" rx="3" /><path d="M11 18h2" />
+                  <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="m3.27 6.96 8.73 5.05 8.73-5.05"/><path d="M12 22.08V12"/>
                 </svg>
               </div>
-              <h3 className="ar-failed-title">AR не запустился на этом устройстве</h3>
-              <p className="ar-failed-sub">3D-модель прямо здесь — крути её пальцем. А «примерить в комнате» через камеру требует AR-поддержку на телефоне:</p>
-              <ul className="ar-failed-list">
-                <li>Обновите «<strong>Google Play Services for AR</strong>» в Play Store</li>
-                <li>Нужен Android 8.0+ с поддержкой ARCore (большинство флагманов: Pixel, Galaxy S/A 2020+, Xiaomi 11+, Huawei с GMS)</li>
-                <li>Откройте сайт на смартфоне с AR — отправь ссылку себе или попробуй другое устройство</li>
-              </ul>
+              <h3 className="ar-failed-title">
+                {isXiaomi ? "На Xiaomi AR-сервис Google нестабилен" : "AR на этом устройстве недоступен"}
+              </h3>
+              <p className="ar-failed-sub">
+                {isXiaomi
+                  ? "Это известная проблема MIUI/HyperOS — приложение Google падает в AR-режиме на части моделей Xiaomi. Не у нас, у Google. Зато модель полностью доступна в 3D — крути её, рассматривай детали."
+                  : "Зато 3D-модель прямо тут — крути пальцем, рассматривай детали. А «примерить в комнате» можно открыть на телефоне с рабочим ARCore."}
+              </p>
               <div className="ar-failed-actions">
-                <a className="ar-failed-btn ar-failed-btn--primary" href="https://play.google.com/store/apps/details?id=com.google.ar.core" target="_blank" rel="noopener noreferrer">
-                  Обновить ARCore →
-                </a>
-                <button className="ar-failed-btn ar-failed-btn--ghost" onClick={dismissArFailed}>Закрыть</button>
+                <button className="ar-failed-btn ar-failed-btn--primary" onClick={dismissArFailed}>
+                  Крутить в 3D
+                </button>
+                {!isXiaomi && (
+                  <a className="ar-failed-btn ar-failed-btn--ghost" href="https://play.google.com/store/apps/details?id=com.google.ar.core" target="_blank" rel="noopener noreferrer">
+                    Обновить ARCore
+                  </a>
+                )}
               </div>
             </div>
           </div>
-        )}
+          );
+        })()}
 
         {arStatus === "scanning" && (
           <ArOnboarding visible={true} onDismiss={() => {}} />
