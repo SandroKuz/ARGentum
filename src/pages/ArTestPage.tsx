@@ -17,7 +17,11 @@ import type { ModelViewerElement } from "@google/model-viewer";
 import "@google/model-viewer";
 
 // Bump on every change so we can confirm the deployed build from the phone.
-const BUILD_TAG = "ar-mv-12";
+const BUILD_TAG = "ar-mv-13";
+
+// One timestamp per page load — appended to the door URL so the native viewer
+// bypasses nginx's 30-day immutable cache and always pulls the current file.
+const BOOT = Date.now();
 
 type Form = "intent" | "https";
 type Mode = "ar_only" | "ar_preferred";
@@ -184,7 +188,7 @@ export function ArTestPage() {
         </p>
 
         {/* ── ГЛАВНЫЙ ТЕСТ: родной model-viewer, как modelviewer.dev ── */}
-        <NativeMV src={clean} label="① Наша дверь — через сам model-viewer" />
+        <NativeMV src={clean + (clean.includes("?") ? "&" : "?") + "fresh=" + BOOT} label="① Наша дверь — через сам model-viewer (свежий файл, мимо кэша)" />
         <NativeMV src="https://modelviewer.dev/shared-assets/models/glTF-Sample-Assets/Models/DamagedHelmet/glTF-Binary/DamagedHelmet.glb" label="② Шлем Google — через сам model-viewer (эталон)" />
         <div style={{ marginBottom: 24, padding: 14, background: "rgba(52,211,153,.06)", border: "1px solid rgba(52,211,153,.2)", borderRadius: 12, fontSize: 13, lineHeight: 1.55, color: "rgba(245,247,252,.8)" }}>
           <strong>Что мне прислать:</strong> для ① и ② — (а) что написано зелёным под моделью (canActivateAR),
