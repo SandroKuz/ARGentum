@@ -1,42 +1,63 @@
-<!-- PREMIUM PRESENTATION TREATMENT — hero / OG / marketing ONLY.
-     Canonical mark is public/logo.svg (flat, 2 elements).
-     This adds tasteful 2.5D depth: gradient frame + sphere glow + floor reflection.
-     PortalMark v2: dark rounded frame · arch portal cutout · coral AR sphere. -->
+<!-- PortalMark v3 HERO — premium 2.5D. Marketing / OG / hero sections only.
+     Canonical flat mark: public/logo.svg.
+     Enhanced: deeper frame gradient · stronger beam · sphere specular + glow · floor reflection. -->
 <svg width="512" height="512" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="ARdesign">
   <defs>
-    <linearGradient id="frame" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%"  stop-color="#3a3a40"/>
-      <stop offset="55%" stop-color="#2b2b2b"/>
-      <stop offset="100%" stop-color="#1e1e22"/>
+    <linearGradient id="fgh" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%"   stop-color="#ff6f61"/>
+      <stop offset="22%"  stop-color="#4a1e18"/>
+      <stop offset="70%"  stop-color="#1e1e28"/>
+      <stop offset="100%" stop-color="#141418"/>
     </linearGradient>
-    <radialGradient id="sphere" cx="44%" cy="38%" r="60%">
-      <stop offset="0%"  stop-color="#ff9a84"/>
-      <stop offset="100%" stop-color="#e8432f"/>
+    <linearGradient id="bgh" gradientUnits="userSpaceOnUse" x1="30" y1="79" x2="56" y2="44">
+      <stop offset="0%"   stop-color="#ff6f61" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#ff6f61" stop-opacity="0.65"/>
+    </linearGradient>
+    <radialGradient id="sgh" cx="34%" cy="28%" r="68%">
+      <stop offset="0%"   stop-color="#ffb09a"/>
+      <stop offset="60%"  stop-color="#ff6f61"/>
+      <stop offset="100%" stop-color="#c83020"/>
     </radialGradient>
-    <filter id="glow" x="-80%" y="-80%" width="260%" height="260%">
-      <feGaussianBlur stdDeviation="4.5" result="b"/>
+    <radialGradient id="aura" cx="62%" cy="42%" r="40%">
+      <stop offset="0%"   stop-color="#ff6f6130"/>
+      <stop offset="100%" stop-color="#ff6f6100"/>
+    </radialGradient>
+    <filter id="gfh" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="6" result="b"/>
       <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
-    <filter id="frameDepth" x="-20%" y="-20%" width="140%" height="140%">
-      <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#000" flood-opacity="0.22"/>
+    <filter id="fsh" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="3.5" stdDeviation="3" flood-color="#000" flood-opacity="0.25"/>
     </filter>
+    <clipPath id="pch">
+      <path d="M28,84 L28,46 A22,22 0 0 1 72,46 L72,84 Z"/>
+    </clipPath>
   </defs>
 
-  <!-- faint floor reflection -->
+  <!-- Floor reflection -->
   <g transform="translate(0,168) scale(1,-1)" opacity="0.09">
-    <path fill="#2b2b2b" fill-rule="evenodd"
+    <path fill="url(#fgh)" fill-rule="evenodd"
           d="M18,0 H82 Q100,0 100,18 V82 Q100,100 82,100 H18 Q0,100 0,82 V18 Q0,0 18,0 Z
              M28,84 L28,46 A22,22 0 0 1 72,46 L72,84 Z"/>
-    <circle cx="50" cy="64" r="10" fill="#ff6f61"/>
   </g>
 
-  <!-- frame with gradient depth -->
-  <path fill="url(#frame)" fill-rule="evenodd" filter="url(#frameDepth)"
+  <!-- Frame with depth shadow -->
+  <path fill="url(#fgh)" fill-rule="evenodd" filter="url(#fsh)"
         d="M18,0 H82 Q100,0 100,18 V82 Q100,100 82,100 H18 Q0,100 0,82 V18 Q0,0 18,0 Z
            M28,84 L28,46 A22,22 0 0 1 72,46 L72,84 Z"/>
 
-  <!-- AR sphere: radial highlight + warm glow -->
-  <g filter="url(#glow)">
-    <circle cx="50" cy="64" r="10" fill="url(#sphere)"/>
+  <!-- Ambient sphere aura through portal -->
+  <ellipse cx="60" cy="44" rx="22" ry="24" fill="url(#aura)"/>
+
+  <!-- Beam: trajectory through portal -->
+  <line x1="30" y1="79" x2="56" y2="44"
+        stroke="url(#bgh)" stroke-width="3.5" stroke-linecap="round"
+        clip-path="url(#pch)"/>
+
+  <!-- Coral AR sphere — highlight + glow -->
+  <g filter="url(#gfh)">
+    <circle cx="60" cy="40" r="10" fill="url(#sgh)"/>
   </g>
+  <!-- Specular highlight -->
+  <circle cx="55.5" cy="35.5" r="2.5" fill="rgba(255,255,255,0.28)"/>
 </svg>

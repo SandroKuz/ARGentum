@@ -4,15 +4,23 @@
       <stop offset="0%" stop-color="#0c0c10"/>
       <stop offset="100%" stop-color="#16131a"/>
     </linearGradient>
-    <linearGradient id="arch" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#4a4a52"/>
-      <stop offset="55%" stop-color="#d8d8de"/>
-      <stop offset="100%" stop-color="#9a9aa2"/>
+    <!-- PortalMark v3 gradients — Gradient Portal -->
+    <linearGradient id="arch" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%"   stop-color="#ff6f61"/>
+      <stop offset="28%"  stop-color="#3d1f1a"/>
+      <stop offset="100%" stop-color="#1a1a22"/>
     </linearGradient>
-    <linearGradient id="obj" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#ff8a72"/>
-      <stop offset="100%" stop-color="#f0584a"/>
+    <linearGradient id="beam" gradientUnits="userSpaceOnUse" x1="30" y1="79" x2="56" y2="44">
+      <stop offset="0%"   stop-color="#ff6f61" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#ff6f61" stop-opacity="0.6"/>
     </linearGradient>
+    <radialGradient id="obj" cx="34%" cy="28%" r="68%">
+      <stop offset="0%"  stop-color="#ff9a84"/>
+      <stop offset="100%" stop-color="#e8432f"/>
+    </radialGradient>
+    <clipPath id="ogpc">
+      <path d="M28,84 L28,46 A22,22 0 0 1 72,46 L72,84 Z"/>
+    </clipPath>
     <radialGradient id="halo" cx="50%" cy="50%" r="50%">
       <stop offset="0%" stop-color="#ff6f6133"/>
       <stop offset="100%" stop-color="#ff6f6100"/>
@@ -33,20 +41,24 @@
   <!-- warm halo behind the mark -->
   <circle cx="950" cy="315" r="300" fill="url(#halo)"/>
 
-  <!-- Portal hero mark v2 — PortalMark filled frame + arch portal cutout + coral sphere -->
+  <!-- Portal hero mark v3 — Gradient Portal (coral→dark + beam + sphere) -->
   <g transform="translate(820,155) scale(3.0)">
     <!-- floor reflection -->
     <g transform="translate(0,168) scale(1,-1)" opacity="0.08">
-      <path fill="#c8c8ce" fill-rule="evenodd"
+      <path fill="url(#arch)" fill-rule="evenodd"
             d="M18,0 H82 Q100,0 100,18 V82 Q100,100 82,100 H18 Q0,100 0,82 V18 Q0,0 18,0 Z
                M28,84 L28,46 A22,22 0 0 1 72,46 L72,84 Z"/>
     </g>
-    <!-- frame with gradient -->
+    <!-- gradient frame + arch portal cutout -->
     <path fill="url(#arch)" fill-rule="evenodd"
           d="M18,0 H82 Q100,0 100,18 V82 Q100,100 82,100 H18 Q0,100 0,82 V18 Q0,0 18,0 Z
              M28,84 L28,46 A22,22 0 0 1 72,46 L72,84 Z"/>
-    <!-- AR sphere with glow -->
-    <g filter="url(#glow)"><circle cx="50" cy="64" r="10" fill="url(#obj)"/></g>
+    <!-- beam: AR trajectory through portal -->
+    <line x1="30" y1="79" x2="56" y2="44"
+          stroke="url(#beam)" stroke-width="3" stroke-linecap="round"
+          clip-path="url(#ogpc)"/>
+    <!-- coral AR sphere with glow -->
+    <g filter="url(#glow)"><circle cx="60" cy="40" r="10" fill="url(#obj)"/></g>
   </g>
 
   <!-- Wordmark -->
