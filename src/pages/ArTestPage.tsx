@@ -15,7 +15,7 @@
 import { useEffect, useState } from "react";
 
 // Bump on every change so we can confirm the deployed build from the phone.
-const BUILD_TAG = "ar-mv-8";
+const BUILD_TAG = "ar-mv-9";
 
 type Form = "intent" | "https";
 type Mode = "ar_only" | "ar_preferred";

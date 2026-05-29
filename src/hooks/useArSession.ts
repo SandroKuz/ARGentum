@@ -104,23 +104,15 @@ export function useArSession(
     }
 
     const el = viewerRef.current;
-    // Use model-viewer's OWN AR launch — it's exactly what modelviewer.dev /
-    // Google use, and it places models in AR on the user's Xiaomi where our
-    // hand-rolled intent:// gave a 404. model-viewer has years of per-device
-    // Scene Viewer / Quick Look workarounds baked in; do NOT reinvent them.
-    // If model-viewer reports AR can't activate here, that's an honest signal —
-    // show the 3D fallback rather than forcing a broken intent (which produced
-    // the arvr.google.com 404 strand on this very device).
-    if (!el?.canActivateAR) {
-      setArFailed(true);
-      return;
-    }
-    try {
-      el.activateAR();
-    } catch {
-      setArFailed(true);
-      return;
-    }
+    if (!el) { setArFailed(true); return; }
+    // Always call activateAR() — same as modelviewer.dev / Google. The
+    // `canActivateAR` snapshot is stale-prone (false right after click before
+    // model-viewer has resolved its active AR mode), and gating on it gave
+    // false fallbacks even on the user's Xiaomi where Damaged Helmet just
+    // worked. activateAR() returns a Promise that rejects only when AR is
+    // truly unavailable — that's the honest signal.
+    const result = el.activateAR();
+    Promise.resolve(result).catch(() => setArFailed(true));
 
     metrica.arStart(product.id, product.category);
     setArStarted(true);

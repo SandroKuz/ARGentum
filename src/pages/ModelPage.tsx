@@ -97,11 +97,22 @@ export function ModelPage() {
     if (!el) return;
     setModelReady(false); setModelError(false); setModelErrInfo("");
     if (el.loaded) { setModelReady(true); return; }
+    let retried = false;
     const onLoad = () => { setModelReady(true); setModelError(false); };
     const onErr = (e: Event) => {
       const d = (e as CustomEvent<{ type?: string; sourceError?: { message?: string } }>).detail;
       // webglcontextlost is transient/non-fatal — don't blank the model for it.
       if (d?.type === "webglcontextlost") return;
+      // One silent auto-retry with a cache-bypass query before surfacing the
+      // error. First-load failures on flaky mobile networks (we saw it on
+      // Xiaomi) often recover on a fresh fetch; making the user tap "Повторить"
+      // for the same outcome is bad UX.
+      if (!retried && product?.model_url && !product.model_url.startsWith("pending:")) {
+        retried = true;
+        const sep = product.model_url.includes("?") ? "&" : "?";
+        el.setAttribute("src", `${product.model_url}${sep}r=${Date.now()}`);
+        return;
+      }
       setModelError(true);
       setModelErrInfo(d?.type || d?.sourceError?.message || "loadfailure");
     };
