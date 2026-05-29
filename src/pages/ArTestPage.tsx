@@ -12,13 +12,61 @@
  * NOT linked from the main UI — only via direct URL /ar-test.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { ModelViewerElement } from "@google/model-viewer";
+import "@google/model-viewer";
 
 // Bump on every change so we can confirm the deployed build from the phone.
-const BUILD_TAG = "ar-mv-9";
+const BUILD_TAG = "ar-mv-10";
 
 type Form = "intent" | "https";
 type Mode = "ar_only" | "ar_preferred";
+
+// A real <model-viewer> with its NATIVE AR button — byte-for-byte the
+// modelviewer.dev setup. If our door's native button works here but our
+// ModelPage doesn't, the bug is in our ModelPage integration, not the model.
+// Shows what model-viewer itself reports for canActivateAR.
+function NativeMV({ src, label }: { src: string; label: string }) {
+  const ref = useRef<ModelViewerElement | null>(null);
+  const [status, setStatus] = useState("загрузка…");
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const read = () => {
+      const can = el.canActivateAR;
+      setStatus(`loaded=${!!el.loaded} · canActivateAR=${can === undefined ? "?" : can}`);
+    };
+    const onLoad = () => setTimeout(read, 150);
+    const onErr = () => setStatus("ошибка загрузки модели");
+    const onAr = (e: Event) => {
+      const s = (e as CustomEvent<{ status?: string }>).detail?.status;
+      setStatus(`ar-status: ${s}`);
+    };
+    el.addEventListener("load", onLoad);
+    el.addEventListener("error", onErr);
+    el.addEventListener("ar-status", onAr);
+    setTimeout(read, 600);
+    return () => { el.removeEventListener("load", onLoad); el.removeEventListener("error", onErr); el.removeEventListener("ar-status", onAr); };
+  }, []);
+  return (
+    <section style={{ background: "#11141f", border: "1px solid rgba(255,255,255,.1)", borderRadius: 18, padding: 14, marginBottom: 14 }}>
+      <p style={{ fontWeight: 700, fontSize: 14, marginBottom: 8 }}>{label}</p>
+      <model-viewer
+        ref={ref}
+        src={src}
+        ar
+        ar-modes="webxr scene-viewer quick-look"
+        camera-controls
+        touch-action="pan-y"
+        style={{ width: "100%", height: 260, background: "#06070d", borderRadius: 12 }}
+      />
+      <p style={{ fontSize: 12, color: "#34d399", marginTop: 8, fontFamily: "monospace" }}>{status}</p>
+      <p style={{ fontSize: 11, color: "rgba(245,247,252,.45)", marginTop: 4 }}>
+        Жми синюю кнопку AR в правом нижнем углу самой модели (это родная кнопка Google).
+      </p>
+    </section>
+  );
+}
 
 // Our production model as an ABSOLUTE same-origin URL. Two forms so the user
 // can A/B whether the ?v= query string is what breaks Scene Viewer's loader
@@ -125,12 +173,22 @@ export function ArTestPage() {
           <code style={{ fontSize: 12, color: "#34d399", background: "rgba(52,211,153,.12)", padding: "3px 8px", borderRadius: 6 }}>{BUILD_TAG}</code>
         </div>
         <p style={{ color: "rgba(245,247,252,.7)", lineHeight: 1.5, fontSize: 14, marginBottom: 24 }}>
-          Открой в <strong>Google Chrome на телефоне</strong>. Сервер и файл уже проверены —
-          оба идеальны. Теперь жмём <strong>ровно 3 кнопки</strong> ниже (все через intent://)
-          и запоминаем, что показала <strong>каждая</strong>: дверь встала в комнате / показала
-          модель на белом / чисто белый экран и возврат. Это разведёт причину за один заход.
-          Метка сборки: <code style={{ color: "#34d399" }}>{BUILD_TAG}</code>.
+          Открой в <strong>Google Chrome на телефоне</strong>. Главный тест — два блока ниже:
+          это настоящий <strong>model-viewer</strong> с родной AR-кнопкой Google (как modelviewer.dev).
+          Жми синюю кнопку AR в углу каждой модели и запоминай результат. Сравнение нашей двери
+          и шлема Google на одном устройстве даёт точный ответ. Метка сборки:{" "}
+          <code style={{ color: "#34d399" }}>{BUILD_TAG}</code>.
         </p>
+
+        {/* ── ГЛАВНЫЙ ТЕСТ: родной model-viewer, как modelviewer.dev ── */}
+        <NativeMV src={clean} label="① Наша дверь — через сам model-viewer" />
+        <NativeMV src="https://modelviewer.dev/shared-assets/models/glTF-Sample-Assets/Models/DamagedHelmet/glTF-Binary/DamagedHelmet.glb" label="② Шлем Google — через сам model-viewer (эталон)" />
+        <div style={{ marginBottom: 24, padding: 14, background: "rgba(52,211,153,.06)", border: "1px solid rgba(52,211,153,.2)", borderRadius: 12, fontSize: 13, lineHeight: 1.55, color: "rgba(245,247,252,.8)" }}>
+          <strong>Что мне прислать:</strong> для ① и ② — (а) что написано зелёным под моделью (canActivateAR),
+          (б) появилась ли синяя AR-кнопка в углу, (в) что произошло при нажатии. Если ② (шлем) встаёт,
+          а ① (дверь) нет — баг в нашей модели. Если оба не встают — в model-viewer/устройстве. Если оба
+          встают — баг был в нашей старой обвязке, и прод уже починен.
+        </div>
 
         {/* ── 0. Серверная проверка из этого браузера ── */}
         {clean && <ProbeCard url={clean} />}
