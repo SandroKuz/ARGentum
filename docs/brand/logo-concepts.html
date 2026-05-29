@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ARdesign — Logo Concepts</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #08080e;
+      font-family: 'Inter', -apple-system, sans-serif;
+      color: #fff;
+      min-height: 100vh;
+      padding: 48px 32px 64px;
+    }
+
+    header {
+      max-width: 960px;
+      margin: 0 auto 56px;
+    }
+    header .label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #ff6f61;
+      margin-bottom: 12px;
+    }
+    header h1 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 36px;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: -0.5px;
+      margin-bottom: 8px;
+    }
+    header p {
+      font-size: 15px;
+      color: #888;
+      line-height: 1.6;
+    }
+
+    .section-title {
+      max-width: 960px;
+      margin: 0 auto 24px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #444;
+    }
+
+    .grid {
+      max-width: 960px;
+      margin: 0 auto 64px;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 14px;
+    }
+
+    /* Agent pick featured block */
+    .agent-pick {
+      max-width: 960px;
+      margin: 0 auto 56px;
+      background: linear-gradient(135deg, #1a0e18 0%, #111118 50%);
+      border: 1px solid #ff6f6130;
+      border-radius: 24px;
+      padding: 32px;
+      display: grid;
+      grid-template-columns: 200px 1fr;
+      gap: 40px;
+      align-items: center;
+    }
+    .agent-pick .ap-svg { display: flex; justify-content: center; }
+    .agent-pick .ap-tag {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 20px;
+      background: #ff6f6120;
+      color: #ff6f61;
+      margin-bottom: 14px;
+    }
+    .agent-pick h2 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      margin-bottom: 10px;
+    }
+    .agent-pick p {
+      font-size: 13px;
+      color: #666;
+      line-height: 1.7;
+      margin-bottom: 16px;
+    }
+    .ap-pros {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .ap-pros span {
+      font-size: 11px;
+      color: #aaa;
+      background: #ffffff08;
+      border: 1px solid #ffffff0f;
+      padding: 4px 10px;
+      border-radius: 20px;
+    }
+
+    .card {
+      background: #111118;
+      border: 1px solid #ffffff0a;
+      border-radius: 20px;
+      padding: 32px 20px 24px;
+      text-align: center;
+      transition: border-color 0.2s;
+      position: relative;
+    }
+    .card:hover { border-color: #ff6f6130; }
+
+    .card .badge {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      padding: 3px 8px;
+      border-radius: 20px;
+      background: #ff6f6118;
+      color: #ff6f61;
+    }
+    .card .badge.animated { background: #34c75918; color: #34c759; }
+    .card .badge.current  { background: #0a84ff18; color: #0a84ff; }
+
+    .card h3 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 16px;
+      font-weight: 600;
+      margin: 20px 0 6px;
+      letter-spacing: -0.2px;
+    }
+    .card p {
+      font-size: 12px;
+      color: #555;
+      line-height: 1.6;
+    }
+
+    /* ─── White background preview strip ─── */
+    .white-strip {
+      max-width: 960px;
+      margin: 0 auto 64px;
+      background: #f5f5f7;
+      border-radius: 20px;
+      padding: 32px;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+    }
+    .white-strip-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .white-strip-item span {
+      font-size: 11px;
+      color: #999;
+      letter-spacing: 0.05em;
+    }
+
+    /* ─── Size test strip ─── */
+    .size-strip {
+      max-width: 960px;
+      margin: 0 auto;
+      background: #111118;
+      border: 1px solid #ffffff0a;
+      border-radius: 20px;
+      padding: 32px;
+      display: flex;
+      align-items: center;
+      gap: 32px;
+      flex-wrap: wrap;
+    }
+    .size-strip-label {
+      font-size: 12px;
+      color: #444;
+      width: 40px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    /* ─── Animations ─── */
+    @keyframes scanPulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50%       { transform: scale(0.88); opacity: 0.7; }
+    }
+    @keyframes dotAppear {
+      0%   { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+      55%  { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+      80%  { transform: translate(-50%, -50%) scale(1.25); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+    }
+    @keyframes dotLoop {
+      0%,100% { r: 10; opacity: 1; }
+      50%      { r: 12; opacity: 0.85; }
+    }
+    @keyframes gradientShift {
+      0%   { stop-color: #ff6f61; }
+      50%  { stop-color: #f97316; }
+      100% { stop-color: #ff6f61; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="label">ARdesign · Brand Identity</div>
+  <h1>Logo Concepts — 4 направления</h1>
+  <p>Анализ мировых трендов брендинга (Apple / Linear / Vercel / Stripe) + 4 концепции для AR-продукта.<br>Цель: единая форма, читается от 16px до 512px, тёмный и светлый фон, кинетическая энергия.</p>
+</header>
+
+<!-- ═══ AGENT TOP PICK ═══ -->
+<div class="section-title">Рекомендация агента аналитики</div>
+<div class="agent-pick">
+  <div class="ap-svg">
+    <svg width="160" height="160" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <style>
+        @keyframes slashDraw {
+          0%   { stroke-dashoffset: 90; opacity: 0; }
+          20%  { opacity: 1; }
+          100% { stroke-dashoffset: 0; opacity: 1; }
+        }
+        @keyframes framePulse {
+          0%,100% { opacity: 0.6; }
+          50%      { opacity: 1; }
+        }
+        .ft-frame { animation: framePulse 3s ease-in-out infinite; }
+        .ft-slash { stroke-dasharray: 90; stroke-dashoffset: 90; animation: slashDraw 1s ease-out 0.3s forwards; }
+      </style>
+      <rect width="100" height="100" rx="20" fill="#1a1a24"/>
+      <!-- Phone/screen frame -->
+      <rect class="ft-frame" x="16" y="16" width="68" height="68" rx="9"
+            fill="none" stroke="#2e2e3e" stroke-width="7"/>
+      <!-- The diagonal: AR object entering through the screen -->
+      <line class="ft-slash" x1="27" y1="74" x2="73" y2="26"
+            stroke="#ff6f61" stroke-width="7" stroke-linecap="round"/>
+      <!-- Coral dot at top of slash = the placed object -->
+      <circle cx="73" cy="26" r="5" fill="#ff6f61" opacity="0"/>
+      <circle cx="73" cy="26" r="5" fill="#ff6f61">
+        <animate attributeName="opacity" values="0;0;0;1" dur="1.3s" begin="0s" fill="freeze"/>
+        <animate attributeName="r" values="5;8;5" dur="2s" begin="1.3s" repeatCount="indefinite"/>
+      </circle>
+    </svg>
+  </div>
+  <div>
+    <div class="ap-tag">AI Analysis · Top Pick</div>
+    <h2>Frame Threshold</h2>
+    <p>Рамка = экран телефона (портал). Диагональный слэш = момент появления AR-объекта в пространстве. Вся история продукта в двух линиях. Анимация: слэш прорисовывается при загрузке страницы.</p>
+    <p>Принцип лучших марок 2024: <em>directional encoding</em> — форма передаёт движение без анимации. Diagonal implied kinetics = почему Nike Swoosh работает с 1971.</p>
+    <div class="ap-pros">
+      <span>✦ Скалируется до 16px</span>
+      <span>✦ Кинетика без анимации</span>
+      <span>✦ Frame = мобильный экран (AR)</span>
+      <span>✦ Slash = момент появления</span>
+      <span>✦ Уникален в категории</span>
+      <span>✦ Работает инвертированным</span>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ DARK BACKGROUND CONCEPTS ═══ -->
+<div class="section-title">На тёмном фоне — все варианты</div>
+<div class="grid">
+
+  <!-- V1: ROOM MARK -->
+  <div class="card">
+    <div class="badge">Пространство</div>
+    <svg width="160" height="160" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <clipPath id="c1"><rect width="100" height="100" rx="20"/></clipPath>
+        <radialGradient id="sphereV1" cx="38%" cy="35%" r="65%">
+          <stop offset="0%" stop-color="#ff9a84"/>
+          <stop offset="100%" stop-color="#e8432f"/>
+        </radialGradient>
+        <filter id="sphereGlowV1" x="-80%" y="-80%" width="260%" height="260%">
+          <feGaussianBlur stdDeviation="5" result="b"/>
+          <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+      </defs>
+      <rect width="100" height="100" rx="20" fill="#1a1a24"/>
+      <g clip-path="url(#c1)">
+        <!-- One-point perspective room: 4 planes meeting at vanishing point (50,48) -->
+        <!-- Ceiling -->
+        <polygon points="50,48 8,8 92,8" fill="#262634"/>
+        <!-- Left wall -->
+        <polygon points="50,48 8,8 8,92" fill="#1e1e2c"/>
+        <!-- Right wall -->
+        <polygon points="50,48 92,8 92,92" fill="#22222e"/>
+        <!-- Floor -->
+        <polygon points="50,48 8,92 92,92" fill="#1a1a28"/>
+        <!-- Edge lines (converging to VP) -->
+        <line x1="50" y1="48" x2="8"  y2="8"  stroke="#ffffff10" stroke-width="0.6"/>
+        <line x1="50" y1="48" x2="92" y2="8"  stroke="#ffffff10" stroke-width="0.6"/>
+        <line x1="50" y1="48" x2="8"  y2="92" stroke="#ffffff10" stroke-width="0.6"/>
+        <line x1="50" y1="48" x2="92" y2="92" stroke="#ffffff10" stroke-width="0.6"/>
+        <!-- Coral AR sphere floating in space -->
+        <g filter="url(#sphereGlowV1)">
+          <circle cx="50" cy="65" r="11" fill="url(#sphereV1)"/>
+        </g>
+        <!-- Specular highlight -->
+        <circle cx="45" cy="59" r="3.5" fill="rgba(255,255,255,0.22)"/>
+        <!-- Floor shadow -->
+        <ellipse cx="50" cy="87" rx="9" ry="2.5" fill="rgba(0,0,0,0.35)"/>
+      </g>
+    </svg>
+    <h3>Room Mark</h3>
+    <p>Одноточечная перспектива комнаты. 4 плоскости + коралловый AR-объект. Уникально в категории, читается как «пространство».</p>
+  </div>
+
+  <!-- V2: GRADIENT PORTAL (refined current) -->
+  <div class="card">
+    <div class="badge current">Текущая идея</div>
+    <svg width="160" height="160" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="frameGP" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%"  stop-color="#ff6f61"/>
+          <stop offset="40%" stop-color="#3a2028"/>
+          <stop offset="100%" stop-color="#1a1a22"/>
+        </linearGradient>
+        <radialGradient id="portalGlow" cx="50%" cy="58%" r="38%">
+          <stop offset="0%"   stop-color="#ff6f6145"/>
+          <stop offset="100%" stop-color="#ff6f6100"/>
+        </radialGradient>
+        <filter id="sGlow" x="-80%" y="-80%" width="260%" height="260%">
+          <feGaussianBlur stdDeviation="4.5" result="b"/>
+          <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+      </defs>
+      <!-- Gradient frame + arch portal cutout -->
+      <path fill="url(#frameGP)" fill-rule="evenodd"
+            d="M18,0 H82 Q100,0 100,18 V82 Q100,100 82,100 H18 Q0,100 0,82 V18 Q0,0 18,0 Z
+               M28,84 L28,46 A22,22 0 0 1 72,46 L72,84 Z"/>
+      <!-- Ambient glow through portal -->
+      <ellipse cx="50" cy="65" rx="20" ry="22" fill="url(#portalGlow)"/>
+      <!-- Coral sphere -->
+      <g filter="url(#sGlow)">
+        <circle cx="50" cy="64" r="10" fill="#ff6f61"/>
+      </g>
+    </svg>
+    <h3>Gradient Portal</h3>
+    <p>Текущая концепция (arched frame + evenodd) с диагональным градиентом coral→dark. Тепло, глубина, тот же портал.</p>
+  </div>
+
+  <!-- V3: AR SCAN (animated) -->
+  <div class="card">
+    <div class="badge animated">Анимация</div>
+    <svg width="160" height="160" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <style>
+        .sf { transform-origin: 50px 50px; animation: scanPulse 2.4s ease-in-out infinite; }
+        .sd { animation: dotLoop 2.4s ease-in-out infinite; }
+      </style>
+      <rect width="100" height="100" rx="20" fill="#1a1a24"/>
+      <!-- AR scan brackets (4 corners) -->
+      <g class="sf" stroke="#ff6f61" stroke-width="5" stroke-linecap="round" fill="none">
+        <polyline points="22,38 22,20 40,20"/>
+        <polyline points="60,20 78,20 78,38"/>
+        <polyline points="22,62 22,80 40,80"/>
+        <polyline points="60,80 78,80 78,62"/>
+      </g>
+      <!-- Coral AR dot in center -->
+      <circle class="sd" cx="50" cy="50" r="10" fill="#ff6f61"/>
+      <!-- Crosshair lines (subtle) -->
+      <line x1="40" y1="50" x2="44" y2="50" stroke="#ff6f6160" stroke-width="1.5" stroke-linecap="round"/>
+      <line x1="56" y1="50" x2="60" y2="50" stroke="#ff6f6160" stroke-width="1.5" stroke-linecap="round"/>
+      <line x1="50" y1="40" x2="50" y2="44" stroke="#ff6f6160" stroke-width="1.5" stroke-linecap="round"/>
+      <line x1="50" y1="56" x2="50" y2="60" stroke="#ff6f6160" stroke-width="1.5" stroke-linecap="round"/>
+    </svg>
+    <h3>AR Scan</h3>
+    <p>Угловые скобки (AR UI паттерн) + пульсирующий объект. Instantly recognizable как «сканирование». Анимированный на вебе.</p>
+  </div>
+
+  <!-- V5: FRAME THRESHOLD -->
+  <div class="card">
+    <div class="badge animated">AI Pick</div>
+    <svg width="140" height="140" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <style>
+        @keyframes sd2 {
+          0%,100% { r: 5; }
+          50%      { r: 7; opacity: 0.8; }
+        }
+        .fd2 { animation: sd2 2s ease-in-out infinite; }
+      </style>
+      <rect width="100" height="100" rx="20" fill="#1a1a24"/>
+      <rect x="16" y="16" width="68" height="68" rx="9"
+            fill="none" stroke="#2a2a36" stroke-width="7"/>
+      <line x1="27" y1="74" x2="73" y2="26"
+            stroke="#ff6f61" stroke-width="7" stroke-linecap="round"/>
+      <circle class="fd2" cx="73" cy="26" r="5" fill="#ff6f61"/>
+    </svg>
+    <h3>Frame Threshold</h3>
+    <p>Рамка-экран + диагональ появления. Slash = AR-moment. Максимальная кинетика при минимуме форм.</p>
+  </div>
+
+  <!-- V4: BOLD A MARK -->
+  <div class="card">
+    <div class="badge">Монограмма</div>
+    <svg width="160" height="160" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <clipPath id="c4"><rect width="100" height="100" rx="20"/></clipPath>
+      </defs>
+      <rect width="100" height="100" rx="20" fill="#1a1a24"/>
+      <g clip-path="url(#c4)">
+        <!-- Bold geometric A with arch-shaped counter (evenodd) -->
+        <!-- Outer A shape -->
+        <path fill="#e8e8f0" fill-rule="evenodd"
+              d="M50,6 L90,92 H70 L62,68 H38 L30,92 H10 Z
+                 M50,20 A20,20 0 0 1 70,40 L65,64 H35 L30,40 A20,20 0 0 1 50,20 Z"/>
+        <!-- Coral pin dot inside the arch counter -->
+        <circle cx="50" cy="52" r="5.5" fill="#ff6f61"/>
+        <circle cx="50" cy="52" r="2"   fill="rgba(255,255,255,0.5)"/>
+      </g>
+    </svg>
+    <h3>A Mark</h3>
+    <p>Буква A, чей «контрформ» — арка-портал. Логотип кодирует бренд + пространство одновременно. Смелый, запоминается.</p>
+  </div>
+
+</div>
+
+<!-- ═══ WHITE BACKGROUND STRIP ═══ -->
+<div class="section-title">На белом фоне (print / light UI)</div>
+<div class="white-strip">
+
+  <!-- V1 on white -->
+  <div class="white-strip-item">
+    <svg width="80" height="80" viewBox="0 0 100 100" fill="none">
+      <defs>
+        <clipPath id="c1w"><rect width="100" height="100" rx="20"/></clipPath>
+      </defs>
+      <rect width="100" height="100" rx="20" fill="#1a1a24"/>
+      <g clip-path="url(#c1w)">
+        <polygon points="50,48 8,8 92,8"  fill="#262634"/>
+        <polygon points="50,48 8,8 8,92"  fill="#1e1e2c"/>
+        <polygon points="50,48 92,8 92,92" fill="#22222e"/>
+        <polygon points="50,48 8,92 92,92" fill="#1a1a28"/>
+        <circle cx="50" cy="65" r="11" fill="#ff6f61"/>
+        <circle cx="45" cy="59" r="3.5" fill="rgba(255,255,255,0.22)"/>
+      </g>
+    </svg>
+    <span>Room Mark</span>
+  </div>
+
+  <!-- V2 on white -->
+  <div class="white-strip-item">
+    <svg width="80" height="80" viewBox="0 0 100 100" fill="none">
+      <defs>
+        <linearGradient id="fgw2" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%"  stop-color="#ff6f61"/>
+          <stop offset="40%" stop-color="#3a2028"/>
+          <stop offset="100%" stop-color="#1a1a22"/>
+        </linearGradient>
+      </defs>
+      <path fill="url(#fgw2)" fill-rule="evenodd"
+            d="M18,0 H82 Q100,0 100,18 V82 Q100,100 82,100 H18 Q0,100 0,82 V18 Q0,0 18,0 Z
+               M28,84 L28,46 A22,22 0 0 1 72,46 L72,84 Z"/>
+      <circle cx="50" cy="64" r="10" fill="#ff6f61"/>
+    </svg>
+    <span>Gradient Portal</span>
+  </div>
+
+  <!-- V3 on white -->
+  <div class="white-strip-item">
+    <svg width="80" height="80" viewBox="0 0 100 100" fill="none">
+      <rect width="100" height="100" rx="20" fill="#1a1a24"/>
+      <g stroke="#ff6f61" stroke-width="5" stroke-linecap="round" fill="none">
+        <polyline points="22,38 22,20 40,20"/>
+        <polyline points="60,20 78,20 78,38"/>
+        <polyline points="22,62 22,80 40,80"/>
+        <polyline points="60,80 78,80 78,62"/>
+      </g>
+      <circle cx="50" cy="50" r="10" fill="#ff6f61"/>
+    </svg>
+    <span>AR Scan</span>
+  </div>
+
+  <!-- V4 on white -->
+  <div class="white-strip-item">
+    <svg width="80" height="80" viewBox="0 0 100 100" fill="none">
+      <defs>
+        <clipPath id="c4w"><rect width="100" height="100" rx="20"/></clipPath>
+      </defs>
+      <rect width="100" height="100" rx="20" fill="#1a1a24"/>
+      <g clip-path="url(#c4w)">
+        <path fill="#e8e8f0" fill-rule="evenodd"
+              d="M50,6 L90,92 H70 L62,68 H38 L30,92 H10 Z
+                 M50,20 A20,20 0 0 1 70,40 L65,64 H35 L30,40 A20,20 0 0 1 50,20 Z"/>
+        <circle cx="50" cy="52" r="5.5" fill="#ff6f61"/>
+      </g>
+    </svg>
+    <span>A Mark</span>
+  </div>
+
+  <!-- V5 Frame Threshold on white -->
+  <div class="white-strip-item">
+    <svg width="80" height="80" viewBox="0 0 100 100" fill="none">
+      <rect width="100" height="100" rx="20" fill="#1a1a24"/>
+      <rect x="16" y="16" width="68" height="68" rx="9"
+            fill="none" stroke="#2a2a36" stroke-width="7"/>
+      <line x1="27" y1="74" x2="73" y2="26"
+            stroke="#ff6f61" stroke-width="7" stroke-linecap="round"/>
+      <circle cx="73" cy="26" r="5" fill="#ff6f61"/>
+    </svg>
+    <span>Frame Threshold</span>
+  </div>
+
+  <!-- Current v2 on white (for comparison) -->
+  <div class="white-strip-item">
+    <svg width="80" height="80" viewBox="0 0 100 100" fill="none">
+      <path fill="#2b2b2b" fill-rule="evenodd"
+            d="M18,0 H82 Q100,0 100,18 V82 Q100,100 82,100 H18 Q0,100 0,82 V18 Q0,0 18,0 Z
+               M28,84 L28,46 A22,22 0 0 1 72,46 L72,84 Z"/>
+      <circle cx="50" cy="64" r="10" fill="#ff6f61"/>
+    </svg>
+    <span>Portal v2 (current)</span>
+  </div>
+
+</div>
+
+<!-- ═══ SIZE STRESS TEST ═══ -->
+<div class="section-title">Стресс-тест масштаба — V1 Room Mark</div>
+<div class="size-strip">
+  <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
+    <div style="text-align:center;">
+      <svg width="128" height="128" viewBox="0 0 100 100" fill="none">
+        <defs><clipPath id="cs128"><rect width="100" height="100" rx="20"/></clipPath></defs>
+        <rect width="100" height="100" rx="20" fill="#1a1a24"/>
+        <g clip-path="url(#cs128)">
+          <polygon points="50,48 8,8 92,8"  fill="#262634"/>
+          <polygon points="50,48 8,8 8,92"  fill="#1e1e2c"/>
+          <polygon points="50,48 92,8 92,92" fill="#22222e"/>
+          <polygon points="50,48 8,92 92,92" fill="#1a1a28"/>
+          <circle cx="50" cy="65" r="11" fill="#ff6f61"/>
+          <circle cx="45" cy="59" r="3.5" fill="rgba(255,255,255,0.22)"/>
+        </g>
+      </svg>
+      <div style="font-size:11px;color:#444;margin-top:6px;">128px</div>
+    </div>
+    <div style="text-align:center;">
+      <svg width="64" height="64" viewBox="0 0 100 100" fill="none">
+        <defs><clipPath id="cs64"><rect width="100" height="100" rx="20"/></clipPath></defs>
+        <rect width="100" height="100" rx="20" fill="#1a1a24"/>
+        <g clip-path="url(#cs64)">
+          <polygon points="50,48 8,8 92,8"  fill="#262634"/>
+          <polygon points="50,48 8,8 8,92"  fill="#1e1e2c"/>
+          <polygon points="50,48 92,8 92,92" fill="#22222e"/>
+          <polygon points="50,48 8,92 92,92" fill="#1a1a28"/>
+          <circle cx="50" cy="65" r="11" fill="#ff6f61"/>
+        </g>
+      </svg>
+      <div style="font-size:11px;color:#444;margin-top:6px;">64px</div>
+    </div>
+    <div style="text-align:center;">
+      <svg width="32" height="32" viewBox="0 0 100 100" fill="none">
+        <defs><clipPath id="cs32"><rect width="100" height="100" rx="20"/></clipPath></defs>
+        <rect width="100" height="100" rx="20" fill="#1a1a24"/>
+        <g clip-path="url(#cs32)">
+          <polygon points="50,48 8,8 92,8"  fill="#262634"/>
+          <polygon points="50,48 8,8 8,92"  fill="#1e1e2c"/>
+          <polygon points="50,48 92,8 92,92" fill="#22222e"/>
+          <polygon points="50,48 8,92 92,92" fill="#1a1a28"/>
+          <circle cx="50" cy="65" r="11" fill="#ff6f61"/>
+        </g>
+      </svg>
+      <div style="font-size:11px;color:#444;margin-top:6px;">32px</div>
+    </div>
+    <div style="text-align:center;">
+      <svg width="20" height="20" viewBox="0 0 100 100" fill="none">
+        <defs><clipPath id="cs20"><rect width="100" height="100" rx="20"/></clipPath></defs>
+        <rect width="100" height="100" rx="20" fill="#1a1a24"/>
+        <g clip-path="url(#cs20)">
+          <polygon points="50,48 8,8 92,8"  fill="#262634"/>
+          <polygon points="50,48 8,8 8,92"  fill="#1e1e2c"/>
+          <polygon points="50,48 92,8 92,92" fill="#22222e"/>
+          <polygon points="50,48 8,92 92,92" fill="#1a1a28"/>
+          <circle cx="50" cy="65" r="11" fill="#ff6f61"/>
+        </g>
+      </svg>
+      <div style="font-size:11px;color:#444;margin-top:6px;">20px</div>
+    </div>
+    <div style="text-align:center;">
+      <svg width="16" height="16" viewBox="0 0 100 100" fill="none">
+        <defs><clipPath id="cs16"><rect width="100" height="100" rx="20"/></clipPath></defs>
+        <rect width="100" height="100" rx="20" fill="#1a1a24"/>
+        <g clip-path="url(#cs16)">
+          <polygon points="50,48 8,8 92,8"  fill="#262634"/>
+          <polygon points="50,48 8,8 8,92"  fill="#1e1e2c"/>
+          <polygon points="50,48 92,8 92,92" fill="#22222e"/>
+          <polygon points="50,48 8,92 92,92" fill="#1a1a28"/>
+          <circle cx="50" cy="65" r="11" fill="#ff6f61"/>
+        </g>
+      </svg>
+      <div style="font-size:11px;color:#444;margin-top:6px;">16px</div>
+    </div>
+  </div>
+</div>
+
+<br><br>
+
+<!-- ═══ ANALYSIS NOTES ═══ -->
+<div style="max-width:960px;margin:0 auto;padding:32px;background:#111118;border:1px solid #ffffff0a;border-radius:20px;">
+  <div style="font-size:11px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:#444;margin-bottom:20px;">Аналитика концепций</div>
+  <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:24px;">
+
+    <div>
+      <div style="font-family:'Outfit',sans-serif;font-size:14px;font-weight:600;color:#e8e8f0;margin-bottom:8px;">Room Mark</div>
+      <div style="font-size:12px;color:#555;line-height:1.7;">
+        ✅ Уникален — никто в AR-категории так не делает<br>
+        ✅ Читается как «пространство/комната»<br>
+        ✅ 4 плоскости → кинетика глубины<br>
+        ✅ Коралловый объект «висит» в пространстве — буквально AR<br>
+        ⚠️ На 16px теряет плоскости, остаётся только сфера<br>
+        ⚠️ Сложнее масштабировать в монохром
+      </div>
+    </div>
+
+    <div>
+      <div style="font-family:'Outfit',sans-serif;font-size:14px;font-weight:600;color:#e8e8f0;margin-bottom:8px;">Gradient Portal</div>
+      <div style="font-size:12px;color:#555;line-height:1.7;">
+        ✅ Узнаваемость — «портал» концепт ясен<br>
+        ✅ Градиент добавляет энергию (PortalMark v2 → v2.5)<br>
+        ✅ Хорошо работает в инверсии<br>
+        ⚠️ Arch-логотипы насыщены — высокая конкуренция<br>
+        ⚠️ Gradient может смотреться heavy в малом размере
+      </div>
+    </div>
+
+    <div>
+      <div style="font-family:'Outfit',sans-serif;font-size:14px;font-weight:600;color:#e8e8f0;margin-bottom:8px;">AR Scan</div>
+      <div style="font-size:12px;color:#555;line-height:1.7;">
+        ✅ Instantly recognizable как AR/tech<br>
+        ✅ Анимация на сайте — WOW-момент<br>
+        ✅ Идеально масштабируется (4 линии + круг)<br>
+        ✅ Отлично на тёмном, работает на белом<br>
+        ⚠️ Статичный вариант слабее (требует анимацию)<br>
+        ⚠️ Ближе к «иконке приложения», не к «бренду»
+      </div>
+    </div>
+
+    <div>
+      <div style="font-family:'Outfit',sans-serif;font-size:14px;font-weight:600;color:#ff6f61;margin-bottom:8px;">Frame Threshold ★</div>
+      <div style="font-size:12px;color:#555;line-height:1.7;">
+        ✅ Directional encoding — кинетика без анимации<br>
+        ✅ Frame = телефон/экран = AR-контекст<br>
+        ✅ Slash = момент появления (корень идеи продукта)<br>
+        ✅ Идеален при 16px: 2 линии + точка<br>
+        ✅ Анимация органична: slash прорисовывается<br>
+        ⚠️ Без контекста — может читаться как «цена / процент»<br>
+        ⚠️ Требует уверенного исполнения (толщина stroke критична)
+      </div>
+    </div>
+
+    <div>
+      <div style="font-family:'Outfit',sans-serif;font-size:14px;font-weight:600;color:#e8e8f0;margin-bottom:8px;">A Mark</div>
+      <div style="font-size:12px;color:#555;line-height:1.7;">
+        ✅ Lettermark = бренд прямо в знаке<br>
+        ✅ Arch-контрформ = двойное прочтение<br>
+        ✅ Bold, уверенный — читается с 3 метров<br>
+        ✅ Монохром работает идеально<br>
+        ⚠️ «A» без контекста → A, не ARdesign<br>
+        ⚠️ Arch-counter требует толстые пилоны чтобы держать форму
+      </div>
+    </div>
+
+  </div>
+</div>
+
+</body>
+</html>
