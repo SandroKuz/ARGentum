@@ -17,7 +17,7 @@ import type { ModelViewerElement } from "@google/model-viewer";
 import "@google/model-viewer";
 
 // Bump on every change so we can confirm the deployed build from the phone.
-const BUILD_TAG = "ar-mv-11";
+const BUILD_TAG = "ar-mv-12";
 
 type Form = "intent" | "https";
 type Mode = "ar_only" | "ar_preferred";
@@ -169,7 +169,7 @@ export function ArTestPage() {
   const versioned = typeof window !== "undefined" ? ourModelVersioned() : "";
 
   return (
-    <div style={{ minHeight: "100dvh", background: "#06070d", color: "#f5f7fc", padding: "32px 20px", fontFamily: "Inter, sans-serif" }}>
+    <div style={{ height: "100dvh", overflowY: "auto", WebkitOverflowScrolling: "touch", background: "#06070d", color: "#f5f7fc", padding: "32px 20px 60px", fontFamily: "Inter, sans-serif" }}>
       <div style={{ maxWidth: 600, margin: "0 auto" }}>
         <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, marginBottom: 12 }}>
           <h1 style={{ fontSize: 24, fontWeight: 700 }}>AR-диагностика</h1>
