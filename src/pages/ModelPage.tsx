@@ -136,6 +136,25 @@ export function ModelPage() {
     return () => { alive = false; };
   }, [product?.id]);
 
+  // Universal 3D inspection — fullscreen the model-viewer (rotate/zoom with
+  // camera-controls). Works on every device; the reliable counterpart to AR
+  // when Scene Viewer is unavailable/broken (e.g. MIUI). Fullscreen API needs
+  // a user gesture, which the button click provides.
+  const handleView3D = () => {
+    const el = viewerRef.current;
+    if (!el) return;
+    if (product) metrica.model3dView(product.id);
+    const req = el.requestFullscreen?.bind(el)
+      ?? (el as unknown as { webkitRequestFullscreen?: () => Promise<void> }).webkitRequestFullscreen?.bind(el);
+    if (req) {
+      Promise.resolve(req()).catch(() => { el.scrollIntoView({ behavior: "smooth", block: "start" }); });
+    } else {
+      // iOS Safari blocks element fullscreen — bring the viewer into view and
+      // let the user rotate it inline (camera-controls already enabled).
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
+
   // Auto-start AR if ?ar=1 — only once the model is actually loaded and AR is
   // available (mobile). On desktop the sheet's QR panel guides to the phone.
   const autoArFired = useRef(false);
@@ -291,7 +310,7 @@ export function ModelPage() {
                   : "Зато 3D-модель прямо тут — крути пальцем, рассматривай детали. А «примерить в комнате» можно открыть на телефоне с рабочим ARCore."}
               </p>
               <div className="ar-failed-actions">
-                <button className="ar-failed-btn ar-failed-btn--primary" onClick={dismissArFailed}>
+                <button className="ar-failed-btn ar-failed-btn--primary" onClick={() => { dismissArFailed(); handleView3D(); }}>
                   Крутить в 3D
                 </button>
                 {!isXiaomi && (
@@ -413,6 +432,7 @@ export function ModelPage() {
           onInquiry={() => setSheet("inquiry")}
           onMaterialFacts={() => setSheet("material-facts")}
           onAiGuide={() => handleAiDesigner(product.name, product.category)}
+          onView3D={handleView3D}
           showBeforeAfter={showBeforeAfter}
           onToggleBeforeAfter={() => setShowBeforeAfter(v => !v)}
         />

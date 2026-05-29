@@ -18,6 +18,7 @@ interface Props {
   onInquiry: () => void;
   onMaterialFacts: () => void;
   onAiGuide?: () => void;
+  onView3D: () => void;
   showBeforeAfter: boolean;
   onToggleBeforeAfter: () => void;
 }
@@ -27,7 +28,7 @@ const AR_HINT_KEY = "ar_hint_seen";
 export function ModelSheet({
   product, discount,
   arStarted, arSupported, arLoading, arPlacement, onArStart, onArPlacementChange,
-  onMeasure, onInquiry, onMaterialFacts, onAiGuide, showBeforeAfter, onToggleBeforeAfter,
+  onMeasure, onInquiry, onMaterialFacts, onAiGuide, onView3D, showBeforeAfter, onToggleBeforeAfter,
 }: Props) {
   // First-visit hint: show pulsing tooltip under AR button until user taps it
   const [showArHint, setShowArHint] = useState(false);
@@ -104,6 +105,19 @@ export function ModelSheet({
         </div>
       )}
 
+      {/* ── Universal "view in 3D" — works on 100% of devices, no ARCore/
+          Scene Viewer dependency. The reliable counterpart to AR: rotate,
+          zoom, inspect at real size, in real colour, fullscreen. ── */}
+      {!arStarted && (
+        <button className="view3d-btn" onClick={onView3D}>
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+            <path d="m3.27 6.96 8.73 5.05 8.73-5.05" /><path d="M12 22.08V12" />
+          </svg>
+          Рассмотреть в 3D
+        </button>
+      )}
+
       {arSupported === false && (
         <div className="ar-not-supported">
           <div className="ar-ns-text">
@@ -113,8 +127,8 @@ export function ModelSheet({
               <line x1="12" y1="16" x2="12.01" y2="16" />
             </svg>
             <div>
-              <p className="ar-ns-title">AR работает только на смартфоне</p>
-              <p className="ar-ns-sub">Отсканируйте QR-код телефоном — откроется сразу на эту страницу</p>
+              <p className="ar-ns-title">Камера AR — только на смартфоне</p>
+              <p className="ar-ns-sub">3D-просмотр работает и здесь. Для AR — отсканируйте QR телефоном</p>
             </div>
           </div>
           <QrToPhone url={window.location.href} size={112} />
