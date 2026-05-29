@@ -30,12 +30,12 @@ import type { ModelViewerElement } from "@google/model-viewer";
 import type { Product, Discount } from "../types";
 import "@google/model-viewer";
 
-// Versioned MODEL FILENAME (not a query string). Scene Viewer can mishandle a
-// `?query` in the file URL, and a fresh filename also dodges any stale cache.
-// Bump when /public/models/*.glb change (and create matching x.vN.glb copies).
-const MODEL_VERSION = "6";
-function withVersion(url: string) {
-  return url.replace(/\.(glb|usdz)(\?.*)?$/i, `.v${MODEL_VERSION}.$1`);
+// Bump when /public/models/*.glb change OR after a bad-file deploy — invalidates
+// Scene Viewer's per-URL device cache (which can pin an old broken GLB).
+const MODEL_CACHE_BUST = "8";
+function bust(url: string) {
+  if (!url) return url;
+  return url + (url.includes("?") ? "&" : "?") + "v=" + MODEL_CACHE_BUST;
 }
 
 function sellerName(slug: string) {
@@ -213,8 +213,8 @@ export function ModelPage() {
         <model-viewer
           ref={viewerRef}
           id="ar-viewer"
-          src={product.model_url?.startsWith("pending:") ? undefined : withVersion(product.model_url)}
-          ios-src={product.model_url?.startsWith("pending:") || !product.model_url ? undefined : withVersion(product.model_url.replace(/\.glb(\?.*)?$/i, ".usdz"))}
+          src={product.model_url?.startsWith("pending:") ? undefined : bust(product.model_url)}
+          ios-src={product.model_url?.startsWith("pending:") || !product.model_url ? undefined : bust(product.model_url.replace(/\.glb(\?.*)?$/i, ".usdz"))}
           ar=""
           ar-modes="webxr scene-viewer quick-look"
           ar-scale="fixed"
