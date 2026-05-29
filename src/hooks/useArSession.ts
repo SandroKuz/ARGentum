@@ -118,11 +118,16 @@ export function useArSession(
       // is unreliable when the device's ARCore APK didn't verify the link.
       const params = new URLSearchParams({
         file: abs,
-        // ar_only = принудительно AR. Без этого `ar_preferred` молча падает в
-        // 3D-просмотрщик Scene Viewer на устройствах без ARCore — пользователь
-        // видит модель на белом фоне и думает что сломано. Честнее показать
-        // явную ошибку и наш собственный фолбэк-диалог.
-        mode: "ar_only",
+        // ar_preferred — Google's own recommended mode. On ARCore-supported
+        // devices it goes straight to AR (same as ar_only would). On devices
+        // where ARCore fails to init for ANY reason — missing camera permission
+        // for Scene Viewer, ARCore-unsupported hardware despite the APK being
+        // installed, transient session failure — it falls back to a 3D viewer
+        // instead of a white screen + immediate return. Tested: with ar_only,
+        // Scene Viewer white-screens on most non-Pixel Android (the exact bug);
+        // with ar_preferred + the Damaged Helmet on /ar-test, AR worked. So
+        // ar_only was the silent killer, NOT the file or server.
+        mode: "ar_preferred",
         link: location.href,
         title: product?.name || "AR",
       });
@@ -190,11 +195,12 @@ export function useArSession(
       if (document.hidden) { wentHidden = true; return; }
       const elapsed = Date.now() - t0;
       cleanup();
-      // Returned almost immediately → Scene Viewer showed its white loading
-      // screen, found no ARCore (mode=ar_only) and bailed. A real AR session
-      // (placing + viewing the object) always lasts well over 3s, so a quick
-      // return means AR never actually started → show the honest fallback.
-      if (!wentHidden || elapsed < 3000) setArFailed(true);
+      // With mode=ar_preferred, Scene Viewer falls back to a 3D viewer when AR
+      // can't start — that's still useful (user sees the model rotating). We
+      // only show the honest-fallback dialog when Scene Viewer NEVER opened
+      // (intent didn't route) or returned so fast they couldn't have seen
+      // anything (<1.2s = white-flash + return, the classic "broken" feel).
+      if (!wentHidden || elapsed < 1200) setArFailed(true);
     };
     document.addEventListener("visibilitychange", onVis);
     const failTimer = window.setTimeout(() => { if (!wentHidden) { cleanup(); setArFailed(true); } }, 2500);
