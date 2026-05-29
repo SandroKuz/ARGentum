@@ -192,29 +192,50 @@ function ScanMark({ fill, accent }: { fill: string; accent: string }) {
   );
 }
 
-/** Variant 7 — ★ DEFAULT — THE BRAND MARK ★ "Portal".
- *  Designer-panel convergent pick, refined to world-class craft.
- *  A true-semicircle doorway/threshold (architectural = timeless, vs a
- *  parabola which reads cheap) + a Living-Coral soft-box object placed
- *  inside (founder A/B pick "B": neutral/universal — does not narrow the
- *  brand to furniture; max 16px legibility; no "pill/tombstone" misread
- *  that the earlier bar shape risked). One idea, geometric, one-
- *  colour- & dark-safe, holds at 16px. Premium "dimensional" treatment
- *  lives in public/logo-hero.svg (marketing only — never the core mark;
- *  no unicorn brand ships a 3D render as its logo). */
-function PortalMark({ fill, accent }: { fill: string; accent: string }) {
+/** Variant 7 — ★ DEFAULT — THE BRAND MARK ★ "Portal" v3 (Gradient Portal).
+ *  Diagonal gradient frame (coral top-left → dark) + arch portal cutout (evenodd).
+ *  Gradient beam traces AR-object trajectory. Coral sphere = placed object.
+ *  3 elements, 4 encoded ideas: frame/portal · gradient energy · beam/motion · placed object.
+ *  Self-contained gradients (ignores fill/accent props — gradient is canonical).
+ *  Works on any background. Premium dimensional version: public/logo-hero.svg. */
+function PortalMark({ fill: _fill, accent: _accent }: { fill: string; accent: string }) {
   return (
-    <g>
-      <path
-        d="M28,84 L28,46 A22,22 0 0 1 72,46 L72,84"
-        fill="none"
-        stroke={fill}
-        strokeWidth="11"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <rect x="40" y="58" width="20" height="22" rx="4.5" fill={accent} />
-    </g>
+    <>
+      <defs>
+        <linearGradient id="pm-fg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%"   stopColor="#ff6f61"/>
+          <stop offset="28%"  stopColor="#3d1f1a"/>
+          <stop offset="100%" stopColor="#1a1a22"/>
+        </linearGradient>
+        <linearGradient id="pm-bg" gradientUnits="userSpaceOnUse" x1="30" y1="79" x2="56" y2="44">
+          <stop offset="0%"   stopColor="#ff6f61" stopOpacity="0"/>
+          <stop offset="100%" stopColor="#ff6f61" stopOpacity="0.48"/>
+        </linearGradient>
+        <radialGradient id="pm-sg" cx="36%" cy="30%" r="68%">
+          <stop offset="0%"   stopColor="#ff9a84"/>
+          <stop offset="100%" stopColor="#e8432f"/>
+        </radialGradient>
+        <filter id="pm-gf" x="-90%" y="-90%" width="280%" height="280%">
+          <feGaussianBlur stdDeviation="5.5" result="b"/>
+          <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <clipPath id="pm-pc">
+          <path d="M28,84 L28,46 A22,22 0 0 1 72,46 L72,84 Z"/>
+        </clipPath>
+      </defs>
+      {/* Gradient frame with arch portal cutout */}
+      <path fill="url(#pm-fg)" fillRule="evenodd"
+            d="M18,0 H82 Q100,0 100,18 V82 Q100,100 82,100 H18 Q0,100 0,82 V18 Q0,0 18,0 Z
+               M28,84 L28,46 A22,22 0 0 1 72,46 L72,84 Z"/>
+      {/* Beam: AR-object trajectory through portal */}
+      <line x1="30" y1="79" x2="56" y2="44"
+            stroke="url(#pm-bg)" strokeWidth="3" strokeLinecap="round"
+            clipPath="url(#pm-pc)"/>
+      {/* Coral AR sphere with glow */}
+      <g filter="url(#pm-gf)">
+        <circle cx="60" cy="40" r="10" fill="url(#pm-sg)"/>
+      </g>
+    </>
   );
 }
 
