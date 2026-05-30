@@ -123,6 +123,8 @@ export function ModelPage() {
   const { t } = useLocale();
   // Photo-first mode: show product photo before launching AR/3D
   const [photoMode, setPhotoMode] = useState(true);
+  // When switching from photo to 3D view, request fullscreen after render
+  const pendingView3D = useRef(false);
   const [depthSupported, setDepthSupported] = useState(false);
   const [modelReady, setModelReady] = useState(false);
   const [modelError, setModelError] = useState(false);
@@ -142,6 +144,18 @@ export function ModelPage() {
       setDepthSupported(isChromiumAndroid);
     }).catch(() => {});
   }, []);
+
+  // After switching from photoMode to 3D view, request fullscreen once viewer mounts
+  useEffect(() => {
+    if (!photoMode && pendingView3D.current) {
+      pendingView3D.current = false;
+      const el = viewerRef.current;
+      if (!el) return;
+      const req = el.requestFullscreen?.bind(el)
+        ?? (el as unknown as { webkitRequestFullscreen?: () => Promise<void> }).webkitRequestFullscreen?.bind(el);
+      if (req) Promise.resolve(req()).catch(() => {});
+    }
+  }, [photoMode]);
 
   // Track 3D load so the viewer never sits as a blank box.
   useEffect(() => {
@@ -253,7 +267,7 @@ export function ModelPage() {
           product={product}
           backUrl={backUrl}
           onTryAR={() => { setPhotoMode(false); handleArStart(); }}
-          onView3D={() => { setPhotoMode(false); handleView3D(); }}
+          onView3D={() => { pendingView3D.current = true; setPhotoMode(false); }}
         />
       </div>
     );
@@ -507,7 +521,6 @@ export function ModelPage() {
           onInquiry={() => setSheet("inquiry")}
           onMaterialFacts={() => setSheet("material-facts")}
           onAiGuide={() => handleAiDesigner(product.name, product.category)}
-          onView3D={handleView3D}
           showBeforeAfter={showBeforeAfter}
           onToggleBeforeAfter={() => setShowBeforeAfter(v => !v)}
         />

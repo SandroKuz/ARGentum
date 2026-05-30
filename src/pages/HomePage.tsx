@@ -68,7 +68,7 @@ const IconArrowDown = ({ s }: IconProps) => (
 
 const BENEFITS: { stat?: string; title: string; sub: string; photo?: string; tone: string }[] = [
   { stat: "75%",    title: "хотят примерить до покупки", sub: "таков спрос в 2026-м",       tone: "#2563eb" },
-  { stat: "15 сек", title: "и предмет у тебя в комнате", sub: "без приложений и замерщика", tone: "#f97316" },
+  { stat: "0",      title: "приложений — работает прямо в браузере", sub: "наведи камеру телефона", tone: "#f97316" },
   {                 title: "Видишь предмет у себя",      sub: "ещё до оплаты",              tone: "#16a34a" },
   { stat: "∞",      title: "примерок без лимита",        sub: "цвет · размер · место",      tone: "#9333ea" },
 ];
@@ -248,7 +248,7 @@ function HeroStage() {
         />
       )}
       <div className="hx-chip hx-chip--tl">
-        <span className="hx-chip-dot" />WebXR · live
+        <span className="hx-chip-dot" />WebAR · live
       </div>
       <div className="hx-chip hx-chip--br" key={idx}>
         <span className="hx-chip-dot hx-chip-dot--blue" />{current.label}
@@ -379,7 +379,7 @@ export function HomePage() {
         <div className="hx-hero-body">
           <div className="hx-hero-copy">
             <div className="hx-eyebrow-pill">
-              <span className="hx-eyebrow-pill-dot" />WebAR · без приложений
+              <span className="hx-eyebrow-pill-dot" />Дополненная реальность · прямо в браузере
             </div>
             <h1 className="hx-title">
               Сначала примерь.<br /><em>Потом купи.</em>
@@ -424,21 +424,6 @@ export function HomePage() {
         </a>
       </section>
 
-      {/* ═══════════════ FEATURE STRIP — trust chips ═══════════════ */}
-      <div className="hx-feature-strip" role="list">
-        {[
-          { dot: true,  label: "WebAR — без приложений" },
-          { dot: false, label: "15 сек до примерки" },
-          { dot: false, label: "Любой предмет интерьера" },
-          { dot: false, label: "Беларусь · доставка" },
-          { dot: false, label: "BePaid · безопасно" },
-        ].map((f, i) => (
-          <span key={i} className="hx-feature-chip" role="listitem">
-            {f.dot && <span className="hx-feature-chip-dot" />}
-            {f.label}
-          </span>
-        ))}
-      </div>
       <div className="hx-section-divider" aria-hidden />
 
       {/* ═══════════════ TRY YOUR OWN — viral hook, featured high ═══════════════ */}

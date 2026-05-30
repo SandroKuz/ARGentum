@@ -16,7 +16,6 @@ interface Props {
   onInquiry: () => void;
   onMaterialFacts: () => void;
   onAiGuide?: () => void;
-  onView3D: () => void;
   showBeforeAfter: boolean;
   onToggleBeforeAfter: () => void;
 }
@@ -26,7 +25,7 @@ const AR_HINT_KEY = "ar_hint_seen";
 export function ModelSheet({
   product, discount,
   arStarted, arSupported, arLoading, arPlacement, onArStart, onArPlacementChange,
-  onMeasure, onInquiry, onMaterialFacts, onAiGuide, onView3D, showBeforeAfter, onToggleBeforeAfter,
+  onMeasure, onInquiry, onMaterialFacts, onAiGuide, showBeforeAfter, onToggleBeforeAfter,
 }: Props) {
   // First-visit hint: show pulsing tooltip under AR button until user taps it
   const [showArHint, setShowArHint] = useState(false);
@@ -54,7 +53,7 @@ export function ModelSheet({
       {/* ── Guided AI mode — surfaced prominently ── */}
       {onAiGuide && !arStarted && (
         <button className="ai-guide-btn" onClick={onAiGuide}>
-          <span className="ai-guide-sparkle">✦</span>
+          <svg className="ai-guide-sparkle" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 17l-6.2 4.3 2.4-7.4L2 9.4h7.6z"/></svg>
           <span className="ai-guide-text">
             <span className="ai-guide-title">Подобрать под мою комнату</span>
             <span className="ai-guide-sub">AI объяснит, почему этот вариант вам подойдёт</span>
@@ -84,7 +83,7 @@ export function ModelSheet({
             )}
             <span className="ar-cta-label">
               <span className="ar-cta-main">{arLoading ? "Загрузка..." : arSupported === null ? "Проверяем AR..." : "Примерить в моей комнате"}</span>
-              {!arLoading && arSupported !== null && <span className="ar-cta-sub">наведи камеру — без приложения</span>}
+              {!arLoading && arSupported !== null && <span className="ar-cta-sub">наведи камеру на стену или пол</span>}
             </span>
           </button>
 
@@ -100,18 +99,6 @@ export function ModelSheet({
         </div>
       )}
 
-      {/* ── Universal "view in 3D" — works on 100% of devices, no ARCore/
-          Scene Viewer dependency. The reliable counterpart to AR: rotate,
-          zoom, inspect at real size, in real colour, fullscreen. ── */}
-      {!arStarted && (
-        <button className="view3d-btn" onClick={onView3D}>
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
-            <path d="m3.27 6.96 8.73 5.05 8.73-5.05" /><path d="M12 22.08V12" />
-          </svg>
-          Рассмотреть в 3D
-        </button>
-      )}
 
       {arSupported === false && (
         <div className="ar-not-supported">
