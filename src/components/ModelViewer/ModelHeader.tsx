@@ -1,7 +1,5 @@
 import { Link } from "react-router-dom";
 import { WishlistBtn } from "../WishlistBtn";
-import { ScreenshotBtn } from "../ScreenshotBtn";
-import { formatPrice } from "../../lib/utils";
 import type { Product } from "../../types";
 
 interface Props {
@@ -17,10 +15,7 @@ export function ModelHeader({ product, backUrl }: Props) {
           <path d="M15 18l-6-6 6-6" />
         </svg>
       </Link>
-      <div style={{ display: "flex", gap: 8 }}>
-        <WishlistBtn productId={product.id} />
-        <ScreenshotBtn productName={product.name} productPrice={formatPrice(product.price)} />
-      </div>
+      <WishlistBtn productId={product.id} />
     </header>
   );
 }

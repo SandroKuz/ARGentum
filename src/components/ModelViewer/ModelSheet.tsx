@@ -1,8 +1,6 @@
 import { useEffect, useState } from "react";
-import { DiscountBadge } from "../DiscountBadge";
 import { QuotaBanner } from "../QuotaBanner";
 import { QrToPhone } from "../QrToPhone";
-import { formatPrice } from "../../lib/utils";
 import type { Product, Discount } from "../../types";
 
 interface Props {
@@ -49,14 +47,8 @@ export function ModelSheet({
 
   return (
     <div className="model-sheet">
-      {discount && <DiscountBadge percent={discount.percent} />}
-
       <div className="model-sheet-row">
-        <div className="model-sheet-info">
-          <p className="model-sheet-name">{product.name}</p>
-          {product.manufacturer_name && <p className="model-sheet-sub">{product.manufacturer_name}</p>}
-        </div>
-        <p className="model-sheet-price">{formatPrice(product.price)}</p>
+        <p className="model-sheet-name">{product.name}</p>
       </div>
 
       {/* ── Guided AI mode — surfaced prominently ── */}
@@ -90,7 +82,10 @@ export function ModelSheet({
                 <circle cx="12" cy="12" r="3" />
               </svg>
             )}
-            {arLoading ? "Загрузка..." : arSupported === null ? "Проверяем AR..." : "Примерить в комнате"}
+            <span className="ar-cta-label">
+              <span className="ar-cta-main">{arLoading ? "Загрузка..." : arSupported === null ? "Проверяем AR..." : "Примерить в моей комнате"}</span>
+              {!arLoading && arSupported !== null && <span className="ar-cta-sub">наведи камеру — без приложения</span>}
+            </span>
           </button>
 
           {/* First-visit guided hint — disappears after first tap */}
@@ -135,12 +130,11 @@ export function ModelSheet({
         </div>
       )}
 
-      {/* ── Secondary: узнать цену ── */}
       <button className="inquiry-cta-btn" onClick={onInquiry}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
         </svg>
-        Узнать цену / заказать
+        Хочу этот → узнать как заказать
       </button>
 
       <QuotaBanner />
