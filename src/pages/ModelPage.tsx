@@ -101,7 +101,7 @@ export function ModelPage() {
   type Sheet = "measure" | "inquiry" | "material-facts" | null;
   const [sheet, setSheet] = useState<Sheet>(null);
   const [showBeforeAfter, setShowBeforeAfter] = useState(false);
-  const [arPlacement, setArPlacement] = useState<"floor" | "wall">("wall");
+  const [arPlacement, setArPlacement] = useState<"floor" | "wall">("floor");
   // Buyer-selected tint (null = original GLB colour). Persists for the AR
   // session — propagated into the model-viewer scene graph by useModelTint.
   const [selectedHex, setSelectedHex] = useState<string | null>(null);
@@ -115,7 +115,7 @@ export function ModelPage() {
     showPaywall, setShowPaywall,
     showConfetti, setShowConfetti,
     showScanHint,
-    arFailed, dismissArFailed,
+    arFailed, dismissArFailed, arFailReason,
     handleArStart,
   } = useArSession(product, viewerRef, isReferral);
 
@@ -340,16 +340,14 @@ export function ModelPage() {
           tone-mapping="neutral"
           poster={product.thumbnail_url || undefined}
           style={{ width: "100%", height: "100%", backgroundColor: "#0b0e18" }}
-        >
-          <button slot="ar-button" className="mv-ar-btn" onClick={handleArStart}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M3 7V5a2 2 0 0 1 2-2h2" /><path d="M17 3h2a2 2 0 0 1 2 2v2" />
-              <path d="M21 17v2a2 2 0 0 1-2 2h-2" /><path d="M7 21H5a2 2 0 0 1-2-2v-2" />
-            </svg>
-            {t("product.ar_view")}
-            {depthSupported && <span className="mv-depth-badge">{t("product.depth_badge")}</span>}
-          </button>
-        </model-viewer>
+        />
+
+        {/* In-viewer "Поставить в комнату" duplicated the orange "Примерить в
+            комнате" CTA from ModelSheet — same handleArStart target. Removed:
+            (1) eliminates the orphaned "[] Поставить в комнату Depth AR"
+            render that appeared when slot="ar-button" was unset, (2) makes the
+            orange CTA the sole, unambiguous AR trigger (no slot-vs-onClick
+            edge cases possible), (3) cleaner UX. */}
 
         {!modelReady && !modelError && !product.model_url?.startsWith("pending:") && (
           <div className="model-loading-overlay" aria-hidden>
@@ -408,6 +406,11 @@ export function ModelPage() {
                   </a>
                 )}
               </div>
+              {arFailReason && (
+                <p style={{ marginTop: 14, fontSize: 11, lineHeight: 1.4, color: "rgba(245,247,252,.4)", fontFamily: "monospace", wordBreak: "break-word" }}>
+                  диагностика: {arFailReason}
+                </p>
+              )}
             </div>
           </div>
           );

@@ -29,6 +29,9 @@ export function useArSession(
   // (видно по visibilitychange). На дешёвых Android без ARCore Scene Viewer
   // отказывается запускаться при mode=ar_only → возврат в течение секунды.
   const [arFailed, setArFailed] = useState(false);
+  // Exact reason model-viewer's activateAR() rejected — surfaced in the fallback
+  // dialog so we diagnose the real cause instead of guessing attributes.
+  const [arFailReason, setArFailReason] = useState("");
   const [showPaywall, setShowPaywall] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
   const [showScanHint, setShowScanHint] = useState(false);
@@ -104,15 +107,15 @@ export function useArSession(
     }
 
     const el = viewerRef.current;
-    if (!el) { setArFailed(true); return; }
-    // Always call activateAR() — same as modelviewer.dev / Google. The
-    // `canActivateAR` snapshot is stale-prone (false right after click before
-    // model-viewer has resolved its active AR mode), and gating on it gave
-    // false fallbacks even on the user's Xiaomi where Damaged Helmet just
-    // worked. activateAR() returns a Promise that rejects only when AR is
-    // truly unavailable — that's the honest signal.
+    if (!el) { setArFailReason("viewer ref is null"); setArFailed(true); return; }
+    // Capture model-viewer state at click time + the activateAR rejection
+    // reason. canActivateAR / arModes tell us WHY model-viewer refuses AR.
+    const diag = `can=${el.canActivateAR} modes=${(el as unknown as { arModes?: string }).arModes ?? "?"}`;
     const result = el.activateAR();
-    Promise.resolve(result).catch(() => setArFailed(true));
+    Promise.resolve(result).catch((e) => {
+      setArFailReason(`${diag} · err=${e instanceof Error ? e.message : String(e)}`);
+      setArFailed(true);
+    });
 
     metrica.arStart(product.id, product.category);
     setArStarted(true);
@@ -138,7 +141,7 @@ export function useArSession(
     showPaywall, setShowPaywall,
     showConfetti, setShowConfetti,
     showScanHint,
-    arFailed, dismissArFailed,
+    arFailed, dismissArFailed, arFailReason,
     handleArStart,
   };
 }
