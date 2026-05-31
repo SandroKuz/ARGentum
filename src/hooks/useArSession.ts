@@ -97,7 +97,7 @@ export function useArSession(
   // it and the browser silently blocks the AR launch. So we gate synchronously,
   // launch AR immediately, then record the view in the background.
   const handleArStart = () => {
-    if (!product || arStarted) return;
+    if (!product) return;
 
     // Synchronous quota/paywall gate — no awaits before activateAR.
     if (!quota) {
@@ -107,15 +107,28 @@ export function useArSession(
     }
 
     const el = viewerRef.current;
-    if (!el) { setArFailReason("viewer ref is null"); setArFailed(true); return; }
-    // Capture model-viewer state at click time + the activateAR rejection
-    // reason. canActivateAR / arModes tell us WHY model-viewer refuses AR.
-    const diag = `can=${el.canActivateAR} modes=${(el as unknown as { arModes?: string }).arModes ?? "?"}`;
-    const result = el.activateAR();
-    Promise.resolve(result).catch((e) => {
-      setArFailReason(`${diag} · err=${e instanceof Error ? e.message : String(e)}`);
+    if (!el) { window.alert("AR-диагностика: viewer ref = null"); return; }
+    // TEMP loud diagnostic: an unmissable alert with model-viewer's AR state.
+    // alert() can't be hidden by CSS, cache, or a stale fallback dialog. Tells
+    // us synchronously whether activateAR is even reached and what it reports.
+    const arModes = (el as unknown as { arModes?: string }).arModes;
+    const canAR = el.canActivateAR;
+    let result: Promise<void> | void;
+    try {
+      result = el.activateAR();
+    } catch (e) {
+      window.alert(`AR-диагностика (throw): can=${canAR} modes=${arModes} err=${e instanceof Error ? e.message : String(e)}`);
+      setArFailReason(`throw can=${canAR} modes=${arModes} err=${e instanceof Error ? e.message : String(e)}`);
       setArFailed(true);
-    });
+      return;
+    }
+    Promise.resolve(result)
+      .then(() => { window.alert(`AR-диагностика: activateAR РЕЗОЛВ (без ошибки). can=${canAR} modes=${arModes}`); })
+      .catch((e) => {
+        window.alert(`AR-диагностика (reject): can=${canAR} modes=${arModes} err=${e instanceof Error ? e.message : String(e)}`);
+        setArFailReason(`${canAR}/${arModes} · ${e instanceof Error ? e.message : String(e)}`);
+        setArFailed(true);
+      });
 
     metrica.arStart(product.id, product.category);
     setArStarted(true);
