@@ -75,7 +75,7 @@ export function ModelPage() {
     showPaywall, setShowPaywall,
     showConfetti, setShowConfetti,
     showScanHint,
-    arFailed, dismissArFailed,
+    arFailed, dismissArFailed, arFailReason,
     handleArStart,
   } = useArSession(product, viewerRef, isReferral);
 
@@ -330,6 +330,11 @@ export function ModelPage() {
                   </a>
                 )}
               </div>
+              {arFailReason && (
+                <p style={{ marginTop: 14, fontSize: 11, lineHeight: 1.4, color: "rgba(245,247,252,.4)", fontFamily: "monospace", wordBreak: "break-word" }}>
+                  диагностика: {arFailReason}
+                </p>
+              )}
             </div>
           </div>
           );
