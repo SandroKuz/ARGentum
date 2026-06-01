@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useParams, useSearchParams, useNavigate } from "react-router-dom";
+import { useParams, useSearchParams, useNavigate, Link } from "react-router-dom";
 import { getProduct, getSimilarProducts, getProductColors, type ProductColorRow } from "../lib/api";
 import { metrica } from "../lib/metrica";
 import { useLocale } from "../hooks/useLocale";
@@ -42,6 +42,46 @@ function rev(url: string) {
 
 function sellerName(slug: string) {
   return slug.replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+}
+
+/* ── Photo-first landing — "Пришел, увидел, купил" ── */
+function PhotoHero({
+  product, backUrl, onTryAR, onView3D,
+}: { product: Product; backUrl: string; onTryAR: () => void; onView3D: () => void }) {
+  return (
+    <div className="ph-hero">
+      <Link to={backUrl} className="ph-back" aria-label="Назад">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M15 18l-6-6 6-6" />
+        </svg>
+      </Link>
+      <div className="ph-photo-wrap">
+        {product.thumbnail_url
+          ? <img src={product.thumbnail_url} alt={product.name} className="ph-photo" />
+          : <div className="ph-photo-placeholder">
+              <svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.15)" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" />
+              </svg>
+            </div>}
+        <span className="ph-ar-badge">WebAR</span>
+      </div>
+      <div className="ph-info">
+        <h1 className="ph-name">{product.name}</h1>
+        <p className="ph-tagline">Посмотри как впишется — до покупки</p>
+        <button className="ph-cta-primary" onClick={onTryAR}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+          Примерить в AR
+        </button>
+        <button className="ph-cta-secondary" onClick={onView3D}>
+          Посмотреть в 3D
+        </button>
+        <p className="ph-hint">Без приложений · наведи камеру телефона</p>
+      </div>
+    </div>
+  );
 }
 
 export function ModelPage() {
@@ -182,11 +222,31 @@ export function ModelPage() {
   const backUrl = `/doors/${product.category}`;
   const inAr = arStatus === "scanning" || arStatus === "placed";
 
+  // Photo-first landing — show before triggering AR/3D
+  if (photoMode && !autoAr) {
+    return (
+      <div className="page model-page">
+        <MetaTags
+          title={product.name}
+          description={`${product.name} — примерьте в AR у себя дома, без приложений. ARdesign — WebAR примерка в браузере.`}
+          image={`https://ardesign.by/og/product/${product.id}.svg`}
+          url={`https://ardesign.by/model/${product.id}`}
+        />
+        <PhotoHero
+          product={product}
+          backUrl={backUrl}
+          onTryAR={() => { setPhotoMode(false); handleArStart(); }}
+          onView3D={() => { pendingView3D.current = true; setPhotoMode(false); }}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="page model-page">
       <MetaTags
         title={product.name}
-        description={`${product.name} — примерьте в AR у себя дома. ${product.width_mm}×${product.height_mm}мм. ${formatPrice(product.price)}. ARdesign`}
+        description={`${product.name} — примерьте в AR у себя дома, без приложений. ARdesign — WebAR примерка в браузере.`}
         // Dynamic OG card with name + dims + price; falls back gracefully on
         // platforms that strip SVG (VK/TG) until we ship Sharp+R2 PNG cache.
         image={`https://ardesign.by/og/product/${product.id}.svg`}
@@ -442,7 +502,6 @@ export function ModelPage() {
           onInquiry={() => setSheet("inquiry")}
           onMaterialFacts={() => setSheet("material-facts")}
           onAiGuide={() => handleAiDesigner(product.name, product.category)}
-          onView3D={handleView3D}
           showBeforeAfter={showBeforeAfter}
           onToggleBeforeAfter={() => setShowBeforeAfter(v => !v)}
         />

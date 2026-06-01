@@ -27,24 +27,24 @@ export interface CategoryInfo {
  */
 export const ALL_CATEGORIES: CategoryInfo[] = [
   // ── Doors ──
-  { slug: "entrance",  ru: "Входные двери",        short: "Входная",   group: "doors",    emoji: "🚪" },
-  { slug: "interior",  ru: "Межкомнатные двери",   short: "Межком.",   group: "doors",    emoji: "🚪" },
+  { slug: "entrance",  ru: "Входные двери",        short: "Входная",   group: "doors"    },
+  { slug: "interior",  ru: "Межкомнатные двери",   short: "Межком.",   group: "doors"    },
 
   // ── Interior furniture & fittings ──
-  { slug: "furniture", ru: "Мебель",                short: "Мебель",   group: "interior", emoji: "🛋️" },
-  { slug: "lighting",  ru: "Освещение",             short: "Свет",     group: "interior", emoji: "💡" },
-  { slug: "bathroom",  ru: "Сантехника",            short: "Ванная",   group: "interior", emoji: "🛁" },
-  { slug: "kitchen",   ru: "Кухонная мебель",       short: "Кухня",    group: "interior", emoji: "🍳" },
-  { slug: "bedroom",   ru: "Мебель для спальни",    short: "Спальня",  group: "interior", emoji: "🛏️" },
-  { slug: "office",    ru: "Офисная мебель",        short: "Офис",     group: "interior", emoji: "💼" },
-  { slug: "decor",     ru: "Декор",                  short: "Декор",   group: "interior", emoji: "🖼️" },
+  { slug: "furniture", ru: "Мебель",                short: "Мебель",   group: "interior" },
+  { slug: "lighting",  ru: "Освещение",             short: "Свет",     group: "interior" },
+  { slug: "bathroom",  ru: "Сантехника",            short: "Ванная",   group: "interior" },
+  { slug: "kitchen",   ru: "Кухонная мебель",       short: "Кухня",    group: "interior" },
+  { slug: "bedroom",   ru: "Мебель для спальни",    short: "Спальня",  group: "interior" },
+  { slug: "office",    ru: "Офисная мебель",        short: "Офис",     group: "interior" },
+  { slug: "decor",     ru: "Декор",                  short: "Декор",   group: "interior" },
 
   // ── Exterior + landscape ──
-  { slug: "outdoor",   ru: "Садовая мебель",        short: "Сад",      group: "exterior", emoji: "⛱️" },
-  { slug: "stairs",    ru: "Лестницы",              short: "Лестница", group: "exterior", emoji: "🪜" },
-  { slug: "fence",     ru: "Заборы и ограждения",   short: "Забор",    group: "exterior", emoji: "🚧" },
-  { slug: "windows",   ru: "Окна",                  short: "Окна",     group: "exterior", emoji: "🪟" },
-  { slug: "gate",      ru: "Ворота",                short: "Ворота",   group: "exterior", emoji: "🏡" },
+  { slug: "outdoor",   ru: "Садовая мебель",        short: "Сад",      group: "exterior" },
+  { slug: "stairs",    ru: "Лестницы",              short: "Лестница", group: "exterior" },
+  { slug: "fence",     ru: "Заборы и ограждения",   short: "Забор",    group: "exterior" },
+  { slug: "windows",   ru: "Окна",                  short: "Окна",     group: "exterior" },
+  { slug: "gate",      ru: "Ворота",                short: "Ворота",   group: "exterior" },
 ];
 
 /** Constant-time slug lookup. */

@@ -68,7 +68,7 @@ const IconArrowDown = ({ s }: IconProps) => (
 
 const BENEFITS: { stat?: string; title: string; sub: string; photo?: string; tone: string }[] = [
   { stat: "75%",    title: "хотят примерить до покупки", sub: "таков спрос в 2026-м",       tone: "#2563eb" },
-  { stat: "15 сек", title: "и предмет у тебя в комнате", sub: "без приложений и замерщика", tone: "#f97316" },
+  { stat: "0",      title: "приложений — работает прямо в браузере", sub: "наведи камеру телефона", tone: "#f97316" },
   {                 title: "Видишь предмет у себя",      sub: "ещё до оплаты",              tone: "#16a34a" },
   { stat: "∞",      title: "примерок без лимита",        sub: "цвет · размер · место",      tone: "#9333ea" },
 ];
@@ -248,7 +248,7 @@ function HeroStage() {
         />
       )}
       <div className="hx-chip hx-chip--tl">
-        <span className="hx-chip-dot" />WebXR · live
+        <span className="hx-chip-dot" />WebAR · live
       </div>
       <div className="hx-chip hx-chip--br" key={idx}>
         <span className="hx-chip-dot hx-chip-dot--blue" />{current.label}
@@ -352,6 +352,8 @@ export function HomePage() {
       {/* ═══════════════ HERO — cinematic spatial showroom ═══════════════ */}
       <section className="hx-hero" ref={heroRef}>
         <div className="hx-hero-mesh" aria-hidden />
+        <div className="hx-hero-blob3" aria-hidden />
+        <div className="hx-grid-floor" aria-hidden />
         <ParticleField className="hx-particles" />
         <div className="hx-hero-grain" aria-hidden />
 
@@ -376,6 +378,9 @@ export function HomePage() {
 
         <div className="hx-hero-body">
           <div className="hx-hero-copy">
+            <div className="hx-eyebrow-pill">
+              <span className="hx-eyebrow-pill-dot" />Дополненная реальность · прямо в браузере
+            </div>
             <h1 className="hx-title">
               Сначала примерь.<br /><em>Потом купи.</em>
             </h1>
@@ -404,13 +409,22 @@ export function HomePage() {
             <p className="hx-hint">{t("home.hint_no_reg")}</p>
           </div>
 
-          <div className="hx-stage-tilt"><HeroStage /></div>
+          <div className="hx-stage-tilt" style={{ position: "relative" }}>
+            <div className="hx-scan-tl" aria-hidden />
+            <div className="hx-scan-tr" aria-hidden />
+            <div className="hx-scan-bl" aria-hidden />
+            <div className="hx-scan-br" aria-hidden />
+            <div className="hx-scan-line" aria-hidden />
+            <HeroStage />
+          </div>
         </div>
 
         <a href="#own" className="hx-scroll-cue" aria-label="Листай вниз">
           <span>листай</span><IconArrowDown s={16} />
         </a>
       </section>
+
+      <div className="hx-section-divider" aria-hidden />
 
       {/* ═══════════════ TRY YOUR OWN — viral hook, featured high ═══════════════ */}
       <section className="hx-own hx-own--feature" id="own">
