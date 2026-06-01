@@ -18,6 +18,7 @@ export function useArSession(
   product: Product | null,
   viewerRef: React.RefObject<ModelViewerElement | null>,
   isReferral: boolean,
+  arProxyRef?: React.RefObject<HTMLButtonElement | null>,
 ) {
   const { quota, refreshQuota } = useSession();
   const [arStatus, setArStatus] = useState<ArStatus>("idle");
@@ -108,20 +109,25 @@ export function useArSession(
 
     const el = viewerRef.current;
     if (!el) { setArFailReason("viewer ref is null"); setArFailed(true); return; }
-    // model-viewer 4.x: activateAR() resolves silently (no throw, no reject)
-    // when canActivateAR is false, so we also gate on the resolved AR mode.
-    // If model-viewer can't activate, we fall straight to the honest 3D dialog.
-    const canAR = el.canActivateAR;
-    if (!canAR) {
-      setArFailReason(`canActivateAR=false · modes=${(el as unknown as { arModes?: string }).arModes ?? "?"}`);
-      setArFailed(true);
-      return;
+    // Trigger AR via the hidden slot="ar-button" inside <model-viewer> rather
+    // than calling activateAR() directly. model-viewer attaches its own click
+    // handler to that slot with internal smart timing (wait-for-load, resolve
+    // active AR mode, dispatch within the user gesture). Calling activateAR()
+    // straight from a button OUTSIDE the viewer (our orange CTA) silently
+    // no-ops when the AR mode isn't resolved yet — exactly the bug the user
+    // hit on his Xiaomi while /ar-test (slotted button) worked. modelviewer.dev
+    // itself uses this slot-click pattern.
+    const proxy = arProxyRef?.current;
+    if (proxy) {
+      proxy.click();
+    } else {
+      // Fallback if proxy not mounted: best-effort direct call.
+      const result = el.activateAR();
+      Promise.resolve(result).catch((e) => {
+        setArFailReason(`activateAR rejected · ${e instanceof Error ? e.message : String(e)}`);
+        setArFailed(true);
+      });
     }
-    const result = el.activateAR();
-    Promise.resolve(result).catch((e) => {
-      setArFailReason(`activateAR rejected · ${e instanceof Error ? e.message : String(e)}`);
-      setArFailed(true);
-    });
 
     metrica.arStart(product.id, product.category);
     setArStarted(true);

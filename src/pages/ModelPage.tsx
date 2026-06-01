@@ -52,6 +52,7 @@ export function ModelPage() {
   const isReferral = Boolean(sellerSlug);
   const navigate = useNavigate();
   const viewerRef = useRef<ModelViewerElement | null>(null);
+  const arProxyRef = useRef<HTMLButtonElement | null>(null);
 
   const [product, setProduct] = useState<Product | null>(null);
   const [discount, setDiscount] = useState<Discount | null>(null);
@@ -77,7 +78,7 @@ export function ModelPage() {
     showScanHint,
     arFailed, dismissArFailed, arFailReason,
     handleArStart,
-  } = useArSession(product, viewerRef, isReferral);
+  } = useArSession(product, viewerRef, isReferral, arProxyRef);
 
   const { aiState, setAiState, aiRec, handleAiDesigner } = useAiDesigner();
   const { t } = useLocale();
@@ -247,14 +248,21 @@ export function ModelPage() {
           tone-mapping="neutral"
           poster={product.thumbnail_url || undefined}
           style={{ width: "100%", height: "100%", backgroundColor: "#0b0e18" }}
-        />
-
-        {/* In-viewer "Поставить в комнату" duplicated the orange "Примерить в
-            комнате" CTA from ModelSheet — same handleArStart target. Removed:
-            (1) eliminates the orphaned "[] Поставить в комнату Depth AR"
-            render that appeared when slot="ar-button" was unset, (2) makes the
-            orange CTA the sole, unambiguous AR trigger (no slot-vs-onClick
-            edge cases possible), (3) cleaner UX. */}
+        >
+          {/* Hidden slot="ar-button" so model-viewer attaches its OWN
+              click→activateAR handler with all its internal timing logic
+              (wait for model load, resolve active AR mode, launch within the
+              user gesture). The visible orange "Примерить в комнате" CTA in
+              ModelSheet programmatically clicks this proxy → AR launches via
+              model-viewer's path, the same one modelviewer.dev uses. */}
+          <button
+            slot="ar-button"
+            ref={arProxyRef}
+            style={{ display: "none" }}
+            aria-hidden="true"
+            tabIndex={-1}
+          />
+        </model-viewer>
 
         {!modelReady && !modelError && !product.model_url?.startsWith("pending:") && (
           <div className="model-loading-overlay" aria-hidden>
