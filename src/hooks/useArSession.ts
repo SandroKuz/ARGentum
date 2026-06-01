@@ -108,26 +108,31 @@ export function useArSession(
     }
 
     const el = viewerRef.current;
-    if (!el) { setArFailReason("viewer ref is null"); setArFailed(true); return; }
-    // Trigger AR via the hidden slot="ar-button" inside <model-viewer> rather
-    // than calling activateAR() directly. model-viewer attaches its own click
-    // handler to that slot with internal smart timing (wait-for-load, resolve
-    // active AR mode, dispatch within the user gesture). Calling activateAR()
-    // straight from a button OUTSIDE the viewer (our orange CTA) silently
-    // no-ops when the AR mode isn't resolved yet — exactly the bug the user
-    // hit on his Xiaomi while /ar-test (slotted button) worked. modelviewer.dev
-    // itself uses this slot-click pattern.
+    if (!el) { window.alert("AR-диагностика: viewer ref = null"); return; }
     const proxy = arProxyRef?.current;
+    const canAR = el.canActivateAR;
+    const arModes = (el as unknown as { arModes?: string }).arModes;
+    const loaded = (el as unknown as { loaded?: boolean }).loaded;
+    // Try slot proxy first (model-viewer's own AR handler with smart timing),
+    // then fall back to direct activateAR(). Loud alert at each step so we
+    // see exactly which path the user's device hits.
     if (proxy) {
+      window.alert(`AR-диагностика: кликаю slot-proxy. loaded=${loaded} can=${canAR} modes=${arModes}`);
       proxy.click();
-    } else {
-      // Fallback if proxy not mounted: best-effort direct call.
-      const result = el.activateAR();
-      Promise.resolve(result).catch((e) => {
-        setArFailReason(`activateAR rejected · ${e instanceof Error ? e.message : String(e)}`);
+      // No way to know synchronously if model-viewer reacted; we'll see in
+      // the next 2s either Scene Viewer opens or nothing. If nothing — user
+      // taps again and we get another alert.
+      return;
+    }
+    window.alert(`AR-диагностика: proxy=null, прямой activateAR. loaded=${loaded} can=${canAR} modes=${arModes}`);
+    const result = el.activateAR();
+    Promise.resolve(result)
+      .then(() => window.alert(`AR-диагностика: activateAR резолв. can=${el.canActivateAR}`))
+      .catch((e) => {
+        window.alert(`AR-диагностика: activateAR reject. ${e instanceof Error ? e.message : String(e)}`);
+        setArFailReason(String(e));
         setArFailed(true);
       });
-    }
 
     metrica.arStart(product.id, product.category);
     setArStarted(true);

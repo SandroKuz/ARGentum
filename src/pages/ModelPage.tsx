@@ -255,10 +255,13 @@ export function ModelPage() {
               user gesture). The visible orange "Примерить в комнате" CTA in
               ModelSheet programmatically clicks this proxy → AR launches via
               model-viewer's path, the same one modelviewer.dev uses. */}
+          {/* Visible (transparent) so model-viewer's shadow-DOM slot mechanism
+              binds its handler. display:none excludes from the slot and the
+              handler never attached → proxy.click() did nothing. */}
           <button
             slot="ar-button"
             ref={arProxyRef}
-            style={{ display: "none" }}
+            style={{ position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0, background: "transparent", border: "none", pointerEvents: "none" }}
             aria-hidden="true"
             tabIndex={-1}
           />
