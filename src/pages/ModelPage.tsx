@@ -81,25 +81,9 @@ export function ModelPage() {
 
   const { aiState, setAiState, aiRec, handleAiDesigner } = useAiDesigner();
   const { t } = useLocale();
-  const [depthSupported, setDepthSupported] = useState(false);
   const [modelReady, setModelReady] = useState(false);
   const [modelError, setModelError] = useState(false);
   const [modelErrInfo, setModelErrInfo] = useState("");
-
-  // Detect WebXR Depth API (Chrome Android 90+)
-  useEffect(() => {
-    const xr = (navigator as Navigator & { xr?: { isSessionSupported: (mode: string) => Promise<boolean> } }).xr;
-    if (!xr?.isSessionSupported) return;
-    xr.isSessionSupported("immersive-ar").then((supported: boolean) => {
-      if (!supported) return;
-      // Depth-sensing is only detectable at session-request time; we optimistically
-      // enable xr-environment on Chromium-based browsers (where depth-sensing ships)
-      const ua = navigator.userAgent;
-      const isChromiumAndroid = /Android/.test(ua) && /Chrome\/(\d+)/.test(ua)
-        && parseInt((/Chrome\/(\d+)/.exec(ua) ?? ["0", "0"])[1], 10) >= 90;
-      setDepthSupported(isChromiumAndroid);
-    }).catch(() => {});
-  }, []);
 
   // Track 3D load so the viewer never sits as a blank box.
   useEffect(() => {
@@ -248,10 +232,9 @@ export function ModelPage() {
           src={product.model_url?.startsWith("pending:") ? undefined : rev(product.model_url)}
           ios-src={product.model_url?.startsWith("pending:") || !product.model_url ? undefined : rev(product.model_url.replace(/\.glb(\?.*)?$/i, ".usdz"))}
           ar=""
-          ar-modes="webxr scene-viewer quick-look"
+          ar-modes="scene-viewer quick-look webxr"
           ar-scale="fixed"
           ar-placement={arPlacement}
-          {...(depthSupported ? { "xr-environment": "" } : {})}
           camera-controls=""
           auto-rotate=""
           auto-rotate-delay="0"

@@ -107,28 +107,21 @@ export function useArSession(
     }
 
     const el = viewerRef.current;
-    if (!el) { window.alert("AR-диагностика: viewer ref = null"); return; }
-    // TEMP loud diagnostic: an unmissable alert with model-viewer's AR state.
-    // alert() can't be hidden by CSS, cache, or a stale fallback dialog. Tells
-    // us synchronously whether activateAR is even reached and what it reports.
-    const arModes = (el as unknown as { arModes?: string }).arModes;
+    if (!el) { setArFailReason("viewer ref is null"); setArFailed(true); return; }
+    // model-viewer 4.x: activateAR() resolves silently (no throw, no reject)
+    // when canActivateAR is false, so we also gate on the resolved AR mode.
+    // If model-viewer can't activate, we fall straight to the honest 3D dialog.
     const canAR = el.canActivateAR;
-    let result: Promise<void> | void;
-    try {
-      result = el.activateAR();
-    } catch (e) {
-      window.alert(`AR-диагностика (throw): can=${canAR} modes=${arModes} err=${e instanceof Error ? e.message : String(e)}`);
-      setArFailReason(`throw can=${canAR} modes=${arModes} err=${e instanceof Error ? e.message : String(e)}`);
+    if (!canAR) {
+      setArFailReason(`canActivateAR=false · modes=${(el as unknown as { arModes?: string }).arModes ?? "?"}`);
       setArFailed(true);
       return;
     }
-    Promise.resolve(result)
-      .then(() => { window.alert(`AR-диагностика: activateAR РЕЗОЛВ (без ошибки). can=${canAR} modes=${arModes}`); })
-      .catch((e) => {
-        window.alert(`AR-диагностика (reject): can=${canAR} modes=${arModes} err=${e instanceof Error ? e.message : String(e)}`);
-        setArFailReason(`${canAR}/${arModes} · ${e instanceof Error ? e.message : String(e)}`);
-        setArFailed(true);
-      });
+    const result = el.activateAR();
+    Promise.resolve(result).catch((e) => {
+      setArFailReason(`activateAR rejected · ${e instanceof Error ? e.message : String(e)}`);
+      setArFailed(true);
+    });
 
     metrica.arStart(product.id, product.category);
     setArStarted(true);
