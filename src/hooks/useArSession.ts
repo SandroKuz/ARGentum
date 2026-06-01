@@ -18,6 +18,7 @@ export function useArSession(
   product: Product | null,
   viewerRef: React.RefObject<ModelViewerElement | null>,
   isReferral: boolean,
+  arProxyRef?: React.RefObject<HTMLButtonElement | null>,
 ) {
   const { quota, refreshQuota } = useSession();
   const [arStatus, setArStatus] = useState<ArStatus>("idle");
@@ -108,25 +109,28 @@ export function useArSession(
 
     const el = viewerRef.current;
     if (!el) { window.alert("AR-диагностика: viewer ref = null"); return; }
-    // TEMP loud diagnostic: an unmissable alert with model-viewer's AR state.
-    // alert() can't be hidden by CSS, cache, or a stale fallback dialog. Tells
-    // us synchronously whether activateAR is even reached and what it reports.
-    const arModes = (el as unknown as { arModes?: string }).arModes;
+    const proxy = arProxyRef?.current;
     const canAR = el.canActivateAR;
-    let result: Promise<void> | void;
-    try {
-      result = el.activateAR();
-    } catch (e) {
-      window.alert(`AR-диагностика (throw): can=${canAR} modes=${arModes} err=${e instanceof Error ? e.message : String(e)}`);
-      setArFailReason(`throw can=${canAR} modes=${arModes} err=${e instanceof Error ? e.message : String(e)}`);
-      setArFailed(true);
+    const arModes = (el as unknown as { arModes?: string }).arModes;
+    const loaded = (el as unknown as { loaded?: boolean }).loaded;
+    // Try slot proxy first (model-viewer's own AR handler with smart timing),
+    // then fall back to direct activateAR(). Loud alert at each step so we
+    // see exactly which path the user's device hits.
+    if (proxy) {
+      window.alert(`AR-диагностика: кликаю slot-proxy. loaded=${loaded} can=${canAR} modes=${arModes}`);
+      proxy.click();
+      // No way to know synchronously if model-viewer reacted; we'll see in
+      // the next 2s either Scene Viewer opens or nothing. If nothing — user
+      // taps again and we get another alert.
       return;
     }
+    window.alert(`AR-диагностика: proxy=null, прямой activateAR. loaded=${loaded} can=${canAR} modes=${arModes}`);
+    const result = el.activateAR();
     Promise.resolve(result)
-      .then(() => { window.alert(`AR-диагностика: activateAR РЕЗОЛВ (без ошибки). can=${canAR} modes=${arModes}`); })
+      .then(() => window.alert(`AR-диагностика: activateAR резолв. can=${el.canActivateAR}`))
       .catch((e) => {
-        window.alert(`AR-диагностика (reject): can=${canAR} modes=${arModes} err=${e instanceof Error ? e.message : String(e)}`);
-        setArFailReason(`${canAR}/${arModes} · ${e instanceof Error ? e.message : String(e)}`);
+        window.alert(`AR-диагностика: activateAR reject. ${e instanceof Error ? e.message : String(e)}`);
+        setArFailReason(String(e));
         setArFailed(true);
       });
 
