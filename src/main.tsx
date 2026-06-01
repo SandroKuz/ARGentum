@@ -4,6 +4,27 @@ import { BrowserRouter } from "react-router-dom";
 import App from "./App";
 import "./index.css";
 
+// Swallow third-party-injected errors that have nothing to do with our code.
+// Known offender: Mi Browser / MIUI WebView injects a "photoMode"-using
+// helper script into pages, and on some MIUI builds the helper references a
+// global that was never defined → ReferenceError that React's ErrorBoundary
+// would otherwise catch and use to blank out the entire product page.
+// We don't fix their bug; we refuse to let it kill our UI.
+const IGNORED_INJECTIONS = /\bphotoMode\b|\bMiuiVideo|MIUI helper|miui_browser/i;
+window.addEventListener("error", (e) => {
+  if (e?.message && IGNORED_INJECTIONS.test(e.message)) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }
+}, true);
+window.addEventListener("unhandledrejection", (e) => {
+  const reason = e?.reason;
+  const msg = typeof reason === "string" ? reason : (reason instanceof Error ? reason.message : "");
+  if (msg && IGNORED_INJECTIONS.test(msg)) {
+    e.preventDefault();
+  }
+});
+
 // Sentry — production error tracking (dynamic import keeps bundle lean)
 if (import.meta.env.PROD && import.meta.env.VITE_SENTRY_DSN) {
   import("@sentry/react").then(Sentry => {
