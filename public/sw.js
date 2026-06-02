@@ -1,5 +1,5 @@
 // ARdesign Service Worker — Cache-first for static assets, network-first for API
-const CACHE = "ardesign-v3";
+const CACHE = "ardesign-v4";
 const STATIC = [
   "/",
   "/manifest.webmanifest",
@@ -65,7 +65,9 @@ self.addEventListener("fetch", (e) => {
     return;
   }
 
-  // HTML navigation — network-first with cached fallback (SPA shell)
+  // HTML navigation — network-first, and DON'T cache the navigation response
+  // (the SPA shell references content-hashed bundles; serving a stale shell
+  // pins old JS). Only fall back to cache when truly offline.
   if (e.request.mode === "navigate") {
     e.respondWith(
       fetch(e.request).catch(() =>
