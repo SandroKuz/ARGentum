@@ -108,31 +108,31 @@ export function useArSession(
     }
 
     const el = viewerRef.current;
-    if (!el) { window.alert("AR-диагностика: viewer ref = null"); return; }
-    const proxy = arProxyRef?.current;
-    const canAR = el.canActivateAR;
-    const arModes = (el as unknown as { arModes?: string }).arModes;
-    const loaded = (el as unknown as { loaded?: boolean }).loaded;
-    // Try slot proxy first (model-viewer's own AR handler with smart timing),
-    // then fall back to direct activateAR(). Loud alert at each step so we
-    // see exactly which path the user's device hits.
-    if (proxy) {
-      window.alert(`AR-диагностика: кликаю slot-proxy. loaded=${loaded} can=${canAR} modes=${arModes}`);
-      proxy.click();
-      // No way to know synchronously if model-viewer reacted; we'll see in
-      // the next 2s either Scene Viewer opens or nothing. If nothing — user
-      // taps again and we get another alert.
-      return;
-    }
-    window.alert(`AR-диагностика: proxy=null, прямой activateAR. loaded=${loaded} can=${canAR} modes=${arModes}`);
-    const result = el.activateAR();
-    Promise.resolve(result)
-      .then(() => window.alert(`AR-диагностика: activateAR резолв. can=${el.canActivateAR}`))
-      .catch((e) => {
-        window.alert(`AR-диагностика: activateAR reject. ${e instanceof Error ? e.message : String(e)}`);
-        setArFailReason(String(e));
-        setArFailed(true);
-      });
+    if (!el) { setArFailReason("viewer ref is null"); setArFailed(true); return; }
+
+    // canActivateAR flips true a moment AFTER the load event (model-viewer
+    // probes AR availability async). On a direct tap it's usually already true;
+    // when it isn't (model just finished loading), poll briefly before deciding
+    // AR is unavailable. Each attempt re-reads canActivateAR and, when ready,
+    // clicks the slot-proxy (model-viewer's own handler) or calls activateAR().
+    let attempts = 0;
+    const tryLaunch = () => {
+      if (el.canActivateAR) {
+        const proxy = arProxyRef?.current;
+        if (proxy) { proxy.click(); }
+        else {
+          Promise.resolve(el.activateAR()).catch((e) => {
+            setArFailReason(e instanceof Error ? e.message : String(e));
+            setArFailed(true);
+          });
+        }
+        return;
+      }
+      if (attempts++ < 12) { window.setTimeout(tryLaunch, 250); return; } // ~3s
+      setArFailReason(`canActivateAR=false · modes=${(el as unknown as { arModes?: string }).arModes ?? "?"}`);
+      setArFailed(true);
+    };
+    tryLaunch();
 
     metrica.arStart(product.id, product.category);
     setArStarted(true);
