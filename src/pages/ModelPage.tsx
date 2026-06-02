@@ -321,45 +321,26 @@ export function ModelPage() {
             <p className="model-pending-sub">Обычно занимает 1–2 минуты. Обновите страницу чуть позже.</p>
           </div>
         )}
+        {/* TEMP: stripped to /ar-test parity (NativeMV config) to find which
+            attribute kept canActivateAR=false on the product page. Dropped:
+            ios-src, ar-scale, ar-placement, auto-rotate*, interaction-prompt,
+            shadow-softness, tone-mapping, poster, AND the slot=ar-button proxy.
+            handleArStart falls back to direct activateAR() when there's no
+            proxy ref. Re-add the attributes one at a time after AR is confirmed
+            working — whichever one re-breaks it is the culprit. */}
         <model-viewer
           ref={viewerRef}
           id="ar-viewer"
           src={product.model_url?.startsWith("pending:") ? undefined : rev(product.model_url)}
-          ios-src={product.model_url?.startsWith("pending:") || !product.model_url ? undefined : rev(product.model_url.replace(/\.glb(\?.*)?$/i, ".usdz"))}
           ar=""
-          ar-modes="scene-viewer quick-look webxr"
-          ar-scale="fixed"
-          ar-placement={arPlacement}
+          ar-modes="webxr scene-viewer quick-look"
           camera-controls=""
-          auto-rotate=""
-          auto-rotate-delay="0"
-          rotation-per-second="22deg"
-          interaction-prompt="none"
-          shadow-intensity="1.2"
-          shadow-softness="1"
+          touch-action="pan-y"
           environment-image="neutral"
           exposure="1.05"
-          tone-mapping="neutral"
-          poster={product.thumbnail_url || undefined}
+          shadow-intensity="1.2"
           style={{ width: "100%", height: "100%", backgroundColor: "#0b0e18" }}
-        >
-          {/* Hidden slot="ar-button" so model-viewer attaches its OWN
-              click→activateAR handler with all its internal timing logic
-              (wait for model load, resolve active AR mode, launch within the
-              user gesture). The visible orange "Примерить в комнате" CTA in
-              ModelSheet programmatically clicks this proxy → AR launches via
-              model-viewer's path, the same one modelviewer.dev uses. */}
-          {/* Visible (transparent) so model-viewer's shadow-DOM slot mechanism
-              binds its handler. display:none excludes from the slot and the
-              handler never attached → proxy.click() did nothing. */}
-          <button
-            slot="ar-button"
-            ref={arProxyRef}
-            style={{ position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0, background: "transparent", border: "none", pointerEvents: "none" }}
-            aria-hidden="true"
-            tabIndex={-1}
-          />
-        </model-viewer>
+        />
 
         {!modelReady && !modelError && !product.model_url?.startsWith("pending:") && (
           <div className="model-loading-overlay" aria-hidden>
