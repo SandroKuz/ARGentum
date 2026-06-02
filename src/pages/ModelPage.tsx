@@ -34,7 +34,7 @@ import "@google/model-viewer";
 // Visible build stamp so we can confirm from the phone WHICH build is running
 // on the product page (the /ar-test BUILD_TAG only covers that page). Shown in
 // the AR-fallback diagnostic line. Must match ArTestPage BUILD_TAG per deploy.
-const PAGE_BUILD = "ar-mv-25";
+const PAGE_BUILD = "ar-mv-26";
 
 // nginx serves /models/*.glb with `Cache-Control: public, immutable` for 30d,
 // so when a model file's CONTENT changes at the same URL, devices that cached
@@ -150,21 +150,41 @@ export function ModelPage() {
   const [modelErrInfo, setModelErrInfo] = useState("");
 
   // Track 3D load so the viewer never sits as a blank box.
+  // Use POLLING on `el.loaded` rather than the "load" event: model-viewer can
+  // fire the event before our listener attaches (race), and useArSession
+  // re-creates listeners when `product` changes, widening the gap. On /ar-test
+  // there's no surrounding effect churn so events arrive in time; on the
+  // product page they were getting dropped → modelReady stayed false →
+  // canActivateAR=false → AR fallback. Polling is bullet-proof against this.
   useEffect(() => {
     const el = viewerRef.current;
     if (!el) return;
     setModelReady(false); setModelError(false); setModelErrInfo("");
-    if (el.loaded) { setModelReady(true); return; }
+    let cancelled = false;
     let retried = false;
-    const onLoad = () => { setModelReady(true); setModelError(false); };
+    let pollDeadline = Date.now() + 30_000; // 30s budget — generous on slow networks
+    const tick = () => {
+      if (cancelled) return;
+      if ((el as unknown as { loaded?: boolean }).loaded) { setModelReady(true); return; }
+      if (Date.now() > pollDeadline) {
+        if (!retried && product?.model_url && !product.model_url.startsWith("pending:")) {
+          retried = true;
+          const sep = product.model_url.includes("?") ? "&" : "?";
+          el.setAttribute("src", `${product.model_url}${sep}r=${Date.now()}`);
+          pollDeadline = Date.now() + 30_000;
+        } else {
+          setModelError(true);
+          setModelErrInfo("loadtimeout");
+          return;
+        }
+      }
+      window.setTimeout(tick, 200);
+    };
+    tick();
+    // Still listen to "error" — fast-fail rather than waiting for the timeout.
     const onErr = (e: Event) => {
       const d = (e as CustomEvent<{ type?: string; sourceError?: { message?: string } }>).detail;
-      // webglcontextlost is transient/non-fatal — don't blank the model for it.
       if (d?.type === "webglcontextlost") return;
-      // One silent auto-retry with a cache-bypass query before surfacing the
-      // error. First-load failures on flaky mobile networks (we saw it on
-      // Xiaomi) often recover on a fresh fetch; making the user tap "Повторить"
-      // for the same outcome is bad UX.
       if (!retried && product?.model_url && !product.model_url.startsWith("pending:")) {
         retried = true;
         const sep = product.model_url.includes("?") ? "&" : "?";
@@ -174,9 +194,8 @@ export function ModelPage() {
       setModelError(true);
       setModelErrInfo(d?.type || d?.sourceError?.message || "loadfailure");
     };
-    el.addEventListener("load", onLoad);
     el.addEventListener("error", onErr);
-    return () => { el.removeEventListener("load", onLoad); el.removeEventListener("error", onErr); };
+    return () => { cancelled = true; el.removeEventListener("error", onErr); };
   }, [product?.model_url]);
 
   useEffect(() => {
