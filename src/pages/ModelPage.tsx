@@ -33,7 +33,7 @@ import "@google/model-viewer";
 // Visible build stamp so we can confirm from the phone WHICH build is running
 // on the product page (the /ar-test BUILD_TAG only covers that page). Shown in
 // the AR-fallback diagnostic line. Must match ArTestPage BUILD_TAG per deploy.
-const PAGE_BUILD = "ar-mv-31";
+const PAGE_BUILD = "ar-mv-32";
 
 // nginx serves /models/*.glb with `Cache-Control: public, immutable` for 30d,
 // so when a model file's CONTENT changes at the same URL, devices that cached
@@ -375,7 +375,20 @@ export function ModelPage() {
           shadow-softness="1"
           tone-mapping="neutral"
           style={{ width: "100%", height: "100%", backgroundColor: "#0b0e18" }}
-        />
+        >
+          {/* Native AR slot button — model-viewer binds its OWN click handler
+              here, which is the path /ar-test uses successfully. Our orange CTA
+              programmatically clicks this via arProxyRef. Transparent + non-
+              interactive so it doesn't block model rotation, but slotted (NOT
+              display:none) so model-viewer actually wires it. */}
+          <button
+            slot="ar-button"
+            ref={arProxyRef}
+            style={{ position: "absolute", right: 12, bottom: 12, width: 1, height: 1, opacity: 0, border: "none", background: "transparent", pointerEvents: "none" }}
+            aria-hidden="true"
+            tabIndex={-1}
+          />
+        </model-viewer>
 
         {!modelReady && !modelError && !product.model_url?.startsWith("pending:") && (
           <div className="model-loading-overlay" aria-hidden>
