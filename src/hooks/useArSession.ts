@@ -129,7 +129,18 @@ export function useArSession(
         return;
       }
       if (attempts++ < 12) { window.setTimeout(tryLaunch, 250); return; } // ~3s
-      setArFailReason(`canActivateAR=false · modes=${(el as unknown as { arModes?: string }).arModes ?? "?"}`);
+      // Rich diagnostic: WHY canActivateAR stayed false. loaded? which AR mode
+      // did model-viewer resolve internally? is the element connected to the
+      // DOM (a detached/zero-size element gives can=false)?
+      const ext = el as unknown as {
+        loaded?: boolean; arModes?: string;
+        [k: string]: unknown;
+      };
+      const w = el.clientWidth, h = el.clientHeight;
+      setArFailReason(
+        `can=false loaded=${ext.loaded} modes=${ext.arModes ?? "?"} ` +
+        `box=${w}x${h} conn=${el.isConnected}`
+      );
       setArFailed(true);
     };
     tryLaunch();
