@@ -116,26 +116,17 @@ export function useArSession(
     const el = viewerRef.current;
     if (!el) { setArFailReason("viewer ref is null"); setArFailed(true); return; }
 
-    // Launch via the native ar-button slot proxy — this is the exact path
-    // /ar-test uses (where can=true and AR works). model-viewer's own click
-    // handler on the slotted button does the right internal sequencing that a
-    // bare activateAR() call from outside does not. Fall back to direct
-    // activateAR() only if the proxy isn't mounted.
+    // Call activateAR() directly — slot proxy removed during the parity strip.
     const ext = el as unknown as { loaded?: boolean; arModes?: string };
     const ctx = `loaded=${ext.loaded} modes=${ext.arModes ?? "?"} can=${el.canActivateAR} box=${el.clientWidth}x${el.clientHeight}`;
-    const proxy = arProxyRef?.current;
-    if (proxy) {
-      proxy.click();
-    } else {
-      try {
-        Promise.resolve(el.activateAR()).catch((e) => {
-          setArFailReason(`activateAR rejected · ${ctx} · ${e instanceof Error ? e.message : String(e)}`);
-          setArFailed(true);
-        });
-      } catch (e) {
-        setArFailReason(`activateAR threw · ${ctx} · ${e instanceof Error ? e.message : String(e)}`);
+    try {
+      Promise.resolve(el.activateAR()).catch((e) => {
+        setArFailReason(`activateAR rejected · ${ctx} · ${e instanceof Error ? e.message : String(e)}`);
         setArFailed(true);
-      }
+      });
+    } catch (e) {
+      setArFailReason(`activateAR threw · ${ctx} · ${e instanceof Error ? e.message : String(e)}`);
+      setArFailed(true);
     }
 
     metrica.arStart(product.id, product.category);

@@ -33,7 +33,7 @@ import "@google/model-viewer";
 // Visible build stamp so we can confirm from the phone WHICH build is running
 // on the product page (the /ar-test BUILD_TAG only covers that page). Shown in
 // the AR-fallback diagnostic line. Must match ArTestPage BUILD_TAG per deploy.
-const PAGE_BUILD = "ar-mv-32";
+const PAGE_BUILD = "ar-mv-33";
 
 // nginx serves /models/*.glb with `Cache-Control: public, immutable` for 30d,
 // so when a model file's CONTENT changes at the same URL, devices that cached
@@ -346,49 +346,26 @@ export function ModelPage() {
             <p className="model-pending-sub">Обычно занимает 1–2 минуты. Обновите страницу чуть позже.</p>
           </div>
         )}
-        {/* AR confirmed working (build ar-mv-28). Production attributes
-            restored on top of the proven base. KEY: loading="eager" +
-            reveal="auto" are load-forcing and MUST stay — without them the
-            viewer never loads while nested in the flex container. ar-scale=
-            "fixed" keeps the door at real size; ar-placement="floor" so it
-            stands on the floor (wall placement fails on no-depth devices). */}
+        {/* TEMP: full literal parity with /ar-test NativeMV (where AR works on
+            the same device). Stripped: ios-src, ar-scale, ar-placement, loading,
+            reveal, auto-rotate*, interaction-prompt, shadow-softness, tone-
+            mapping, slot proxy, id. Explicit pixel height instead of 100% so
+            model-viewer's connectedCallback can't catch a zero-height flex
+            mid-layout. handleArStart now calls activateAR() directly (no
+            proxy). If AR works → one of the stripped attrs/the slot was the
+            killer; re-add carefully. If not → cause is outside the element. */}
         <model-viewer
           ref={viewerRef}
-          id="ar-viewer"
           src={product.model_url?.startsWith("pending:") ? undefined : rev(product.model_url)}
-          ios-src={product.model_url?.startsWith("pending:") || !product.model_url ? undefined : rev(product.model_url.replace(/\.glb(\?.*)?$/i, ".usdz"))}
           ar=""
           ar-modes="webxr scene-viewer quick-look"
-          ar-scale="fixed"
-          ar-placement="floor"
           camera-controls=""
           touch-action="pan-y"
-          loading="eager"
-          reveal="auto"
-          auto-rotate=""
-          auto-rotate-delay="0"
-          rotation-per-second="22deg"
-          interaction-prompt="none"
           environment-image="neutral"
           exposure="1.05"
           shadow-intensity="1.2"
-          shadow-softness="1"
-          tone-mapping="neutral"
-          style={{ width: "100%", height: "100%", backgroundColor: "#0b0e18" }}
-        >
-          {/* Native AR slot button — model-viewer binds its OWN click handler
-              here, which is the path /ar-test uses successfully. Our orange CTA
-              programmatically clicks this via arProxyRef. Transparent + non-
-              interactive so it doesn't block model rotation, but slotted (NOT
-              display:none) so model-viewer actually wires it. */}
-          <button
-            slot="ar-button"
-            ref={arProxyRef}
-            style={{ position: "absolute", right: 12, bottom: 12, width: 1, height: 1, opacity: 0, border: "none", background: "transparent", pointerEvents: "none" }}
-            aria-hidden="true"
-            tabIndex={-1}
-          />
-        </model-viewer>
+          style={{ width: "100%", height: "60vh", minHeight: 360, backgroundColor: "#0b0e18" }}
+        />
 
         {!modelReady && !modelError && !product.model_url?.startsWith("pending:") && (
           <div className="model-loading-overlay" aria-hidden>

@@ -17,7 +17,7 @@ import type { ModelViewerElement } from "@google/model-viewer";
 import "@google/model-viewer";
 
 // Bump on every change so we can confirm the deployed build from the phone.
-const BUILD_TAG = "ar-mv-32";
+const BUILD_TAG = "ar-mv-33";
 
 // One timestamp per page load — appended to the door URL so the native viewer
 // bypasses nginx's 30-day immutable cache and always pulls the current file.
