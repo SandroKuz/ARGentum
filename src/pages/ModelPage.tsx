@@ -99,6 +99,11 @@ export function ModelPage() {
   // signals that intent across the render boundary.
   const [photoMode, setPhotoMode] = useState(() => searchParams.get("ar") !== "1");
   const pendingView3D = useRef(false);
+  // "Примерить в AR" on the photo hero switches to the full page (mounting the
+  // model-viewer) and wants AR to launch — but only AFTER the viewer mounts and
+  // the model loads. Launching synchronously hit ref=null / canActivateAR=false
+  // because the viewer wasn't ready (user screenshots). pendingAR defers it.
+  const pendingAR = useRef(false);
 
   const [product, setProduct] = useState<Product | null>(null);
   const [discount, setDiscount] = useState<Discount | null>(null);
@@ -210,10 +215,16 @@ export function ModelPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoAr, product, loading, arSupported, modelReady]);
 
-  // After the user taps "Посмотреть в 3D" on the photo hero, the page swaps
-  // out of photoMode and mounts the viewer. Once it's ready, run handleView3D.
+  // After the photo hero swaps to the full page (mounting the viewer), run the
+  // deferred intent once the model is actually loaded — AR or 3D. This is the
+  // fix for the "can=false / ref=null" screenshots: we no longer launch AR
+  // before model-viewer is ready.
   useEffect(() => {
-    if (!photoMode && modelReady && pendingView3D.current) {
+    if (photoMode || !modelReady) return;
+    if (pendingAR.current) {
+      pendingAR.current = false;
+      handleArStart();
+    } else if (pendingView3D.current) {
       pendingView3D.current = false;
       handleView3D();
     }
@@ -251,7 +262,7 @@ export function ModelPage() {
         <PhotoHero
           product={product}
           backUrl={backUrl}
-          onTryAR={() => { setPhotoMode(false); handleArStart(); }}
+          onTryAR={() => { pendingAR.current = true; setPhotoMode(false); }}
           onView3D={() => { pendingView3D.current = true; setPhotoMode(false); }}
         />
       </div>
