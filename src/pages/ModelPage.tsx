@@ -34,7 +34,7 @@ import "@google/model-viewer";
 // Visible build stamp so we can confirm from the phone WHICH build is running
 // on the product page (the /ar-test BUILD_TAG only covers that page). Shown in
 // the AR-fallback diagnostic line. Must match ArTestPage BUILD_TAG per deploy.
-const PAGE_BUILD = "ar-mv-27";
+const PAGE_BUILD = "ar-mv-28";
 
 // nginx serves /models/*.glb with `Cache-Control: public, immutable` for 30d,
 // so when a model file's CONTENT changes at the same URL, devices that cached
@@ -196,7 +196,12 @@ export function ModelPage() {
     };
     el.addEventListener("error", onErr);
     return () => { cancelled = true; el.removeEventListener("error", onErr); };
-  }, [product?.model_url]);
+    // Depend on photoMode too: the <model-viewer> isn't in the DOM while the
+    // photo hero is shown (viewerRef.current === null), so this effect bails
+    // early on first run. When the user taps "Примерить в AR"/"3D", photoMode
+    // flips false and the viewer mounts — re-run so polling actually starts.
+    // Without this, modelReady stayed false forever → "3D грузит" + AR fallback.
+  }, [product?.model_url, photoMode]);
 
   useEffect(() => {
     if (!id) return;
