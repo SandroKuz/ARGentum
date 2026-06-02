@@ -33,7 +33,7 @@ import "@google/model-viewer";
 // Visible build stamp so we can confirm from the phone WHICH build is running
 // on the product page (the /ar-test BUILD_TAG only covers that page). Shown in
 // the AR-fallback diagnostic line. Must match ArTestPage BUILD_TAG per deploy.
-const PAGE_BUILD = "ar-mv-33";
+const PAGE_BUILD = "ar-mv-34";
 
 // nginx serves /models/*.glb with `Cache-Control: public, immutable` for 30d,
 // so when a model file's CONTENT changes at the same URL, devices that cached
@@ -124,11 +124,16 @@ export function ModelPage() {
   const [selectedHex, setSelectedHex] = useState<string | null>(null);
   const [productColors, setProductColors] = useState<ProductColorRow[]>([]);
   const [customize, setCustomize] = useState<CustomizeState>(DEFAULT_CUSTOMIZE);
-  // Re-enabled: the isolation test proved these hooks were NOT the cause (AR
-  // still failed with them off). The real blocker was loading="lazy" +
-  // load-poll not re-running on viewer mount. Colour picker needs the tint.
-  useModelTint(viewerRef, selectedHex);
-  useModelDoubleSide(viewerRef);
+  // RE-TEST (the ar-mv-24 isolation was INVALID — back then the model wasn't
+  // even loading due to loading=lazy, so AR failed for a different reason and
+  // I wrongly cleared these hooks). Now the model loads fine but can=false
+  // persists with a viewer literally identical to the working /ar-test, so the
+  // difference must be the React environment — and these two hooks mutating the
+  // scene graph are the prime suspect. useModelDoubleSide pokes THREE.Material
+  // private slots + needsUpdate=true (shader recompile), which can reset
+  // model-viewer's internal AR-mode resolution. Disabled to test cleanly.
+  // useModelTint(viewerRef, selectedHex);
+  // useModelDoubleSide(viewerRef);
 
   const {
     arStatus, arWasPlaced, arSupported, arStarted, arLoading,
