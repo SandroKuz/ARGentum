@@ -33,7 +33,7 @@ import "@google/model-viewer";
 // Visible build stamp so we can confirm from the phone WHICH build is running
 // on the product page (the /ar-test BUILD_TAG only covers that page). Shown in
 // the AR-fallback diagnostic line. Must match ArTestPage BUILD_TAG per deploy.
-const PAGE_BUILD = "ar-mv-33";
+const PAGE_BUILD = "ar-mv-36";
 
 // nginx serves /models/*.glb with `Cache-Control: public, immutable` for 30d,
 // so when a model file's CONTENT changes at the same URL, devices that cached
@@ -124,11 +124,16 @@ export function ModelPage() {
   const [selectedHex, setSelectedHex] = useState<string | null>(null);
   const [productColors, setProductColors] = useState<ProductColorRow[]>([]);
   const [customize, setCustomize] = useState<CustomizeState>(DEFAULT_CUSTOMIZE);
-  // Re-enabled: the isolation test proved these hooks were NOT the cause (AR
-  // still failed with them off). The real blocker was loading="lazy" +
-  // load-poll not re-running on viewer mount. Colour picker needs the tint.
-  useModelTint(viewerRef, selectedHex);
-  useModelDoubleSide(viewerRef);
+  // RE-TEST (the ar-mv-24 isolation was INVALID — back then the model wasn't
+  // even loading due to loading=lazy, so AR failed for a different reason and
+  // I wrongly cleared these hooks). Now the model loads fine but can=false
+  // persists with a viewer literally identical to the working /ar-test, so the
+  // difference must be the React environment — and these two hooks mutating the
+  // scene graph are the prime suspect. useModelDoubleSide pokes THREE.Material
+  // private slots + needsUpdate=true (shader recompile), which can reset
+  // model-viewer's internal AR-mode resolution. Disabled to test cleanly.
+  // useModelTint(viewerRef, selectedHex);
+  // useModelDoubleSide(viewerRef);
 
   const {
     arStatus, arWasPlaced, arSupported, arStarted, arLoading,
@@ -281,25 +286,14 @@ export function ModelPage() {
   const backUrl = `/doors/${product.category}`;
   const inAr = arStatus === "scanning" || arStatus === "placed";
 
-  // Photo-first landing — show before triggering AR/3D
-  if (photoMode && !autoAr) {
-    return (
-      <div className="page model-page">
-        <MetaTags
-          title={product.name}
-          description={`${product.name} — примерьте в AR у себя дома, без приложений. ARdesign — WebAR примерка в браузере.`}
-          image={`https://ardesign.by/og/product/${product.id}.svg`}
-          url={`https://ardesign.by/model/${product.id}`}
-        />
-        <PhotoHero
-          product={product}
-          backUrl={backUrl}
-          onTryAR={() => { pendingAR.current = true; setPhotoMode(false); }}
-          onView3D={() => { pendingView3D.current = true; setPhotoMode(false); }}
-        />
-      </div>
-    );
-  }
+  // NOTE: the photo hero is NOT an early return anymore. If we returned here,
+  // <model-viewer> never mounted until the user tapped "Примерить в AR" — and
+  // AR support (especially the async parts) hadn't resolved yet at tap time,
+  // so canActivateAR stayed false (the long-standing bug). Now the full page
+  // (incl. model-viewer) always renders; the hero is an overlay on top that we
+  // dismiss on tap. By then the viewer has been live since page load — exactly
+  // like /ar-test, where AR works. showHero gates the overlay.
+  const showHero = photoMode && !autoAr;
 
   return (
     <div className="page model-page">
@@ -335,6 +329,20 @@ export function ModelPage() {
         }}
       />
 
+      {/* Photo-first hero as an OVERLAY (not an early return) so the viewer
+          beneath stays mounted from page load → AR support is resolved by the
+          time the user taps. Dismissed by setting photoMode=false. */}
+      {showHero && (
+        <div className="ph-overlay">
+          <PhotoHero
+            product={product}
+            backUrl={backUrl}
+            onTryAR={() => { pendingAR.current = true; setPhotoMode(false); }}
+            onView3D={() => { pendingView3D.current = true; setPhotoMode(false); }}
+          />
+        </div>
+      )}
+
       {!inAr && <ModelHeader product={product} backUrl={backUrl} />}
 
       {/* Full-height 3D viewer */}
@@ -358,7 +366,7 @@ export function ModelPage() {
           ref={viewerRef}
           src={product.model_url?.startsWith("pending:") ? undefined : rev(product.model_url)}
           ar=""
-          ar-modes="webxr scene-viewer quick-look"
+          ar-modes="scene-viewer quick-look"
           camera-controls=""
           touch-action="pan-y"
           environment-image="neutral"

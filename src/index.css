@@ -6132,6 +6132,13 @@ h1, h2, h3, h4, h5 {
    PHOTO HERO — product landing (ph- namespace). "Пришел, увидел, купил":
    photo first → tap AR → magic moment. No prices, no seller branding.
    ═══════════════════════════════════════════════════════════════════════ */
+/* Photo hero rendered as an overlay covering the live product page beneath
+   (so model-viewer is mounted from page load and AR is ready by tap time). */
+.ph-overlay {
+  position: fixed; inset: 0; z-index: 50;
+  background: #06070d;
+  overflow-y: auto; -webkit-overflow-scrolling: touch;
+}
 .ph-hero {
   display: flex; flex-direction: column;
   height: 100dvh; min-height: 100dvh; overflow: hidden;
