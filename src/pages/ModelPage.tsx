@@ -31,6 +31,11 @@ import type { ModelViewerElement } from "@google/model-viewer";
 import type { Product, Discount } from "../types";
 import "@google/model-viewer";
 
+// Visible build stamp so we can confirm from the phone WHICH build is running
+// on the product page (the /ar-test BUILD_TAG only covers that page). Shown in
+// the AR-fallback diagnostic line. Must match ArTestPage BUILD_TAG per deploy.
+const PAGE_BUILD = "ar-mv-25";
+
 // nginx serves /models/*.glb with `Cache-Control: public, immutable` for 30d,
 // so when a model file's CONTENT changes at the same URL, devices that cached
 // the old bytes keep serving them. Bump this to force a fresh fetch after a
@@ -399,11 +404,9 @@ export function ModelPage() {
                   </a>
                 )}
               </div>
-              {arFailReason && (
-                <p style={{ marginTop: 14, fontSize: 11, lineHeight: 1.4, color: "rgba(245,247,252,.4)", fontFamily: "monospace", wordBreak: "break-word" }}>
-                  диагностика: {arFailReason}
-                </p>
-              )}
+              <p style={{ marginTop: 14, fontSize: 11, lineHeight: 1.4, color: "rgba(245,247,252,.4)", fontFamily: "monospace", wordBreak: "break-word" }}>
+                build={PAGE_BUILD}{arFailReason ? ` · ${arFailReason}` : ""}
+              </p>
             </div>
           </div>
           );
