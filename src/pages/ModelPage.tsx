@@ -5,8 +5,7 @@ import { metrica } from "../lib/metrica";
 import { useLocale } from "../hooks/useLocale";
 import { useArSession } from "../hooks/useArSession";
 import { useAiDesigner } from "../hooks/useAiDesigner";
-// TEMP: hooks disabled while diagnosing AR — see ModelPage body.
-// import { useModelTint, useModelDoubleSide } from "../hooks/useModelTint";
+import { useModelTint, useModelDoubleSide } from "../hooks/useModelTint";
 import { ColorPicker } from "../components/ColorPicker";
 import { ArCustomize, DEFAULT_CUSTOMIZE, type CustomizeState } from "../components/ArCustomize";
 import { MetaTags } from "../components/MetaTags";
@@ -34,7 +33,7 @@ import "@google/model-viewer";
 // Visible build stamp so we can confirm from the phone WHICH build is running
 // on the product page (the /ar-test BUILD_TAG only covers that page). Shown in
 // the AR-fallback diagnostic line. Must match ArTestPage BUILD_TAG per deploy.
-const PAGE_BUILD = "ar-mv-27";
+const PAGE_BUILD = "ar-mv-33";
 
 // nginx serves /models/*.glb with `Cache-Control: public, immutable` for 30d,
 // so when a model file's CONTENT changes at the same URL, devices that cached
@@ -125,14 +124,11 @@ export function ModelPage() {
   const [selectedHex, setSelectedHex] = useState<string | null>(null);
   const [productColors, setProductColors] = useState<ProductColorRow[]>([]);
   const [customize, setCustomize] = useState<CustomizeState>(DEFAULT_CUSTOMIZE);
-  // TEMP DIAGNOSTIC: useModelTint + useModelDoubleSide mutate the loaded scene
-  // graph (the latter pokes THREE.Material internals via Object.getOwnProperty-
-  // Symbols and forces needsUpdate=true → shader recompile). Suspected to be
-  // why canActivateAR stays false and the loader spinner never disappears on
-  // the product page while /ar-test (no hooks) works on the same device.
-  // Disabled to isolate; re-enable surgically after AR confirmed working.
-  // useModelTint(viewerRef, selectedHex);
-  // useModelDoubleSide(viewerRef);
+  // Re-enabled: the isolation test proved these hooks were NOT the cause (AR
+  // still failed with them off). The real blocker was loading="lazy" +
+  // load-poll not re-running on viewer mount. Colour picker needs the tint.
+  useModelTint(viewerRef, selectedHex);
+  useModelDoubleSide(viewerRef);
 
   const {
     arStatus, arWasPlaced, arSupported, arStarted, arLoading,
@@ -196,7 +192,12 @@ export function ModelPage() {
     };
     el.addEventListener("error", onErr);
     return () => { cancelled = true; el.removeEventListener("error", onErr); };
-  }, [product?.model_url]);
+    // Depend on photoMode too: the <model-viewer> isn't in the DOM while the
+    // photo hero is shown (viewerRef.current === null), so this effect bails
+    // early on first run. When the user taps "Примерить в AR"/"3D", photoMode
+    // flips false and the viewer mounts — re-run so polling actually starts.
+    // Without this, modelReady stayed false forever → "3D грузит" + AR fallback.
+  }, [product?.model_url, photoMode]);
 
   useEffect(() => {
     if (!id) return;
@@ -345,27 +346,25 @@ export function ModelPage() {
             <p className="model-pending-sub">Обычно занимает 1–2 минуты. Обновите страницу чуть позже.</p>
           </div>
         )}
-        {/* TEMP: stripped to /ar-test parity (NativeMV config) to find which
-            attribute kept canActivateAR=false on the product page. Dropped:
-            ios-src, ar-scale, ar-placement, auto-rotate*, interaction-prompt,
-            shadow-softness, tone-mapping, poster, AND the slot=ar-button proxy.
-            handleArStart falls back to direct activateAR() when there's no
-            proxy ref. Re-add the attributes one at a time after AR is confirmed
-            working — whichever one re-breaks it is the culprit. */}
+        {/* TEMP: full literal parity with /ar-test NativeMV (where AR works on
+            the same device). Stripped: ios-src, ar-scale, ar-placement, loading,
+            reveal, auto-rotate*, interaction-prompt, shadow-softness, tone-
+            mapping, slot proxy, id. Explicit pixel height instead of 100% so
+            model-viewer's connectedCallback can't catch a zero-height flex
+            mid-layout. handleArStart now calls activateAR() directly (no
+            proxy). If AR works → one of the stripped attrs/the slot was the
+            killer; re-add carefully. If not → cause is outside the element. */}
         <model-viewer
           ref={viewerRef}
-          id="ar-viewer"
           src={product.model_url?.startsWith("pending:") ? undefined : rev(product.model_url)}
           ar=""
           ar-modes="webxr scene-viewer quick-look"
           camera-controls=""
           touch-action="pan-y"
-          loading="eager"
-          reveal="auto"
           environment-image="neutral"
           exposure="1.05"
           shadow-intensity="1.2"
-          style={{ width: "100%", height: "100%", backgroundColor: "#0b0e18" }}
+          style={{ width: "100%", height: "60vh", minHeight: 360, backgroundColor: "#0b0e18" }}
         />
 
         {!modelReady && !modelError && !product.model_url?.startsWith("pending:") && (
