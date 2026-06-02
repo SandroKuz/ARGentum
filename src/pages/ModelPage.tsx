@@ -5,7 +5,8 @@ import { metrica } from "../lib/metrica";
 import { useLocale } from "../hooks/useLocale";
 import { useArSession } from "../hooks/useArSession";
 import { useAiDesigner } from "../hooks/useAiDesigner";
-import { useModelTint, useModelDoubleSide } from "../hooks/useModelTint";
+// TEMP: hooks disabled while diagnosing AR — see ModelPage body.
+// import { useModelTint, useModelDoubleSide } from "../hooks/useModelTint";
 import { ColorPicker } from "../components/ColorPicker";
 import { ArCustomize, DEFAULT_CUSTOMIZE, type CustomizeState } from "../components/ArCustomize";
 import { MetaTags } from "../components/MetaTags";
@@ -119,8 +120,14 @@ export function ModelPage() {
   const [selectedHex, setSelectedHex] = useState<string | null>(null);
   const [productColors, setProductColors] = useState<ProductColorRow[]>([]);
   const [customize, setCustomize] = useState<CustomizeState>(DEFAULT_CUSTOMIZE);
-  useModelTint(viewerRef, selectedHex);
-  useModelDoubleSide(viewerRef); // safety net so the L/R hinge flip renders correctly
+  // TEMP DIAGNOSTIC: useModelTint + useModelDoubleSide mutate the loaded scene
+  // graph (the latter pokes THREE.Material internals via Object.getOwnProperty-
+  // Symbols and forces needsUpdate=true → shader recompile). Suspected to be
+  // why canActivateAR stays false and the loader spinner never disappears on
+  // the product page while /ar-test (no hooks) works on the same device.
+  // Disabled to isolate; re-enable surgically after AR confirmed working.
+  // useModelTint(viewerRef, selectedHex);
+  // useModelDoubleSide(viewerRef);
 
   const {
     arStatus, arWasPlaced, arSupported, arStarted, arLoading,
