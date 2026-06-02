@@ -22,6 +22,12 @@ export class ErrorBoundary extends Component<Props, State> {
   override state: State = { hasError: false, error: null };
 
   static getDerivedStateFromError(error: Error): State {
+    // Defence-in-depth for known third-party WebView-helper injection errors
+    // (see main.tsx). Real errors from our code aren't matched and still blank
+    // the page so we notice them.
+    if (error?.message && /\bMiuiVideo|MIUI helper|miui_browser/i.test(error.message)) {
+      return { hasError: false, error: null };
+    }
     return { hasError: true, error };
   }
 
