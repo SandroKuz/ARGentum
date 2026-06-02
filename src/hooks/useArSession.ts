@@ -110,40 +110,25 @@ export function useArSession(
     const el = viewerRef.current;
     if (!el) { setArFailReason("viewer ref is null"); setArFailed(true); return; }
 
-    // canActivateAR flips true a moment AFTER the load event (model-viewer
-    // probes AR availability async). On a direct tap it's usually already true;
-    // when it isn't (model just finished loading), poll briefly before deciding
-    // AR is unavailable. Each attempt re-reads canActivateAR and, when ready,
-    // clicks the slot-proxy (model-viewer's own handler) or calls activateAR().
-    let attempts = 0;
-    const tryLaunch = () => {
-      if (el.canActivateAR) {
-        const proxy = arProxyRef?.current;
-        if (proxy) { proxy.click(); }
-        else {
-          Promise.resolve(el.activateAR()).catch((e) => {
-            setArFailReason(e instanceof Error ? e.message : String(e));
-            setArFailed(true);
-          });
-        }
-        return;
-      }
-      if (attempts++ < 12) { window.setTimeout(tryLaunch, 250); return; } // ~3s
-      // Rich diagnostic: WHY canActivateAR stayed false. loaded? which AR mode
-      // did model-viewer resolve internally? is the element connected to the
-      // DOM (a detached/zero-size element gives can=false)?
-      const ext = el as unknown as {
-        loaded?: boolean; arModes?: string;
-        [k: string]: unknown;
-      };
-      const w = el.clientWidth, h = el.clientHeight;
-      setArFailReason(
-        `can=false loaded=${ext.loaded} modes=${ext.arModes ?? "?"} ` +
-        `box=${w}x${h} conn=${el.isConnected}`
-      );
+    // Skip the canActivateAR gate entirely. model-viewer's canActivateAR is a
+    // lazy snapshot — on the product page it stays false even when loaded=true,
+    // box != 0, isConnected=true, same ar-modes as the working /ar-test. We
+    // were short-circuiting on it instead of asking model-viewer directly.
+    // Call activateAR() always (it's what modelviewer.dev does). It returns a
+    // Promise that rejects with the REAL reason when AR truly can't start —
+    // surface that in the diagnostic so we see what's actually blocking.
+    const ext = el as unknown as { loaded?: boolean; arModes?: string };
+    const ctx = `loaded=${ext.loaded} modes=${ext.arModes ?? "?"} box=${el.clientWidth}x${el.clientHeight}`;
+    try {
+      const result = el.activateAR();
+      Promise.resolve(result).catch((e) => {
+        setArFailReason(`activateAR rejected · ${ctx} · ${e instanceof Error ? e.message : String(e)}`);
+        setArFailed(true);
+      });
+    } catch (e) {
+      setArFailReason(`activateAR threw · ${ctx} · ${e instanceof Error ? e.message : String(e)}`);
       setArFailed(true);
-    };
-    tryLaunch();
+    }
 
     metrica.arStart(product.id, product.category);
     setArStarted(true);
