@@ -33,7 +33,7 @@ import "@google/model-viewer";
 // Visible build stamp so we can confirm from the phone WHICH build is running
 // on the product page (the /ar-test BUILD_TAG only covers that page). Shown in
 // the AR-fallback diagnostic line. Must match ArTestPage BUILD_TAG per deploy.
-const PAGE_BUILD = "ar-mv-35";
+const PAGE_BUILD = "ar-mv-36";
 
 // nginx serves /models/*.glb with `Cache-Control: public, immutable` for 30d,
 // so when a model file's CONTENT changes at the same URL, devices that cached
@@ -286,25 +286,14 @@ export function ModelPage() {
   const backUrl = `/doors/${product.category}`;
   const inAr = arStatus === "scanning" || arStatus === "placed";
 
-  // Photo-first landing — show before triggering AR/3D
-  if (photoMode && !autoAr) {
-    return (
-      <div className="page model-page">
-        <MetaTags
-          title={product.name}
-          description={`${product.name} — примерьте в AR у себя дома, без приложений. ARdesign — WebAR примерка в браузере.`}
-          image={`https://ardesign.by/og/product/${product.id}.svg`}
-          url={`https://ardesign.by/model/${product.id}`}
-        />
-        <PhotoHero
-          product={product}
-          backUrl={backUrl}
-          onTryAR={() => { pendingAR.current = true; setPhotoMode(false); }}
-          onView3D={() => { pendingView3D.current = true; setPhotoMode(false); }}
-        />
-      </div>
-    );
-  }
+  // NOTE: the photo hero is NOT an early return anymore. If we returned here,
+  // <model-viewer> never mounted until the user tapped "Примерить в AR" — and
+  // AR support (especially the async parts) hadn't resolved yet at tap time,
+  // so canActivateAR stayed false (the long-standing bug). Now the full page
+  // (incl. model-viewer) always renders; the hero is an overlay on top that we
+  // dismiss on tap. By then the viewer has been live since page load — exactly
+  // like /ar-test, where AR works. showHero gates the overlay.
+  const showHero = photoMode && !autoAr;
 
   return (
     <div className="page model-page">
@@ -339,6 +328,20 @@ export function ModelPage() {
           ],
         }}
       />
+
+      {/* Photo-first hero as an OVERLAY (not an early return) so the viewer
+          beneath stays mounted from page load → AR support is resolved by the
+          time the user taps. Dismissed by setting photoMode=false. */}
+      {showHero && (
+        <div className="ph-overlay">
+          <PhotoHero
+            product={product}
+            backUrl={backUrl}
+            onTryAR={() => { pendingAR.current = true; setPhotoMode(false); }}
+            onView3D={() => { pendingView3D.current = true; setPhotoMode(false); }}
+          />
+        </div>
+      )}
 
       {!inAr && <ModelHeader product={product} backUrl={backUrl} />}
 
