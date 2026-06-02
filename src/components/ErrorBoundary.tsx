@@ -22,12 +22,10 @@ export class ErrorBoundary extends Component<Props, State> {
   override state: State = { hasError: false, error: null };
 
   static getDerivedStateFromError(error: Error): State {
-    // Don't blank the page for third-party-injected errors that have nothing
-    // to do with our code (see main.tsx — Mi Browser / MIUI WebView injects
-    // a "photoMode"-using helper that ReferenceErrors on some builds).
-    // Window-level error listener already preventDefault'd it; this is the
-    // second line of defence for the rare case the error reaches React first.
-    if (error?.message && /\bphotoMode\b|\bMiuiVideo|MIUI helper|miui_browser/i.test(error.message)) {
+    // Defence-in-depth for known third-party WebView-helper injection errors
+    // (see main.tsx). Real errors from our code aren't matched and still blank
+    // the page so we notice them.
+    if (error?.message && /\bMiuiVideo|MIUI helper|miui_browser/i.test(error.message)) {
       return { hasError: false, error: null };
     }
     return { hasError: true, error };

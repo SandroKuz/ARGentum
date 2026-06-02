@@ -93,6 +93,12 @@ export function ModelPage() {
   const navigate = useNavigate();
   const viewerRef = useRef<ModelViewerElement | null>(null);
   const arProxyRef = useRef<HTMLButtonElement | null>(null);
+  // Photo-first landing flow: show the still photo + CTAs before mounting the
+  // heavy 3D viewer. Tapping "Посмотреть в 3D" needs to swap into the full
+  // page AND scroll/fullscreen the viewer once it's mounted — pendingView3D
+  // signals that intent across the render boundary.
+  const [photoMode, setPhotoMode] = useState(() => searchParams.get("ar") !== "1");
+  const pendingView3D = useRef(false);
 
   const [product, setProduct] = useState<Product | null>(null);
   const [discount, setDiscount] = useState<Discount | null>(null);
@@ -203,6 +209,16 @@ export function ModelPage() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoAr, product, loading, arSupported, modelReady]);
+
+  // After the user taps "Посмотреть в 3D" on the photo hero, the page swaps
+  // out of photoMode and mounts the viewer. Once it's ready, run handleView3D.
+  useEffect(() => {
+    if (!photoMode && modelReady && pendingView3D.current) {
+      pendingView3D.current = false;
+      handleView3D();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [photoMode, modelReady]);
 
   if (loading || !product) {
     return (

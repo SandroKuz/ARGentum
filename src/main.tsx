@@ -4,13 +4,12 @@ import { BrowserRouter } from "react-router-dom";
 import App from "./App";
 import "./index.css";
 
-// Swallow third-party-injected errors that have nothing to do with our code.
-// Known offender: Mi Browser / MIUI WebView injects a "photoMode"-using
-// helper script into pages, and on some MIUI builds the helper references a
-// global that was never defined → ReferenceError that React's ErrorBoundary
-// would otherwise catch and use to blank out the entire product page.
-// We don't fix their bug; we refuse to let it kill our UI.
-const IGNORED_INJECTIONS = /\bphotoMode\b|\bMiuiVideo|MIUI helper|miui_browser/i;
+// Defence-in-depth: refuse to let known third-party WebView / browser-helper
+// injection errors take down the whole React tree. The first cause we saw in
+// this class was MIUI Mi Browser's video helper; if a future ROM injects a
+// similar broken helper, we'd rather lose a tiny feature than the entire
+// product page. Real errors from OUR code aren't matched by this allowlist.
+const IGNORED_INJECTIONS = /\bMiuiVideo|MIUI helper|miui_browser/i;
 window.addEventListener("error", (e) => {
   if (e?.message && IGNORED_INJECTIONS.test(e.message)) {
     e.preventDefault();
