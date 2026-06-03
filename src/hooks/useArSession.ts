@@ -104,7 +104,12 @@ export function useArSession(
   // it and the browser silently blocks the AR launch. So we gate synchronously,
   // launch AR immediately, then record the view in the background.
   const handleArStart = () => {
-    if (!product) { window.alert("AR-diag: product=null"); return; }
+    if (!product) { setArFailReason("product=null"); setArFailed(true); return; }
+
+    // Clear stale failure from a previous attempt so the dialog/state doesn't
+    // linger and block the UI on the next tap.
+    setArFailed(false);
+    setArFailReason("");
 
     // Synchronous quota/paywall gate — no awaits before activateAR.
     if (!quota) {
@@ -184,17 +189,25 @@ export function useArSession(
     }
 
     metrica.arStart(product.id, product.category);
-    // Record the view without blocking the AR launch.
-    if (!quota) {
-      if (!isReferral) incrementDemo();
-    } else {
-      trackArView(product.id).then(() => refreshQuota()).catch(() => {});
-    }
-    // No visibilitychange/timer heuristic: model-viewer's activateAR() Promise
-    // rejection (above) is the authoritative "AR unavailable" signal, and its
-    // ar-status events drive the in-AR UX. The old timer was a leftover from
-    // the hand-rolled intent era and could false-trigger the fallback over a
-    // successful (slightly slow) Scene Viewer launch.
+    // Only count a view when we have evidence the OS opened Scene Viewer:
+    // the page becomes hidden (Chrome backgrounds while the AR app is up).
+    // If no hidden event in 2.5s, the intent didn't actually open anything
+    // (Chrome blocked it, no handler, user dismissed) — don't burn the demo.
+    let counted = false;
+    const onVis = () => {
+      if (document.hidden && !counted) {
+        counted = true;
+        if (!quota) {
+          if (!isReferral) incrementDemo();
+        } else {
+          trackArView(product.id).then(() => refreshQuota()).catch(() => {});
+        }
+      }
+    };
+    document.addEventListener("visibilitychange", onVis, { once: true });
+    window.setTimeout(() => {
+      document.removeEventListener("visibilitychange", onVis);
+    }, 2500);
   };
 
   const dismissArFailed = () => setArFailed(false);
