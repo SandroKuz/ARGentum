@@ -104,7 +104,7 @@ export function useArSession(
   // it and the browser silently blocks the AR launch. So we gate synchronously,
   // launch AR immediately, then record the view in the background.
   const handleArStart = () => {
-    if (!product) return;
+    if (!product) { window.alert("AR-diag: product=null"); return; }
 
     // Synchronous quota/paywall gate — no awaits before activateAR.
     if (!quota) {
@@ -114,30 +114,41 @@ export function useArSession(
     }
 
     const el = viewerRef.current;
-    if (!el) { setArFailReason("viewer ref is null"); setArFailed(true); return; }
+    if (!el) {
+      window.alert("AR-diag: viewerRef.current=null — viewer не смонтирован");
+      setArFailReason("viewer ref is null"); setArFailed(true); return;
+    }
 
-    // Launch SYNCHRONOUSLY inside the tap — preserves user activation (required
-    // by Scene Viewer/WebXR) and never auto-fires from an effect. Auto-firing
-    // was what set model-viewer's module-global isSceneViewerBlocked=true after
-    // a bounce, permanently breaking AR in the tab (see model-viewer.js:87303).
-    // The viewer is mounted since page load (hero is an overlay), so arMode is
-    // already resolved by tap time. If canActivateAR is somehow still false,
-    // call activateAR() anyway — model-viewer re-runs selectARMode and the
-    // returned promise tells us the real outcome.
+    // Snapshot model-viewer state at click time, show it in an alert and ALSO
+    // set arFailed=true so the dialog shows (catches the silent activateAR
+    // resolve case). The alert proves the click reached us; the diagnostic
+    // tells us why model-viewer wouldn't launch AR. Two channels = unmissable.
     const ext = el as unknown as { loaded?: boolean; arModes?: string };
-    const ctx = `loaded=${ext.loaded} modes=${ext.arModes ?? "?"} can=${el.canActivateAR} box=${el.clientWidth}x${el.clientHeight}`;
+    const ctx = `loaded=${ext.loaded} can=${el.canActivateAR} modes=${ext.arModes ?? "?"} box=${el.clientWidth}x${el.clientHeight}`;
+    window.alert(`AR-diag: тап дошёл. ${ctx}`);
+
     try {
-      Promise.resolve(el.activateAR()).catch((e) => {
-        setArFailReason(`activateAR rejected · ${ctx} · ${e instanceof Error ? e.message : String(e)}`);
-        setArFailed(true);
-      });
+      Promise.resolve(el.activateAR())
+        .then(() => {
+          // If activateAR resolved but ar-status never went to session-started,
+          // it was the silent no-op. Schedule a check.
+          window.setTimeout(() => {
+            if (arStatusRef.current === "idle") {
+              setArFailReason(`activateAR silently resolved · ${ctx}`);
+              setArFailed(true);
+            }
+          }, 1500);
+        })
+        .catch((e) => {
+          setArFailReason(`activateAR rejected · ${ctx} · ${e instanceof Error ? e.message : String(e)}`);
+          setArFailed(true);
+        });
     } catch (e) {
       setArFailReason(`activateAR threw · ${ctx} · ${e instanceof Error ? e.message : String(e)}`);
       setArFailed(true);
     }
 
     metrica.arStart(product.id, product.category);
-    setArFailed(false);
     // Record the view without blocking the AR launch.
     if (!quota) {
       if (!isReferral) incrementDemo();
