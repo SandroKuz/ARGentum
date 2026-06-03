@@ -24,70 +24,167 @@
 5. **Чиню корень, не симптом.** Белый экран AR — не «добавим ещё фолбэк»,
    а «почему именно ar_only, когда модель-вьювер использует ar_preferred».
 
-## Last update: session continuation — May 29, 2026
+## Last update: AR saga closed — June 3, 2026
 
 ## Current state of the project
 
 ```
-Технический MVP: 94%
-К prod в РБ:     82% (живёт на ardesign.by, BeCloud VPS)
+Технический MVP: 96% (AR работает end-to-end на Xiaomi через bypass)
+К prod в РБ:     85%
 Active branch:   claude/continue-session-E1ypC
-Open PR:         нет — фиксы AR на ветке, готовы к merge в main
+Open PR:         #71 готов к merge в main
 ```
 
-Last 10 commits on the working branch:
+Last 10 commits (head of branch):
 ```
-47a4b0a fix(ar): switch mode=ar_only → ar_preferred (was the silent white-screen)
-17fb590 diag(ar): browser-side server probe + cache-bust to find the real cause
-2ecc08b test(ar): /ar-test now probes OUR model from OUR server + mode compare
-ff3655a fix(ar): drop filename versioning — serve proven plain GLB to Scene Viewer
-37ac46a fix(ar): honest fallback on devices without ARCore (no silent 3D degrade)
-8fcdfdd fix(ar): intent:// 1.2 without package + add /ar-test isolation page
-674ec59 fix(ar): switch to HTTPS app-link Scene Viewer launch (drop intent + package)
-4cfc7b6 fix(ar): use Scene Viewer 1.2 path (1.0 is legacy → white screen)
-e6bb4e1 fix(ar): pass absolute URL to Scene Viewer (was relative → white screen)
-7de4695 docs: hosting provider is cloudvps.by (BeCloud), not hoster.by
+a1ad30f fix(ar): bump MODEL_REV 13→14 — bust cache for rotated door GLBs
+ef383b1 fix(ar): rotate doors face-on + de-technize buyer copy
+254a8c7 fix(ar): reset stale state on tap + only burn demo when AR actually opened
+06c9e74 fix(ar): read el.src/product.model_url, not getAttribute("src")
+fe6e229 fix(ar): bypass model-viewer's latched isSceneViewerBlocked — direct intent
+d55f48d diag(ar): unmissable alert + post-resolve dialog
+2bd6151 fix(ar): ROOT CAUSE — never auto-fire AR; it globally blocks Scene Viewer
+b99aee9 fix(model): loading="eager"
+c8ea6c4 fix(model): poll el.loaded — kill load-event race
+704b541 feat(model): AR works — restore production attributes
 ```
 
-## AR launch — root cause found (не отлаживай заново)
+## AR saga — full 5-layer post-mortem (НЕ отлаживай заново)
 
-**Симптом:** «Примерить в комнате» → белый экран в Scene Viewer → возврат
-на страницу. Воспроизводилось на Android 12/13/14/15 с обновлённым
-ARCore. Сервер отдаёт `model/gltf-binary|200|<size>` (проверено).
-GLB-валидатор: 0 ошибок. Реальный размер дверей ~2 м.
+The "white screen / can=false" symptom turned out to be **a stack of five
+distinct bugs**, each masking the next. 43 builds. Each layer is fixed.
 
-**Причина:** в `useArSession.ts.launchArDirect` стоял `mode=ar_only`.
-Этот режим в Scene Viewer означает «или AR, или НИЧЕГО»: при любом
-сбое инициализации ARCore-сессии (нет permission на камеру для Scene
-Viewer, устройство не в supported-list ARCore, transient session
-failure) Scene Viewer закрывается с белой вспышкой. Damaged Helmet
-на `/ar-test` встал в AR на том же телефоне, где наша дверь
-белоэкранила — потому что `/ar-test` использовал `ar_preferred`.
+**Layer 1 — Server file substitution.** GLB on prod was 646 KB webp-
+optimised (`npm run optimize:glb` ran at some point, rewrote in place)
+instead of the 1.17 MB JPEG-textured source. Scene Viewer couldn't parse
+the file. Fix: redeploy + lock pipeline so optimize:glb is opt-in.
 
-**Фикс (commit `47a4b0a`):** `mode=ar_only` → `mode=ar_preferred` +
-тонкая настройка детектора `arFailed` (3000ms → 1200ms). Теперь:
-- ARCore-supported → AR-сессия (как раньше).
-- AR-init fail → 3D-просмотрщик (видимый отклик, не белая вспышка).
-- Intent вообще не сработал → диалог «AR не запустился».
+**Layer 2 — MIME slipped to `application/octet-stream`.** Earlier nginx
+regex location got dropped during a certbot re-edit; updated setup-script
+to use prefix `/models/` location with explicit `types {}` for `model/
+gltf-binary`. Self-check probe in `/ar-test` confirms.
 
-**Артефакт для будущей диагностики:** `/ar-test` — браузерный пробник
-который fetch'ит наш GLB с устройства пользователя и показывает первые
-байты + magic + Content-Type. Метка сборки (BUILD_TAG) подтверждает
-свежесть деплоя. **Не удалять.**
+**Layer 3 — `photoMode is not defined` (ReferenceError).** Photo-first
+redesign (commit `fd5d732`) added a hero overlay referencing
+`photoMode/setPhotoMode/pendingView3D` but **forgot to declare them**.
+ErrorBoundary blanked the page in incognito (where dev tooling didn't mask
+it). Fix: declared state + ref, kept `?ar=1` deep-link path.
+
+**Layer 4 — `loading="lazy"` + load-poll race.** model-viewer defaulted to
+lazy + IntersectionObserver. Inside `.model-viewer-fill { flex: 1 }`
+height could be 0 at mount → viewer "off-screen" → never loaded. Even
+after `loading="eager"`, our load-tracking `useEffect` (deps `[product.
+model_url]`) didn't re-run when `photoMode` flipped and the viewer
+mounted, so `modelReady` stayed false forever. Fix: poll `el.loaded`,
+deps include `photoMode`.
+
+**Layer 5 — model-viewer's module-global `isSceneViewerBlocked` latches
+true and never resets.** This was THE 43-build culprit. Read directly
+from `node_modules/@google/model-viewer/dist/model-viewer.js`:
+- L87053: `let isSceneViewerBlocked = false` (module-scope, persists for
+  the whole tab).
+- L87126: `canActivateAR = arMode !== NONE`.
+- L87197: scene-viewer mode picked only when `!isSceneViewerBlocked`.
+- L87303: flag set true after Scene Viewer "bounce-back" via hashchange to
+  `noArViewerSigil` — happens whenever activateAR fires WITHOUT user
+  activation (the OS rejects the intent silently).
+
+Our `pendingAR` effect was auto-firing `handleArStart()` from a useEffect
+once `modelReady` flipped — i.e. NOT inside a user gesture. Scene Viewer
+bounced, latched the flag, every later tap saw `arMode=NONE` →
+`canActivateAR=false` → `activateAR()` silently resolved with no action.
+`/ar-test` never auto-fired (manual button), so its flag stayed false and
+AR worked. Same device, same model, same URL — only the launch path
+differed.
+
+**Fix (the only one that worked):** never auto-fire. Hero "Примерить в
+AR" launches synchronously in the tap. AND a **bypass path**: when
+`canActivateAR` is false, build the intent:// URL ourselves (same format
+model-viewer emits internally, read from its source at L87298) and
+trigger via `<a href>.click()`. Doesn't depend on the latched flag.
+
+```
+src/hooks/useArSession.ts handleArStart:
+  if (el.canActivateAR) → activateAR()                  // happy path
+  else if (isAndroid)   → launchSceneViewerDirect()     // intent:// bypass
+  else if (isIos)       → launchQuickLookDirect()       // rel="ar" anchor
+```
+
+**Side fixes shipped in the same saga:**
+- Door geometry rotated face-on in the GLB itself (russian + painted had
+  face along X, Scene Viewer showed the 5cm edge "боком"). Applied
+  iteratively (+90Y, then +180Y = effective -90Y); MODEL_REV bumped per
+  iteration to bust the immutable cache (currently 15).
+- **Transparency during placement is Scene Viewer's documented UX**, not
+  our bug. Materials verified `alphaMode=OPAQUE, baseColorAlpha=1`. Google
+  fades the object semi-transparent while dragging and snaps opaque on
+  release; cannot be disabled via URL params. Don't waste cycles "fixing"
+  it.
+- All buyer-facing tech jargon stripped (no more "3D", "ARCore", "MIUI"
+  in dialogs — master-prompt rule).
+- Demo views only count on `document.visibilitychange` (proxy for Scene
+  Viewer actually opening); silent intent blocks no longer burn the quota.
+- Stale `arFailed=true` cleared at start of every tap.
 
 ## Что НЕ работало по AR (закрытые тупики, не повторять)
 
-- **Версионирование `.v6.glb` как cache-bust** — добавлено против
-  Cloudflare-кэша, которого не существует (домен не проксируется через
-  CF). Снято в `ff3655a`. Cache-busting теперь делается `?v=N` в URL
-  через `ModelPage.bust()` — без копий файлов.
-- **`package=com.google.android.googlequicksearchbox` в intent** —
-  отвалится на MIUI/EMUI где этот пакет отключён ROM-производителем.
-- **Forced `scale="W H D"` атрибут на model-viewer** — ломал двери у
-  которых исходный GLB имеет произвольный масштаб осей.
+Доказанные неработающими в этой саге — не повторять без сильной причины:
+
+- **Версионирование `.v6.glb` как cache-bust** — против Cloudflare-кэша,
+  которого нет (домен не проксируется). Снято в `ff3655a`. Cache-bust
+  теперь через `?rev=N` query.
+- **Убирать `package=com.google.android.googlequicksearchbox` из intent**
+  — без package Chrome открывает `arvr.google.com` сам → 404 страница
+  Google. Package обязателен.
+- **Forced `scale="W H D"` атрибут на model-viewer** — ломал двери,
+  которые имеют произвольный масштаб осей.
 - **HTTPS app-link форма** (`https://arvr.google.com/...`) вместо
-  `intent://` — ненадёжна когда ARCore APK на устройстве не верифицировал
-  app-link при установке.
+  `intent://` — ненадёжна когда ARCore APK не верифицировал app-link.
+- **`mode=ar_only`** — silent white-flash на не-Pixel Android. `ar_preferred`
+  обязательно для UX.
+- **`ar-placement="wall"` по умолчанию** — Scene Viewer отклоняет
+  `activateAR()` на устройствах без depth-сенсора (большинство mid-tier
+  Xiaomi). Default `"floor"`. Пользователь может переключить вручную.
+- **Полагаться на `canActivateAR` для гейта запуска** — это ленивый
+  снапшот, может врать (быть false при реально готовом AR). Либо звать
+  `activateAR()` всегда, либо иметь bypass.
+- **Авто-запуск AR из useEffect** — главный убийца. Latches
+  `isSceneViewerBlocked=true` навсегда в этой вкладке. AR может
+  запускаться **только** из синхронного user-gesture handler.
+- **`xr-environment` атрибут** + полагаться на
+  `navigator.xr.isSessionSupported("immersive-ar")` — на Chrome Android
+  врёт (возвращает true, но WebXR-сессия не стартует). Приколачивает
+  model-viewer к WebXR, тот зависает → `can=false`.
+- **slot="ar-button" внутри viewer + наш onClick** — двойной вызов
+  `activateAR()` за один клик, второй reject "no user activation".
+- **`loading="lazy"`** (default) внутри flex-контейнера — viewer не
+  начинает грузиться. `loading="eager"` обязателен.
+- **`addEventListener("load")` на model-viewer** — событие может выпуститься
+  до того как listener привяжется (race). Polling `el.loaded` каждые
+  200мс — единственный надёжный путь.
+- **`getAttribute("src")` на model-viewer** — возвращает null если src
+  задан через React-проп (хранится как property). Брать `el.src` или
+  `product.model_url`.
+- **Полная автоматизация** в Telegram-боте для генерации моделей — две
+  точки ручной проверки (качество + ориентация/масштаб) обязательны до
+  50+ моделей. См. master-prompt план.
+
+## Master-prompt — стратегическая ориентация (фиксировано June 3, 2026)
+
+Пятиголосный совет (Product/Growth/Marketplace/AR-Tech/CFO) переориентировал
+проект. Краткая суть, полный анализ в чате:
+
+- **Этап 1 = сервис создания AR-контента продавцу**, не каталог. Каталог =
+  витрина-портфолио для продажи услуги.
+- **North Star: paid repeat models / месяц** (повторная оплата от продавца).
+- **Качество > авто**: премиум-тариф = фотограмметрия (RealityCapture на
+  Windows+GPU — есть у основателя), AI-тариф = Tripo > Meshy.
+- **Ключевой принцип UX**: покупатель **никогда не видит** «3D», «GLB»,
+  «ARCore» и т.п. Только «Примерить у себя» / «Рассмотреть поближе».
+  Уже применено в коде в `ef383b1`.
+- **Запрещено** «Посмотреть в 3D» как label.
+- **Решение по вектору**: сначала довести AR/редизайн (выбор основателя),
+  потом сервис.
 
 ## Key architectural decisions (don't re-debate without reason)
 

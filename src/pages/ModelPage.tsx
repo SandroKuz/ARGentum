@@ -39,7 +39,7 @@ const PAGE_BUILD = "ar-mv-43";
 // so when a model file's CONTENT changes at the same URL, devices that cached
 // the old bytes keep serving them. Bump this to force a fresh fetch after a
 // model is re-exported/fixed. (Plain version query — Scene Viewer handles it.)
-const MODEL_REV = "14";
+const MODEL_REV = "15";
 function rev(url: string) {
   if (!url || url.startsWith("pending:")) return url;
   return url + (url.includes("?") ? "&" : "?") + "rev=" + MODEL_REV;
