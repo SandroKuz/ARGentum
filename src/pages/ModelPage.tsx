@@ -33,7 +33,7 @@ import "@google/model-viewer";
 // Visible build stamp so we can confirm from the phone WHICH build is running
 // on the product page (the /ar-test BUILD_TAG only covers that page). Shown in
 // the AR-fallback diagnostic line. Must match ArTestPage BUILD_TAG per deploy.
-const PAGE_BUILD = "ar-mv-37";
+const PAGE_BUILD = "ar-mv-38";
 
 // nginx serves /models/*.glb with `Cache-Control: public, immutable` for 30d,
 // so when a model file's CONTENT changes at the same URL, devices that cached
@@ -103,12 +103,9 @@ export function ModelPage() {
   // page AND scroll/fullscreen the viewer once it's mounted — pendingView3D
   // signals that intent across the render boundary.
   const [photoMode, setPhotoMode] = useState(() => searchParams.get("ar") !== "1");
+  // 3D fullscreen can be deferred until the viewer mounts; AR cannot (it must
+  // fire inside the user gesture — see hero onTryAR).
   const pendingView3D = useRef(false);
-  // "Примерить в AR" on the photo hero switches to the full page (mounting the
-  // model-viewer) and wants AR to launch — but only AFTER the viewer mounts and
-  // the model loads. Launching synchronously hit ref=null / canActivateAR=false
-  // because the viewer wasn't ready (user screenshots). pendingAR defers it.
-  const pendingAR = useRef(false);
 
   const [product, setProduct] = useState<Product | null>(null);
   const [discount, setDiscount] = useState<Discount | null>(null);
@@ -124,16 +121,10 @@ export function ModelPage() {
   const [selectedHex, setSelectedHex] = useState<string | null>(null);
   const [productColors, setProductColors] = useState<ProductColorRow[]>([]);
   const [customize, setCustomize] = useState<CustomizeState>(DEFAULT_CUSTOMIZE);
-  // RE-TEST (the ar-mv-24 isolation was INVALID — back then the model wasn't
-  // even loading due to loading=lazy, so AR failed for a different reason and
-  // I wrongly cleared these hooks). Now the model loads fine but can=false
-  // persists with a viewer literally identical to the working /ar-test, so the
-  // difference must be the React environment — and these two hooks mutating the
-  // scene graph are the prime suspect. useModelDoubleSide pokes THREE.Material
-  // private slots + needsUpdate=true (shader recompile), which can reset
-  // model-viewer's internal AR-mode resolution. Disabled to test cleanly.
-  // useModelTint(viewerRef, selectedHex);
-  // useModelDoubleSide(viewerRef);
+  // Re-enabled — the real cause was auto-firing AR globally blocking Scene
+  // Viewer, not these hooks. Colour picker needs the tint.
+  useModelTint(viewerRef, selectedHex);
+  useModelDoubleSide(viewerRef);
 
   const {
     arStatus, arWasPlaced, arSupported, arStarted, arLoading,
@@ -252,16 +243,13 @@ export function ModelPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoAr, product, loading, arSupported, modelReady]);
 
-  // After the photo hero swaps to the full page (mounting the viewer), run the
-  // deferred intent once the model is actually loaded — AR or 3D. This is the
-  // fix for the "can=false / ref=null" screenshots: we no longer launch AR
-  // before model-viewer is ready.
+  // 3D view can be deferred (no user-activation requirement). AR must NOT —
+  // see the hero onTryAR comment: auto-firing AR from an effect globally
+  // blocks Scene Viewer. So only pendingView3D is handled here; AR launches
+  // synchronously from the tap.
   useEffect(() => {
     if (photoMode || !modelReady) return;
-    if (pendingAR.current) {
-      pendingAR.current = false;
-      handleArStart();
-    } else if (pendingView3D.current) {
+    if (pendingView3D.current) {
       pendingView3D.current = false;
       handleView3D();
     }
@@ -329,15 +317,19 @@ export function ModelPage() {
         }}
       />
 
-      {/* Photo-first hero as an OVERLAY (not an early return) so the viewer
-          beneath stays mounted from page load → AR support is resolved by the
-          time the user taps. Dismissed by setting photoMode=false. */}
+      {/* Photo-first hero as an OVERLAY (viewer stays mounted underneath since
+          page load). CRITICAL: launch AR SYNCHRONOUSLY inside this tap — it's a
+          real user gesture. Deferring via pendingAR fired activateAR() from an
+          effect (no user activation); Scene Viewer then bounced back and set
+          model-viewer's MODULE-GLOBAL isSceneViewerBlocked=true, which kills AR
+          for every later tap in the tab → the permanent can=false we chased for
+          37 builds. (Confirmed by reading model-viewer.js:87053/87197/87303.) */}
       {showHero && (
         <div className="ph-overlay">
           <PhotoHero
             product={product}
             backUrl={backUrl}
-            onTryAR={() => { pendingAR.current = true; setPhotoMode(false); }}
+            onTryAR={() => { setPhotoMode(false); handleArStart(); }}
             onView3D={() => { pendingView3D.current = true; setPhotoMode(false); }}
           />
         </div>
@@ -354,24 +346,32 @@ export function ModelPage() {
             <p className="model-pending-sub">Обычно занимает 1–2 минуты. Обновите страницу чуть позже.</p>
           </div>
         )}
-        {/* TEMP: full literal parity with /ar-test NativeMV (where AR works on
-            the same device). Stripped: ios-src, ar-scale, ar-placement, loading,
-            reveal, auto-rotate*, interaction-prompt, shadow-softness, tone-
-            mapping, slot proxy, id. Explicit pixel height instead of 100% so
-            model-viewer's connectedCallback can't catch a zero-height flex
-            mid-layout. handleArStart now calls activateAR() directly (no
-            proxy). If AR works → one of the stripped attrs/the slot was the
-            killer; re-add carefully. If not → cause is outside the element. */}
+        {/* Production attributes restored — the root cause was never the
+            attributes (it was auto-firing AR globally blocking Scene Viewer).
+            scene-viewer first so the synchronous UA check resolves arMode
+            without waiting on the async WebXR probe that hangs on Xiaomi. */}
         <model-viewer
           ref={viewerRef}
+          id="ar-viewer"
           src={product.model_url?.startsWith("pending:") ? undefined : rev(product.model_url)}
+          ios-src={product.model_url?.startsWith("pending:") || !product.model_url ? undefined : rev(product.model_url.replace(/\.glb(\?.*)?$/i, ".usdz"))}
           ar=""
-          ar-modes="scene-viewer quick-look"
+          ar-modes="scene-viewer quick-look webxr"
+          ar-scale="fixed"
+          ar-placement="floor"
           camera-controls=""
           touch-action="pan-y"
+          loading="eager"
+          reveal="auto"
+          auto-rotate=""
+          auto-rotate-delay="0"
+          rotation-per-second="22deg"
+          interaction-prompt="none"
           environment-image="neutral"
           exposure="1.05"
           shadow-intensity="1.2"
+          shadow-softness="1"
+          tone-mapping="neutral"
           style={{ width: "100%", height: "60vh", minHeight: 360, backgroundColor: "#0b0e18" }}
         />
 

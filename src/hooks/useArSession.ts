@@ -116,37 +116,25 @@ export function useArSession(
     const el = viewerRef.current;
     if (!el) { setArFailReason("viewer ref is null"); setArFailed(true); return; }
 
-    // Poll canActivateAR up to 8s. model-viewer resolves the active AR mode
-    // asynchronously AFTER the load event, so a tap that arrives immediately
-    // on modelReady finds can=false even when everything is otherwise ready.
-    // /ar-test only "works" because users tap seconds after page load — by
-    // then can has already flipped true. We do the wait ourselves here.
+    // Launch SYNCHRONOUSLY inside the tap — preserves user activation (required
+    // by Scene Viewer/WebXR) and never auto-fires from an effect. Auto-firing
+    // was what set model-viewer's module-global isSceneViewerBlocked=true after
+    // a bounce, permanently breaking AR in the tab (see model-viewer.js:87303).
+    // The viewer is mounted since page load (hero is an overlay), so arMode is
+    // already resolved by tap time. If canActivateAR is somehow still false,
+    // call activateAR() anyway — model-viewer re-runs selectARMode and the
+    // returned promise tells us the real outcome.
     const ext = el as unknown as { loaded?: boolean; arModes?: string };
-    const startedAt = Date.now();
-    const tryActivate = () => {
-      if (el.canActivateAR) {
-        try {
-          Promise.resolve(el.activateAR()).catch((e) => {
-            const ctx = `loaded=${ext.loaded} modes=${ext.arModes ?? "?"} can=${el.canActivateAR}`;
-            setArFailReason(`activateAR rejected · ${ctx} · ${e instanceof Error ? e.message : String(e)}`);
-            setArFailed(true);
-          });
-        } catch (e) {
-          const ctx = `loaded=${ext.loaded} modes=${ext.arModes ?? "?"}`;
-          setArFailReason(`activateAR threw · ${ctx} · ${e instanceof Error ? e.message : String(e)}`);
-          setArFailed(true);
-        }
-        return;
-      }
-      if (Date.now() - startedAt < 8000) {
-        window.setTimeout(tryActivate, 150);
-        return;
-      }
-      const ctx = `loaded=${ext.loaded} modes=${ext.arModes ?? "?"} can=${el.canActivateAR} box=${el.clientWidth}x${el.clientHeight}`;
-      setArFailReason(`can never flipped · ${ctx}`);
+    const ctx = `loaded=${ext.loaded} modes=${ext.arModes ?? "?"} can=${el.canActivateAR} box=${el.clientWidth}x${el.clientHeight}`;
+    try {
+      Promise.resolve(el.activateAR()).catch((e) => {
+        setArFailReason(`activateAR rejected · ${ctx} · ${e instanceof Error ? e.message : String(e)}`);
+        setArFailed(true);
+      });
+    } catch (e) {
+      setArFailReason(`activateAR threw · ${ctx} · ${e instanceof Error ? e.message : String(e)}`);
       setArFailed(true);
-    };
-    tryActivate();
+    }
 
     metrica.arStart(product.id, product.category);
     setArFailed(false);
