@@ -116,33 +116,39 @@ export function useArSession(
     const el = viewerRef.current;
     if (!el) { setArFailReason("viewer ref is null"); setArFailed(true); return; }
 
-    // Call activateAR() directly — slot proxy removed during the parity strip.
+    // Poll canActivateAR up to 8s. model-viewer resolves the active AR mode
+    // asynchronously AFTER the load event, so a tap that arrives immediately
+    // on modelReady finds can=false even when everything is otherwise ready.
+    // /ar-test only "works" because users tap seconds after page load — by
+    // then can has already flipped true. We do the wait ourselves here.
     const ext = el as unknown as { loaded?: boolean; arModes?: string };
-    const ctx = `loaded=${ext.loaded} modes=${ext.arModes ?? "?"} can=${el.canActivateAR} box=${el.clientWidth}x${el.clientHeight}`;
-    try {
-      Promise.resolve(el.activateAR()).catch((e) => {
-        setArFailReason(`activateAR rejected · ${ctx} · ${e instanceof Error ? e.message : String(e)}`);
-        setArFailed(true);
-      });
-    } catch (e) {
-      setArFailReason(`activateAR threw · ${ctx} · ${e instanceof Error ? e.message : String(e)}`);
-      setArFailed(true);
-    }
-
-    metrica.arStart(product.id, product.category);
-    // DON'T hide the AR button here. Hiding on arStarted made the CTA vanish
-    // even when AR never actually opened (the user's "кнопка пропадает" bug).
-    // Let the ar-status events ("session-started"/"not-presenting") drive UI.
-    // We only mark a failure if model-viewer reports AR is genuinely off.
-    if (!el.canActivateAR) {
-      // Give model-viewer a moment, then check whether AR actually engaged.
-      window.setTimeout(() => {
-        if (!el.canActivateAR && arStatusRef.current === "idle") {
-          setArFailReason(`AR did not start · ${ctx}`);
+    const startedAt = Date.now();
+    const tryActivate = () => {
+      if (el.canActivateAR) {
+        try {
+          Promise.resolve(el.activateAR()).catch((e) => {
+            const ctx = `loaded=${ext.loaded} modes=${ext.arModes ?? "?"} can=${el.canActivateAR}`;
+            setArFailReason(`activateAR rejected · ${ctx} · ${e instanceof Error ? e.message : String(e)}`);
+            setArFailed(true);
+          });
+        } catch (e) {
+          const ctx = `loaded=${ext.loaded} modes=${ext.arModes ?? "?"}`;
+          setArFailReason(`activateAR threw · ${ctx} · ${e instanceof Error ? e.message : String(e)}`);
           setArFailed(true);
         }
-      }, 1500);
-    }
+        return;
+      }
+      if (Date.now() - startedAt < 8000) {
+        window.setTimeout(tryActivate, 150);
+        return;
+      }
+      const ctx = `loaded=${ext.loaded} modes=${ext.arModes ?? "?"} can=${el.canActivateAR} box=${el.clientWidth}x${el.clientHeight}`;
+      setArFailReason(`can never flipped · ${ctx}`);
+      setArFailed(true);
+    };
+    tryActivate();
+
+    metrica.arStart(product.id, product.category);
     setArFailed(false);
     // Record the view without blocking the AR launch.
     if (!quota) {
