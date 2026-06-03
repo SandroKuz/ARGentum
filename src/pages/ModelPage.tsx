@@ -33,7 +33,7 @@ import "@google/model-viewer";
 // Visible build stamp so we can confirm from the phone WHICH build is running
 // on the product page (the /ar-test BUILD_TAG only covers that page). Shown in
 // the AR-fallback diagnostic line. Must match ArTestPage BUILD_TAG per deploy.
-const PAGE_BUILD = "ar-mv-42";
+const PAGE_BUILD = "ar-mv-43";
 
 // nginx serves /models/*.glb with `Cache-Control: public, immutable` for 30d,
 // so when a model file's CONTENT changes at the same URL, devices that cached
@@ -81,7 +81,7 @@ function PhotoHero({
           Примерить в AR
         </button>
         <button className="ph-cta-secondary" onClick={onView3D}>
-          Посмотреть в 3D
+          Рассмотреть поближе
         </button>
         <p className="ph-hint">Без приложений · наведи камеру телефона</p>
       </div>
@@ -342,7 +342,7 @@ export function ModelPage() {
         {product.model_url?.startsWith("pending:") && (
           <div className="model-pending-overlay">
             <div className="model-pending-spinner" />
-            <p className="model-pending-title">3D модель генерируется</p>
+            <p className="model-pending-title">Товар готовится к примерке</p>
             <p className="model-pending-sub">Обычно занимает 1–2 минуты. Обновите страницу чуть позже.</p>
           </div>
         )}
@@ -403,10 +403,7 @@ export function ModelPage() {
         {/* Honest fallback: Scene Viewer не отрисовал AR (краш Google app на
             Xiaomi/MIUI, нет ARCore, etc). Не извиняемся — переводим внимание
             на 3D-модель прямо на странице, она уже есть. */}
-        {arFailed && (() => {
-          const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
-          const isXiaomi = /xiaomi|redmi|poco|miui|hyperos/i.test(ua);
-          return (
+        {arFailed && (
           <div className="ar-failed-overlay" role="dialog" aria-modal="true">
             <div className="ar-failed-card">
               <div className="ar-failed-icon">
@@ -414,31 +411,27 @@ export function ModelPage() {
                   <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="m3.27 6.96 8.73 5.05 8.73-5.05"/><path d="M12 22.08V12"/>
                 </svg>
               </div>
-              <h3 className="ar-failed-title">
-                {isXiaomi ? "На Xiaomi AR-сервис Google нестабилен" : "AR на этом устройстве недоступен"}
-              </h3>
+              {/* Buyer-facing copy ONLY — zero tech jargon (master-prompt rule).
+                  The buyer never learns about AR/3D/ARCore/MIUI/GLB. */}
+              <h3 className="ar-failed-title">Примерка в комнате недоступна на этом телефоне</h3>
               <p className="ar-failed-sub">
-                {isXiaomi
-                  ? "Это известная проблема MIUI/HyperOS — приложение Google падает в AR-режиме на части моделей Xiaomi. Не у нас, у Google. Зато модель полностью доступна в 3D — крути её, рассматривай детали."
-                  : "Зато 3D-модель прямо тут — крути пальцем, рассматривай детали. А «примерить в комнате» можно открыть на телефоне с рабочим ARCore."}
+                Зато товар можно рассмотреть со всех сторон прямо здесь — поверните пальцем,
+                приблизьте детали. А «примерить у себя» откроется на большинстве современных смартфонов.
               </p>
               <div className="ar-failed-actions">
                 <button className="ar-failed-btn ar-failed-btn--primary" onClick={() => { dismissArFailed(); handleView3D(); }}>
-                  Крутить в 3D
+                  Рассмотреть поближе
                 </button>
-                {!isXiaomi && (
-                  <a className="ar-failed-btn ar-failed-btn--ghost" href="https://play.google.com/store/apps/details?id=com.google.ar.core" target="_blank" rel="noopener noreferrer">
-                    Обновить ARCore
-                  </a>
-                )}
               </div>
-              <p style={{ marginTop: 14, fontSize: 11, lineHeight: 1.4, color: "rgba(245,247,252,.4)", fontFamily: "monospace", wordBreak: "break-word" }}>
-                build={PAGE_BUILD}{arFailReason ? ` · ${arFailReason}` : ""}
-              </p>
+              {/* Build stamp kept ONLY when ?debug=1 — invisible to real buyers. */}
+              {searchParams.get("debug") === "1" && (
+                <p style={{ marginTop: 14, fontSize: 11, lineHeight: 1.4, color: "rgba(245,247,252,.4)", fontFamily: "monospace", wordBreak: "break-word" }}>
+                  build={PAGE_BUILD}{arFailReason ? ` · ${arFailReason}` : ""}
+                </p>
+              )}
             </div>
           </div>
-          );
-        })()}
+        )}
 
         {arStatus === "scanning" && (
           <ArOnboarding visible={true} onDismiss={() => {}} />

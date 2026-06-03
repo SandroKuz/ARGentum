@@ -82,7 +82,7 @@ export function ModelSheet({
               </svg>
             )}
             <span className="ar-cta-label">
-              <span className="ar-cta-main">{arLoading ? "Загрузка..." : arSupported === null ? "Проверяем AR..." : "Примерить в моей комнате"}</span>
+              <span className="ar-cta-main">{arLoading ? "Загрузка..." : arSupported === null ? "Секунду…" : "Примерить в моей комнате"}</span>
               {!arLoading && arSupported !== null && <span className="ar-cta-sub">наведи камеру на стену или пол</span>}
             </span>
           </button>
@@ -109,8 +109,8 @@ export function ModelSheet({
               <line x1="12" y1="16" x2="12.01" y2="16" />
             </svg>
             <div>
-              <p className="ar-ns-title">Камера AR — только на смартфоне</p>
-              <p className="ar-ns-sub">3D-просмотр работает и здесь. Для AR — отсканируйте QR телефоном</p>
+              <p className="ar-ns-title">Примерка у себя — только на смартфоне</p>
+              <p className="ar-ns-sub">Рассмотреть товар можно и здесь. Чтобы примерить в комнате — отсканируйте QR телефоном</p>
             </div>
           </div>
           <QrToPhone url={window.location.href} size={112} />
