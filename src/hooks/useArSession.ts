@@ -129,9 +129,11 @@ export function useArSession(
     const isIos = /iphone|ipad|ipod/i.test(ua) || (/Macintosh/.test(ua) && "ontouchend" in document);
 
     const launchSceneViewerDirect = () => {
-      const srcAttr = el.getAttribute("src");
-      if (!srcAttr) { setArFailReason("no src on viewer"); setArFailed(true); return; }
-      const absFile = new URL(srcAttr, location.origin).href;
+      // Use product.model_url (source of truth) — model-viewer holds src as a
+      // PROPERTY when set via React prop, so getAttribute("src") returns null.
+      const raw = el.src || product.model_url;
+      if (!raw) { setArFailReason("no model url"); setArFailed(true); return; }
+      const absFile = new URL(raw, location.origin).href;
       const params = new URLSearchParams({
         file: absFile,
         mode: "ar_preferred",
@@ -150,12 +152,12 @@ export function useArSession(
       a.remove();
     };
     const launchQuickLookDirect = () => {
-      const iosAttr = el.getAttribute("ios-src")
-        || el.getAttribute("src")?.replace(/\.glb(\?.*)?$/i, ".usdz$1");
-      if (!iosAttr) { setArFailReason("no ios-src"); setArFailed(true); return; }
+      const rawIos = el.iosSrc
+        || (el.src || product.model_url)?.replace(/\.glb(\?.*)?$/i, ".usdz$1");
+      if (!rawIos) { setArFailReason("no ios-src"); setArFailed(true); return; }
       const a = document.createElement("a");
       a.rel = "ar";
-      a.href = new URL(iosAttr, location.origin).href;
+      a.href = new URL(rawIos, location.origin).href;
       a.appendChild(document.createElement("img"));
       document.body.appendChild(a);
       a.click();
