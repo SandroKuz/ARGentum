@@ -104,7 +104,7 @@ export function useArSession(
   // it and the browser silently blocks the AR launch. So we gate synchronously,
   // launch AR immediately, then record the view in the background.
   const handleArStart = () => {
-    if (!product) return;
+    if (!product) { window.alert("AR-diag: product=null"); return; }
 
     // Synchronous quota/paywall gate — no awaits before activateAR.
     if (!quota) {
@@ -114,36 +114,41 @@ export function useArSession(
     }
 
     const el = viewerRef.current;
-    if (!el) { setArFailReason("viewer ref is null"); setArFailed(true); return; }
+    if (!el) {
+      window.alert("AR-diag: viewerRef.current=null — viewer не смонтирован");
+      setArFailReason("viewer ref is null"); setArFailed(true); return;
+    }
 
-    // Call activateAR() directly — slot proxy removed during the parity strip.
+    // Snapshot model-viewer state at click time, show it in an alert and ALSO
+    // set arFailed=true so the dialog shows (catches the silent activateAR
+    // resolve case). The alert proves the click reached us; the diagnostic
+    // tells us why model-viewer wouldn't launch AR. Two channels = unmissable.
     const ext = el as unknown as { loaded?: boolean; arModes?: string };
-    const ctx = `loaded=${ext.loaded} modes=${ext.arModes ?? "?"} can=${el.canActivateAR} box=${el.clientWidth}x${el.clientHeight}`;
+    const ctx = `loaded=${ext.loaded} can=${el.canActivateAR} modes=${ext.arModes ?? "?"} box=${el.clientWidth}x${el.clientHeight}`;
+    window.alert(`AR-diag: тап дошёл. ${ctx}`);
+
     try {
-      Promise.resolve(el.activateAR()).catch((e) => {
-        setArFailReason(`activateAR rejected · ${ctx} · ${e instanceof Error ? e.message : String(e)}`);
-        setArFailed(true);
-      });
+      Promise.resolve(el.activateAR())
+        .then(() => {
+          // If activateAR resolved but ar-status never went to session-started,
+          // it was the silent no-op. Schedule a check.
+          window.setTimeout(() => {
+            if (arStatusRef.current === "idle") {
+              setArFailReason(`activateAR silently resolved · ${ctx}`);
+              setArFailed(true);
+            }
+          }, 1500);
+        })
+        .catch((e) => {
+          setArFailReason(`activateAR rejected · ${ctx} · ${e instanceof Error ? e.message : String(e)}`);
+          setArFailed(true);
+        });
     } catch (e) {
       setArFailReason(`activateAR threw · ${ctx} · ${e instanceof Error ? e.message : String(e)}`);
       setArFailed(true);
     }
 
     metrica.arStart(product.id, product.category);
-    // DON'T hide the AR button here. Hiding on arStarted made the CTA vanish
-    // even when AR never actually opened (the user's "кнопка пропадает" bug).
-    // Let the ar-status events ("session-started"/"not-presenting") drive UI.
-    // We only mark a failure if model-viewer reports AR is genuinely off.
-    if (!el.canActivateAR) {
-      // Give model-viewer a moment, then check whether AR actually engaged.
-      window.setTimeout(() => {
-        if (!el.canActivateAR && arStatusRef.current === "idle") {
-          setArFailReason(`AR did not start · ${ctx}`);
-          setArFailed(true);
-        }
-      }, 1500);
-    }
-    setArFailed(false);
     // Record the view without blocking the AR launch.
     if (!quota) {
       if (!isReferral) incrementDemo();
