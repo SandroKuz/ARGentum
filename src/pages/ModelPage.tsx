@@ -33,13 +33,13 @@ import "@google/model-viewer";
 // Visible build stamp so we can confirm from the phone WHICH build is running
 // on the product page (the /ar-test BUILD_TAG only covers that page). Shown in
 // the AR-fallback diagnostic line. Must match ArTestPage BUILD_TAG per deploy.
-const PAGE_BUILD = "ar-mv-43";
+const PAGE_BUILD = "ar-mv-44";
 
 // nginx serves /models/*.glb with `Cache-Control: public, immutable` for 30d,
 // so when a model file's CONTENT changes at the same URL, devices that cached
 // the old bytes keep serving them. Bump this to force a fresh fetch after a
 // model is re-exported/fixed. (Plain version query — Scene Viewer handles it.)
-const MODEL_REV = "15";
+const MODEL_REV = "16";
 function rev(url: string) {
   if (!url || url.startsWith("pending:")) return url;
   return url + (url.includes("?") ? "&" : "?") + "rev=" + MODEL_REV;
