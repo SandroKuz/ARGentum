@@ -23,6 +23,7 @@ import { NotFoundPage }  from "./pages/NotFoundPage";
 import { SellerPage }    from "./pages/SellerPage";
 import { TryARPage }     from "./pages/TryARPage";
 import { ArTestPage }    from "./pages/ArTestPage";
+import { MBarePage }     from "./pages/MBarePage";
 
 // Lazy-load seller/dashboard/settings screens
 const DashboardPage  = lazy(() => import("./pages/DashboardPage").then(m => ({ default: m.DashboardPage })));
@@ -108,6 +109,7 @@ export default function App() {
           <Route path="/wishlist"                element={<WishlistPage />} />
           <Route path="/try"                     element={<TryARPage />} />
           <Route path="/ar-test"                 element={<ArTestPage />} />
+          <Route path="/m-bare/:id"              element={<MBarePage />} />
 
           {/* ── Lazy seller / dashboard ── */}
           <Route path="/dashboard"               element={<DashboardPage />} />
