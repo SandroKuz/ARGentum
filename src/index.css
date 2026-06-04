@@ -6762,3 +6762,31 @@ img.cx-compare-thumb { background: #eef0f4; }
   .hxv4-cat { animation: none; opacity: 1; }
   .hxv4-cat, .hxv4-cat:hover, .hxv4-cat-arrow, .hxv4-cat-bg { transition: none; }
 }
+
+/* ── HOME v4 — category tile artwork (silhouette layer) ────────────── */
+.hxv4-cat-art {
+  position: absolute;
+  right: -20px; top: 50%;
+  transform: translateY(-50%);
+  width: 220px; height: 220px;
+  color: rgba(255,255,255,.06);
+  pointer-events: none;
+  transition: color .35s, transform .5s cubic-bezier(.2,.7,.2,1), right .5s cubic-bezier(.2,.7,.2,1);
+}
+.hxv4-cat:hover .hxv4-cat-art {
+  color: rgba(255,111,97,.22);
+  transform: translateY(-50%) scale(1.06);
+  right: -8px;
+}
+
+/* Replace AR badge / price look in trending row with a soft CTA line. */
+.hx-trending-cta {
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -.01em;
+  color: var(--coral, #ff6f61);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hxv4-cat-art, .hxv4-cat:hover .hxv4-cat-art { transition: none; transform: translateY(-50%); }
+}

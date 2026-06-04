@@ -4,7 +4,6 @@ import type { ModelViewerElement } from "@google/model-viewer";
 import { useSession } from "../hooks/useSession";
 import { useLocale } from "../hooks/useLocale";
 import { getTrendingProducts } from "../lib/api";
-import { formatPrice } from "../lib/utils";
 import { Logo } from "../components/Logo";
 import { MetaTags } from "../components/MetaTags";
 import { ParticleField } from "../components/ParticleField";
@@ -244,15 +243,9 @@ function HeroStage() {
           camera-orbit="25deg 80deg 105%"
           field-of-view="28deg"
           style={{ width: "100%", height: "100%", background: "transparent" }}
-          aria-label={`3D-модель: ${current.label} — вращается, как в реальной AR-примерке`}
+          aria-label={`Модель: ${current.label}`}
         />
       )}
-      <div className="hx-chip hx-chip--tl">
-        <span className="hx-chip-dot" />WebAR · live
-      </div>
-      <div className="hx-chip hx-chip--br" key={idx}>
-        <span className="hx-chip-dot hx-chip-dot--blue" />{current.label}
-      </div>
       <div className="hx-stage-base" aria-hidden />
     </div>
   );
@@ -280,9 +273,8 @@ function TrendingRow() {
               : <div className="hx-trending-thumb hx-trending-thumb--ph" />}
             <div className="hx-trending-meta">
               <p className="hx-trending-name">{p.name}</p>
-              <p className="hx-trending-price">{formatPrice(p.price)}</p>
+              <p className="hx-trending-cta">Примерить у себя →</p>
             </div>
-            <span className="hx-trending-ar">AR</span>
           </Link>
         ))}
       </div>
@@ -378,9 +370,7 @@ export function HomePage() {
 
         <div className="hx-hero-body">
           <div className="hx-hero-copy">
-            <div className="hx-eyebrow-pill">
-              <span className="hx-eyebrow-pill-dot" />Дополненная реальность · прямо в браузере
-            </div>
+            {/* Tech eyebrow removed per master-prompt buyer-UX rule. */}
             <h1 className="hx-title">
               Сначала примерь.<br /><em>Потом купи.</em>
             </h1>
@@ -405,11 +395,10 @@ export function HomePage() {
                   "Примерить бесплатно" lands the user on the 6-tile catalog
                   selector → tile → product list → AR try-on. Zero detours. */}
               <a href="#catalog" className="hx-cta-primary">
-                <IconScan s={18} />Примерить бесплатно
+                <IconScan s={18} />Попробовать сейчас — бесплатно
               </a>
-              <a href="#how" className="hx-cta-ghost">{t("home.cta_how")}</a>
             </div>
-            <p className="hx-hint">{t("home.hint_no_reg")}</p>
+            <p className="hx-hint">3 примерки бесплатно</p>
           </div>
 
           <div className="hx-stage-tilt" style={{ position: "relative" }}>
@@ -428,36 +417,6 @@ export function HomePage() {
       </section>
 
       <div className="hx-section-divider" aria-hidden />
-
-      {/* ═══════════════ TRY YOUR OWN — viral hook, featured high ═══════════════ */}
-      <section className="hx-own hx-own--feature" id="own">
-        <div className="hx-own-glow" aria-hidden />
-        <div className="hx-own-inner">
-          <div className="hx-own-copy">
-            <p className="hx-sec-eyebrow hx-sec-eyebrow--accent">Есть свой предмет?</p>
-            <h2 className="hx-own-title">Сфотографируй —<br />и примерь в AR</h2>
-            <p className="hx-own-desc">
-              Диван, забор, светильник, шкаф — загрузи фото любого предмета.
-              Через пару минут получишь 3D и примеришь в своей комнате.
-            </p>
-            <ul className="hx-own-bullets">
-              <li><IconCheck s={16} />Без регистрации</li>
-              <li><IconCheck s={16} />Без приложения</li>
-              <li><IconCheck s={16} />Любой предмет</li>
-            </ul>
-            <Link to="/try" className="hx-cta-primary">
-              <IconCamera s={18} />Загрузить фото
-            </Link>
-          </div>
-          <div className="hx-own-flow">
-            <div className="hx-own-node"><IconCamera s={26} /><span>Фото</span></div>
-            <div className="hx-own-line" />
-            <div className="hx-own-node hx-own-node--accent"><IconCube s={26} /><span>3D</span></div>
-            <div className="hx-own-line" />
-            <div className="hx-own-node hx-own-node--ok"><IconScan s={26} /><span>AR</span></div>
-          </div>
-        </div>
-      </section>
 
       {/* ═══════════════ PAIN → SOLUTION ═══════════════ */}
       <section className="hx-pain" id="pain">
@@ -504,25 +463,6 @@ export function HomePage() {
       {/* ═══════════════ TRENDING ═══════════════ */}
       <TrendingRow />
 
-      {/* ═══════════════ HOW IT WORKS ═══════════════ */}
-      <section className="hx-how" id="how">
-        <header className="hx-sec-head">
-          <h2 className="hx-sec-title hx-sec-title--light">Три шага до AR-примерки</h2>
-          <p className="hx-sec-sub hx-sec-sub--light">От открытия сайта до результата — меньше 15 секунд</p>
-        </header>
-        <div className="hx-how-track">
-          {STEPS.map(({ num, Icon, title, desc }, i) => (
-            <article key={i} className="hx-how-step" style={{ animationDelay: `${i * 90}ms` }}>
-              <span className="hx-how-num">{num}</span>
-              <div className="hx-how-icon"><Icon s={26} /></div>
-              <p className="hx-how-title">{title}</p>
-              <p className="hx-how-desc">{desc}</p>
-            </article>
-          ))}
-        </div>
-        <Link to="/doors/entrance" className="hx-cta-primary hx-how-cta">{t("home.how_cta")}</Link>
-      </section>
-
       {/* ═══════════════ CATEGORIES ═══════════════ */}
       <section className="hx-cats" id="catalog">
         <header className="hx-sec-head">
@@ -535,6 +475,12 @@ export function HomePage() {
         <div className="hxv4-cats">
           <Link to="/doors/entrance" className="hxv4-cat hxv4-cat--doors" style={{ "--i": 0 } as React.CSSProperties}>
             <div className="hxv4-cat-bg" aria-hidden />
+            <svg className="hxv4-cat-art" viewBox="0 0 240 240" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden>
+              <rect x="64" y="32" width="112" height="184" rx="3" />
+              <circle cx="148" cy="124" r="3.5" fill="currentColor" />
+              <path d="M72 40v168M168 40v168" opacity=".5" />
+              <path d="M88 64h64M88 96h64M88 156h64M88 188h64" opacity=".35" />
+            </svg>
             <div className="hxv4-cat-num">01</div>
             <div className="hxv4-cat-meta">
               <h3 className="hxv4-cat-title">Двери</h3>
@@ -544,6 +490,11 @@ export function HomePage() {
           </Link>
           <Link to="/doors/furniture" className="hxv4-cat hxv4-cat--soft" style={{ "--i": 1 } as React.CSSProperties}>
             <div className="hxv4-cat-bg" aria-hidden />
+            <svg className="hxv4-cat-art" viewBox="0 0 240 240" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden>
+              <path d="M32 152c0-18 14-32 32-32h112c18 0 32 14 32 32v40H32v-40Z" />
+              <path d="M48 152V96c0-18 14-32 32-32h80c18 0 32 14 32 32v56" />
+              <path d="M48 120h144M32 192h176" opacity=".45" />
+            </svg>
             <div className="hxv4-cat-num">02</div>
             <div className="hxv4-cat-meta">
               <h3 className="hxv4-cat-title">Мягкая мебель</h3>
@@ -553,6 +504,12 @@ export function HomePage() {
           </Link>
           <Link to="/doors/bedroom" className="hxv4-cat hxv4-cat--case" style={{ "--i": 2 } as React.CSSProperties}>
             <div className="hxv4-cat-bg" aria-hidden />
+            <svg className="hxv4-cat-art" viewBox="0 0 240 240" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden>
+              <rect x="48" y="32" width="144" height="176" rx="3" />
+              <path d="M120 32v176M48 88h144M48 144h144" opacity=".45" />
+              <circle cx="108" cy="112" r="2.5" fill="currentColor" />
+              <circle cx="132" cy="168" r="2.5" fill="currentColor" />
+            </svg>
             <div className="hxv4-cat-num">03</div>
             <div className="hxv4-cat-meta">
               <h3 className="hxv4-cat-title">Корпусная мебель</h3>
@@ -562,6 +519,11 @@ export function HomePage() {
           </Link>
           <Link to="/doors/office" className="hxv4-cat hxv4-cat--tables" style={{ "--i": 3 } as React.CSSProperties}>
             <div className="hxv4-cat-bg" aria-hidden />
+            <svg className="hxv4-cat-art" viewBox="0 0 240 240" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden>
+              <path d="M40 128h160" />
+              <path d="M52 128v60M188 128v60M88 128v60M152 128v60" />
+              <path d="M76 96c0-12 8-20 20-20h48c12 0 20 8 20 20v32H76V96Z" opacity=".7" />
+            </svg>
             <div className="hxv4-cat-num">04</div>
             <div className="hxv4-cat-meta">
               <h3 className="hxv4-cat-title">Столы и стулья</h3>
@@ -571,6 +533,13 @@ export function HomePage() {
           </Link>
           <Link to="/doors/outdoor" className="hxv4-cat hxv4-cat--outdoor" style={{ "--i": 4 } as React.CSSProperties}>
             <div className="hxv4-cat-bg" aria-hidden />
+            <svg className="hxv4-cat-art" viewBox="0 0 240 240" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden>
+              <path d="M40 184h160" />
+              <path d="M68 184v-44M172 184v-44" />
+              <path d="M52 140h136l-12-32H64l-12 32Z" />
+              <path d="M120 108V60" />
+              <circle cx="120" cy="48" r="14" />
+            </svg>
             <div className="hxv4-cat-num">05</div>
             <div className="hxv4-cat-meta">
               <h3 className="hxv4-cat-title">Уличная мебель</h3>
@@ -580,6 +549,11 @@ export function HomePage() {
           </Link>
           <Link to="/doors/decor" className="hxv4-cat hxv4-cat--other" style={{ "--i": 5 } as React.CSSProperties}>
             <div className="hxv4-cat-bg" aria-hidden />
+            <svg className="hxv4-cat-art" viewBox="0 0 240 240" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden>
+              <circle cx="120" cy="100" r="44" />
+              <path d="M120 144v52M96 196h48" />
+              <path d="M76 100h-12M176 100h12M120 56v-12" opacity=".55" />
+            </svg>
             <div className="hxv4-cat-num">06</div>
             <div className="hxv4-cat-meta">
               <h3 className="hxv4-cat-title">Остальное</h3>
@@ -612,24 +586,10 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* ═══════════════ SELLER CTA ═══════════════ */}
-      <section className="hx-seller">
-        <div className="hx-seller-card">
-          <div className="hx-seller-glow" aria-hidden />
-          <p className="hx-seller-eyebrow">{t("home.seller_eyebrow")}</p>
-          <h2 className="hx-seller-title">{t("home.seller_title")}</h2>
-          <p className="hx-seller-desc">{t("home.seller_desc")}</p>
-          <div className="hx-seller-stats">
-            <div className="hx-seller-stat"><p className="hx-seller-num">64%</p><p className="hx-seller-lbl">меньше возвратов</p></div>
-            <div className="hx-seller-stat"><p className="hx-seller-num">2×</p><p className="hx-seller-lbl">конверсия</p></div>
-            <div className="hx-seller-stat"><p className="hx-seller-num">∞</p><p className="hx-seller-lbl">AR-просмотров</p></div>
-          </div>
-          <div className="hx-seller-actions">
-            <Link to="/register" className="hx-cta-primary hx-cta-on-dark">{t("home.seller_cta")}</Link>
-            <Link to="/legal/seller-agreement" className="hx-seller-link">{t("home.seller_link")}</Link>
-          </div>
-        </div>
-      </section>
+      {/* SELLER CTA — hidden from buyers per master-prompt («Продавец видит
+          только свои товары/заявки/стату/оплату»; buyers must NEVER see
+          seller-targeted copy on the public homepage). Sellers come in via
+          invite-only flow → /register with code, not via homepage CTA. */}
 
       {/* ═══════════════ FOOTER ═══════════════ */}
       <footer className="hx-footer">
