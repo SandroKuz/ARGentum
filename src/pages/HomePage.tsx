@@ -401,9 +401,12 @@ export function HomePage() {
             </div>
 
             <div className="hx-ctas">
-              <Link to="/doors/entrance" className="hx-cta-primary">
-                <IconScan s={18} />{t("home.cta_try")}
-              </Link>
+              {/* Hero CTA → category hub. Master-prompt UX: ONE primary action.
+                  "Примерить бесплатно" lands the user on the 6-tile catalog
+                  selector → tile → product list → AR try-on. Zero detours. */}
+              <a href="#catalog" className="hx-cta-primary">
+                <IconScan s={18} />Примерить бесплатно
+              </a>
               <a href="#how" className="hx-cta-ghost">{t("home.cta_how")}</a>
             </div>
             <p className="hx-hint">{t("home.hint_no_reg")}</p>
@@ -521,51 +524,68 @@ export function HomePage() {
       </section>
 
       {/* ═══════════════ CATEGORIES ═══════════════ */}
-      <section className="hx-cats">
+      <section className="hx-cats" id="catalog">
         <header className="hx-sec-head">
-          <h2 className="hx-sec-title">Каталог</h2>
-          <p className="hx-sec-sub">Примерьте любой предмет в своём интерьере</p>
+          <h2 className="hx-sec-title">Что примеряем?</h2>
+          <p className="hx-sec-sub">Выбери категорию — и сразу к примерке у тебя дома</p>
         </header>
-        <div className="hx-cats-grid">
-          <Link to="/doors/entrance" className="hx-cat">
-            <div className="hx-cat-icon">
-              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="3" y="2" width="18" height="20" rx="2" /><path d="M9 22V2" /><circle cx="15" cy="12" r="1" />
-              </svg>
+        {/* ═══ Awwwards-style category hub — 6 huge tiles, bold typography,
+            hover-3D-tilt, coral accent. Each tile maps to an existing slug
+            (no server changes needed). Parento: replaces the old 4 cards. ═══ */}
+        <div className="hxv4-cats">
+          <Link to="/doors/entrance" className="hxv4-cat hxv4-cat--doors" style={{ "--i": 0 } as React.CSSProperties}>
+            <div className="hxv4-cat-bg" aria-hidden />
+            <div className="hxv4-cat-num">01</div>
+            <div className="hxv4-cat-meta">
+              <h3 className="hxv4-cat-title">Двери</h3>
+              <p className="hxv4-cat-sub">Входные · межкомнатные</p>
             </div>
-            <h3 className="hx-cat-title">Входные двери</h3>
-            <p className="hx-cat-desc">Стальные, утеплённые, с отделкой</p>
-            <span className="hx-cat-cta">Примерить <IconScan s={14} /></span>
+            <span className="hxv4-cat-arrow" aria-hidden>→</span>
           </Link>
-          <Link to="/doors/interior" className="hx-cat">
-            <div className="hx-cat-icon">
-              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="5" y="2" width="14" height="20" rx="1" /><circle cx="15" cy="12" r="1" />
-              </svg>
+          <Link to="/doors/furniture" className="hxv4-cat hxv4-cat--soft" style={{ "--i": 1 } as React.CSSProperties}>
+            <div className="hxv4-cat-bg" aria-hidden />
+            <div className="hxv4-cat-num">02</div>
+            <div className="hxv4-cat-meta">
+              <h3 className="hxv4-cat-title">Мягкая мебель</h3>
+              <p className="hxv4-cat-sub">Диваны · кресла · пуфы</p>
             </div>
-            <h3 className="hx-cat-title">Межкомнатные</h3>
-            <p className="hx-cat-desc">Массив, шпон, эмаль, экошпон</p>
-            <span className="hx-cat-cta">Примерить <IconScan s={14} /></span>
+            <span className="hxv4-cat-arrow" aria-hidden>→</span>
           </Link>
-          <Link to="/doors/furniture" className="hx-cat">
-            <div className="hx-cat-icon">
-              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M20 9V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v2" /><path d="M2 11a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4H2v-4z" /><path d="M4 15v4" /><path d="M20 15v4" />
-              </svg>
+          <Link to="/doors/bedroom" className="hxv4-cat hxv4-cat--case" style={{ "--i": 2 } as React.CSSProperties}>
+            <div className="hxv4-cat-bg" aria-hidden />
+            <div className="hxv4-cat-num">03</div>
+            <div className="hxv4-cat-meta">
+              <h3 className="hxv4-cat-title">Корпусная мебель</h3>
+              <p className="hxv4-cat-sub">Шкафы · комоды · стеллажи</p>
             </div>
-            <h3 className="hx-cat-title">Мебель</h3>
-            <p className="hx-cat-desc">Диваны, столы, кресла в вашей комнате</p>
-            <span className="hx-cat-cta">Примерить <IconScan s={14} /></span>
+            <span className="hxv4-cat-arrow" aria-hidden>→</span>
           </Link>
-          <Link to="/doors/lighting" className="hx-cat">
-            <div className="hx-cat-icon">
-              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M9 18h6" /><path d="M10 22h4" /><path d="M12 2a7 7 0 0 1 7 7c0 2.38-1.19 4.47-3 5.74V17H8v-2.26C6.19 13.47 5 11.38 5 9a7 7 0 0 1 7-7z" />
-              </svg>
+          <Link to="/doors/office" className="hxv4-cat hxv4-cat--tables" style={{ "--i": 3 } as React.CSSProperties}>
+            <div className="hxv4-cat-bg" aria-hidden />
+            <div className="hxv4-cat-num">04</div>
+            <div className="hxv4-cat-meta">
+              <h3 className="hxv4-cat-title">Столы и стулья</h3>
+              <p className="hxv4-cat-sub">Обеденные · рабочие · барные</p>
             </div>
-            <h3 className="hx-cat-title">Освещение</h3>
-            <p className="hx-cat-desc">Люстры, бра, напольные лампы</p>
-            <span className="hx-cat-cta">Примерить <IconScan s={14} /></span>
+            <span className="hxv4-cat-arrow" aria-hidden>→</span>
+          </Link>
+          <Link to="/doors/outdoor" className="hxv4-cat hxv4-cat--outdoor" style={{ "--i": 4 } as React.CSSProperties}>
+            <div className="hxv4-cat-bg" aria-hidden />
+            <div className="hxv4-cat-num">05</div>
+            <div className="hxv4-cat-meta">
+              <h3 className="hxv4-cat-title">Уличная мебель</h3>
+              <p className="hxv4-cat-sub">Сад · терраса · беседка</p>
+            </div>
+            <span className="hxv4-cat-arrow" aria-hidden>→</span>
+          </Link>
+          <Link to="/doors/decor" className="hxv4-cat hxv4-cat--other" style={{ "--i": 5 } as React.CSSProperties}>
+            <div className="hxv4-cat-bg" aria-hidden />
+            <div className="hxv4-cat-num">06</div>
+            <div className="hxv4-cat-meta">
+              <h3 className="hxv4-cat-title">Остальное</h3>
+              <p className="hxv4-cat-sub">Свет · декор · сантехника</p>
+            </div>
+            <span className="hxv4-cat-arrow" aria-hidden>→</span>
           </Link>
         </div>
       </section>

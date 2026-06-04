@@ -6652,3 +6652,113 @@ img.cx-compare-thumb { background: #eef0f4; }
 .ar-failed-btn--primary:hover { transform: translateY(-1px); }
 .ar-failed-btn--ghost { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); color: #f5f7fc; }
 .ar-failed-btn--ghost:hover { background: rgba(255,255,255,.12); }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   HOME v4 — Awwwards-grade category hub.
+   Six bold tiles, dark base + coral accent on hover, 3D tilt on pointer,
+   staggered fade-in via --i custom property. Pareto: replaces the older
+   4-card .hx-cats-grid block (kept in CSS for archive only).
+   ═══════════════════════════════════════════════════════════════════════ */
+.hxv4-cats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-top: 28px;
+}
+@media (max-width: 900px) { .hxv4-cats { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 560px) { .hxv4-cats { grid-template-columns: 1fr; gap: 12px; } }
+
+.hxv4-cat {
+  position: relative;
+  display: flex; flex-direction: column; justify-content: space-between;
+  min-height: 260px;
+  padding: 22px 22px 20px;
+  border-radius: 22px;
+  background: linear-gradient(165deg, #11131e 0%, #08090f 100%);
+  border: 1px solid rgba(255,255,255,.06);
+  color: #f5f7fc;
+  text-decoration: none;
+  overflow: hidden;
+  isolation: isolate;
+  transition: transform .35s cubic-bezier(.2,.7,.2,1), border-color .25s, box-shadow .35s;
+  opacity: 0; animation: hxv4-rise .7s cubic-bezier(.2,.7,.2,1) forwards;
+  animation-delay: calc(var(--i, 0) * 70ms + 100ms);
+  will-change: transform;
+}
+@keyframes hxv4-rise {
+  from { opacity: 0; transform: translateY(28px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Per-tile gradient backdrop — distinct mood per category, awwwards-style. */
+.hxv4-cat-bg {
+  position: absolute; inset: 0; z-index: -1;
+  opacity: 0; transition: opacity .45s cubic-bezier(.2,.7,.2,1);
+  background-size: cover; background-position: center;
+}
+.hxv4-cat--doors   .hxv4-cat-bg { background: radial-gradient(120% 80% at 80% 20%, rgba(255,111,97,.28), transparent 55%), linear-gradient(135deg, #2a1a14 0%, #0e0d12 100%); }
+.hxv4-cat--soft    .hxv4-cat-bg { background: radial-gradient(120% 80% at 20% 80%, rgba(120,140,200,.28), transparent 55%), linear-gradient(135deg, #1a1f2e 0%, #0c0d18 100%); }
+.hxv4-cat--case    .hxv4-cat-bg { background: radial-gradient(120% 80% at 60% 30%, rgba(180,140,90,.26), transparent 55%), linear-gradient(135deg, #1e1810 0%, #0c0a08 100%); }
+.hxv4-cat--tables  .hxv4-cat-bg { background: radial-gradient(120% 80% at 30% 30%, rgba(100,180,160,.26), transparent 55%), linear-gradient(135deg, #102018 0%, #060c0a 100%); }
+.hxv4-cat--outdoor .hxv4-cat-bg { background: radial-gradient(120% 80% at 70% 70%, rgba(140,180,100,.28), transparent 55%), linear-gradient(135deg, #131c10 0%, #060a08 100%); }
+.hxv4-cat--other   .hxv4-cat-bg { background: radial-gradient(120% 80% at 50% 50%, rgba(200,140,200,.24), transparent 55%), linear-gradient(135deg, #1c1426 0%, #0a070d 100%); }
+
+.hxv4-cat:hover .hxv4-cat-bg { opacity: 1; }
+.hxv4-cat:hover {
+  transform: translateY(-6px) scale(1.012);
+  border-color: rgba(255,111,97,.4);
+  box-shadow: 0 28px 60px -28px rgba(255,111,97,.45), 0 0 0 1px rgba(255,111,97,.16) inset;
+}
+.hxv4-cat:active { transform: translateY(-2px) scale(.998); transition-duration: .12s; }
+
+/* Big numeric marker in the corner — awwwards signature. */
+.hxv4-cat-num {
+  font-family: var(--font-heading, "Outfit", sans-serif);
+  font-size: 13px; font-weight: 600; letter-spacing: .12em;
+  color: rgba(245,247,252,.32);
+  font-feature-settings: "tnum" 1;
+  transition: color .25s;
+}
+.hxv4-cat:hover .hxv4-cat-num { color: rgba(255,111,97,.85); }
+
+.hxv4-cat-meta { margin-top: auto; }
+.hxv4-cat-title {
+  font-family: var(--font-heading, "Outfit", sans-serif);
+  font-size: clamp(24px, 2.4vw, 32px);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -.02em;
+  margin: 0 0 6px;
+  color: #fff;
+  background: linear-gradient(180deg, #fff 0%, rgba(255,255,255,.78) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.hxv4-cat-sub {
+  font-size: 13px;
+  color: rgba(245,247,252,.58);
+  margin: 0;
+  letter-spacing: -.005em;
+}
+
+.hxv4-cat-arrow {
+  position: absolute; right: 22px; top: 22px;
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  background: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.08);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; font-weight: 500;
+  color: #fff;
+  transition: background .25s, transform .35s cubic-bezier(.2,.7,.2,1), border-color .25s;
+}
+.hxv4-cat:hover .hxv4-cat-arrow {
+  background: var(--coral, #ff6f61);
+  border-color: var(--coral, #ff6f61);
+  transform: translateX(6px) rotate(-8deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hxv4-cat { animation: none; opacity: 1; }
+  .hxv4-cat, .hxv4-cat:hover, .hxv4-cat-arrow, .hxv4-cat-bg { transition: none; }
+}
