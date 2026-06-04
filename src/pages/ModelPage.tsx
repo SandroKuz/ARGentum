@@ -6,7 +6,6 @@ import { useLocale } from "../hooks/useLocale";
 import { useArSession } from "../hooks/useArSession";
 import { useAiDesigner } from "../hooks/useAiDesigner";
 import { useModelTint, useModelDoubleSide } from "../hooks/useModelTint";
-import { ColorPicker } from "../components/ColorPicker";
 import { ArCustomize, DEFAULT_CUSTOMIZE, type CustomizeState } from "../components/ArCustomize";
 import { MetaTags } from "../components/MetaTags";
 import { ArConfetti } from "../components/ArConfetti";
@@ -33,7 +32,7 @@ import "@google/model-viewer";
 // Visible build stamp so we can confirm from the phone WHICH build is running
 // on the product page (the /ar-test BUILD_TAG only covers that page). Shown in
 // the AR-fallback diagnostic line. Must match ArTestPage BUILD_TAG per deploy.
-const PAGE_BUILD = "ar-mv-46";
+const PAGE_BUILD = "ar-mv-47";
 
 // nginx serves /models/*.glb with `Cache-Control: public, immutable` for 30d,
 // so when a model file's CONTENT changes at the same URL, devices that cached
@@ -516,16 +515,10 @@ export function ModelPage() {
         </div>
       )}
 
-      {!inAr && (
-        <div className="model-color-section">
-          <p className="model-color-label">Цвет в AR</p>
-          <ColorPicker
-            productColors={productColors}
-            value={selectedHex}
-            onChange={setSelectedHex}
-          />
-        </div>
-      )}
+      {/* Colour palette removed from the first view — founder decision:
+          tap product → straight to try-on, zero intermediate controls.
+          (Tint feature still lives in useModelTint; can resurface inside the
+          AR-placed bar later as an "earned" control.) */}
 
       {!inAr && (
         <ModelSheet

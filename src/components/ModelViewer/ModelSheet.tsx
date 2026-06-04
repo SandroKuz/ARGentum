@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { QuotaBanner } from "../QuotaBanner";
 import { QrToPhone } from "../QrToPhone";
 import type { Product, Discount } from "../../types";
 
@@ -22,17 +21,23 @@ interface Props {
 
 const AR_HINT_KEY = "ar_hint_seen";
 
+/**
+ * "Для дурака" product sheet — ONE thought, ONE action.
+ * Master-prompt + founder decision: tap product → straight to try-on. No
+ * colour palette, no AI card, no "Хочу этот", no quota counter, no inquiry
+ * button cluttering the first view. Just: product name + the single
+ * "Примерить в моей комнате" pill. Desktop gets the QR hand-off (functional,
+ * not noise). Everything secondary (order/measure/AI) lives in ArPlacedBar
+ * AFTER the user has placed the object — earned, not pushed.
+ */
 export function ModelSheet({
-  product, discount,
-  arStarted, arSupported, arLoading, arPlacement, onArStart, onArPlacementChange,
-  onMeasure, onInquiry, onMaterialFacts, onAiGuide, showBeforeAfter, onToggleBeforeAfter,
+  product,
+  arStarted, arSupported, arLoading, onArStart,
 }: Props) {
-  // First-visit hint: show pulsing tooltip under AR button until user taps it
   const [showArHint, setShowArHint] = useState(false);
 
   useEffect(() => {
     if (!localStorage.getItem(AR_HINT_KEY)) {
-      // Small delay so the sheet animation finishes first
       const t = setTimeout(() => setShowArHint(true), 800);
       return () => clearTimeout(t);
     }
@@ -50,21 +55,7 @@ export function ModelSheet({
         <p className="model-sheet-name">{product.name}</p>
       </div>
 
-      {/* ── Guided AI mode — surfaced prominently ── */}
-      {onAiGuide && !arStarted && (
-        <button className="ai-guide-btn" onClick={onAiGuide}>
-          <svg className="ai-guide-sparkle" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 17l-6.2 4.3 2.4-7.4L2 9.4h7.6z"/></svg>
-          <span className="ai-guide-text">
-            <span className="ai-guide-title">Подобрать под мою комнату</span>
-            <span className="ai-guide-sub">AI объяснит, почему этот вариант вам подойдёт</span>
-          </span>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M9 18l6-6-6-6" />
-          </svg>
-        </button>
-      )}
-
-      {/* ── Main AR CTA + first-visit hint ── */}
+      {/* THE single action. Mobile → AR. */}
       {!arStarted && arSupported !== false && (
         <div className="ar-cta-wrap">
           <button
@@ -83,23 +74,12 @@ export function ModelSheet({
             )}
             <span className="ar-cta-label">
               <span className="ar-cta-main">{arLoading ? "Загрузка..." : arSupported === null ? "Секунду…" : "Примерить в моей комнате"}</span>
-              {!arLoading && arSupported !== null && <span className="ar-cta-sub">наведи камеру на стену или пол</span>}
             </span>
           </button>
-
-          {/* First-visit guided hint — disappears after first tap */}
-          {showArHint && arSupported !== null && !arLoading && (
-            <div className="ar-first-hint">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 19V5M5 12l7-7 7 7" />
-              </svg>
-              Нажмите → наведите на стену → дверь появится в вашей комнате
-            </div>
-          )}
         </div>
       )}
 
-
+      {/* Desktop → QR hand-off to phone (functional, kept). */}
       {arSupported === false && (
         <div className="ar-not-supported">
           <div className="ar-ns-text">
@@ -109,22 +89,13 @@ export function ModelSheet({
               <line x1="12" y1="16" x2="12.01" y2="16" />
             </svg>
             <div>
-              <p className="ar-ns-title">Примерка у себя — только на смартфоне</p>
-              <p className="ar-ns-sub">Рассмотреть товар можно и здесь. Чтобы примерить в комнате — отсканируйте QR телефоном</p>
+              <p className="ar-ns-title">Примерка у себя — на смартфоне</p>
+              <p className="ar-ns-sub">Отсканируйте QR телефоном</p>
             </div>
           </div>
           <QrToPhone url={window.location.href} size={112} />
         </div>
       )}
-
-      <button className="inquiry-cta-btn" onClick={onInquiry}>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-        </svg>
-        Хочу этот → узнать как заказать
-      </button>
-
-      <QuotaBanner />
     </div>
   );
 }
