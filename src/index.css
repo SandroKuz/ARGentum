@@ -6762,3 +6762,106 @@ img.cx-compare-thumb { background: #eef0f4; }
   .hxv4-cat { animation: none; opacity: 1; }
   .hxv4-cat, .hxv4-cat:hover, .hxv4-cat-arrow, .hxv4-cat-bg { transition: none; }
 }
+
+/* ── HOME v4 — category tile artwork (silhouette layer) ────────────── */
+.hxv4-cat-art {
+  position: absolute;
+  right: -20px; top: 50%;
+  transform: translateY(-50%);
+  width: 220px; height: 220px;
+  color: rgba(255,255,255,.06);
+  pointer-events: none;
+  transition: color .35s, transform .5s cubic-bezier(.2,.7,.2,1), right .5s cubic-bezier(.2,.7,.2,1);
+}
+.hxv4-cat:hover .hxv4-cat-art {
+  color: rgba(255,111,97,.22);
+  transform: translateY(-50%) scale(1.06);
+  right: -8px;
+}
+
+/* Replace AR badge / price look in trending row with a soft CTA line. */
+.hx-trending-cta {
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -.01em;
+  color: var(--coral, #ff6f61);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hxv4-cat-art, .hxv4-cat:hover .hxv4-cat-art { transition: none; transform: translateY(-50%); }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   HOME v4 — BRUTALIST HERO OVERRIDE.
+   Type-as-UI: massive display title (clamp 64→136px), Apple-style.
+   ONE primary CTA, no fluff. Removes social-proof avatars + counter
+   altogether (we kept the components but stopped rendering them).
+   Wins over older .hx-title via higher specificity.
+   ═══════════════════════════════════════════════════════════════════════ */
+.hx-hero-copy .hx-title {
+  font-family: var(--font-heading, "Outfit", sans-serif);
+  font-size: clamp(48px, 9.5vw, 136px);
+  font-weight: 700;
+  line-height: .94;
+  letter-spacing: -.045em;
+  margin: 0 0 24px;
+  color: #fff;
+  /* Subtle gradient on title — Linear-style polish without "decorative" feel. */
+  background: linear-gradient(180deg, #fff 0%, rgba(255,255,255,.82) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.hx-hero-copy .hx-title em {
+  font-style: normal;
+  background: linear-gradient(135deg, var(--coral, #ff6f61) 0%, var(--coral-dark, #e8432f) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.hx-hero-copy .hx-subtitle {
+  font-size: clamp(17px, 1.8vw, 22px);
+  line-height: 1.45;
+  letter-spacing: -.012em;
+  color: rgba(245,247,252,.7);
+  margin: 0 0 36px;
+  max-width: 540px;
+}
+.hx-hero-copy .hx-ctas {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+.hx-hero-copy .hx-cta-primary {
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 60px;
+  padding: 0 32px;
+  border-radius: 999px;
+  background: var(--coral, #ff6f61);
+  color: #fff;
+  font-family: var(--font-heading, "Outfit", sans-serif);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -.01em;
+  text-decoration: none;
+  box-shadow: 0 12px 36px -10px rgba(255,111,97,.55), inset 0 1px 0 rgba(255,255,255,.18);
+  transition: transform .25s cubic-bezier(.2,.7,.2,1), box-shadow .3s, filter .25s;
+}
+.hx-hero-copy .hx-cta-primary:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.06);
+  box-shadow: 0 18px 48px -12px rgba(255,111,97,.7), inset 0 1px 0 rgba(255,255,255,.25);
+}
+.hx-hero-copy .hx-cta-primary:active { transform: translateY(0); transition-duration: .12s; }
+.hx-hero-copy .hx-hint {
+  font-size: 14px;
+  color: rgba(245,247,252,.5);
+  letter-spacing: -.005em;
+  margin: 0;
+}
+@media (max-width: 720px) {
+  .hx-hero-copy .hx-subtitle { margin-bottom: 28px; }
+  .hx-hero-copy .hx-cta-primary { height: 56px; padding: 0 24px; width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hx-hero-copy .hx-cta-primary, .hx-hero-copy .hx-cta-primary:hover { transition: none; transform: none; }
+}
