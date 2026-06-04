@@ -115,11 +115,16 @@ src/hooks/useArSession.ts handleArStart:
   face along X, Scene Viewer showed the 5cm edge "боком"). Applied
   iteratively (+90Y, then +180Y = effective -90Y); MODEL_REV bumped per
   iteration to bust the immutable cache (currently 15).
-- **Transparency during placement is Scene Viewer's documented UX**, not
-  our bug. Materials verified `alphaMode=OPAQUE, baseColorAlpha=1`. Google
-  fades the object semi-transparent while dragging and snaps opaque on
-  release; cannot be disabled via URL params. Don't waste cycles "fixing"
-  it.
+- **Transparency during placement — FIXED, was our bug after all.**
+  Initial reading (session-notes claim "documented Scene Viewer UX") was
+  wrong. model-viewer.js L87281-87290 builds its intent with
+  `disable_occlusion=true` + `resizable=false` ALWAYS. Our hand-rolled
+  bypass intent omitted these. Without `disable_occlusion=true`, Scene
+  Viewer depth-blends the object into the real scene → the door reads as
+  semi-transparent when placed/moved. Adding the two params to
+  `launchSceneViewerDirect` matches model-viewer's path → opaque door.
+  Materials verified `alphaMode=OPAQUE, baseColorAlpha=1` so the model
+  itself was always fine. Don't lose this knowledge again.
 - All buyer-facing tech jargon stripped (no more "3D", "ARCore", "MIUI"
   in dialogs — master-prompt rule).
 - Demo views only count on `document.visibilitychange` (proxy for Scene

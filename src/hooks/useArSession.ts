@@ -140,8 +140,16 @@ export function useArSession(
       if (!raw) { setArFailReason("no model url"); setArFailed(true); return; }
       const absFile = new URL(raw, location.origin).href;
       const params = new URLSearchParams({
+        // Same params model-viewer itself sets (model-viewer.js L87281-87290):
+        //   mode=ar_preferred · disable_occlusion=true · resizable=false (if
+        //   ar-scale=fixed). disable_occlusion=true is THE FIX for the door
+        //   going semi-transparent on placement — without it Scene Viewer
+        //   depth-blends the object into the real scene. resizable=false locks
+        //   real-world scale and removes the pinch-resize UI.
         file: absFile,
         mode: "ar_preferred",
+        disable_occlusion: "true",
+        resizable: "false",
         title: product.name || "AR",
         link: location.href,
       });
