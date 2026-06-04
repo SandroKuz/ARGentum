@@ -104,7 +104,12 @@ export function useArSession(
   // it and the browser silently blocks the AR launch. So we gate synchronously,
   // launch AR immediately, then record the view in the background.
   const handleArStart = () => {
-    if (!product) { window.alert("AR-diag: product=null"); return; }
+    if (!product) { setArFailReason("product=null"); setArFailed(true); return; }
+
+    // Clear stale failure from a previous attempt so the dialog/state doesn't
+    // linger and block the UI on the next tap.
+    setArFailed(false);
+    setArFailReason("");
 
     // Synchronous quota/paywall gate — no awaits before activateAR.
     if (!quota) {
@@ -114,52 +119,103 @@ export function useArSession(
     }
 
     const el = viewerRef.current;
-    if (!el) {
-      window.alert("AR-diag: viewerRef.current=null — viewer не смонтирован");
-      setArFailReason("viewer ref is null"); setArFailed(true); return;
-    }
+    if (!el) { setArFailReason("viewer ref is null"); setArFailed(true); return; }
 
-    // Snapshot model-viewer state at click time, show it in an alert and ALSO
-    // set arFailed=true so the dialog shows (catches the silent activateAR
-    // resolve case). The alert proves the click reached us; the diagnostic
-    // tells us why model-viewer wouldn't launch AR. Two channels = unmissable.
-    const ext = el as unknown as { loaded?: boolean; arModes?: string };
-    const ctx = `loaded=${ext.loaded} can=${el.canActivateAR} modes=${ext.arModes ?? "?"} box=${el.clientWidth}x${el.clientHeight}`;
-    window.alert(`AR-diag: тап дошёл. ${ctx}`);
+    // Real diagnostic was conclusive: loaded=true, can=false, modes ok, box
+    // 407x490, activateAR silently resolves. model-viewer's MODULE-GLOBAL
+    // isSceneViewerBlocked is latched true in this tab (any prior auto-fire
+    // bounce sets it permanently, see model-viewer.js:87053/87303). We can't
+    // unset it. But we don't need model-viewer to launch Scene Viewer — it's
+    // just a navigation. Bypass: fire intent:// ourselves inside this gesture.
+    // model-viewer remains responsible for the in-page 3D, ar-status events,
+    // and the WebXR/Quick Look paths when can=true.
+    const ua = navigator.userAgent;
+    const isAndroid = /android/i.test(ua);
+    const isIos = /iphone|ipad|ipod/i.test(ua) || (/Macintosh/.test(ua) && "ontouchend" in document);
 
-    try {
-      Promise.resolve(el.activateAR())
-        .then(() => {
-          // If activateAR resolved but ar-status never went to session-started,
-          // it was the silent no-op. Schedule a check.
-          window.setTimeout(() => {
-            if (arStatusRef.current === "idle") {
-              setArFailReason(`activateAR silently resolved · ${ctx}`);
-              setArFailed(true);
-            }
-          }, 1500);
-        })
-        .catch((e) => {
-          setArFailReason(`activateAR rejected · ${ctx} · ${e instanceof Error ? e.message : String(e)}`);
+    const launchSceneViewerDirect = () => {
+      // Use product.model_url (source of truth) — model-viewer holds src as a
+      // PROPERTY when set via React prop, so getAttribute("src") returns null.
+      const raw = el.src || product.model_url;
+      if (!raw) { setArFailReason("no model url"); setArFailed(true); return; }
+      const absFile = new URL(raw, location.origin).href;
+      const params = new URLSearchParams({
+        // Same params model-viewer itself sets (model-viewer.js L87281-87290):
+        //   mode=ar_preferred · disable_occlusion=true
+        // disable_occlusion=true: object stays opaque on placement (no depth-
+        // blending with the real scene). resizable is intentionally OMITTED →
+        // Scene Viewer defaults to resizable=true so the buyer can pinch to
+        // grow/shrink the object (matches ar-scale="auto" on the viewer). Door
+        // starts at real size; user can adjust if needed.
+        file: absFile,
+        mode: "ar_preferred",
+        disable_occlusion: "true",
+        title: product.name || "AR",
+        link: location.href,
+      });
+      const intent =
+        `intent://arvr.google.com/scene-viewer/1.2?${params.toString()}` +
+        `#Intent;scheme=https;package=com.google.android.googlequicksearchbox;` +
+        `action=android.intent.action.VIEW;` +
+        `S.browser_fallback_url=${encodeURIComponent(location.href)};end;`;
+      const a = document.createElement("a");
+      a.href = intent;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    };
+    const launchQuickLookDirect = () => {
+      const rawIos = el.iosSrc
+        || (el.src || product.model_url)?.replace(/\.glb(\?.*)?$/i, ".usdz$1");
+      if (!rawIos) { setArFailReason("no ios-src"); setArFailed(true); return; }
+      const a = document.createElement("a");
+      a.rel = "ar";
+      a.href = new URL(rawIos, location.origin).href;
+      a.appendChild(document.createElement("img"));
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    };
+
+    if (el.canActivateAR) {
+      try {
+        Promise.resolve(el.activateAR()).catch((e) => {
+          setArFailReason(`activateAR rejected · ${e instanceof Error ? e.message : String(e)}`);
           setArFailed(true);
         });
-    } catch (e) {
-      setArFailReason(`activateAR threw · ${ctx} · ${e instanceof Error ? e.message : String(e)}`);
+      } catch (e) {
+        setArFailReason(`activateAR threw · ${e instanceof Error ? e.message : String(e)}`);
+        setArFailed(true);
+      }
+    } else if (isAndroid) {
+      launchSceneViewerDirect();
+    } else if (isIos) {
+      launchQuickLookDirect();
+    } else {
+      setArFailReason("no AR path for this device");
       setArFailed(true);
     }
 
     metrica.arStart(product.id, product.category);
-    // Record the view without blocking the AR launch.
-    if (!quota) {
-      if (!isReferral) incrementDemo();
-    } else {
-      trackArView(product.id).then(() => refreshQuota()).catch(() => {});
-    }
-    // No visibilitychange/timer heuristic: model-viewer's activateAR() Promise
-    // rejection (above) is the authoritative "AR unavailable" signal, and its
-    // ar-status events drive the in-AR UX. The old timer was a leftover from
-    // the hand-rolled intent era and could false-trigger the fallback over a
-    // successful (slightly slow) Scene Viewer launch.
+    // Only count a view when we have evidence the OS opened Scene Viewer:
+    // the page becomes hidden (Chrome backgrounds while the AR app is up).
+    // If no hidden event in 2.5s, the intent didn't actually open anything
+    // (Chrome blocked it, no handler, user dismissed) — don't burn the demo.
+    let counted = false;
+    const onVis = () => {
+      if (document.hidden && !counted) {
+        counted = true;
+        if (!quota) {
+          if (!isReferral) incrementDemo();
+        } else {
+          trackArView(product.id).then(() => refreshQuota()).catch(() => {});
+        }
+      }
+    };
+    document.addEventListener("visibilitychange", onVis, { once: true });
+    window.setTimeout(() => {
+      document.removeEventListener("visibilitychange", onVis);
+    }, 2500);
   };
 
   const dismissArFailed = () => setArFailed(false);
