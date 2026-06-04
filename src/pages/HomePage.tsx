@@ -370,35 +370,24 @@ export function HomePage() {
 
         <div className="hx-hero-body">
           <div className="hx-hero-copy">
-            {/* Tech eyebrow removed per master-prompt buyer-UX rule. */}
+            {/* BRUTALIST HERO — one thought, one action, oversized type.
+                Apple-style. No tech jargon, no eyebrows, no social proof
+                with stock avatars. Type IS the UI. */}
             <h1 className="hx-title">
               Сначала примерь.<br /><em>Потом купи.</em>
             </h1>
             <p className="hx-subtitle">
-              Любой предмет интерьера — у тебя дома, в реальном размере.
-              Наведи камеру и смотри, как он впишется.
+              Двери, диваны, шкафы — в твоей комнате до покупки.
             </p>
 
-            <div className="hx-proof">
-              <div className="hx-proof-avatars">
-                {["#2563eb","#16a34a","#f97316","#9333ea","#ef4444"].map((c,i) => (
-                  <span key={i} className="hx-proof-av" style={{ background: c }} />
-                ))}
-              </div>
-              <p className="hx-proof-text">
-                <strong><Counter end={viewCount} /></strong> белорусов уже примерили сегодня
-              </p>
-            </div>
-
             <div className="hx-ctas">
-              {/* Hero CTA → category hub. Master-prompt UX: ONE primary action.
-                  "Примерить бесплатно" lands the user on the 6-tile catalog
-                  selector → tile → product list → AR try-on. Zero detours. */}
+              {/* ONE primary CTA. The buyer lands on the 6-tile category
+                  hub via #catalog anchor → no detours. */}
               <a href="#catalog" className="hx-cta-primary">
-                <IconScan s={18} />Попробовать сейчас — бесплатно
+                Попробовать сейчас
               </a>
             </div>
-            <p className="hx-hint">3 примерки бесплатно</p>
+            <p className="hx-hint">Бесплатно. Без приложений.</p>
           </div>
 
           <div className="hx-stage-tilt" style={{ position: "relative" }}>
@@ -416,26 +405,10 @@ export function HomePage() {
         </a>
       </section>
 
-      <div className="hx-section-divider" aria-hidden />
-
-      {/* ═══════════════ PAIN → SOLUTION ═══════════════ */}
-      <section className="hx-pain" id="pain">
-        <header className="hx-sec-head">
-          <p className="hx-sec-eyebrow hx-sec-eyebrow--warn">Узнаёшь себя?</p>
-          <h2 className="hx-sec-title">Покупка «вслепую» — это стресс</h2>
-          <p className="hx-sec-sub">ARdesign снимает три главных страха перед заказом</p>
-        </header>
-        <div className="hx-pain-grid">
-          {PAIN_POINTS.map(({ Icon, pain, fix }, i) => (
-            <article key={i} className="hx-pain-card" style={{ animationDelay: `${i * 80}ms` }}>
-              <div className="hx-pain-icon"><Icon s={24} /></div>
-              <p className="hx-pain-q">«{pain}»</p>
-              <div className="hx-pain-sep"><IconArrowDown s={16} /></div>
-              <p className="hx-pain-a">{fix}</p>
-            </article>
-          ))}
-        </div>
-      </section>
+      {/* Pain "Узнаёшь себя? Стресс!" section removed — anti-Apple manipulation
+          through fear. Best products NEVER explain why you need them; the
+          first interaction IS the explanation. Path is now: hero → trending →
+          categories → AR. Zero objection-handling. */}
 
       {/* ═══════════════ BENEFITS — photo-ready lifestyle cards ═══════════════
           Слоты под реальные «довольные лица» клиентов: задай `photo` в BENEFITS
