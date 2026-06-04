@@ -141,15 +141,15 @@ export function useArSession(
       const absFile = new URL(raw, location.origin).href;
       const params = new URLSearchParams({
         // Same params model-viewer itself sets (model-viewer.js L87281-87290):
-        //   mode=ar_preferred · disable_occlusion=true · resizable=false (if
-        //   ar-scale=fixed). disable_occlusion=true is THE FIX for the door
-        //   going semi-transparent on placement — without it Scene Viewer
-        //   depth-blends the object into the real scene. resizable=false locks
-        //   real-world scale and removes the pinch-resize UI.
+        //   mode=ar_preferred · disable_occlusion=true
+        // disable_occlusion=true: object stays opaque on placement (no depth-
+        // blending with the real scene). resizable is intentionally OMITTED →
+        // Scene Viewer defaults to resizable=true so the buyer can pinch to
+        // grow/shrink the object (matches ar-scale="auto" on the viewer). Door
+        // starts at real size; user can adjust if needed.
         file: absFile,
         mode: "ar_preferred",
         disable_occlusion: "true",
-        resizable: "false",
         title: product.name || "AR",
         link: location.href,
       });

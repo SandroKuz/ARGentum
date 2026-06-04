@@ -33,7 +33,7 @@ import "@google/model-viewer";
 // Visible build stamp so we can confirm from the phone WHICH build is running
 // on the product page (the /ar-test BUILD_TAG only covers that page). Shown in
 // the AR-fallback diagnostic line. Must match ArTestPage BUILD_TAG per deploy.
-const PAGE_BUILD = "ar-mv-45";
+const PAGE_BUILD = "ar-mv-46";
 
 // nginx serves /models/*.glb with `Cache-Control: public, immutable` for 30d,
 // so when a model file's CONTENT changes at the same URL, devices that cached
@@ -357,7 +357,7 @@ export function ModelPage() {
           ios-src={product.model_url?.startsWith("pending:") || !product.model_url ? undefined : rev(product.model_url.replace(/\.glb(\?.*)?$/i, ".usdz"))}
           ar=""
           ar-modes="scene-viewer quick-look webxr"
-          ar-scale="fixed"
+          ar-scale="auto"
           ar-placement="floor"
           camera-controls=""
           touch-action="pan-y"
