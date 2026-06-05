@@ -117,6 +117,7 @@ export function CategoryCarousel() {
                 alt={c.label}
                 draggable={false}
                 loading={role === "center" || role === "left" || role === "right" ? "eager" : "lazy"}
+                onError={(e) => { e.currentTarget.style.visibility = "hidden"; }}
               />
               {tried.has(c.slug) && (
                 <span className="cc-tried-mark" aria-label="Уже примерил">

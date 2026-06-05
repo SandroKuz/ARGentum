@@ -17,6 +17,7 @@ export function LazyImg({ src, alt, className = "", style, aspect = "1 / 1" }: P
   const wrapRef = useRef<HTMLDivElement>(null);
   const [inView, setInView] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     const el = wrapRef.current;
@@ -30,14 +31,17 @@ export function LazyImg({ src, alt, className = "", style, aspect = "1 / 1" }: P
     return () => obs.disconnect();
   }, []);
 
+  // Reset state if the src changes (e.g. seller adds a real photo later).
+  useEffect(() => { setLoaded(false); setFailed(false); }, [src]);
+
   return (
     <div
       ref={wrapRef}
-      className={`lazy-img-wrap ${className}`}
+      className={`lazy-img-wrap ${className} ${failed ? "lazy-img-wrap--failed" : ""}`}
       style={{ aspectRatio: aspect, ...style }}
     >
       <div className={`lazy-img-blur ${loaded ? "lazy-img-blur--out" : ""}`} />
-      {inView && (
+      {inView && !failed && (
         <img
           src={src}
           alt={alt}
@@ -45,6 +49,7 @@ export function LazyImg({ src, alt, className = "", style, aspect = "1 / 1" }: P
           loading="lazy"
           decoding="async"
           onLoad={() => setLoaded(true)}
+          onError={() => setFailed(true)}
         />
       )}
     </div>

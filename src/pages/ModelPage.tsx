@@ -99,7 +99,12 @@ function PhotoHero({
         )}
       </button>
       <div className="ph-photo-wrap">
-        <img src={photo} alt={product.name} className="ph-photo" />
+        <img
+          src={photo}
+          alt={product.name}
+          className="ph-photo"
+          onError={(e) => { e.currentTarget.style.visibility = "hidden"; }}
+        />
       </div>
       <div className="ph-info">
         <h1 className="ph-name">{product.name}</h1>

@@ -546,15 +546,23 @@ async function startServer() {
         // Dev: Vite HMR requires 'unsafe-inline' for injected bootstrap scripts
         scriptSrc:   ["'self'", "'wasm-unsafe-eval'", "unpkg.com", "cdn.jsdelivr.net",
                       ...(!isProd ? ["'unsafe-inline'"] : [])],
-        styleSrc:    ["'self'", "'unsafe-inline'"],
+        // fonts.googleapis.com — stylesheet for Outfit/Inter/Anton (loaded
+        // from <link rel="stylesheet"> in index.html). Without this the page
+        // falls back to the system sans-serif and the brutalist hero/ghost
+        // type renders wrong.
+        styleSrc:    ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+        // images.unsplash.com — category artwork (carousel, catalog cards,
+        // wishlist fallbacks, next-nudge). Centralised in src/lib/category-art.ts.
         imgSrc:      ["'self'", "data:", "blob:", "*.ardesign.by", "*.r2.dev",
-                      "assets.meshy.ai", "cdn.meshy.ai", "*.cloudflare.com"],
+                      "assets.meshy.ai", "cdn.meshy.ai", "*.cloudflare.com",
+                      "https://images.unsplash.com"],
         // Meshy GLB models + R2 objects loaded by model-viewer
         connectSrc:  ["'self'", "blob:", "https://api.meshy.ai",
                       "https://*.r2.dev", "https://*.r2.cloudflarestorage.com",
                       "https://generativelanguage.googleapis.com",
                       ...(!isProd ? ["ws://localhost:*", "wss://localhost:*"] : ["wss://*.ardesign.by"])],
-        fontSrc:     ["'self'", "data:"],
+        // fonts.gstatic.com — actual .woff2 binaries for Google Fonts.
+        fontSrc:     ["'self'", "data:", "https://fonts.gstatic.com"],
         objectSrc:   ["'none'"],
         mediaSrc:    ["'self'", "blob:"],
         workerSrc:   ["'self'", "blob:"],

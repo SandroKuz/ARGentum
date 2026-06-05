@@ -81,7 +81,13 @@ export function CategoryNextNudge({ currentCategory, visible }: Props) {
         className="cnn-card"
         style={{ backgroundColor: next.bg }}
       >
-        <img src={next.card} alt={next.label} className="cnn-photo" loading="lazy" />
+        <img
+          src={next.card}
+          alt={next.label}
+          className="cnn-photo"
+          loading="lazy"
+          onError={(e) => { e.currentTarget.style.visibility = "hidden"; }}
+        />
         <div className="cnn-body">
           <p className="cnn-eyebrow">{allDone ? "Ещё раунд" : "Что дальше?"}</p>
           <p className="cnn-title">{next.label}</p>
