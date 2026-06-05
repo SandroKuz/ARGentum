@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" fill="none" role="img" aria-label="Свет и декор">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2a1c38"/>
+      <stop offset="100%" stop-color="#120c1a"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="26%" r="60%">
+      <stop offset="0%" stop-color="#c78bff" stop-opacity="0.30"/>
+      <stop offset="100%" stop-color="#c78bff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="bulb" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffe7a8" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#ffe7a8" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/></filter>
+  </defs>
+  <rect width="800" height="1000" fill="url(#bg)"/>
+  <rect width="800" height="1000" fill="url(#glow)"/>
+  <circle cx="400" cy="430" r="120" fill="url(#bulb)"/>
+  <g stroke="#f1e7fb" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity="0.94" fill="none">
+    <path d="M400 300 v44"/>
+    <path d="M344 344 h112 l-22 78 h-68 z"/>
+    <line x1="400" y1="422" x2="400" y2="660"/>
+    <path d="M356 660 h88"/>
+  </g>
+  <rect width="800" height="1000" fill="url(#grain)" opacity="0.05" style="mix-blend-mode:overlay"/>
+</svg>

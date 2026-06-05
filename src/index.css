@@ -6028,41 +6028,64 @@ h1, h2, h3, h4, h5 {
 .hx-stat-lbl { font-size: 14px; font-weight: 700; color: var(--hx-ink); margin-top: 10px; }
 .hx-stat-sub { font-size: 12px; color: var(--hx-ink-3); margin-top: 4px; line-height: 1.4; }
 
-/* ════════════════════ BENEFITS (photo-ready lifestyle cards) ════════════════════ */
-.hx-benefits { background: var(--hx-bg); }
-.hx-benefits-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; max-width: 760px; margin: 0 auto; }
+/* ════════════════════ BENEFITS — premium stat band (Master-Prompt 2) ════════ */
+.hx-benefits { background: var(--hx-bg); padding: clamp(40px, 9vw, 92px) 0; }
+.hx-benefits-head {
+  max-width: 980px; margin: 0 auto clamp(24px, 5vw, 44px);
+  padding: 0 clamp(16px, 5vw, 24px); text-align: center;
+}
+.hx-benefits-eyebrow {
+  margin: 0 0 10px; font-family: 'Anton','Outfit',sans-serif;
+  font-size: 12px; letter-spacing: .28em; text-transform: uppercase;
+  color: #ff6f61;
+}
+.hx-benefits-title {
+  margin: 0; font-family: var(--font-heading), 'Outfit', sans-serif;
+  font-weight: 800; letter-spacing: -.03em; line-height: 1.02;
+  font-size: clamp(30px, 7vw, 58px);
+  color: #f5f7fc;
+}
+.hx-benefits-grid {
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px;
+  max-width: 980px; margin: 0 auto; padding: 0 clamp(16px, 5vw, 24px);
+}
 .hx-benefit {
   --tone: #2563eb;
   position: relative; overflow: hidden; border-radius: 22px;
-  min-height: 188px; display: flex; flex-direction: column; justify-content: flex-end;
-  padding: 22px 20px;
-  background:
-    radial-gradient(120% 90% at 20% 0%, color-mix(in srgb, var(--tone) 32%, transparent), transparent 60%),
-    linear-gradient(180deg, #141826, #0b0e18);
-  border: 1px solid var(--hx-line);
+  min-height: 196px; display: flex; flex-direction: column; justify-content: flex-end;
+  padding: 24px 22px;
+  background: linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,.012));
+  border: 1px solid rgba(255,255,255,.09);
   animation: hx-fade-up .6s cubic-bezier(.2,.8,.2,1) both;
+  transition: border-color .25s, transform .25s cubic-bezier(.2,.7,.2,1);
 }
-.hx-benefit::before { /* subtle scrim ring echoing the tone */
-  content: ""; position: absolute; inset: 0; border-radius: inherit;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 22%, transparent);
-  pointer-events: none;
+.hx-benefit:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--tone) 55%, transparent); }
+/* Brand-tinted corner glow echoing the card's tone. */
+.hx-benefit-glow {
+  position: absolute; top: -30%; left: -10%; width: 70%; height: 70%;
+  border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, color-mix(in srgb, var(--tone) 42%, transparent), transparent 65%);
+  filter: blur(18px); opacity: .6;
 }
-.hx-benefit-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; }
-.hx-benefit-veil {
-  position: absolute; inset: 0; z-index: 1; pointer-events: none;
-  background: linear-gradient(180deg, transparent 30%, rgba(6,7,13,.55) 70%, rgba(6,7,13,.9) 100%);
-  opacity: 0; transition: opacity .2s;
-}
-.hx-benefit.has-photo .hx-benefit-veil { opacity: 1; }
-.hx-benefit-body { position: relative; z-index: 2; }
 .hx-benefit-stat {
-  font-family: var(--font-heading); font-size: clamp(30px, 8vw, 42px); font-weight: 800;
-  letter-spacing: -2px; line-height: 1; color: #fff; margin-bottom: 8px;
-  background: linear-gradient(135deg, #fff, color-mix(in srgb, var(--tone) 70%, #fff));
+  position: relative; z-index: 2; margin: 0;
+  font-family: var(--font-heading), 'Outfit', sans-serif; font-weight: 800;
+  font-size: clamp(40px, 11vw, 64px); letter-spacing: -.04em; line-height: 1;
+  background: linear-gradient(135deg, #fff 0%, color-mix(in srgb, var(--tone) 65%, #fff) 100%);
   -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
 }
-.hx-benefit-title { font-size: 15px; font-weight: 700; color: var(--hx-ink); line-height: 1.25; }
-.hx-benefit-sub { font-size: 12px; color: var(--hx-ink-3); margin-top: 4px; }
+.stat-counter { font-variant-numeric: tabular-nums; }
+.stat-counter-suffix { font-size: .62em; margin-left: 1px; }
+.hx-benefit-divider {
+  position: relative; z-index: 2;
+  width: 34px; height: 2px; border-radius: 2px; margin: 14px 0 12px;
+  background: color-mix(in srgb, var(--tone) 75%, transparent);
+}
+.hx-benefit-title { position: relative; z-index: 2; font-size: 15px; font-weight: 700; color: var(--hx-ink); line-height: 1.3; }
+.hx-benefit-sub { position: relative; z-index: 2; font-size: 12.5px; color: var(--hx-ink-3); margin-top: 5px; }
+@media (prefers-reduced-motion: reduce) {
+  .hx-benefit { animation: none; }
+}
 
 /* ════════════════════ TRENDING ════════════════════ */
 .hx-trending { background: var(--hx-bg-2); padding-inline: 0 !important; overflow: hidden; }
@@ -6607,7 +6630,7 @@ h1, h2, h3, h4, h5 {
 /* Seed product photos are white-background → show them as clean, fully-visible
    product shots on a light tile (Onliner/IKEA-style) instead of cropping. */
 .cx-card-media:has(.cx-card-img) { background: #eef0f4; }
-.cx-card-media .lazy-img { object-fit: contain; padding: 12px; box-sizing: border-box; }
+.cx-card-media .lazy-img { object-fit: cover; }
 .cx-card-media .lazy-img-blur { background: #eef0f4; }
 
 /* Failed-load state — kicks in when both the seller photo AND the category

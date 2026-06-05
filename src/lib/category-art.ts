@@ -6,48 +6,67 @@
  *   - CatalogPage (per-card photo fallback)
  *   - ModelPage / PhotoHero (per-product photo fallback)
  *
- * Photos are Unsplash CDN (free hotlinking, licensed) so the catalogue ships
- * with real imagery on day one. `bg` is the dark mood-colour shown behind the
- * centred figure in the carousel; reused as a tint on the catalog cards so
- * they read as part of the same visual story.
+ * COVER IMAGES — self-hosted, не Unsplash.
+ * ──────────────────────────────────────────────────────────────────────
+ * History: we hotlinked Unsplash, which kept breaking in the field — CSP
+ * blocks, wrong-subject IDs, dead IDs (founder field-test screens). The
+ * fragility is gone: every category now ships a hand-built gradient cover
+ * SVG in /public/categories/{slug}.svg. They are vector (size-agnostic),
+ * same-origin (zero CSP/network risk), and can never 404.
  *
- * `?w=` is set to the largest place the image is rendered (1200 for hero
- * photos, 800 for carousel, 480 for grid cards). Override per call site if
- * you want a smaller fetch.
+ * TO DROP IN A REAL PHOTO (when the founder supplies them):
+ *   1. Put the file at  public/categories/{slug}.jpg
+ *   2. Change COVER_EXT[slug] below to "jpg"
+ * That's the entire change — every surface (carousel, catalog, hero,
+ * wishlist, rooms) picks it up automatically because they all read through
+ * artForCategory(). Keep the .svg as the graceful onError fallback.
+ *
+ * `bg` is the dark mood-colour shown behind the centred figure in the
+ * carousel; reused as a tint on the catalog cards so they read as part of
+ * the same visual story (and matches each cover's gradient).
  */
 
 export interface CategoryArt {
   slug:  string;
   label: string;
   sub:   string;
-  /** Full-size landscape photo for hero / centre stage (1200w). */
+  /** Full-bleed cover for hero / centre stage. */
   hero:  string;
-  /** Mid photo for carousel + next-nudge card (800w). */
+  /** Cover for carousel + next-nudge card. */
   card:  string;
-  /** Small thumb for catalog grid (480w). */
+  /** Cover for catalog grid thumb. */
   thumb: string;
   bg:    string;
 }
 
-const U = (id: string, w: number, q = 80) =>
-  `https://images.unsplash.com/${id}?w=${w}&q=${q}&auto=format&fit=crop`;
+// Per-category cover extension. Flip a slug to "jpg" the moment a real photo
+// lands at public/categories/{slug}.jpg — see file header.
+const COVER_EXT: Record<string, "svg" | "jpg"> = {
+  entrance:  "svg",
+  furniture: "svg",
+  bedroom:   "svg",
+  office:    "svg",
+  outdoor:   "svg",
+  decor:     "svg",
+};
 
-function entry(slug: string, label: string, sub: string, photoId: string, bg: string): CategoryArt {
-  return {
-    slug, label, sub, bg,
-    hero:  U(photoId, 1200, 85),
-    card:  U(photoId, 800),
-    thumb: U(photoId, 480),
-  };
+const cover = (slug: string) => `/categories/${slug}.${COVER_EXT[slug] ?? "svg"}`;
+
+function entry(slug: string, label: string, sub: string, bg: string): CategoryArt {
+  // One cover serves all three sizes — SVGs are vector, and a single product
+  // photo is fine cropped to card/thumb. Per-size raster variants can be added
+  // later if bandwidth matters.
+  const src = cover(slug);
+  return { slug, label, sub, bg, hero: src, card: src, thumb: src };
 }
 
 export const CATEGORY_ART: CategoryArt[] = [
-  entry("entrance",  "Двери",            "Входные · межкомнатные",      "photo-1558618047-3c8c76ca7d13", "#1a0e0a"),
-  entry("furniture", "Мягкая мебель",    "Диваны · кресла · пуфы",       "photo-1555041469-a586c61ea9bc", "#13182a"),
-  entry("bedroom",   "Корпусная мебель", "Шкафы · комоды · стеллажи",    "photo-1538688525198-9b88f6f53126", "#1a1410"),
-  entry("office",    "Столы и стулья",   "Обеденные · рабочие · барные", "photo-1577140917170-285929fb55b7", "#0d1814"),
-  entry("outdoor",   "Уличная мебель",   "Сад · терраса · беседка",      "photo-1605116959581-1c2d35ce4a76", "#11180c"),
-  entry("decor",     "Свет и декор",     "Лампы · вазы · картины",       "photo-1513506003901-1e6a229e2d15", "#15101a"),
+  entry("entrance",  "Двери",            "Входные · межкомнатные",      "#140a06"),
+  entry("furniture", "Мягкая мебель",    "Диваны · кресла · пуфы",       "#0b0f1c"),
+  entry("bedroom",   "Корпусная мебель", "Шкафы · комоды · стеллажи",    "#150f08"),
+  entry("office",    "Столы и стулья",   "Обеденные · рабочие · барные", "#08130f"),
+  entry("outdoor",   "Уличная мебель",   "Сад · терраса · беседка",      "#0a1207"),
+  entry("decor",     "Свет и декор",     "Лампы · вазы · картины",       "#120c1a"),
 ];
 
 const BY_SLUG = new Map<string, CategoryArt>(CATEGORY_ART.map(c => [c.slug, c]));
