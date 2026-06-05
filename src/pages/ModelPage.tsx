@@ -24,7 +24,8 @@ import { ArPushNudge } from "../components/ArPushNudge";
 import { ModelHeader } from "../components/ModelViewer/ModelHeader";
 import { ModelSheet } from "../components/ModelViewer/ModelSheet";
 import { ArPlacedBar } from "../components/ModelViewer/ArPlacedBar";
-import { CategoryNextNudge, markCategoryTried } from "../components/CategoryNextNudge";
+import { CategoryNextNudge } from "../components/CategoryNextNudge";
+import { artForCategory, markCategoryTried } from "../lib/category-art";
 import { formatPrice } from "../lib/utils";
 import type { ModelViewerElement } from "@google/model-viewer";
 import type { Product, Discount } from "../types";
@@ -55,25 +56,10 @@ function sellerName(slug: string) {
    immediately taps "Примерить у себя", which fires the AR intent. The
    <model-viewer> stays in DOM (hidden) so the 43-build AR saga (mounted-since-
    load + bypass intent) is preserved. */
-/* Per-category Unsplash photo — used when the seller hasn't uploaded a
-   real product photo yet. Buyer always sees a polished image, never a
-   silhouette/skeleton. Matches CategoryCarousel image source for visual
-   continuity (the buyer recognises the photo from the home carousel). */
-const CATEGORY_PHOTO: Record<string, string> = {
-  entrance:  "https://images.unsplash.com/photo-1558618047-3c8c76ca7d13?w=1200&q=85&auto=format&fit=crop",
-  interior:  "https://images.unsplash.com/photo-1581782232284-4e92a2b9e1b7?w=1200&q=85&auto=format&fit=crop",
-  furniture: "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=1200&q=85&auto=format&fit=crop",
-  bedroom:   "https://images.unsplash.com/photo-1538688525198-9b88f6f53126?w=1200&q=85&auto=format&fit=crop",
-  office:    "https://images.unsplash.com/photo-1577140917170-285929fb55b7?w=1200&q=85&auto=format&fit=crop",
-  outdoor:   "https://images.unsplash.com/photo-1605116959581-1c2d35ce4a76?w=1200&q=85&auto=format&fit=crop",
-  decor:     "https://images.unsplash.com/photo-1513506003901-1e6a229e2d15?w=1200&q=85&auto=format&fit=crop",
-  lighting:  "https://images.unsplash.com/photo-1513506003901-1e6a229e2d15?w=1200&q=85&auto=format&fit=crop",
-};
-
 function PhotoHero({
   product, backUrl, onTryAR,
 }: { product: Product; backUrl: string; onTryAR: () => void }) {
-  const photo = product.thumbnail_url || CATEGORY_PHOTO[product.category] || CATEGORY_PHOTO.entrance;
+  const photo = product.thumbnail_url || artForCategory(product.category).hero;
   const [shared, setShared] = useState(false);
   const onShare = async () => {
     const url = window.location.origin + `/model/${product.id}`;

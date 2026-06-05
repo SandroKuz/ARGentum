@@ -10,25 +10,8 @@ import { MetaTags } from "../components/MetaTags";
 import { metrica } from "../lib/metrica";
 import { CITY_BY_SLUG } from "../lib/cities";
 import { VALID_CATEGORIES, CATEGORY_LABELS as CATEGORY_LABELS_GLOBAL } from "../lib/categories";
+import { artForCategory, readTriedCategories, TOTAL_CATEGORIES } from "../lib/category-art";
 import type { Product } from "../types";
-
-/* Premium fallback when a product has no photo — recognizable silhouette
-   (door panel + handle), not an abstract cube. Reads at-a-glance as
-   "товар категории двери" on the dark catalog. Matches the silhouette
-   language of the homepage category hub for visual cohesion. */
-function ObjectThumb() {
-  return (
-    <div className="cx-thumb-fallback" aria-hidden>
-      <svg width="84" height="120" viewBox="0 0 80 120" fill="none" stroke="currentColor"
-        strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
-        <rect x="14" y="8" width="52" height="104" rx="2" />
-        <circle cx="56" cy="62" r="1.8" fill="currentColor" />
-        <path d="M18 14v100M62 14v100" opacity=".4" />
-        <path d="M24 28h32M24 48h32M24 84h32M24 104h32" opacity=".22" />
-      </svg>
-    </div>
-  );
-}
 
 
 function SkeletonCard() {
@@ -42,12 +25,6 @@ function SkeletonCard() {
     </div>
   );
 }
-
-const IconAR = ({ s = 14 }: { s?: number }) => (
-  <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" /><circle cx="12" cy="12" r="3" />
-  </svg>
-);
 
 export function CatalogPage() {
   const { category, city: citySlug } = useParams<{ category: string; city?: string }>();
@@ -89,6 +66,19 @@ export function CatalogPage() {
   const { ids: wishlistIds } = useWishlist();
   const baseTitle = CATEGORY_LABELS[category || ""] || t("catalog.title");
   const title = city ? `${baseTitle} ${city.prepositional}` : baseTitle;
+  const art = artForCategory(category);
+
+  // Read the tried-categories streak from localStorage. Re-read when the tab
+  // regains focus so a placement on /model/:id is reflected the moment the
+  // buyer returns here.
+  const [tried, setTried] = useState<Set<string>>(() => readTriedCategories());
+  useEffect(() => {
+    const onFocus = () => setTried(readTriedCategories());
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, []);
+  const triedCount = tried.size;
+  const triedThis = category ? tried.has(category) : false;
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -134,6 +124,24 @@ export function CatalogPage() {
         </div>
       </div>
 
+      {/* Streak chip — only after the buyer has tried at least one category.
+          Returns visitors see the quest state immediately on the catalog. */}
+      {triedCount > 0 && (
+        <div className="cx-streak" role="status" aria-live="polite">
+          {triedThis ? (
+            <>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#16a34a" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
+              <span>Эту категорию уже примерил — пробуй другую</span>
+            </>
+          ) : (
+            <>
+              <span className="cx-streak-count">{triedCount}/{TOTAL_CATEGORIES}</span>
+              <span>Примерено категорий — давай ещё одну</span>
+            </>
+          )}
+        </div>
+      )}
+
       {/* Product grid */}
       <main className="cx-body">
         {loading ? (
@@ -153,12 +161,17 @@ export function CatalogPage() {
             {filtered.map((p) => (
               <article key={p.id} className="cx-card">
                 <Link to={`/model/${p.id}`} className="cx-card-media">
-                  {p.thumbnail_url
-                    ? <LazyImg src={p.thumbnail_url} alt={p.name} className="cx-card-img" aspect="4 / 5" />
-                    : <ObjectThumb />}
+                  <LazyImg
+                    src={p.thumbnail_url || art.thumb}
+                    alt={p.name}
+                    className="cx-card-img"
+                    aspect="4 / 5"
+                  />
                   {/* "AR" badge removed — master-prompt: buyer never sees the
                       tech name of the feature. Tap on the card already implies
-                      try-on; the badge was visual noise. */}
+                      try-on; the badge was visual noise. Photo fallback now
+                      uses the category's Unsplash hero (was a door silhouette,
+                      wrong for furniture / decor / lighting categories). */}
                 </Link>
 
                 <WishlistBtn productId={p.id} className="cx-wishlist" />
