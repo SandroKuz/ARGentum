@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from "react";
 import { Link } from "react-router-dom";
 import type { ModelViewerElement } from "@google/model-viewer";
+import { CategoryCarousel } from "../components/CategoryCarousel";
 import { useSession } from "../hooks/useSession";
 import { useLocale } from "../hooks/useLocale";
 import { getTrendingProducts } from "../lib/api";
@@ -437,104 +438,15 @@ export function HomePage() {
       <TrendingRow />
 
       {/* ═══════════════ CATEGORIES ═══════════════ */}
-      <section className="hx-cats" id="catalog">
-        <header className="hx-sec-head">
+      <section className="hx-cats hx-cats--carousel" id="catalog">
+        <header className="hx-sec-head hx-sec-head--centered">
           <h2 className="hx-sec-title">Что примеряем?</h2>
-          <p className="hx-sec-sub">Выбери категорию — и сразу к примерке у тебя дома</p>
+          <p className="hx-sec-sub">Листай, выбирай — и сразу к примерке у тебя дома</p>
         </header>
-        {/* ═══ Awwwards-style category hub — 6 huge tiles, bold typography,
-            hover-3D-tilt, coral accent. Each tile maps to an existing slug
-            (no server changes needed). Parento: replaces the old 4 cards. ═══ */}
-        <div className="hxv4-cats">
-          <Link to="/doors/entrance" className="hxv4-cat hxv4-cat--doors" style={{ "--i": 0 } as React.CSSProperties}>
-            <div className="hxv4-cat-bg" aria-hidden />
-            <svg className="hxv4-cat-art" viewBox="0 0 240 240" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden>
-              <rect x="64" y="32" width="112" height="184" rx="3" />
-              <circle cx="148" cy="124" r="3.5" fill="currentColor" />
-              <path d="M72 40v168M168 40v168" opacity=".5" />
-              <path d="M88 64h64M88 96h64M88 156h64M88 188h64" opacity=".35" />
-            </svg>
-            <div className="hxv4-cat-num">01</div>
-            <div className="hxv4-cat-meta">
-              <h3 className="hxv4-cat-title">Двери</h3>
-              <p className="hxv4-cat-sub">Входные · межкомнатные</p>
-            </div>
-            <span className="hxv4-cat-arrow" aria-hidden>→</span>
-          </Link>
-          <Link to="/doors/furniture" className="hxv4-cat hxv4-cat--soft" style={{ "--i": 1 } as React.CSSProperties}>
-            <div className="hxv4-cat-bg" aria-hidden />
-            <svg className="hxv4-cat-art" viewBox="0 0 240 240" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden>
-              <path d="M32 152c0-18 14-32 32-32h112c18 0 32 14 32 32v40H32v-40Z" />
-              <path d="M48 152V96c0-18 14-32 32-32h80c18 0 32 14 32 32v56" />
-              <path d="M48 120h144M32 192h176" opacity=".45" />
-            </svg>
-            <div className="hxv4-cat-num">02</div>
-            <div className="hxv4-cat-meta">
-              <h3 className="hxv4-cat-title">Мягкая мебель</h3>
-              <p className="hxv4-cat-sub">Диваны · кресла · пуфы</p>
-            </div>
-            <span className="hxv4-cat-arrow" aria-hidden>→</span>
-          </Link>
-          <Link to="/doors/bedroom" className="hxv4-cat hxv4-cat--case" style={{ "--i": 2 } as React.CSSProperties}>
-            <div className="hxv4-cat-bg" aria-hidden />
-            <svg className="hxv4-cat-art" viewBox="0 0 240 240" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden>
-              <rect x="48" y="32" width="144" height="176" rx="3" />
-              <path d="M120 32v176M48 88h144M48 144h144" opacity=".45" />
-              <circle cx="108" cy="112" r="2.5" fill="currentColor" />
-              <circle cx="132" cy="168" r="2.5" fill="currentColor" />
-            </svg>
-            <div className="hxv4-cat-num">03</div>
-            <div className="hxv4-cat-meta">
-              <h3 className="hxv4-cat-title">Корпусная мебель</h3>
-              <p className="hxv4-cat-sub">Шкафы · комоды · стеллажи</p>
-            </div>
-            <span className="hxv4-cat-arrow" aria-hidden>→</span>
-          </Link>
-          <Link to="/doors/office" className="hxv4-cat hxv4-cat--tables" style={{ "--i": 3 } as React.CSSProperties}>
-            <div className="hxv4-cat-bg" aria-hidden />
-            <svg className="hxv4-cat-art" viewBox="0 0 240 240" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden>
-              <path d="M40 128h160" />
-              <path d="M52 128v60M188 128v60M88 128v60M152 128v60" />
-              <path d="M76 96c0-12 8-20 20-20h48c12 0 20 8 20 20v32H76V96Z" opacity=".7" />
-            </svg>
-            <div className="hxv4-cat-num">04</div>
-            <div className="hxv4-cat-meta">
-              <h3 className="hxv4-cat-title">Столы и стулья</h3>
-              <p className="hxv4-cat-sub">Обеденные · рабочие · барные</p>
-            </div>
-            <span className="hxv4-cat-arrow" aria-hidden>→</span>
-          </Link>
-          <Link to="/doors/outdoor" className="hxv4-cat hxv4-cat--outdoor" style={{ "--i": 4 } as React.CSSProperties}>
-            <div className="hxv4-cat-bg" aria-hidden />
-            <svg className="hxv4-cat-art" viewBox="0 0 240 240" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden>
-              <path d="M40 184h160" />
-              <path d="M68 184v-44M172 184v-44" />
-              <path d="M52 140h136l-12-32H64l-12 32Z" />
-              <path d="M120 108V60" />
-              <circle cx="120" cy="48" r="14" />
-            </svg>
-            <div className="hxv4-cat-num">05</div>
-            <div className="hxv4-cat-meta">
-              <h3 className="hxv4-cat-title">Уличная мебель</h3>
-              <p className="hxv4-cat-sub">Сад · терраса · беседка</p>
-            </div>
-            <span className="hxv4-cat-arrow" aria-hidden>→</span>
-          </Link>
-          <Link to="/doors/decor" className="hxv4-cat hxv4-cat--other" style={{ "--i": 5 } as React.CSSProperties}>
-            <div className="hxv4-cat-bg" aria-hidden />
-            <svg className="hxv4-cat-art" viewBox="0 0 240 240" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden>
-              <circle cx="120" cy="100" r="44" />
-              <path d="M120 144v52M96 196h48" />
-              <path d="M76 100h-12M176 100h12M120 56v-12" opacity=".55" />
-            </svg>
-            <div className="hxv4-cat-num">06</div>
-            <div className="hxv4-cat-meta">
-              <h3 className="hxv4-cat-title">Остальное</h3>
-              <p className="hxv4-cat-sub">Свет · декор · сантехника</p>
-            </div>
-            <span className="hxv4-cat-arrow" aria-hidden>→</span>
-          </Link>
-        </div>
+        {/* TOONHUB-grade 3D carousel: centre item + 2 close siblings + 1 back
+            item, all transitioning over 650ms. Real Unsplash photos per
+            category. Tap centre or arrows → open category. Swipe on touch. */}
+        <CategoryCarousel />
       </section>
 
       {/* ═══════════════ STORIES / reviews — photo-ready ═══════════════ */}
