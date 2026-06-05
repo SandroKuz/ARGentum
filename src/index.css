@@ -2862,37 +2862,101 @@ h1, h2, h3, h4, h5 {
   position: absolute; top: 52px; right: 10px; z-index: 3;
 }
 
-/* ── Wishlist page ── */
-.wishlist-page { background: #f5f5f7; }
+/* ── Wishlist page — Pinterest-style "доска вдохновения" (dark, brand) ── */
+.wishlist-page { background: #06070d; min-height: 100dvh; }
 .wishlist-body { padding-bottom: max(32px, env(safe-area-inset-bottom)); }
 
-.wishlist-grid { display: flex; flex-direction: column; gap: 10px; }
-.wishlist-card {
-  background: #fff; border-radius: 18px; overflow: hidden;
-  display: flex; align-items: center; position: relative;
+/* Dark-theme overrides for the shared page chrome on the board. */
+.wishlist-page .page-header {
+  background: rgba(6,7,13,.86);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(255,255,255,.07);
 }
-.wishlist-card-heart { position: absolute; top: 12px; right: 12px; z-index: 2; }
-.wishlist-card-link { display: flex; align-items: center; flex: 1; gap: 12px; padding: 12px; text-decoration: none; }
-.wishlist-card-img {
-  width: 72px; height: 72px; border-radius: 12px;
-  background: #f5f5f7; overflow: hidden; flex-shrink: 0;
+.wishlist-page .page-title { color: #f5f7fc; }
+.wishlist-page .back-btn {
+  background: rgba(255,255,255,.06); color: #f5f7fc;
 }
-.wishlist-card-img img { width: 100%; height: 100%; object-fit: cover; }
-.wishlist-card-placeholder { width: 100%; height: 100%; background: #eaeaef; }
-.wishlist-card-info { flex: 1; min-width: 0; }
-.wishlist-card-name {
-  font-size: 14px; font-weight: 700; color: #1a1a2e;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+.wishlist-page .back-btn:active { background: rgba(255,255,255,.12); }
+
+/* Подборки — collection filter chips */
+.pin-collections {
+  display: flex; gap: 8px;
+  padding: 8px clamp(12px, 4vw, 20px) 4px;
+  overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none;
 }
-.wishlist-card-brand { font-size: 11px; color: #aeaeb2; margin-top: 1px; }
-.wishlist-card-price { font-size: 13px; font-weight: 600; color: #0a84ff; margin-top: 4px; }
-.wishlist-ar-btn {
-  flex-shrink: 0; display: flex; align-items: center; gap: 5px;
-  background: #0a84ff; color: #fff; font-size: 12px; font-weight: 700;
-  padding: 8px 14px; margin-right: 12px; border-radius: 100px;
-  text-decoration: none; white-space: nowrap;
+.pin-collections::-webkit-scrollbar { display: none; }
+.pin-chip {
+  flex: 0 0 auto;
+  padding: 8px 16px; border-radius: 100px; cursor: pointer;
+  background: rgba(255,255,255,.05);
+  border: 1px solid rgba(255,255,255,.10);
+  color: rgba(245,247,252,.72);
+  font-size: 13px; font-weight: 600; white-space: nowrap;
+  transition: background .18s, color .18s, border-color .18s;
 }
-.wishlist-ar-btn:active { background: #3b5bd6; }
+.pin-chip--on {
+  background: #ff6f61; border-color: #ff6f61; color: #fff;
+  box-shadow: 0 8px 20px -8px rgba(255,111,97,.6);
+}
+
+/* CSS-columns masonry — organic Pinterest rhythm, no JS layout engine. */
+.pin-masonry {
+  column-count: 2;
+  column-gap: 10px;
+  padding: 8px clamp(12px, 4vw, 20px) 0;
+}
+@media (min-width: 640px)  { .pin-masonry { column-count: 3; column-gap: 12px; } }
+@media (min-width: 980px)  { .pin-masonry { column-count: 4; column-gap: 14px; } }
+@media (min-width: 1320px) { .pin-masonry { column-count: 5; } }
+
+.pin-card {
+  display: block; position: relative;
+  width: 100%; margin: 0 0 10px;
+  break-inside: avoid; -webkit-column-break-inside: avoid;
+  border-radius: 18px; overflow: hidden;
+  background: #13182a;
+  border: 1px solid rgba(255,255,255,.06);
+  text-decoration: none;
+  transform: translateZ(0);
+  transition: transform .26s cubic-bezier(.2,.7,.2,1), box-shadow .26s, border-color .2s;
+}
+.pin-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(255,111,97,.4);
+  box-shadow: 0 20px 40px -16px rgba(0,0,0,.7);
+}
+.pin-card:active { transform: scale(.99); }
+.pin-card--skeleton { background: #0d1018; }
+
+.pin-photo {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+  transition: transform .4s cubic-bezier(.2,.7,.2,1);
+}
+.pin-card:hover .pin-photo { transform: scale(1.05); }
+
+.pin-heart { position: absolute; top: 10px; right: 10px; z-index: 3; }
+
+/* Bottom gradient overlay — always visible on touch (no hover), name + CTA. */
+.pin-overlay {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 2;
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 28px 14px 12px;
+  background: linear-gradient(to top, rgba(6,7,13,.92) 0%, rgba(6,7,13,.55) 55%, transparent 100%);
+  pointer-events: none;
+}
+.pin-name {
+  font-family: 'Outfit', sans-serif; font-weight: 700;
+  font-size: 14px; line-height: 1.25; color: #fff;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.pin-try {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; font-weight: 700; color: #ff8a7e;
+  letter-spacing: -.01em;
+  opacity: .9;
+  transition: gap .2s, opacity .2s;
+}
+.pin-card:hover .pin-try { gap: 9px; opacity: 1; }
 
 /* ── PWA Install prompt ── */
 .pwa-prompt {
