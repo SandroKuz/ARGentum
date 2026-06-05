@@ -94,6 +94,7 @@ export function WishlistPage() {
                       alt={p.name}
                       loading="lazy"
                       decoding="async"
+                      onError={(e) => { e.currentTarget.style.visibility = "hidden"; }}
                     />
                   </div>
                   <div className="wishlist-card-info">

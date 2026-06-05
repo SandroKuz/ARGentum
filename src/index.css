@@ -6523,6 +6523,24 @@ h1, h2, h3, h4, h5 {
 .cx-card-media:has(.cx-card-img) { background: #eef0f4; }
 .cx-card-media .lazy-img { object-fit: contain; padding: 12px; box-sizing: border-box; }
 .cx-card-media .lazy-img-blur { background: #eef0f4; }
+
+/* Failed-load state — kicks in when both the seller photo AND the category
+   fallback fail (network blocked, Unsplash down, firewall). Brand-coloured
+   ghost so the card never reads as broken/empty. */
+.lazy-img-wrap--failed .lazy-img-blur,
+.cx-card-media.lazy-img-wrap--failed .lazy-img-blur {
+  background:
+    radial-gradient(120% 90% at 50% 20%, rgba(255,111,97,.22), transparent 60%),
+    linear-gradient(160deg, #161b2b 0%, #0b0e18 100%);
+}
+.lazy-img-wrap--failed::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: url("/logo.svg") center/40% no-repeat;
+  opacity: .18;
+  pointer-events: none;
+}
+.lazy-img-wrap { position: relative; }
 .cx-thumb-fallback { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,.16); background: radial-gradient(120% 90% at 50% 20%, rgba(59,130,246,.12), transparent 60%); }
 .cx-badge { position: absolute; top: 10px; left: 10px; padding: 4px 10px; border-radius: 100px; font-size: 11px; font-weight: 800; letter-spacing: .3px; backdrop-filter: blur(8px); }
 .cx-badge--hit { background: rgba(249,115,22,.92); color: #1a1206; }
