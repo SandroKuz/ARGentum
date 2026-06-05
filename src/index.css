@@ -5771,6 +5771,28 @@ h1, h2, h3, h4, h5 {
     radial-gradient(120% 80% at 50% -10%, #0d1326 0%, transparent 55%),
     var(--hx-bg);
 }
+/* Cinematic interior backdrop — cross-fading premium photos. Sits at z-index 0
+   behind every decorative layer (mesh, grain, particles) and content. */
+.hx-hero-cinema { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.hx-hero-cinema-slide {
+  position: absolute; inset: 0;
+  background-size: cover; background-position: center;
+  opacity: 0;
+  transform: scale(1.06);
+  transition: opacity 1800ms cubic-bezier(.4,0,.2,1), transform 8000ms cubic-bezier(.2,.7,.2,1);
+}
+.hx-hero-cinema-slide--on { opacity: 1; transform: scale(1); }
+/* Dark gradient veil so brutalist type stays readable on any photo. */
+.hx-hero-cinema-veil {
+  position: absolute; inset: 0;
+  background:
+    linear-gradient(180deg, rgba(6,7,13,.62) 0%, rgba(6,7,13,.40) 40%, rgba(6,7,13,.78) 100%),
+    linear-gradient(90deg, rgba(6,7,13,.55) 0%, rgba(6,7,13,.10) 60%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hx-hero-cinema-slide { transition: opacity 200ms linear, transform 0s; }
+}
+
 /* drifting gradient-mesh blobs */
 .hx-hero-mesh { position: absolute; inset: -10% -10% auto -10%; height: 80%; pointer-events: none; z-index: 0; }
 .hx-hero-mesh::before, .hx-hero-mesh::after {
@@ -6903,6 +6925,7 @@ img.cx-compare-thumb { background: #eef0f4; }
 }
 .hx-hero-copy .hx-cta-primary {
   display: inline-flex; align-items: center; justify-content: center;
+  gap: 12px;
   height: 60px;
   padding: 0 32px;
   border-radius: 999px;
@@ -6932,6 +6955,8 @@ img.cx-compare-thumb { background: #eef0f4; }
   .hx-hero-copy .hx-subtitle { margin-bottom: 28px; }
   .hx-hero-copy .hx-cta-primary { height: 56px; padding: 0 24px; width: 100%; }
 }
+.hx-cta-icon { flex-shrink: 0; transition: transform .25s cubic-bezier(.2,.7,.2,1); }
+.hx-hero-copy .hx-cta-primary:hover .hx-cta-icon { transform: translateX(2px) scale(1.08); }
 @media (prefers-reduced-motion: reduce) {
   .hx-hero-copy .hx-cta-primary, .hx-hero-copy .hx-cta-primary:hover { transition: none; transform: none; }
 }
