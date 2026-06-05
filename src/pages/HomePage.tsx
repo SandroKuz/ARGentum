@@ -8,6 +8,7 @@ import { getTrendingProducts } from "../lib/api";
 import { Logo } from "../components/Logo";
 import { MetaTags } from "../components/MetaTags";
 import { ParticleField } from "../components/ParticleField";
+import { HeroCinemaBg } from "../components/HeroCinemaBg";
 import type { Product } from "../types";
 
 /* ────────────────────────────────────────────────────────────────────────
@@ -342,8 +343,15 @@ export function HomePage() {
         ]}
       />
 
-      {/* ═══════════════ HERO — cinematic spatial showroom ═══════════════ */}
+      {/* ═══════════════ HERO — cinematic spatial showroom ═══════════════
+          Layered, back-to-front:
+            1. HeroCinemaBg  — cross-fading premium interior photos (master-prompt 2)
+            2. hx-hero-mesh / blob3 / grid-floor  — brand colour wash on top
+            3. ParticleField + grain  — kinetic noise so the photo doesn't feel flat
+            4. nav / copy / HeroStage  — content
+       */}
       <section className="hx-hero" ref={heroRef}>
+        <HeroCinemaBg />
         <div className="hx-hero-mesh" aria-hidden />
         <div className="hx-hero-blob3" aria-hidden />
         <div className="hx-grid-floor" aria-hidden />
@@ -378,13 +386,17 @@ export function HomePage() {
               Сначала примерь.<br /><em>Потом купи.</em>
             </h1>
             <p className="hx-subtitle">
-              Двери, диваны, шкафы — в твоей комнате до покупки.
+              Двери, мебель, свет — у тебя дома за 10 секунд.
             </p>
 
             <div className="hx-ctas">
-              {/* ONE primary CTA. The buyer lands on the 6-tile category
+              {/* ONE primary CTA. ▶ icon per master-prompt 2 — reads as
+                  "Launch" not "Submit". Buyer lands on the 6-tile category
                   hub via #catalog anchor → no detours. */}
               <a href="#catalog" className="hx-cta-primary">
+                <svg className="hx-cta-icon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+                  <path d="M8 5v14l11-7z" />
+                </svg>
                 Попробовать сейчас
               </a>
             </div>
