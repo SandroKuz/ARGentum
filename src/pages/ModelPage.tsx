@@ -6,7 +6,6 @@ import { useLocale } from "../hooks/useLocale";
 import { useArSession } from "../hooks/useArSession";
 import { useAiDesigner } from "../hooks/useAiDesigner";
 import { useModelTint, useModelDoubleSide } from "../hooks/useModelTint";
-import { ColorPicker } from "../components/ColorPicker";
 import { ArCustomize, DEFAULT_CUSTOMIZE, type CustomizeState } from "../components/ArCustomize";
 import { MetaTags } from "../components/MetaTags";
 import { ArConfetti } from "../components/ArConfetti";
@@ -33,7 +32,7 @@ import "@google/model-viewer";
 // Visible build stamp so we can confirm from the phone WHICH build is running
 // on the product page (the /ar-test BUILD_TAG only covers that page). Shown in
 // the AR-fallback diagnostic line. Must match ArTestPage BUILD_TAG per deploy.
-const PAGE_BUILD = "ar-mv-46";
+const PAGE_BUILD = "ar-mv-48";
 
 // nginx serves /models/*.glb with `Cache-Control: public, immutable` for 30d,
 // so when a model file's CONTENT changes at the same URL, devices that cached
@@ -49,45 +48,10 @@ function sellerName(slug: string) {
   return slug.replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase());
 }
 
-/* ── Photo-first landing — "Пришел, увидел, купил" ── */
-function PhotoHero({
-  product, backUrl, onTryAR, onView3D,
-}: { product: Product; backUrl: string; onTryAR: () => void; onView3D: () => void }) {
-  return (
-    <div className="ph-hero">
-      <Link to={backUrl} className="ph-back" aria-label="Назад">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M15 18l-6-6 6-6" />
-        </svg>
-      </Link>
-      <div className="ph-photo-wrap">
-        {product.thumbnail_url
-          ? <img src={product.thumbnail_url} alt={product.name} className="ph-photo" />
-          : <div className="ph-photo-placeholder">
-              <svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.15)" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" />
-              </svg>
-            </div>}
-        <span className="ph-ar-badge">WebAR</span>
-      </div>
-      <div className="ph-info">
-        <h1 className="ph-name">{product.name}</h1>
-        <p className="ph-tagline">Посмотри как впишется — до покупки</p>
-        <button className="ph-cta-primary" onClick={onTryAR}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" />
-            <circle cx="12" cy="12" r="3" />
-          </svg>
-          Примерить в AR
-        </button>
-        <button className="ph-cta-secondary" onClick={onView3D}>
-          Рассмотреть поближе
-        </button>
-        <p className="ph-hint">Без приложений · наведи камеру телефона</p>
-      </div>
-    </div>
-  );
-}
+/* PhotoHero — REMOVED (founder: "страница не нужна, идём сразу к примерке").
+   The viewer is already mounted from page load (that's what fixed AR after
+   43 builds); the overlay just added a needless tap. Tapping a product now
+   lands DIRECTLY in the viewer + "Примерить в моей комнате" CTA. */
 
 export function ModelPage() {
   const { id, sellerSlug } = useParams<{ id: string; sellerSlug?: string }>();
@@ -99,14 +63,6 @@ export function ModelPage() {
   const viewerRef = useRef<ModelViewerElement | null>(null);
   const arProxyRef = useRef<HTMLButtonElement | null>(null);
   // Photo-first landing flow: show the still photo + CTAs before mounting the
-  // heavy 3D viewer. Tapping "Посмотреть в 3D" needs to swap into the full
-  // page AND scroll/fullscreen the viewer once it's mounted — pendingView3D
-  // signals that intent across the render boundary.
-  const [photoMode, setPhotoMode] = useState(() => searchParams.get("ar") !== "1");
-  // 3D fullscreen can be deferred until the viewer mounts; AR cannot (it must
-  // fire inside the user gesture — see hero onTryAR).
-  const pendingView3D = useRef(false);
-
   const [product, setProduct] = useState<Product | null>(null);
   const [discount, setDiscount] = useState<Discount | null>(null);
   const [loading, setLoading] = useState(true);
@@ -188,12 +144,7 @@ export function ModelPage() {
     };
     el.addEventListener("error", onErr);
     return () => { cancelled = true; el.removeEventListener("error", onErr); };
-    // Depend on photoMode too: the <model-viewer> isn't in the DOM while the
-    // photo hero is shown (viewerRef.current === null), so this effect bails
-    // early on first run. When the user taps "Примерить в AR"/"3D", photoMode
-    // flips false and the viewer mounts — re-run so polling actually starts.
-    // Without this, modelReady stayed false forever → "3D грузит" + AR fallback.
-  }, [product?.model_url, photoMode]);
+  }, [product?.model_url]);
 
   useEffect(() => {
     if (!id) return;
@@ -213,25 +164,6 @@ export function ModelPage() {
     return () => { alive = false; };
   }, [product?.id]);
 
-  // Universal 3D inspection — fullscreen the model-viewer (rotate/zoom with
-  // camera-controls). Works on every device; the reliable counterpart to AR
-  // when Scene Viewer is unavailable/broken (e.g. MIUI). Fullscreen API needs
-  // a user gesture, which the button click provides.
-  const handleView3D = () => {
-    const el = viewerRef.current;
-    if (!el) return;
-    if (product) metrica.model3dView(product.id);
-    const req = el.requestFullscreen?.bind(el)
-      ?? (el as unknown as { webkitRequestFullscreen?: () => Promise<void> }).webkitRequestFullscreen?.bind(el);
-    if (req) {
-      Promise.resolve(req()).catch(() => { el.scrollIntoView({ behavior: "smooth", block: "start" }); });
-    } else {
-      // iOS Safari blocks element fullscreen — bring the viewer into view and
-      // let the user rotate it inline (camera-controls already enabled).
-      el.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
-  };
-
   // Auto-start AR if ?ar=1 — only once the model is actually loaded and AR is
   // available (mobile). On desktop the sheet's QR panel guides to the phone.
   const autoArFired = useRef(false);
@@ -242,19 +174,6 @@ export function ModelPage() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoAr, product, loading, arSupported, modelReady]);
-
-  // 3D view can be deferred (no user-activation requirement). AR must NOT —
-  // see the hero onTryAR comment: auto-firing AR from an effect globally
-  // blocks Scene Viewer. So only pendingView3D is handled here; AR launches
-  // synchronously from the tap.
-  useEffect(() => {
-    if (photoMode || !modelReady) return;
-    if (pendingView3D.current) {
-      pendingView3D.current = false;
-      handleView3D();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [photoMode, modelReady]);
 
   if (loading || !product) {
     return (
@@ -273,15 +192,6 @@ export function ModelPage() {
 
   const backUrl = `/doors/${product.category}`;
   const inAr = arStatus === "scanning" || arStatus === "placed";
-
-  // NOTE: the photo hero is NOT an early return anymore. If we returned here,
-  // <model-viewer> never mounted until the user tapped "Примерить в AR" — and
-  // AR support (especially the async parts) hadn't resolved yet at tap time,
-  // so canActivateAR stayed false (the long-standing bug). Now the full page
-  // (incl. model-viewer) always renders; the hero is an overlay on top that we
-  // dismiss on tap. By then the viewer has been live since page load — exactly
-  // like /ar-test, where AR works. showHero gates the overlay.
-  const showHero = photoMode && !autoAr;
 
   return (
     <div className="page model-page">
@@ -317,23 +227,10 @@ export function ModelPage() {
         }}
       />
 
-      {/* Photo-first hero as an OVERLAY (viewer stays mounted underneath since
-          page load). CRITICAL: launch AR SYNCHRONOUSLY inside this tap — it's a
-          real user gesture. Deferring via pendingAR fired activateAR() from an
-          effect (no user activation); Scene Viewer then bounced back and set
-          model-viewer's MODULE-GLOBAL isSceneViewerBlocked=true, which kills AR
-          for every later tap in the tab → the permanent can=false we chased for
-          37 builds. (Confirmed by reading model-viewer.js:87053/87197/87303.) */}
-      {showHero && (
-        <div className="ph-overlay">
-          <PhotoHero
-            product={product}
-            backUrl={backUrl}
-            onTryAR={() => { setPhotoMode(false); handleArStart(); }}
-            onView3D={() => { pendingView3D.current = true; setPhotoMode(false); }}
-          />
-        </div>
-      )}
+      {/* PhotoHero overlay REMOVED (founder, ar-mv-48). Viewer is mounted from
+          page load (kept from the 43-build AR saga — that's what stops Scene
+          Viewer's isSceneViewerBlocked from latching) and the buyer lands
+          directly on the viewer + single "Примерить в моей комнате" CTA. */}
 
       {!inAr && <ModelHeader product={product} backUrl={backUrl} />}
 
@@ -413,14 +310,14 @@ export function ModelPage() {
               </div>
               {/* Buyer-facing copy ONLY — zero tech jargon (master-prompt rule).
                   The buyer never learns about AR/3D/ARCore/MIUI/GLB. */}
-              <h3 className="ar-failed-title">Примерка в комнате недоступна на этом телефоне</h3>
+              <h3 className="ar-failed-title">На этом телефоне примерка не открывается</h3>
               <p className="ar-failed-sub">
-                Зато товар можно рассмотреть со всех сторон прямо здесь — поверните пальцем,
-                приблизьте детали. А «примерить у себя» откроется на большинстве современных смартфонов.
+                Откройте сайт на другом смартфоне — большинство современных
+                Android и iPhone поддерживают примерку у себя дома.
               </p>
               <div className="ar-failed-actions">
-                <button className="ar-failed-btn ar-failed-btn--primary" onClick={() => { dismissArFailed(); handleView3D(); }}>
-                  Рассмотреть поближе
+                <button className="ar-failed-btn ar-failed-btn--primary" onClick={dismissArFailed}>
+                  Понятно
                 </button>
               </div>
               {/* Build stamp kept ONLY when ?debug=1 — invisible to real buyers. */}
@@ -516,16 +413,10 @@ export function ModelPage() {
         </div>
       )}
 
-      {!inAr && (
-        <div className="model-color-section">
-          <p className="model-color-label">Цвет в AR</p>
-          <ColorPicker
-            productColors={productColors}
-            value={selectedHex}
-            onChange={setSelectedHex}
-          />
-        </div>
-      )}
+      {/* Colour palette removed from the first view — founder decision:
+          tap product → straight to try-on, zero intermediate controls.
+          (Tint feature still lives in useModelTint; can resurface inside the
+          AR-placed bar later as an "earned" control.) */}
 
       {!inAr && (
         <ModelSheet
