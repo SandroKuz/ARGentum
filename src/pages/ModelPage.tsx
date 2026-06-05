@@ -25,6 +25,7 @@ import { ModelHeader } from "../components/ModelViewer/ModelHeader";
 import { ModelSheet } from "../components/ModelViewer/ModelSheet";
 import { ArPlacedBar } from "../components/ModelViewer/ArPlacedBar";
 import { CategoryNextNudge } from "../components/CategoryNextNudge";
+import { SuitsYourInterior } from "../components/SuitsYourInterior";
 import { artForCategory, markCategoryTried } from "../lib/category-art";
 import { formatPrice } from "../lib/utils";
 import type { ModelViewerElement } from "@google/model-viewer";
@@ -519,6 +520,14 @@ export function ModelPage() {
               virality (vs generic navigator.share which is opaque). */}
           <SocialShareMenu productName={product.name} productId={product.id} />
         </div>
+      )}
+
+      {/* "Подходит к твоему интерьеру" — Master-Prompt 2 priority #3.
+          Surfaces similar products automatically post-AR (used to be hidden
+          three taps deep inside ArPlacedBar's "Другой" button). Each tap
+          continues the quest with ?ar=1 → drives session time. */}
+      {arWasPlaced && !inAr && (
+        <SuitsYourInterior products={similarProducts} categoryHint={product.category} />
       )}
 
       {/* Game-style "what's next?" — visible only after a real AR placement.
