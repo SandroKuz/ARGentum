@@ -6,6 +6,7 @@ import { getWishlist } from "../lib/api";
 import { getProducts } from "../lib/api";
 import { formatPrice } from "../lib/utils";
 import { ALL_CATEGORIES } from "../lib/categories";
+import { artForCategory } from "../lib/category-art";
 import { WishlistBtn } from "../components/WishlistBtn";
 import { EmptyState } from "../components/EmptyState";
 import { MetaTags } from "../components/MetaTags";
@@ -56,7 +57,7 @@ export function WishlistPage() {
 
   return (
     <div className="page wishlist-page">
-      <MetaTags title="Избранное" description="Сохранённые модели — вернитесь и примерьте в AR в любое время" />
+      <MetaTags title="Избранное" description="Сохранённые товары — вернитесь и примерьте у себя дома в любое время" />
 
       <header className="page-header">
         <Link to="/" className="back-btn" aria-label="Назад" viewTransition>
@@ -88,9 +89,12 @@ export function WishlistPage() {
                 <WishlistBtn productId={p.id} className="wishlist-card-heart" />
                 <Link to={`/model/${p.id}`} className="wishlist-card-link" viewTransition>
                   <div className="wishlist-card-img">
-                    {p.thumbnail_url
-                      ? <img src={p.thumbnail_url} alt={p.name} loading="lazy" decoding="async" />
-                      : <div className="wishlist-card-placeholder" />}
+                    <img
+                      src={p.thumbnail_url || artForCategory(p.category).thumb}
+                      alt={p.name}
+                      loading="lazy"
+                      decoding="async"
+                    />
                   </div>
                   <div className="wishlist-card-info">
                     <p className="wishlist-card-name">{p.name}</p>
@@ -104,7 +108,7 @@ export function WishlistPage() {
                     <path d="M21 17v2a2 2 0 0 1-2 2h-2" /><path d="M7 21H5a2 2 0 0 1-2-2v-2" />
                     <circle cx="12" cy="12" r="3" />
                   </svg>
-                  Примерить в AR
+                  Примерить у себя
                 </Link>
               </div>
             ))}

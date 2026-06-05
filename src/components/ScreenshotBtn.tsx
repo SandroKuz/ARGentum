@@ -11,6 +11,23 @@ interface Props {
   labelled?: boolean;
 }
 
+// Cached HTMLImageElement of /logo.svg so the watermark is the real PortalMark
+// (coral arch portal), not a flat text pill. Loaded once per session, then
+// drawn via ctx.drawImage. Falls back to text-only if the load fails — never
+// blocks the screenshot.
+let logoImgPromise: Promise<HTMLImageElement | null> | null = null;
+function loadLogo(): Promise<HTMLImageElement | null> {
+  if (logoImgPromise) return logoImgPromise;
+  logoImgPromise = new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = "/logo.svg";
+  });
+  return logoImgPromise;
+}
+
 export function ScreenshotBtn({ productId, productName, productPrice, labelled }: Props = {}) {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
@@ -57,16 +74,24 @@ export function ScreenshotBtn({ productId, productName, productPrice, labelled }
         ctx.fillText(productPrice, pad, canvas.height - canvas.height * 0.065);
       }
 
-      // Brand pill — bottom-right
-      const pillH = canvas.height * 0.058;
+      // Brand pill — bottom-right. Real PortalMark logo + "ARdesign" wordmark
+      // on a frosted-dark pill. Reads as a watermark, not an ad — partner sees
+      // the brand glyph not just text.
+      const logo = await loadLogo();
+      const pillH = canvas.height * 0.07;
       const pillText = "ARdesign";
-      ctx.font = `600 ${Math.round(pillH * 0.5)}px -apple-system,sans-serif`;
-      const pillW = ctx.measureText(pillText).width + pillH * 1.2;
+      ctx.font = `700 ${Math.round(pillH * 0.46)}px Outfit,-apple-system,sans-serif`;
+      const textW = ctx.measureText(pillText).width;
+      const logoSize = pillH * 0.7;
+      const innerGap = pillH * 0.22;
+      const sidePad = pillH * 0.42;
+      const pillW = sidePad + logoSize + innerGap + textW + sidePad;
       const pillX = canvas.width - pillW - pad;
       const pillY = canvas.height - pillH - pad * 0.9;
       const r = pillH / 2;
 
-      ctx.fillStyle = "rgba(0,113,227,0.93)";
+      // Frosted dark pill — sits well over any AR background
+      ctx.fillStyle = "rgba(11,14,24,0.78)";
       ctx.beginPath();
       ctx.moveTo(pillX + r, pillY);
       ctx.lineTo(pillX + pillW - r, pillY);
@@ -80,11 +105,27 @@ export function ScreenshotBtn({ productId, productName, productPrice, labelled }
       ctx.closePath();
       ctx.fill();
 
+      // Thin coral hairline outline — premium watermark feel
+      ctx.lineWidth = Math.max(1, canvas.width * 0.0015);
+      ctx.strokeStyle = "rgba(255,111,97,0.55)";
+      ctx.stroke();
+
+      const logoX = pillX + sidePad;
+      const logoY = pillY + (pillH - logoSize) / 2;
+      if (logo) {
+        ctx.drawImage(logo, logoX, logoY, logoSize, logoSize);
+      } else {
+        // Fallback: coral circle so the watermark never reads as broken
+        ctx.fillStyle = "#ff6f61";
+        ctx.beginPath();
+        ctx.arc(logoX + logoSize / 2, logoY + logoSize / 2, logoSize / 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
       ctx.fillStyle = "#ffffff";
       ctx.textBaseline = "middle";
-      ctx.textAlign = "center";
-      ctx.fillText(pillText, pillX + pillW / 2, pillY + pillH / 2);
       ctx.textAlign = "left";
+      ctx.fillText(pillText, logoX + logoSize + innerGap, pillY + pillH / 2);
 
       const shareBlob: Blob = await new Promise(res =>
         canvas.toBlob(b => res(b!), "image/jpeg", 0.93)
@@ -100,7 +141,7 @@ export function ScreenshotBtn({ productId, productName, productPrice, labelled }
       if (navigator.share && navigator.canShare?.({ files: [shareFile] })) {
         await navigator.share({
           title: productName ?? "ARdesign",
-          text: `Примерил дверь «${productName ?? ""}» у себя дома! ARdesign`,
+          text: `Примерил у себя дома: «${productName ?? ""}» — ARdesign.by`,
           files: [shareFile],
         });
         toast.success("Фото отправлено!", "📸");

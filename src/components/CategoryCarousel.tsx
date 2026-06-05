@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import {
+  CATEGORY_ART,
+  readTriedCategories,
+  TOTAL_CATEGORIES,
+  type CategoryArt,
+} from "../lib/category-art";
 
 /**
  * CategoryCarousel — TOONHUB-style 3D category carousel.
@@ -10,75 +16,25 @@ import { Link } from "react-router-dom";
  * categories with a swipe + arrows, plus a touch-friendly Apple-grade
  * easing curve.
  *
- * Photos are Unsplash CDN (free hotlinking, licensed) so we ship real
- * imagery on day one without a content pipeline. Each category also
- * exports its own dark mood-color so the backdrop shifts as the buyer
- * navigates — premium feel without distracting from the product.
+ * Streak (Примерено: X из 6) is rendered under the bottom-left title so
+ * returning buyers see their progress immediately — the catalogue reads
+ * as a small quest, not a flat grid. A small check mark sits on each
+ * category the buyer has already tried.
  */
-export interface CarouselItem {
-  slug:  string;
-  label: string;
-  sub:   string;
-  image: string;
-  bg:    string; // backdrop colour while this item is centred
-}
-
-const ITEMS: CarouselItem[] = [
-  {
-    slug: "entrance",
-    label: "Двери",
-    sub: "Входные · межкомнатные",
-    image: "https://images.unsplash.com/photo-1558618047-3c8c76ca7d13?w=800&q=80&auto=format&fit=crop",
-    bg: "#1a0e0a",
-  },
-  {
-    slug: "furniture",
-    label: "Мягкая мебель",
-    sub: "Диваны · кресла · пуфы",
-    image: "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=800&q=80&auto=format&fit=crop",
-    bg: "#13182a",
-  },
-  {
-    slug: "bedroom",
-    label: "Корпусная мебель",
-    sub: "Шкафы · комоды · стеллажи",
-    image: "https://images.unsplash.com/photo-1538688525198-9b88f6f53126?w=800&q=80&auto=format&fit=crop",
-    bg: "#1a1410",
-  },
-  {
-    slug: "office",
-    label: "Столы и стулья",
-    sub: "Обеденные · рабочие · барные",
-    image: "https://images.unsplash.com/photo-1577140917170-285929fb55b7?w=800&q=80&auto=format&fit=crop",
-    bg: "#0d1814",
-  },
-  {
-    slug: "outdoor",
-    label: "Уличная мебель",
-    sub: "Сад · терраса · беседка",
-    image: "https://images.unsplash.com/photo-1605116959581-1c2d35ce4a76?w=800&q=80&auto=format&fit=crop",
-    bg: "#11180c",
-  },
-  {
-    slug: "decor",
-    label: "Остальное",
-    sub: "Свет · декор · сантехника",
-    image: "https://images.unsplash.com/photo-1513506003901-1e6a229e2d15?w=800&q=80&auto=format&fit=crop",
-    bg: "#15101a",
-  },
-];
-
 type Role = "center" | "left" | "right" | "back" | "hidden";
+
+const ITEMS: CategoryArt[] = CATEGORY_ART;
 
 export function CategoryCarousel() {
   const [active, setActive] = useState(0);
   const [animating, setAnimating] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
+  const [tried, setTried] = useState<Set<string>>(() => readTriedCategories());
   const touchX = useRef<number | null>(null);
 
-  // Preload all images so navigation has no flash.
+  // Preload all card images so navigation has no flash.
   useEffect(() => {
-    ITEMS.forEach((c) => { const img = new Image(); img.src = c.image; });
+    ITEMS.forEach((c) => { const img = new Image(); img.src = c.card; });
   }, []);
 
   useEffect(() => {
@@ -86,6 +42,14 @@ export function CategoryCarousel() {
     check();
     window.addEventListener("resize", check);
     return () => window.removeEventListener("resize", check);
+  }, []);
+
+  // Re-read streak when the tab regains focus (buyer may have come back
+  // after a successful AR placement on another route).
+  useEffect(() => {
+    const onFocus = () => setTried(readTriedCategories());
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
   }, []);
 
   const navigate = (dir: "next" | "prev") => {
@@ -115,6 +79,8 @@ export function CategoryCarousel() {
   };
 
   const cur = ITEMS[active];
+  const triedCount = tried.size;
+  const allDone = triedCount >= TOTAL_CATEGORIES;
 
   return (
     <section
@@ -147,20 +113,39 @@ export function CategoryCarousel() {
               tabIndex={role === "center" ? 0 : -1}
             >
               <img
-                src={c.image}
+                src={c.card}
                 alt={c.label}
                 draggable={false}
                 loading={role === "center" || role === "left" || role === "right" ? "eager" : "lazy"}
               />
+              {tried.has(c.slug) && (
+                <span className="cc-tried-mark" aria-label="Уже примерил">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                </span>
+              )}
             </Link>
           );
         })}
       </div>
 
-      {/* Bottom-left: title + sub + nav arrows. */}
+      {/* Bottom-left: title + sub + streak dots + nav arrows. */}
       <div className="cc-bottom-left">
         <p className="cc-title">{cur.label}</p>
         <p className="cc-sub">{cur.sub}</p>
+        {triedCount > 0 && (
+          <div className="cc-streak" aria-live="polite">
+            <span className="cc-streak-dots">
+              {ITEMS.map(c => (
+                <span key={c.slug} className={`cc-streak-dot ${tried.has(c.slug) ? "cc-streak-dot--on" : ""}`} />
+              ))}
+            </span>
+            <span className="cc-streak-text">
+              {allDone ? "Все примерил" : `Примерено: ${triedCount} из ${TOTAL_CATEGORIES}`}
+            </span>
+          </div>
+        )}
         <div className="cc-nav">
           <button className="cc-nav-btn" onClick={() => navigate("prev")} aria-label="Предыдущая категория">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -177,7 +162,7 @@ export function CategoryCarousel() {
 
       {/* Bottom-right: discover/CTA link. */}
       <Link to={`/doors/${cur.slug}`} className="cc-discover">
-        <span>ПРИМЕРИТЬ</span>
+        <span>{tried.has(cur.slug) ? "ЕЩЁ" : "ПРИМЕРИТЬ"}</span>
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round">
           <path d="M5 12h14M12 5l7 7-7 7" />
         </svg>
