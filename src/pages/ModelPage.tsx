@@ -26,6 +26,7 @@ import { ModelSheet } from "../components/ModelViewer/ModelSheet";
 import { ArPlacedBar } from "../components/ModelViewer/ArPlacedBar";
 import { CategoryNextNudge } from "../components/CategoryNextNudge";
 import { SuitsYourInterior } from "../components/SuitsYourInterior";
+import { SaveToRoomBtn } from "../components/SaveToRoomBtn";
 import { AchievementToast } from "../components/AchievementToast";
 import { AchievementRibbon } from "../components/AchievementRibbon";
 import { popNewlyEarned, type Badge } from "../lib/achievements";
@@ -533,6 +534,9 @@ export function ModelPage() {
               metrica.share(channel) so we know which channels actually drive
               virality (vs generic navigator.share which is opaque). */}
           <SocialShareMenu productName={product.name} productId={product.id} />
+          {/* Save to a named room — Pinterest pattern, drives return visits
+              and turns the catalog into a moodboard composer. */}
+          <SaveToRoomBtn productId={product.id} productName={product.name} />
         </div>
       )}
 
