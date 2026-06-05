@@ -877,7 +877,8 @@ button { font: inherit; cursor: pointer; }
    Viewer fills most of screen; bottom sheet for info+CTA
    ═══════════════════════════════════════════════════════════════════ */
 .model-page {
-  background: #f5f5f7;
+  /* Dark base so the PhotoHero (ph-hero #06070d) doesn't sit on light gray. */
+  background: #06070d;
 }
 .model-loading {
   background: #fff;
@@ -6665,15 +6666,17 @@ img.cx-compare-thumb { background: #eef0f4; }
   gap: 14px;
   margin-top: 28px;
 }
-@media (max-width: 900px) { .hxv4-cats { grid-template-columns: repeat(2, 1fr); } }
-@media (max-width: 560px) { .hxv4-cats { grid-template-columns: 1fr; gap: 12px; } }
+@media (max-width: 900px) { .hxv4-cats { grid-template-columns: repeat(2, 1fr); gap: 12px; } }
+/* Founder: «слишком широкие». Stay at 2 columns on phones — half-width tiles
+   feel more deliberate, premium, and reduce vertical scroll-fatigue. */
+@media (max-width: 560px) { .hxv4-cats { grid-template-columns: repeat(2, 1fr); gap: 10px; } }
 
 .hxv4-cat {
   position: relative;
   display: flex; flex-direction: column; justify-content: space-between;
-  min-height: 260px;
-  padding: 22px 22px 20px;
-  border-radius: 22px;
+  min-height: 220px;
+  padding: 18px 18px 16px;
+  border-radius: 20px;
   background: linear-gradient(165deg, #11131e 0%, #08090f 100%);
   border: 1px solid rgba(255,255,255,.06);
   color: #f5f7fc;
@@ -6684,6 +6687,10 @@ img.cx-compare-thumb { background: #eef0f4; }
   opacity: 0; animation: hxv4-rise .7s cubic-bezier(.2,.7,.2,1) forwards;
   animation-delay: calc(var(--i, 0) * 70ms + 100ms);
   will-change: transform;
+  -webkit-tap-highlight-color: transparent;
+}
+@media (max-width: 560px) {
+  .hxv4-cat { min-height: 180px; padding: 14px 14px 12px; border-radius: 18px; }
 }
 @keyframes hxv4-rise {
   from { opacity: 0; transform: translateY(28px); }
@@ -6724,43 +6731,58 @@ img.cx-compare-thumb { background: #eef0f4; }
 .hxv4-cat-meta { margin-top: auto; }
 .hxv4-cat-title {
   font-family: var(--font-heading, "Outfit", sans-serif);
-  font-size: clamp(24px, 2.4vw, 32px);
+  font-size: clamp(18px, 2.4vw, 30px);
   font-weight: 700;
   line-height: 1.05;
   letter-spacing: -.02em;
-  margin: 0 0 6px;
+  margin: 0 0 4px;
   color: #fff;
   background: linear-gradient(180deg, #fff 0%, rgba(255,255,255,.78) 100%);
   -webkit-background-clip: text;
   background-clip: text;
 }
 .hxv4-cat-sub {
-  font-size: 13px;
+  font-size: clamp(11px, 1.4vw, 13px);
   color: rgba(245,247,252,.58);
   margin: 0;
   letter-spacing: -.005em;
 }
+@media (max-width: 560px) {
+  .hxv4-cat-title { font-size: 17px; }
+  .hxv4-cat-sub { font-size: 11px; }
+}
 
 .hxv4-cat-arrow {
-  position: absolute; right: 22px; top: 22px;
-  width: 36px; height: 36px;
+  position: absolute; right: 14px; top: 14px;
+  width: 30px; height: 30px;
   border-radius: 50%;
   background: rgba(255,255,255,.06);
   border: 1px solid rgba(255,255,255,.08);
   display: flex; align-items: center; justify-content: center;
-  font-size: 18px; font-weight: 500;
+  font-size: 15px; font-weight: 500;
   color: #fff;
   transition: background .25s, transform .35s cubic-bezier(.2,.7,.2,1), border-color .25s;
 }
-.hxv4-cat:hover .hxv4-cat-arrow {
+@media (max-width: 560px) {
+  .hxv4-cat-arrow { width: 26px; height: 26px; right: 10px; top: 10px; font-size: 13px; }
+  .hxv4-cat-num   { font-size: 11px; }
+}
+.hxv4-cat:hover .hxv4-cat-arrow,
+.hxv4-cat:active .hxv4-cat-arrow {
   background: var(--coral, #ff6f61);
   border-color: var(--coral, #ff6f61);
   transform: translateX(6px) rotate(-8deg);
 }
+/* Mobile tap feedback — same delight without :hover. */
+.hxv4-cat:active {
+  transform: scale(.97);
+  border-color: rgba(255,111,97,.4);
+  box-shadow: 0 20px 50px -20px rgba(255,111,97,.5);
+}
 
 @media (prefers-reduced-motion: reduce) {
   .hxv4-cat { animation: none; opacity: 1; }
-  .hxv4-cat, .hxv4-cat:hover, .hxv4-cat-arrow, .hxv4-cat-bg { transition: none; }
+  .hxv4-cat, .hxv4-cat:hover, .hxv4-cat:active, .hxv4-cat-arrow, .hxv4-cat-bg { transition: none; transform: none; }
 }
 
 /* ── HOME v4 — category tile artwork (silhouette layer) ────────────── */

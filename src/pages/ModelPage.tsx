@@ -32,7 +32,7 @@ import "@google/model-viewer";
 // Visible build stamp so we can confirm from the phone WHICH build is running
 // on the product page (the /ar-test BUILD_TAG only covers that page). Shown in
 // the AR-fallback diagnostic line. Must match ArTestPage BUILD_TAG per deploy.
-const PAGE_BUILD = "ar-mv-48";
+const PAGE_BUILD = "ar-mv-49";
 
 // nginx serves /models/*.glb with `Cache-Control: public, immutable` for 30d,
 // so when a model file's CONTENT changes at the same URL, devices that cached
@@ -48,10 +48,50 @@ function sellerName(slug: string) {
   return slug.replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase());
 }
 
-/* PhotoHero — REMOVED (founder: "страница не нужна, идём сразу к примерке").
-   The viewer is already mounted from page load (that's what fixed AR after
-   43 builds); the overlay just added a needless tap. Tapping a product now
-   lands DIRECTLY in the viewer + "Примерить в моей комнате" CTA. */
+/* Photo-first hero — PREMIUM product hero.
+   Founder ruling (revised): show beautiful product photo + ONE coral button.
+   No inline 3D-doll on the product page — the buyer sees a polished image and
+   immediately taps "Примерить у себя", which fires the AR intent. The
+   <model-viewer> stays in DOM (hidden) so the 43-build AR saga (mounted-since-
+   load + bypass intent) is preserved. */
+function PhotoHero({
+  product, backUrl, onTryAR,
+}: { product: Product; backUrl: string; onTryAR: () => void }) {
+  return (
+    <div className="ph-hero">
+      <Link to={backUrl} className="ph-back" aria-label="Назад">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M15 18l-6-6 6-6" />
+        </svg>
+      </Link>
+      <div className="ph-photo-wrap">
+        {product.thumbnail_url
+          ? <img src={product.thumbnail_url} alt={product.name} className="ph-photo" />
+          : <div className="ph-photo-placeholder" aria-hidden>
+              {/* Recognisable door silhouette (matches catalog + category-hub
+                  silhouette language). Premium fallback when seller hasn't
+                  uploaded a real product photo yet. */}
+              <svg width="180" height="260" viewBox="0 0 80 120" fill="none" stroke="rgba(255,255,255,.16)" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="14" y="8" width="52" height="104" rx="2" />
+                <circle cx="56" cy="62" r="1.8" fill="rgba(255,255,255,.22)" />
+                <path d="M18 14v100M62 14v100" opacity=".5" />
+                <path d="M24 28h32M24 48h32M24 84h32M24 104h32" opacity=".24" />
+              </svg>
+            </div>}
+      </div>
+      <div className="ph-info">
+        <h1 className="ph-name">{product.name}</h1>
+        <button className="ph-cta-primary" onClick={onTryAR}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+          Примерить у себя
+        </button>
+      </div>
+    </div>
+  );
+}
 
 export function ModelPage() {
   const { id, sellerSlug } = useParams<{ id: string; sellerSlug?: string }>();
@@ -232,10 +272,14 @@ export function ModelPage() {
           Viewer's isSceneViewerBlocked from latching) and the buyer lands
           directly on the viewer + single "Примерить в моей комнате" CTA. */}
 
-      {!inAr && <ModelHeader product={product} backUrl={backUrl} />}
+      {/* PhotoHero is the visible product page. The <model-viewer> below stays
+          MOUNTED OFFSCREEN — that's what kept the AR saga alive for 45 builds
+          (mounted-since-load means model-viewer's isSceneViewerBlocked never
+          latches, and bypass intent reads el.src directly). */}
+      {!inAr && <PhotoHero product={product} backUrl={backUrl} onTryAR={handleArStart} />}
 
-      {/* Full-height 3D viewer */}
-      <div className="model-viewer-fill">
+      {/* Offscreen viewer host — invisible but in DOM. */}
+      <div className="model-viewer-fill" style={{ position: "absolute", left: "-99999px", width: "1px", height: "1px", overflow: "hidden", pointerEvents: "none" }} aria-hidden>
         {product.model_url?.startsWith("pending:") && (
           <div className="model-pending-overlay">
             <div className="model-pending-spinner" />
@@ -418,24 +462,9 @@ export function ModelPage() {
           (Tint feature still lives in useModelTint; can resurface inside the
           AR-placed bar later as an "earned" control.) */}
 
-      {!inAr && (
-        <ModelSheet
-          product={product}
-          discount={discount}
-          arStarted={arStarted}
-          arSupported={arSupported}
-          arLoading={arLoading}
-          arPlacement={arPlacement}
-          onArStart={handleArStart}
-          onArPlacementChange={setArPlacement}
-          onMeasure={() => setSheet("measure")}
-          onInquiry={() => setSheet("inquiry")}
-          onMaterialFacts={() => setSheet("material-facts")}
-          onAiGuide={() => handleAiDesigner(product.name, product.category)}
-          showBeforeAfter={showBeforeAfter}
-          onToggleBeforeAfter={() => setShowBeforeAfter(v => !v)}
-        />
-      )}
+      {/* ModelSheet REMOVED — PhotoHero is the product page now and carries
+          the only CTA. Sheet was a duplicate "name + button" panel under the
+          (now offscreen) viewer. */}
 
       <ArPlacedBar
         product={product}
