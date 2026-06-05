@@ -26,6 +26,9 @@ import { ModelSheet } from "../components/ModelViewer/ModelSheet";
 import { ArPlacedBar } from "../components/ModelViewer/ArPlacedBar";
 import { CategoryNextNudge } from "../components/CategoryNextNudge";
 import { SuitsYourInterior } from "../components/SuitsYourInterior";
+import { AchievementToast } from "../components/AchievementToast";
+import { AchievementRibbon } from "../components/AchievementRibbon";
+import { popNewlyEarned, type Badge } from "../lib/achievements";
 import { artForCategory, markCategoryTried } from "../lib/category-art";
 import { formatPrice } from "../lib/utils";
 import type { ModelViewerElement } from "@google/model-viewer";
@@ -234,8 +237,19 @@ export function ModelPage() {
 
   // Stamp the category into the "tried" streak the moment AR actually places.
   // Drives the gamified next-category nudge — buyer-visible reward for trying.
+  // Then check if the new tried-count crossed an achievement threshold; if so,
+  // pop the badge toast exactly once per badge (popNewlyEarned manages the seen
+  // set in localStorage so reloads don't re-fire).
+  const [newBadge, setNewBadge] = useState<Badge | null>(null);
   useEffect(() => {
-    if (arWasPlaced && product?.category) markCategoryTried(product.category);
+    if (!arWasPlaced || !product?.category) return;
+    markCategoryTried(product.category);
+    // Defer one tick so popNewlyEarned reads the freshly-written streak.
+    const id = window.setTimeout(() => {
+      const fresh = popNewlyEarned();
+      if (fresh) setNewBadge(fresh);
+    }, 50);
+    return () => window.clearTimeout(id);
   }, [arWasPlaced, product?.category]);
 
   // Auto-start AR if ?ar=1 — only once the model is actually loaded and AR is
@@ -530,10 +544,19 @@ export function ModelPage() {
         <SuitsYourInterior products={similarProducts} categoryHint={product.category} />
       )}
 
+      {/* Achievements ribbon — Master-Prompt 2 priority #4. Three pills
+          (earned + locked) so the buyer always knows the next milestone. */}
+      {arWasPlaced && !inAr && <AchievementRibbon />}
+
       {/* Game-style "what's next?" — visible only after a real AR placement.
           Streak dots + next-category card make the catalog feel like a small
           quest the buyer wants to finish (and come back to). */}
       <CategoryNextNudge currentCategory={product.category} visible={arWasPlaced && !inAr} />
+
+      {/* One-shot unlock toast — fires the moment a new badge crosses its
+          streak threshold. popNewlyEarned() ensures each badge fires once
+          for the buyer's lifetime on this device. */}
+      <AchievementToast badge={newBadge} onDismiss={() => setNewBadge(null)} />
 
       {!inAr && showBeforeAfter && (
         <div className="model-ba-wrap">
