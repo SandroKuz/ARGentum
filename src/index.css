@@ -6154,6 +6154,19 @@ h1, h2, h3, h4, h5 {
   color: #fff; text-decoration: none; transition: background .15s;
 }
 .ph-back:hover { background: rgba(255,111,97,.3); }
+
+/* Share button — twin of .ph-back, opposite corner. Coral hover so it
+   reads as a friendly invite, not a stock browser chrome icon. */
+.ph-share {
+  position: absolute; top: max(16px, env(safe-area-inset-top)); right: 16px; z-index: 10;
+  width: 44px; height: 44px; border-radius: 50%;
+  background: rgba(0,0,0,.5); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255,255,255,.1); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; transition: background .15s, transform .15s;
+}
+.ph-share:hover { background: rgba(255,111,97,.3); }
+.ph-share:active { transform: scale(.94); }
 .ph-photo-wrap {
   flex: 1; position: relative; overflow: hidden; min-height: 0;
 }
@@ -7119,3 +7132,92 @@ img.cx-compare-thumb { background: #eef0f4; }
 .hx-sec-head--centered { text-align: center; }
 .hx-sec-head--centered .hx-sec-title { margin-inline: auto; }
 .hx-sec-head--centered .hx-sec-sub   { margin-inline: auto; max-width: 460px; }
+
+/* ── CategoryNextNudge — game-style "what's next?" card ─────────────────
+   Shown after AR placement. Streak dots + photo card of the next category.
+   Reads as a small quest, not an upsell. Same brutalist palette as the
+   home carousel so the journey feels continuous. */
+.cnn {
+  padding: clamp(18px, 4vw, 28px) clamp(16px, 5vw, 24px) 6px;
+  display: flex; flex-direction: column; gap: 16px;
+}
+.cnn-streak {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+}
+.cnn-streak-dots {
+  display: inline-flex; gap: 7px; align-items: center;
+}
+.cnn-dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: rgba(245,247,252,.16);
+  transition: background .2s, transform .2s cubic-bezier(.2,.7,.2,1);
+}
+.cnn-dot--on {
+  background: #ff6f61;
+  box-shadow: 0 0 0 3px rgba(255,111,97,.18);
+  transform: scale(1.15);
+}
+.cnn-streak-text {
+  margin: 0; font-size: 13px; letter-spacing: .02em;
+  color: rgba(245,247,252,.72);
+}
+.cnn-streak-text strong { color: #f5f7fc; font-weight: 700; }
+
+.cnn-card {
+  display: grid;
+  grid-template-columns: 96px 1fr auto;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 14px 12px 12px;
+  border-radius: 18px;
+  border: 1px solid rgba(255,255,255,.08);
+  text-decoration: none; color: #f5f7fc;
+  position: relative; overflow: hidden;
+  background: #13182a;
+  transition: transform .25s cubic-bezier(.2,.7,.2,1), border-color .2s;
+}
+.cnn-card::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(to right, rgba(0,0,0,.45) 0%, rgba(0,0,0,0) 60%);
+  pointer-events: none;
+}
+.cnn-card:hover  { transform: translateY(-2px); border-color: rgba(255,111,97,.45); }
+.cnn-card:active { transform: scale(.99); }
+.cnn-photo {
+  width: 96px; height: 96px; object-fit: cover; border-radius: 12px;
+  position: relative; z-index: 1;
+}
+.cnn-body { position: relative; z-index: 1; min-width: 0; }
+.cnn-eyebrow {
+  margin: 0 0 4px; font-family: 'Anton', 'Outfit', sans-serif;
+  font-size: 11px; letter-spacing: .22em; text-transform: uppercase;
+  color: #ff6f61;
+}
+.cnn-title {
+  margin: 0; font-family: 'Outfit', sans-serif; font-weight: 800;
+  font-size: clamp(18px, 4.4vw, 22px); letter-spacing: -.02em; line-height: 1.1;
+  color: #fff;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.cnn-sub {
+  margin: 4px 0 0; font-size: 13px; color: rgba(245,247,252,.6);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.cnn-arrow {
+  position: relative; z-index: 1;
+  width: 44px; height: 44px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(255,111,97,.92); color: #fff;
+  box-shadow: 0 8px 22px -6px rgba(255,111,97,.6);
+  transition: transform .2s cubic-bezier(.2,.7,.2,1);
+}
+.cnn-card:hover .cnn-arrow { transform: translateX(4px); }
+@media (max-width: 380px) {
+  .cnn-card { grid-template-columns: 76px 1fr auto; gap: 12px; }
+  .cnn-photo { width: 76px; height: 76px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cnn-card, .cnn-arrow, .cnn-dot {
+    transition: none;
+  }
+}

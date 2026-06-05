@@ -24,6 +24,7 @@ import { ArPushNudge } from "../components/ArPushNudge";
 import { ModelHeader } from "../components/ModelViewer/ModelHeader";
 import { ModelSheet } from "../components/ModelViewer/ModelSheet";
 import { ArPlacedBar } from "../components/ModelViewer/ArPlacedBar";
+import { CategoryNextNudge, markCategoryTried } from "../components/CategoryNextNudge";
 import { formatPrice } from "../lib/utils";
 import type { ModelViewerElement } from "@google/model-viewer";
 import type { Product, Discount } from "../types";
@@ -32,7 +33,7 @@ import "@google/model-viewer";
 // Visible build stamp so we can confirm from the phone WHICH build is running
 // on the product page (the /ar-test BUILD_TAG only covers that page). Shown in
 // the AR-fallback diagnostic line. Must match ArTestPage BUILD_TAG per deploy.
-const PAGE_BUILD = "ar-mv-49";
+const PAGE_BUILD = "ar-mv-50";
 
 // nginx serves /models/*.glb with `Cache-Control: public, immutable` for 30d,
 // so when a model file's CONTENT changes at the same URL, devices that cached
@@ -73,6 +74,24 @@ function PhotoHero({
   product, backUrl, onTryAR,
 }: { product: Product; backUrl: string; onTryAR: () => void }) {
   const photo = product.thumbnail_url || CATEGORY_PHOTO[product.category] || CATEGORY_PHOTO.entrance;
+  const [shared, setShared] = useState(false);
+  const onShare = async () => {
+    const url = window.location.origin + `/model/${product.id}`;
+    const payload = {
+      title: product.name,
+      text: `Смотри: «${product.name}». Можно примерить у себя дома прямо в браузере — ARdesign.by`,
+      url,
+    };
+    try {
+      if (navigator.share && navigator.canShare?.(payload)) {
+        await navigator.share(payload);
+      } else {
+        await navigator.clipboard.writeText(url);
+      }
+      setShared(true);
+      setTimeout(() => setShared(false), 2000);
+    } catch { /* user cancelled */ }
+  };
   return (
     <div className="ph-hero">
       <Link to={backUrl} className="ph-back" aria-label="Назад">
@@ -80,6 +99,19 @@ function PhotoHero({
           <path d="M15 18l-6-6 6-6" />
         </svg>
       </Link>
+      <button className="ph-share" onClick={onShare} aria-label="Поделиться">
+        {shared ? (
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#16a34a" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
+        ) : (
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" />
+            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+            <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+          </svg>
+        )}
+      </button>
       <div className="ph-photo-wrap">
         <img src={photo} alt={product.name} className="ph-photo" />
       </div>
@@ -207,6 +239,12 @@ export function ModelPage() {
     getProductColors(product.id).then(r => { if (alive) setProductColors(r); }).catch(() => {});
     return () => { alive = false; };
   }, [product?.id]);
+
+  // Stamp the category into the "tried" streak the moment AR actually places.
+  // Drives the gamified next-category nudge — buyer-visible reward for trying.
+  useEffect(() => {
+    if (arWasPlaced && product?.category) markCategoryTried(product.category);
+  }, [arWasPlaced, product?.category]);
 
   // Auto-start AR if ?ar=1 — only once the model is actually loaded and AR is
   // available (mobile). On desktop the sheet's QR panel guides to the phone.
@@ -491,6 +529,11 @@ export function ModelPage() {
           <SocialShareMenu productName={product.name} productId={product.id} />
         </div>
       )}
+
+      {/* Game-style "what's next?" — visible only after a real AR placement.
+          Streak dots + next-category card make the catalog feel like a small
+          quest the buyer wants to finish (and come back to). */}
+      <CategoryNextNudge currentCategory={product.category} visible={arWasPlaced && !inAr} />
 
       {!inAr && showBeforeAfter && (
         <div className="model-ba-wrap">
