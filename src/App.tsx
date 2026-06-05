@@ -40,6 +40,8 @@ const RefundPage          = lazy(() => import("./pages/legal/RefundPage").then(m
 const AdminPage           = lazy(() => import("./pages/AdminPage").then(m => ({ default: m.AdminPage })));
 const ReferralsPage       = lazy(() => import("./pages/ReferralsPage").then(m => ({ default: m.ReferralsPage })));
 const ImportPage          = lazy(() => import("./pages/ImportPage").then(m => ({ default: m.ImportPage })));
+const RoomsPage           = lazy(() => import("./pages/RoomsPage").then(m => ({ default: m.RoomsPage })));
+const RoomDetailPage      = lazy(() => import("./pages/RoomDetailPage").then(m => ({ default: m.RoomDetailPage })));
 const ArHistoryPage       = lazy(() => import("./pages/ArHistoryPage").then(m => ({ default: m.ArHistoryPage })));
 const LogoPreviewPage     = lazy(() => import("./pages/LogoPreviewPage").then(m => ({ default: m.LogoPreviewPage })));
 
@@ -120,6 +122,8 @@ export default function App() {
           <Route path="/settings"                element={<SettingsPage />} />
           <Route path="/onboarding"              element={<OnboardingPage />} />
 
+          <Route path="/rooms"                   element={<RoomsPage />} />
+          <Route path="/rooms/:id"               element={<RoomDetailPage />} />
           <Route path="/ar-history"              element={<ArHistoryPage />} />
           <Route path="/referrals"               element={<ReferralsPage />} />
           <Route path="/import"                  element={<ImportPage />} />
