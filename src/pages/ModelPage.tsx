@@ -54,9 +54,25 @@ function sellerName(slug: string) {
    immediately taps "Примерить у себя", which fires the AR intent. The
    <model-viewer> stays in DOM (hidden) so the 43-build AR saga (mounted-since-
    load + bypass intent) is preserved. */
+/* Per-category Unsplash photo — used when the seller hasn't uploaded a
+   real product photo yet. Buyer always sees a polished image, never a
+   silhouette/skeleton. Matches CategoryCarousel image source for visual
+   continuity (the buyer recognises the photo from the home carousel). */
+const CATEGORY_PHOTO: Record<string, string> = {
+  entrance:  "https://images.unsplash.com/photo-1558618047-3c8c76ca7d13?w=1200&q=85&auto=format&fit=crop",
+  interior:  "https://images.unsplash.com/photo-1581782232284-4e92a2b9e1b7?w=1200&q=85&auto=format&fit=crop",
+  furniture: "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=1200&q=85&auto=format&fit=crop",
+  bedroom:   "https://images.unsplash.com/photo-1538688525198-9b88f6f53126?w=1200&q=85&auto=format&fit=crop",
+  office:    "https://images.unsplash.com/photo-1577140917170-285929fb55b7?w=1200&q=85&auto=format&fit=crop",
+  outdoor:   "https://images.unsplash.com/photo-1605116959581-1c2d35ce4a76?w=1200&q=85&auto=format&fit=crop",
+  decor:     "https://images.unsplash.com/photo-1513506003901-1e6a229e2d15?w=1200&q=85&auto=format&fit=crop",
+  lighting:  "https://images.unsplash.com/photo-1513506003901-1e6a229e2d15?w=1200&q=85&auto=format&fit=crop",
+};
+
 function PhotoHero({
   product, backUrl, onTryAR,
 }: { product: Product; backUrl: string; onTryAR: () => void }) {
+  const photo = product.thumbnail_url || CATEGORY_PHOTO[product.category] || CATEGORY_PHOTO.entrance;
   return (
     <div className="ph-hero">
       <Link to={backUrl} className="ph-back" aria-label="Назад">
@@ -65,19 +81,7 @@ function PhotoHero({
         </svg>
       </Link>
       <div className="ph-photo-wrap">
-        {product.thumbnail_url
-          ? <img src={product.thumbnail_url} alt={product.name} className="ph-photo" />
-          : <div className="ph-photo-placeholder" aria-hidden>
-              {/* Recognisable door silhouette (matches catalog + category-hub
-                  silhouette language). Premium fallback when seller hasn't
-                  uploaded a real product photo yet. */}
-              <svg width="180" height="260" viewBox="0 0 80 120" fill="none" stroke="rgba(255,255,255,.16)" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="14" y="8" width="52" height="104" rx="2" />
-                <circle cx="56" cy="62" r="1.8" fill="rgba(255,255,255,.22)" />
-                <path d="M18 14v100M62 14v100" opacity=".5" />
-                <path d="M24 28h32M24 48h32M24 84h32M24 104h32" opacity=".24" />
-              </svg>
-            </div>}
+        <img src={photo} alt={product.name} className="ph-photo" />
       </div>
       <div className="ph-info">
         <h1 className="ph-name">{product.name}</h1>
