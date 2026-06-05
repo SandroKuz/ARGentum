@@ -12,15 +12,19 @@ import { CITY_BY_SLUG } from "../lib/cities";
 import { VALID_CATEGORIES, CATEGORY_LABELS as CATEGORY_LABELS_GLOBAL } from "../lib/categories";
 import type { Product } from "../types";
 
-/* Premium fallback when a product has no photo — a dimensional object tile,
-   not a flat grey rectangle. Reads as "3D model" on the dark catalog. */
+/* Premium fallback when a product has no photo — recognizable silhouette
+   (door panel + handle), not an abstract cube. Reads at-a-glance as
+   "товар категории двери" on the dark catalog. Matches the silhouette
+   language of the homepage category hub for visual cohesion. */
 function ObjectThumb() {
   return (
     <div className="cx-thumb-fallback" aria-hidden>
-      <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-        strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M12 2.5 21 7v10l-9 4.5L3 17V7Z" />
-        <path d="M3 7l9 4.5M21 7l-9 4.5M12 11.5V21.5" />
+      <svg width="84" height="120" viewBox="0 0 80 120" fill="none" stroke="currentColor"
+        strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+        <rect x="14" y="8" width="52" height="104" rx="2" />
+        <circle cx="56" cy="62" r="1.8" fill="currentColor" />
+        <path d="M18 14v100M62 14v100" opacity=".4" />
+        <path d="M24 28h32M24 48h32M24 84h32M24 104h32" opacity=".22" />
       </svg>
     </div>
   );
@@ -96,8 +100,8 @@ export function CatalogPage() {
       <MetaTags
         title={title}
         description={city
-          ? `${title} с доставкой по ${city.region}. Примерьте в AR в своей комнате до покупки. Без приложений, прямо в браузере.`
-          : `${title} в AR — примерьте в своей комнате до покупки. Без приложений, прямо в браузере.`}
+          ? `${title} с доставкой по ${city.region}. Примерьте у себя дома до покупки.`
+          : `${title} — примерьте у себя дома до покупки.`}
         url={city ? `https://ardesign.by/c/${city.slug}/doors/${category}` : `https://ardesign.by/doors/${category}`}
         jsonLd={city ? {
           "@context": "https://schema.org", "@type": "ItemList", name: title,
@@ -152,7 +156,9 @@ export function CatalogPage() {
                   {p.thumbnail_url
                     ? <LazyImg src={p.thumbnail_url} alt={p.name} className="cx-card-img" aspect="4 / 5" />
                     : <ObjectThumb />}
-                  <span className="cx-badge-ar">AR</span>
+                  {/* "AR" badge removed — master-prompt: buyer never sees the
+                      tech name of the feature. Tap on the card already implies
+                      try-on; the badge was visual noise. */}
                 </Link>
 
                 <WishlistBtn productId={p.id} className="cx-wishlist" />
@@ -160,7 +166,7 @@ export function CatalogPage() {
                 <div className="cx-card-info">
                   <Link to={`/model/${p.id}`} className="cx-card-name">{p.name}</Link>
                   <Link to={`/model/${p.id}`} className="cx-card-ar-cta">
-                    Примерить в AR
+                    Примерить у себя
                   </Link>
                 </div>
               </article>
