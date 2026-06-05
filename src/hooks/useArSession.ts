@@ -147,11 +147,20 @@ export function useArSession(
         // Scene Viewer defaults to resizable=true so the buyer can pinch to
         // grow/shrink the object (matches ar-scale="auto" on the viewer). Door
         // starts at real size; user can adjust if needed.
+        //
+        // NOTE on the bottom info card (founder field-test, screens 3-4):
+        // Scene Viewer is GOOGLE's app — we cannot add a watermark, a
+        // "save to room" button, or product recommendations inside it, nor
+        // remove its blue AR/3D cube. The only thing we control is this info
+        // card via `title` + `link`. We deliberately OMIT both:
+        //   · no `link`  → kills the "Перейти на сайт" button the founder
+        //                  asked to remove
+        //   · no `title` → collapses the white name strip at the bottom
+        // Everything branded (logo screenshot, save-to-room, recommendations)
+        // lives on OUR page, shown the instant the buyer taps × to leave AR.
         file: absFile,
         mode: "ar_preferred",
         disable_occlusion: "true",
-        title: product.name || "AR",
-        link: location.href,
       });
       const intent =
         `intent://arvr.google.com/scene-viewer/1.2?${params.toString()}` +
