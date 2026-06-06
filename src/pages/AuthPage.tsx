@@ -6,6 +6,7 @@ import { useSession } from "../hooks/useSession";
 import { useLocale } from "../hooks/useLocale";
 import { Logo } from "../components/Logo";
 import { MetaTags } from "../components/MetaTags";
+import { PasswordlessLogin } from "../components/PasswordlessLogin";
 
 export function AuthPage() {
   const location = useLocation();
@@ -88,6 +89,16 @@ export function AuthPage() {
         <p className="auth-v2-sub">
           {isRegister ? t("auth.register_sub") : t("auth.login_sub")}
         </p>
+
+        {/* Passwordless block — Telegram one-tap + email magic-code. Shown for
+            the buyer-side /login. Sellers still need the password form below
+            (their accounts use invite-code flow with passwords). */}
+        {!isRegister && (
+          <>
+            <PasswordlessLogin onSuccess={() => navigate(searchParams.get("from") || "/", { replace: true })} ref={refCode} />
+            <div className="auth-v2-divider"><span>или почта + пароль</span></div>
+          </>
+        )}
 
         <form className="auth-v2-form" onSubmit={handleSubmit}>
           <div className="auth-v2-field">

@@ -182,6 +182,35 @@ try { db.exec("ALTER TABLE users ADD COLUMN referral_rewarded INTEGER DEFAULT 0"
 try { db.exec("CREATE INDEX IF NOT EXISTS idx_users_referred_by ON users(referred_by)"); } catch { /* already exists */ }
 try { db.exec("ALTER TABLE products ADD COLUMN forecast_views_next_week INTEGER DEFAULT 0"); } catch { /* already exists */ }
 
+// Passwordless auth — Telegram Login Widget + email magic-code.
+// telegram_id: Telegram numeric user id (UNIQUE — one TG account per ARdesign).
+// auth_method: which channel created the user ('password' | 'telegram' | 'email').
+try { db.exec("ALTER TABLE users ADD COLUMN telegram_id INTEGER"); } catch { /* already exists */ }
+try { db.exec("ALTER TABLE users ADD COLUMN telegram_username TEXT"); } catch { /* already exists */ }
+try { db.exec("ALTER TABLE users ADD COLUMN auth_method TEXT DEFAULT 'password'"); } catch { /* already exists */ }
+try { db.exec("ALTER TABLE users ADD COLUMN email_verified INTEGER DEFAULT 0"); } catch { /* already exists */ }
+try { db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_telegram_id ON users(telegram_id) WHERE telegram_id IS NOT NULL"); } catch { /* */ }
+
+// auth_tokens — one-time codes for email magic-link (and later SMS-OTP).
+// kind: 'email' | 'phone'. identifier: lowercased email or E.164 phone.
+// code_hash: SHA-256(code+identifier+JWT_SECRET) so a DB leak doesn't expose
+// the 6-digit code to spam friend-of-friend attempts.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS auth_tokens (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    kind        TEXT NOT NULL,
+    identifier  TEXT NOT NULL,
+    code_hash   TEXT NOT NULL,
+    created_at  DATETIME DEFAULT CURRENT_TIMESTAMP,
+    expires_at  DATETIME NOT NULL,
+    consumed_at DATETIME,
+    attempts    INTEGER DEFAULT 0,
+    created_ip  TEXT
+  );
+  CREATE INDEX IF NOT EXISTS idx_auth_tokens_lookup ON auth_tokens(kind, identifier, consumed_at);
+  CREATE INDEX IF NOT EXISTS idx_auth_tokens_expiry ON auth_tokens(expires_at);
+`);
+
 // ar_insights — AR Scout market intelligence entries
 db.exec(`
   CREATE TABLE IF NOT EXISTS ar_insights (
