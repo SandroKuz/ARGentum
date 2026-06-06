@@ -120,6 +120,12 @@ function PhotoHero({
           </svg>
           Примерить у себя
         </button>
+        {/* Secondary actions — reachable WITHOUT going through AR. On Scene
+            Viewer devices the post-AR section never fires (Google's app doesn't
+            emit model-viewer ar-status), so "В комнату" must live here too. */}
+        <div className="ph-actions">
+          <SaveToRoomBtn productId={product.id} productName={product.name} />
+        </div>
       </div>
     </div>
   );
@@ -541,10 +547,10 @@ export function ModelPage() {
       )}
 
       {/* "Подходит к твоему интерьеру" — Master-Prompt 2 priority #3.
-          Surfaces similar products automatically post-AR (used to be hidden
-          three taps deep inside ArPlacedBar's "Другой" button). Each tap
-          continues the quest with ?ar=1 → drives session time. */}
-      {arWasPlaced && !inAr && (
+          Shown on the product page whenever NOT in AR — not gated on
+          arWasPlaced, because Scene Viewer (the founder's Xiaomi path) never
+          flips that flag, so recommendations would otherwise never appear. */}
+      {!inAr && (
         <SuitsYourInterior products={similarProducts} categoryHint={product.category} />
       )}
 

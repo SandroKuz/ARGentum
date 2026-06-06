@@ -6427,6 +6427,9 @@ h1, h2, h3, h4, h5 {
   backdrop-filter: blur(10px); transition: background .15s, border-color .15s;
 }
 .ph-cta-secondary:hover { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.24); }
+/* Secondary action row under the primary CTA (e.g. "В комнату"). Centered so
+   it reads as a calm sub-action, never competing with the coral primary. */
+.ph-actions { display: flex; justify-content: center; gap: 10px; margin-top: 12px; }
 .ph-hint {
   text-align: center; font-size: 12px; color: rgba(245,247,252,.32); letter-spacing: .2px;
 }
