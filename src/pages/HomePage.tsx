@@ -343,10 +343,14 @@ export function HomePage() {
                 <button className="hx-nav-link" onClick={logout}>{t("nav.logout")}</button>
               </>
             ) : (
-              <>
-                <Link to="/login" className="hx-nav-link">{t("nav.login")}</Link>
-                <Link to="/register" className="hx-nav-pill">{t("nav.start_free")}</Link>
-              </>
+              // Buyer never sees signup CTA (master-prompt: «Регистрация только
+              // по инвайту для продавцов»). Login becomes a quiet round avatar
+              // chip — minimal, brand-coral, doesn't compete with the hero.
+              <Link to="/login" className="hx-nav-avatar" aria-label={t("nav.login")}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+                </svg>
+              </Link>
             )}
           </div>
         </nav>
