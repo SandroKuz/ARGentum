@@ -10,6 +10,7 @@ import { MetaTags } from "../components/MetaTags";
 import { ParticleField } from "../components/ParticleField";
 import { HeroCinemaBg } from "../components/HeroCinemaBg";
 import { VideoTestimonials } from "../components/VideoTestimonials";
+import { SocialProofWall } from "../components/SocialProofWall";
 import type { Product } from "../types";
 
 /* ────────────────────────────────────────────────────────────────────────
@@ -80,14 +81,6 @@ const STEPS = [
   { num: "03", Icon: IconCamera, title: "Смотрите и делитесь", desc: "Фотографируйте, сравнивайте, отправляйте близким" },
 ];
 
-// `photo` — путь к реальному снимку клиента (положи в /public/photos/…).
-// Пока пусто → рендерится элегантный градиент-аватар с инициалом.
-const REVIEWS: { name: string; city: string; text: string; photo?: string; tone: string }[] = [
-  { name: "Марина К.",   city: "Минск",  tone: "#2563eb", text: "Боялась ошибиться с цветом. Примерила у себя в комнате — сразу поняла, подходит ли к интерьеру. Заказала и не пожалела." },
-  { name: "Алексей В.",  city: "Гродно", tone: "#f97316", text: "Удобно, что без приложения. Прямо с телефона посмотрел, как вещь встанет у меня в комнате. Решили за минуту." },
-  { name: "Светлана П.", city: "Брест",  tone: "#16a34a", text: "Скинула скриншот мужу — он тоже посмотрел. Выбрали вместе, не выходя из дома. Очень практично." },
-];
-
 // Live hero carousel — real GLBs (decoder-free), proving "примерь любой предмет".
 const HERO_MODELS = [
   { src: "/models/hero-door.glb", label: "Входная дверь" },
@@ -111,17 +104,6 @@ const Counter = React.memo(function Counter({ end, suffix = "" }: { end: number;
   return <>{count.toLocaleString("ru-RU")}{suffix}</>;
 });
 
-function Stars() {
-  return (
-    <span className="hx-stars" aria-label="5 из 5">
-      {[0,1,2,3,4].map(i => (
-        <svg key={i} width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-          <path d="m12 2 2.9 6.1 6.6.8-4.9 4.5 1.3 6.6L12 17.8 6.1 20l1.3-6.6L2.5 8.9l6.6-.8Z" />
-        </svg>
-      ))}
-    </span>
-  );
-}
 
 // Live activity notification — real data from /api/ar/recent
 interface ArRecentItem { product_name: string; category: string; minutes_ago: number; }
@@ -440,27 +422,12 @@ export function HomePage() {
         <CategoryCarousel />
       </section>
 
-      {/* ═══════════════ STORIES / reviews — photo-ready ═══════════════ */}
-      <section className="hx-stories">
-        <header className="hx-sec-head">
-          <h2 className="hx-sec-title hx-sec-title--light">Истории покупателей</h2>
-          <p className="hx-sec-sub hx-sec-sub--light">Реальные решения, принятые дома, без поездок в салон</p>
-        </header>
-        <div className="hx-stories-scroll">
-          {REVIEWS.map((r, i) => (
-            <article key={i} className="hx-story">
-              <Stars />
-              <p className="hx-story-text">«{r.text}»</p>
-              <div className="hx-story-author">
-                {r.photo
-                  ? <img src={r.photo} alt={r.name} className="hx-story-photo" />
-                  : <span className="hx-story-mono" style={{ background: `linear-gradient(135deg, ${r.tone}, ${r.tone}99)` }}>{r.name[0]}</span>}
-                <span className="hx-story-name">{r.name}<em>{r.city}</em></span>
-              </div>
-            </article>
-          ))}
-        </div>
-      </section>
+      {/* ═══════════════ SOCIAL PROOF — реальные истории (Master-Prompt 2) ═══════
+          Replaces the old templated "Истории покупателей" (Марина К. / Алексей В.
+          / Светлана П. — hardcoded). Now drop-in: probes /social-proof/{slug}-face.jpg
+          and only renders entries with real photos. Zero entries → "Будь первым"
+          CTA, never fake content. */}
+      <SocialProofWall />
 
       {/* SELLER CTA — hidden from buyers per master-prompt («Продавец видит
           только свои товары/заявки/стату/оплату»; buyers must NEVER see
