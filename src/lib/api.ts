@@ -69,6 +69,43 @@ export async function getMyRefLink(): Promise<{ code: string; share_url: string 
   return request("/api/auth/my-ref-link");
 }
 
+// ── Passwordless: email magic-code ────────────────────────────────────────
+export async function startEmailMagic(email: string, ref?: string): Promise<void> {
+  await request("/api/auth/passwordless/email/start", {
+    method: "POST",
+    body: JSON.stringify({ email, consent: true, ...(ref ? { ref } : {}) }),
+  });
+}
+
+export async function verifyEmailMagic(email: string, code: string): Promise<User> {
+  const data = await request<{ token: string; user: User }>("/api/auth/passwordless/email/verify", {
+    method: "POST",
+    body: JSON.stringify({ email, code }),
+  });
+  setToken(data.token);
+  return data.user;
+}
+
+// ── Telegram Login Widget callback ────────────────────────────────────────
+// Payload comes from the official widget on the auth page (window.onTelegramAuth).
+export interface TelegramAuthPayload {
+  id:         number;
+  first_name?: string;
+  last_name?:  string;
+  username?:   string;
+  photo_url?:  string;
+  auth_date:   number;
+  hash:        string;
+}
+export async function loginWithTelegram(payload: TelegramAuthPayload, ref?: string): Promise<User> {
+  const data = await request<{ token: string; user: User }>("/api/auth/telegram", {
+    method: "POST",
+    body: JSON.stringify({ ...payload, ...(ref ? { ref } : {}) }),
+  });
+  setToken(data.token);
+  return data.user;
+}
+
 export async function getMe(): Promise<User | null> {
   if (!getToken()) return null;
   try {

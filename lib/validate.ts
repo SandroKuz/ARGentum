@@ -36,6 +36,31 @@ export const schemas = {
     password: z.string().min(1).max(128),
   }),
 
+  // Email magic-code — step 1 (request a code).
+  magicStart: z.object({
+    email,
+    consent: z.literal(true, { error: "Необходимо принять условия обработки персональных данных (99-З)" }).optional(),
+    ref: z.string().regex(/^[0-9a-z]{1,8}$/i).optional(),
+  }),
+
+  // Email magic-code — step 2 (verify).
+  magicVerify: z.object({
+    email,
+    code: z.string().trim().regex(/^\d{6}$/, "6 цифр"),
+  }),
+
+  // Telegram Login Widget payload.
+  telegramLogin: z.object({
+    id: z.number().int().positive(),
+    first_name: z.string().max(64).optional(),
+    last_name:  z.string().max(64).optional(),
+    username:   z.string().max(64).optional(),
+    photo_url:  z.string().url().max(2048).optional(),
+    auth_date:  z.number().int().positive(),
+    hash:       z.string().regex(/^[0-9a-f]{64}$/i),
+    ref:        z.string().regex(/^[0-9a-z]{1,8}$/i).optional(),
+  }),
+
   createProduct: z.object({
     name:          nonEmpty(200),
     price,

@@ -108,6 +108,30 @@ export async function sendInquiry(
   });
 }
 
+/**
+ * Passwordless login — 6-digit code to the buyer's email.
+ * Big numeric block in the body so iOS auto-suggests it from the lock screen.
+ */
+export async function sendMagicCode(to: string, code: string): Promise<void> {
+  await send({
+    to,
+    subject: `Ваш код входа: ${code} — ARdesign`,
+    html: `
+      <div style="font-family:-apple-system,sans-serif;max-width:520px;margin:0 auto;padding:32px;background:#fff">
+        <h1 style="color:#1a1a2e;font-size:22px;margin:0 0 6px">Вход в ARdesign</h1>
+        <p style="color:#666;margin:0 0 28px">Введите этот код в окне входа. Он действителен 10 минут.</p>
+        <div style="font-family:'SF Mono',Menlo,monospace;font-size:38px;letter-spacing:.32em;font-weight:700;color:#ff6f61;padding:18px 22px;background:#fff5f3;border-radius:14px;text-align:center">
+          ${code}
+        </div>
+        <p style="color:#999;font-size:12px;margin-top:28px">
+          Если вы не запрашивали этот код — просто проигнорируйте письмо. Никто не сможет войти без него.
+        </p>
+        <hr style="border:none;border-top:1px solid #eee;margin:22px 0">
+        <p style="color:#999;font-size:11px;margin:0">ardesign.by — AR-примерка интерьера</p>
+      </div>`,
+  });
+}
+
 export async function sendPlanUpgrade(to: string, planEndsAt: string): Promise<void> {
   const expires = new Date(planEndsAt).toLocaleDateString("ru-RU", {
     day: "numeric", month: "long", year: "numeric",
