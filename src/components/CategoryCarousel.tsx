@@ -6,6 +6,7 @@ import {
   TOTAL_CATEGORIES,
   type CategoryArt,
 } from "../lib/category-art";
+import { ProgressRing } from "./ProgressRing";
 
 /**
  * CategoryCarousel — TOONHUB-style 3D category carousel.
@@ -80,7 +81,6 @@ export function CategoryCarousel() {
 
   const cur = ITEMS[active];
   const triedCount = tried.size;
-  const allDone = triedCount >= TOTAL_CATEGORIES;
 
   return (
     <section
@@ -98,6 +98,12 @@ export function CategoryCarousel() {
 
       {/* Brand mark, top-left. */}
       <p className="cc-brand">КАТАЛОГ</p>
+
+      {/* Quest progress ring, top-right — visible to every visitor (0/6 reads
+          as an invitation), fills + pulses as categories get tried. */}
+      <div className="cc-progress">
+        <ProgressRing value={triedCount} total={TOTAL_CATEGORIES} size={64} caption="примерено" />
+      </div>
 
       {/* The carousel stage. */}
       <div className="cc-stage" aria-live="polite">
@@ -135,18 +141,6 @@ export function CategoryCarousel() {
       <div className="cc-bottom-left">
         <p className="cc-title">{cur.label}</p>
         <p className="cc-sub">{cur.sub}</p>
-        {triedCount > 0 && (
-          <div className="cc-streak" aria-live="polite">
-            <span className="cc-streak-dots">
-              {ITEMS.map(c => (
-                <span key={c.slug} className={`cc-streak-dot ${tried.has(c.slug) ? "cc-streak-dot--on" : ""}`} />
-              ))}
-            </span>
-            <span className="cc-streak-text">
-              {allDone ? "Все примерил" : `Примерено: ${triedCount} из ${TOTAL_CATEGORIES}`}
-            </span>
-          </div>
-        )}
         <div className="cc-nav">
           <button className="cc-nav-btn" onClick={() => navigate("prev")} aria-label="Предыдущая категория">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
