@@ -1,77 +1,99 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /**
- * HeroCinemaBg — full-bleed cross-fading photo backdrop for the home hero.
+ * HeroCinemaBg — full-bleed cross-fading interior backdrop ("смена интерьера").
  *
- * Master-prompt 2: "Фон: красивые реальные интерьеры, дорогие материалы,
+ * Master-prompt: "Фон: красивые реальные интерьеры, дорогие материалы,
  * кинематографический стиль".
  *
- * SELF-HOSTED, не Unsplash (founder field-test: Unsplash hotlinking keeps
- * breaking). Photos are expected at /public/hero/{1..4}.jpg. None ship yet —
- * until the founder drops them in, every slide fails its load, hides itself
- * via onError, and the hero falls back to its own premium dark gradient +
- * mesh/particles layers (which already look great). The moment real photos
- * land in public/hero/, they animate in automatically.
+ * Each slide tries a SELF-HOSTED photo first (public/hero/{n}.jpg — drop your
+ * own and it wins), and falls back to a curated Unsplash interior so the
+ * cross-fade works out of the box. If both fail, the slide hides and the
+ * hero's own dark gradient + mesh carry it — never a broken frame.
  *
- * Drop-in: put 1.jpg … 4.jpg (landscape, ~1600w, < 400 КБ each) into
- * public/hero/. No code change needed.
+ * TO USE YOUR OWN PHOTOS: drop 1.jpg … 4.jpg into public/hero/
+ * (landscape, ~1600px wide, < 400 КБ). No code change needed.
  */
-const PHOTOS = ["/hero/1.jpg", "/hero/2.jpg", "/hero/3.jpg", "/hero/4.jpg"];
-const ROTATE_MS = 7000;
+interface Slide {
+  local:    string;   // preferred self-hosted
+  fallback: string;   // Unsplash interior (works day one)
+}
+
+const SLIDES: Slide[] = [
+  { local: "/hero/1.jpg", fallback: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=1600&q=85&auto=format&fit=crop" },
+  { local: "/hero/2.jpg", fallback: "https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=1600&q=85&auto=format&fit=crop" },
+  { local: "/hero/3.jpg", fallback: "https://images.unsplash.com/photo-1616594039964-ae9021a400a0?w=1600&q=85&auto=format&fit=crop" },
+  { local: "/hero/4.jpg", fallback: "https://images.unsplash.com/photo-1615873968403-89e068629265?w=1600&q=85&auto=format&fit=crop" },
+];
+
+const ROTATE_MS = 6000;
 
 export function HeroCinemaBg() {
   const [idx, setIdx] = useState(0);
-  const [reducedMotion, setReducedMotion] = useState(false);
-  // Track which slides actually loaded — we only rotate through real photos so
-  // an empty /public/hero never shows a broken frame or a blank beat.
-  const [ok, setOk] = useState<boolean[]>(() => PHOTOS.map(() => false));
+  const [reduce, setReduce] = useState(false);
+  // Per-slide resolved URL ("" until decided), and a dead flag if both failed.
+  const [src, setSrc] = useState<string[]>(() => SLIDES.map(s => s.local));
+  const dead = useRef<boolean[]>(SLIDES.map(() => false));
+  const [ready, setReady] = useState<boolean[]>(() => SLIDES.map(() => false));
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReducedMotion(mq.matches);
-    const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
-    mq.addEventListener?.("change", onChange);
-    return () => mq.removeEventListener?.("change", onChange);
+    setReduce(mq.matches);
+    const on = (e: MediaQueryListEvent) => setReduce(e.matches);
+    mq.addEventListener?.("change", on);
+    return () => mq.removeEventListener?.("change", on);
   }, []);
 
-  const loadedCount = ok.filter(Boolean).length;
+  const liveCount = ready.filter(Boolean).length;
 
   useEffect(() => {
-    if (reducedMotion || loadedCount < 2) return; // nothing to cross-fade
+    if (reduce || liveCount < 2) return;
     const id = window.setInterval(() => {
       setIdx(i => {
-        // advance to the next slide that actually loaded
-        for (let step = 1; step <= PHOTOS.length; step++) {
-          const cand = (i + step) % PHOTOS.length;
-          if (ok[cand]) return cand;
+        for (let step = 1; step <= SLIDES.length; step++) {
+          const cand = (i + step) % SLIDES.length;
+          if (ready[cand]) return cand;
         }
         return i;
       });
     }, ROTATE_MS);
     return () => window.clearInterval(id);
-  }, [reducedMotion, loadedCount, ok]);
+  }, [reduce, liveCount, ready]);
+
+  const onError = (i: number) => {
+    // local failed → try Unsplash fallback; fallback failed → mark dead.
+    setSrc(prev => {
+      const cur = prev[i];
+      if (cur === SLIDES[i].local) {
+        const n = [...prev]; n[i] = SLIDES[i].fallback; return n;
+      }
+      dead.current[i] = true;
+      return prev;
+    });
+  };
+
+  const onLoad = (i: number) =>
+    setReady(prev => { if (prev[i]) return prev; const n = [...prev]; n[i] = true; return n; });
 
   return (
     <div className="hx-hero-cinema" aria-hidden>
-      {PHOTOS.map((src, i) => (
+      {SLIDES.map((_, i) => (
         <div
-          key={src}
-          className={`hx-hero-cinema-slide ${ok[i] && i === idx ? "hx-hero-cinema-slide--on" : ""}`}
-          style={{ backgroundImage: ok[i] ? `url(${src})` : "none" }}
+          key={i}
+          className={`hx-hero-cinema-slide ${ready[i] && i === idx ? "hx-hero-cinema-slide--on" : ""}`}
+          style={{ backgroundImage: ready[i] ? `url(${src[i]})` : "none" }}
         >
-          {/* Hidden probe loads the file; onLoad flips the slide on, onError
-              leaves it off so the dark hero base shows through. */}
           <img
-            src={src}
+            src={src[i]}
             alt=""
             style={{ display: "none" }}
-            onLoad={() => setOk(prev => { if (prev[i]) return prev; const n = [...prev]; n[i] = true; return n; })}
-            onError={() => setOk(prev => { if (!prev[i]) return prev; const n = [...prev]; n[i] = false; return n; })}
+            onLoad={() => onLoad(i)}
+            onError={() => onError(i)}
           />
         </div>
       ))}
-      {loadedCount > 0 && <div className="hx-hero-cinema-veil" />}
+      {liveCount > 0 && <div className="hx-hero-cinema-veil" />}
     </div>
   );
 }

@@ -9,8 +9,7 @@ import { Logo } from "../components/Logo";
 import { MetaTags } from "../components/MetaTags";
 import { ParticleField } from "../components/ParticleField";
 import { HeroCinemaBg } from "../components/HeroCinemaBg";
-import { StatCounter } from "../components/StatCounter";
-import { HomeBeforeAfterStrip } from "../components/HomeBeforeAfterStrip";
+import { VideoTestimonials } from "../components/VideoTestimonials";
 import type { Product } from "../types";
 
 /* ────────────────────────────────────────────────────────────────────────
@@ -68,13 +67,6 @@ const IconCheck = ({ s }: IconProps) => (
 const IconArrowDown = ({ s }: IconProps) => (
   <svg {...stroke(s)}><path d="M12 5v14M6 13l6 6 6-6" /></svg>
 );
-
-const BENEFITS: { stat: string; suffix?: string; title: string; sub: string; photo?: string; tone: string }[] = [
-  { stat: "75", suffix: "%", title: "хотят примерить до покупки", sub: "таков спрос в 2026-м",        tone: "#2563eb" },
-  { stat: "0",               title: "приложений — всё в браузере", sub: "просто наведи камеру",        tone: "#f97316" },
-  { stat: "1:1",             title: "реальный размер у тебя дома", sub: "видно ещё до оплаты",          tone: "#16a34a" },
-  { stat: "∞",               title: "примерок сколько хочешь",     sub: "цвет · размер · место",        tone: "#9333ea" },
-];
 
 const PAIN_POINTS = [
   { Icon: IconPalette, pain: "Взяли не тот цвет?",        fix: "Видите цвет в своём интерьере ещё до покупки" },
@@ -425,39 +417,16 @@ export function HomePage() {
           first interaction IS the explanation. Path is now: hero → trending →
           categories → AR. Zero objection-handling. */}
 
-      {/* ═══════════════ BENEFITS — premium stat band (Apple/Linear) ═══════════
-          Master-Prompt 2 redesign: section header + oversized display stats
-          that count up on scroll. Hairline-bordered cards, brand-tinted glow,
-          editorial rhythm — every card now carries a big number for symmetry. */}
-      <section className="hx-benefits">
-        <header className="hx-benefits-head">
-          <p className="hx-benefits-eyebrow">Почему ARdesign</p>
-          <h2 className="hx-benefits-title">Примерка меняет всё</h2>
-        </header>
-        <div className="hx-benefits-grid">
-          {BENEFITS.map((b, i) => (
-            <article
-              key={i}
-              className="hx-benefit"
-              style={{ "--tone": b.tone, animationDelay: `${i * 80}ms` } as React.CSSProperties}
-            >
-              <div className="hx-benefit-glow" aria-hidden />
-              <p className="hx-benefit-stat">
-                <StatCounter value={b.stat} suffix={b.suffix} />
-              </p>
-              <div className="hx-benefit-divider" aria-hidden />
-              <p className="hx-benefit-title">{b.title}</p>
-              <p className="hx-benefit-sub">{b.sub}</p>
-            </article>
-          ))}
-        </div>
-      </section>
+      {/* BENEFITS stat band removed (founder field-test): "бесполезно".
+          Replaced by VideoTestimonials — короткие ролики довольных клиентов,
+          которые примерили у себя дома. Renders nothing until clips exist, so
+          no dead space on the page. */}
+      <VideoTestimonials />
 
       {/* ═══════════════ TRENDING ═══════════════ */}
       <TrendingRow />
 
-      {/* ═══════════════ BEFORE / AFTER — Master-Prompt 2 "До/После" ════════ */}
-      <HomeBeforeAfterStrip />
+      {/* BEFORE / AFTER strip removed (founder field-test: "не смотрится"). */}
 
       {/* ═══════════════ CATEGORIES ═══════════════ */}
       <section className="hx-cats hx-cats--carousel" id="catalog">
