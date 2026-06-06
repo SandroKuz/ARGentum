@@ -10,6 +10,7 @@ import { MetaTags } from "../components/MetaTags";
 import { ParticleField } from "../components/ParticleField";
 import { HeroCinemaBg } from "../components/HeroCinemaBg";
 import { StatCounter } from "../components/StatCounter";
+import { HomeBeforeAfterStrip } from "../components/HomeBeforeAfterStrip";
 import type { Product } from "../types";
 
 /* ────────────────────────────────────────────────────────────────────────
@@ -454,6 +455,9 @@ export function HomePage() {
 
       {/* ═══════════════ TRENDING ═══════════════ */}
       <TrendingRow />
+
+      {/* ═══════════════ BEFORE / AFTER — Master-Prompt 2 "До/После" ════════ */}
+      <HomeBeforeAfterStrip />
 
       {/* ═══════════════ CATEGORIES ═══════════════ */}
       <section className="hx-cats hx-cats--carousel" id="catalog">

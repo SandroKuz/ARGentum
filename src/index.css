@@ -6087,6 +6087,117 @@ h1, h2, h3, h4, h5 {
   .hx-benefit { animation: none; }
 }
 
+/* ════════════════════ HOME BEFORE / AFTER STRIP (Master-Prompt 2) ════════ */
+.hba {
+  background: var(--hx-bg);
+  padding: clamp(40px, 9vw, 92px) clamp(16px, 5vw, 28px);
+}
+.hba-head {
+  max-width: 980px; margin: 0 auto clamp(20px, 4vw, 36px);
+  text-align: center;
+}
+.hba-eyebrow {
+  margin: 0 0 8px; font-family: 'Anton','Outfit',sans-serif;
+  font-size: 11px; letter-spacing: .28em; text-transform: uppercase;
+  color: #ff6f61;
+}
+.hba-title {
+  margin: 0 0 8px; font-family: var(--font-heading), 'Outfit', sans-serif;
+  font-weight: 800; letter-spacing: -.03em; line-height: 1.02;
+  font-size: clamp(28px, 6vw, 52px);
+  color: #f5f7fc;
+}
+.hba-sub {
+  margin: 0 auto; max-width: 520px;
+  font-size: 14px; color: rgba(245,247,252,.6); line-height: 1.5;
+}
+.hba-grid {
+  display: grid; grid-template-columns: 1fr; gap: 14px;
+  max-width: 1080px; margin: 0 auto;
+}
+@media (min-width: 720px)  { .hba-grid { grid-template-columns: repeat(3, 1fr); gap: 18px; } }
+.hba-card {
+  border-radius: 20px; overflow: hidden;
+  background: #0b0e18;
+  border: 1px solid rgba(255,255,255,.07);
+  transition: transform .28s cubic-bezier(.2,.7,.2,1), border-color .25s, box-shadow .28s;
+}
+.hba-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(255,111,97,.4);
+  box-shadow: 0 22px 44px -22px rgba(0,0,0,.8);
+}
+.hba-slider {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  background: #11151f;
+  user-select: none; -webkit-user-select: none;
+  touch-action: pan-y;
+  cursor: ew-resize;
+  overflow: hidden;
+}
+.hba-img {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%; object-fit: cover;
+  pointer-events: none;
+}
+.hba-img-after { position: absolute; inset: 0; }
+.hba-clip {
+  position: absolute; inset: 0; right: auto;
+  overflow: hidden;
+  transition: width .12s linear;
+}
+.hba-slider.is-dragging .hba-clip,
+.hba-slider.is-dragging .hba-handle { transition: none; }
+.hba-tag {
+  position: absolute; top: 12px;
+  padding: 5px 10px; border-radius: 100px;
+  font-family: 'Anton','Outfit',sans-serif;
+  font-size: 10px; letter-spacing: .22em; text-transform: uppercase;
+  background: rgba(6,7,13,.72); color: #fff;
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255,255,255,.08);
+  pointer-events: none;
+}
+.hba-tag--before { left: 12px; }
+.hba-tag--after  { right: 12px; background: rgba(255,111,97,.85); border-color: rgba(255,111,97,.5); }
+.hba-handle {
+  position: absolute; top: 0; bottom: 0;
+  width: 2px; background: #ffffff;
+  box-shadow: 0 0 0 1px rgba(0,0,0,.18), 0 0 18px rgba(255,255,255,.4);
+  transform: translateX(-1px);
+  transition: left .12s linear;
+  pointer-events: none;
+}
+.hba-handle-grip {
+  position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 38px; height: 38px; border-radius: 50%;
+  background: #fff; color: #0b0e18;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 8px 22px -6px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.6);
+}
+.hba-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 14px 14px;
+}
+.hba-scene {
+  font-size: 13px; font-weight: 600; color: rgba(245,247,252,.78);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.hba-cta {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 32px; padding: 0 12px;
+  border-radius: 100px;
+  background: rgba(255,111,97,.12);
+  border: 1px solid rgba(255,111,97,.45);
+  color: #ff8a7e;
+  font-size: 12.5px; font-weight: 700;
+  text-decoration: none;
+  transition: background .18s, border-color .18s, transform .18s;
+}
+.hba-cta:hover { background: rgba(255,111,97,.22); border-color: rgba(255,111,97,.7); transform: translateX(2px); }
+
 /* ════════════════════ TRENDING ════════════════════ */
 .hx-trending { background: var(--hx-bg-2); padding-inline: 0 !important; overflow: hidden; }
 .hx-trending-head { display: flex; align-items: baseline; gap: 10px; padding: 0 clamp(20px,6vw,40px) 18px; max-width: 980px; margin: 0 auto; }
