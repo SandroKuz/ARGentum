@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" fill="none" role="img" aria-label="Столы и стулья">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#16302a"/>
+      <stop offset="100%" stop-color="#08130f"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="32%" r="62%">
+      <stop offset="0%" stop-color="#33d6a6" stop-opacity="0.26"/>
+      <stop offset="100%" stop-color="#33d6a6" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/></filter>
+  </defs>
+  <rect width="800" height="1000" fill="url(#bg)"/>
+  <rect width="800" height="1000" fill="url(#glow)"/>
+  <g stroke="#e2f5ee" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity="0.94" fill="none">
+    <line x1="276" y1="470" x2="524" y2="470"/>
+    <line x1="300" y1="470" x2="300" y2="640"/>
+    <line x1="500" y1="470" x2="500" y2="640"/>
+    <path d="M360 640 v-120 q0 -16 16 -16 h60"/>
+    <path d="M360 560 h76"/>
+    <line x1="360" y1="640" x2="360" y2="690"/>
+    <line x1="436" y1="504" x2="436" y2="690"/>
+  </g>
+  <rect width="800" height="1000" fill="url(#grain)" opacity="0.05" style="mix-blend-mode:overlay"/>
+</svg>

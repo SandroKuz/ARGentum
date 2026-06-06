@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" fill="none" role="img" aria-label="Двери">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3a1d14"/>
+      <stop offset="100%" stop-color="#140a06"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="30%" r="62%">
+      <stop offset="0%" stop-color="#ff6f61" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#ff6f61" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/></filter>
+  </defs>
+  <rect width="800" height="1000" fill="url(#bg)"/>
+  <rect width="800" height="1000" fill="url(#glow)"/>
+  <g stroke="#f7e9e4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity="0.94" fill="none">
+    <rect x="300" y="300" width="200" height="400" rx="6"/>
+    <rect x="324" y="330" width="152" height="150" rx="4" opacity="0.55"/>
+    <rect x="324" y="520" width="152" height="150" rx="4" opacity="0.55"/>
+    <circle cx="458" cy="500" r="8" fill="#ff6f61" stroke="none"/>
+  </g>
+  <rect width="800" height="1000" fill="url(#grain)" opacity="0.05" style="mix-blend-mode:overlay"/>
+</svg>

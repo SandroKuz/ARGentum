@@ -9,6 +9,7 @@ import { Logo } from "../components/Logo";
 import { MetaTags } from "../components/MetaTags";
 import { ParticleField } from "../components/ParticleField";
 import { HeroCinemaBg } from "../components/HeroCinemaBg";
+import { StatCounter } from "../components/StatCounter";
 import type { Product } from "../types";
 
 /* ────────────────────────────────────────────────────────────────────────
@@ -67,11 +68,11 @@ const IconArrowDown = ({ s }: IconProps) => (
   <svg {...stroke(s)}><path d="M12 5v14M6 13l6 6 6-6" /></svg>
 );
 
-const BENEFITS: { stat?: string; title: string; sub: string; photo?: string; tone: string }[] = [
-  { stat: "75%",    title: "хотят примерить до покупки", sub: "таков спрос в 2026-м",       tone: "#2563eb" },
-  { stat: "0",      title: "приложений — работает прямо в браузере", sub: "наведи камеру телефона", tone: "#f97316" },
-  {                 title: "Видишь предмет у себя",      sub: "ещё до оплаты",              tone: "#16a34a" },
-  { stat: "∞",      title: "примерок без лимита",        sub: "цвет · размер · место",      tone: "#9333ea" },
+const BENEFITS: { stat: string; suffix?: string; title: string; sub: string; photo?: string; tone: string }[] = [
+  { stat: "75", suffix: "%", title: "хотят примерить до покупки", sub: "таков спрос в 2026-м",        tone: "#2563eb" },
+  { stat: "0",               title: "приложений — всё в браузере", sub: "просто наведи камеру",        tone: "#f97316" },
+  { stat: "1:1",             title: "реальный размер у тебя дома", sub: "видно ещё до оплаты",          tone: "#16a34a" },
+  { stat: "∞",               title: "примерок сколько хочешь",     sub: "цвет · размер · место",        tone: "#9333ea" },
 ];
 
 const PAIN_POINTS = [
@@ -423,24 +424,29 @@ export function HomePage() {
           first interaction IS the explanation. Path is now: hero → trending →
           categories → AR. Zero objection-handling. */}
 
-      {/* ═══════════════ BENEFITS — photo-ready lifestyle cards ═══════════════
-          Слоты под реальные «довольные лица» клиентов: задай `photo` в BENEFITS
-          (файл в /public/photos) → фото станет фоном, подпись ляжет поверх. */}
+      {/* ═══════════════ BENEFITS — premium stat band (Apple/Linear) ═══════════
+          Master-Prompt 2 redesign: section header + oversized display stats
+          that count up on scroll. Hairline-bordered cards, brand-tinted glow,
+          editorial rhythm — every card now carries a big number for symmetry. */}
       <section className="hx-benefits">
+        <header className="hx-benefits-head">
+          <p className="hx-benefits-eyebrow">Почему ARdesign</p>
+          <h2 className="hx-benefits-title">Примерка меняет всё</h2>
+        </header>
         <div className="hx-benefits-grid">
           {BENEFITS.map((b, i) => (
             <article
               key={i}
-              className={`hx-benefit ${b.photo ? "has-photo" : ""}`}
-              style={{ "--tone": b.tone, animationDelay: `${i * 70}ms` } as React.CSSProperties}
+              className="hx-benefit"
+              style={{ "--tone": b.tone, animationDelay: `${i * 80}ms` } as React.CSSProperties}
             >
-              {b.photo && <img src={b.photo} alt="" className="hx-benefit-photo" loading="lazy" />}
-              <div className="hx-benefit-veil" aria-hidden />
-              <div className="hx-benefit-body">
-                {b.stat && <p className="hx-benefit-stat">{b.stat}</p>}
-                <p className="hx-benefit-title">{b.title}</p>
-                <p className="hx-benefit-sub">{b.sub}</p>
-              </div>
+              <div className="hx-benefit-glow" aria-hidden />
+              <p className="hx-benefit-stat">
+                <StatCounter value={b.stat} suffix={b.suffix} />
+              </p>
+              <div className="hx-benefit-divider" aria-hidden />
+              <p className="hx-benefit-title">{b.title}</p>
+              <p className="hx-benefit-sub">{b.sub}</p>
             </article>
           ))}
         </div>

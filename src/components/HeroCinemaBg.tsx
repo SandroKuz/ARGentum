@@ -3,37 +3,28 @@ import { useEffect, useState } from "react";
 /**
  * HeroCinemaBg — full-bleed cross-fading photo backdrop for the home hero.
  *
- * Master-prompt 2 (Совет): hero фон должен быть "красивые реальные интерьеры,
- * дорогие материалы, кинематографический стиль". Implementation: 4 premium
- * Unsplash interior photos crossfaded on a 7-second loop, preloaded at mount
- * so the rotation never flashes.
+ * Master-prompt 2: "Фон: красивые реальные интерьеры, дорогие материалы,
+ * кинематографический стиль".
  *
- * Sits behind the brutalist title / HeroStage. Dark gradient overlay keeps
- * the type readable on any photo. Falls back to the existing mesh/blob
- * decorative layers when prefers-reduced-motion is set — accessibility wins
- * over the loop.
+ * SELF-HOSTED, не Unsplash (founder field-test: Unsplash hotlinking keeps
+ * breaking). Photos are expected at /public/hero/{1..4}.jpg. None ship yet —
+ * until the founder drops them in, every slide fails its load, hides itself
+ * via onError, and the hero falls back to its own premium dark gradient +
+ * mesh/particles layers (which already look great). The moment real photos
+ * land in public/hero/, they animate in automatically.
+ *
+ * Drop-in: put 1.jpg … 4.jpg (landscape, ~1600w, < 400 КБ each) into
+ * public/hero/. No code change needed.
  */
-const PHOTOS = [
-  // Modern entrance hall — warm wood door, daylight
-  "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=1600&q=85&auto=format&fit=crop",
-  // Premium living room — designer sofa, soft window light
-  "https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=1600&q=85&auto=format&fit=crop",
-  // Walk-in wardrobe / corpus furniture, cinematic shadows
-  "https://images.unsplash.com/photo-1616594039964-ae9021a400a0?w=1600&q=85&auto=format&fit=crop",
-  // Designer dining — table, sculptural pendant lamp
-  "https://images.unsplash.com/photo-1615873968403-89e068629265?w=1600&q=85&auto=format&fit=crop",
-];
-
+const PHOTOS = ["/hero/1.jpg", "/hero/2.jpg", "/hero/3.jpg", "/hero/4.jpg"];
 const ROTATE_MS = 7000;
 
 export function HeroCinemaBg() {
   const [idx, setIdx] = useState(0);
   const [reducedMotion, setReducedMotion] = useState(false);
-
-  // Preload all photos once. Otherwise the first cross-fade flashes empty.
-  useEffect(() => {
-    PHOTOS.forEach(src => { const img = new Image(); img.src = src; });
-  }, []);
+  // Track which slides actually loaded — we only rotate through real photos so
+  // an empty /public/hero never shows a broken frame or a blank beat.
+  const [ok, setOk] = useState<boolean[]>(() => PHOTOS.map(() => false));
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -44,22 +35,43 @@ export function HeroCinemaBg() {
     return () => mq.removeEventListener?.("change", onChange);
   }, []);
 
+  const loadedCount = ok.filter(Boolean).length;
+
   useEffect(() => {
-    if (reducedMotion) return;
-    const id = window.setInterval(() => setIdx(i => (i + 1) % PHOTOS.length), ROTATE_MS);
+    if (reducedMotion || loadedCount < 2) return; // nothing to cross-fade
+    const id = window.setInterval(() => {
+      setIdx(i => {
+        // advance to the next slide that actually loaded
+        for (let step = 1; step <= PHOTOS.length; step++) {
+          const cand = (i + step) % PHOTOS.length;
+          if (ok[cand]) return cand;
+        }
+        return i;
+      });
+    }, ROTATE_MS);
     return () => window.clearInterval(id);
-  }, [reducedMotion]);
+  }, [reducedMotion, loadedCount, ok]);
 
   return (
     <div className="hx-hero-cinema" aria-hidden>
       {PHOTOS.map((src, i) => (
         <div
           key={src}
-          className={`hx-hero-cinema-slide ${i === idx ? "hx-hero-cinema-slide--on" : ""}`}
-          style={{ backgroundImage: `url(${src})` }}
-        />
+          className={`hx-hero-cinema-slide ${ok[i] && i === idx ? "hx-hero-cinema-slide--on" : ""}`}
+          style={{ backgroundImage: ok[i] ? `url(${src})` : "none" }}
+        >
+          {/* Hidden probe loads the file; onLoad flips the slide on, onError
+              leaves it off so the dark hero base shows through. */}
+          <img
+            src={src}
+            alt=""
+            style={{ display: "none" }}
+            onLoad={() => setOk(prev => { if (prev[i]) return prev; const n = [...prev]; n[i] = true; return n; })}
+            onError={() => setOk(prev => { if (!prev[i]) return prev; const n = [...prev]; n[i] = false; return n; })}
+          />
+        </div>
       ))}
-      <div className="hx-hero-cinema-veil" />
+      {loadedCount > 0 && <div className="hx-hero-cinema-veil" />}
     </div>
   );
 }

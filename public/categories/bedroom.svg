@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" fill="none" role="img" aria-label="Корпусная мебель">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#33271a"/>
+      <stop offset="100%" stop-color="#150f08"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="30%" r="62%">
+      <stop offset="0%" stop-color="#f0a35a" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#f0a35a" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/></filter>
+  </defs>
+  <rect width="800" height="1000" fill="url(#bg)"/>
+  <rect width="800" height="1000" fill="url(#glow)"/>
+  <g stroke="#f6ead9" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity="0.94" fill="none">
+    <rect x="296" y="290" width="208" height="400" rx="6"/>
+    <line x1="400" y1="296" x2="400" y2="684"/>
+    <line x1="378" y1="470" x2="378" y2="510"/>
+    <line x1="422" y1="470" x2="422" y2="510"/>
+    <line x1="316" y1="690" x2="316" y2="716"/>
+    <line x1="484" y1="690" x2="484" y2="716"/>
+  </g>
+  <rect width="800" height="1000" fill="url(#grain)" opacity="0.05" style="mix-blend-mode:overlay"/>
+</svg>

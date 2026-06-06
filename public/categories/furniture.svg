@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" fill="none" role="img" aria-label="Мягкая мебель">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1e2742"/>
+      <stop offset="100%" stop-color="#0b0f1c"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="32%" r="62%">
+      <stop offset="0%" stop-color="#5b8cff" stop-opacity="0.30"/>
+      <stop offset="100%" stop-color="#5b8cff" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/></filter>
+  </defs>
+  <rect width="800" height="1000" fill="url(#bg)"/>
+  <rect width="800" height="1000" fill="url(#glow)"/>
+  <g stroke="#eaf0ff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity="0.94" fill="none">
+    <path d="M250 470 q0 -34 34 -34 h232 q34 0 34 34"/>
+    <path d="M226 480 q-26 0 -26 30 v70 q0 18 18 18 h364 q18 0 18 -18 v-70 q0 -30 -26 -30 q-22 0 -22 26 v22 h-282 v-22 q0 -26 -22 -26 z"/>
+    <line x1="288" y1="618" x2="288" y2="660"/>
+    <line x1="512" y1="618" x2="512" y2="660"/>
+    <path d="M300 506 h200" opacity="0.5"/>
+  </g>
+  <rect width="800" height="1000" fill="url(#grain)" opacity="0.05" style="mix-blend-mode:overlay"/>
+</svg>
