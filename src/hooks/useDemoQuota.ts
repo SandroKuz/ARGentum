@@ -1,11 +1,12 @@
 /**
  * useDemoQuota — localStorage-based demo tracking.
- * 3 free AR views without registration, no backend required.
+ * FREE_VIEWS free AR views without registration, no backend required.
  * Creates FOMO / scarcity on every screen.
  */
+import { FREE_VIEWS } from "../lib/pricing";
 
 const DEMO_KEY = "dsar_demo_used";
-const DEMO_LIMIT = 3;
+const DEMO_LIMIT = FREE_VIEWS; // single source: src/lib/pricing.ts
 
 export function getDemoUsed(): number {
   try { return parseInt(localStorage.getItem(DEMO_KEY) ?? "0", 10); }
