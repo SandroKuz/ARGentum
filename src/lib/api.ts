@@ -388,3 +388,20 @@ export async function subscribePush(subscription: PushSubscriptionJSON): Promise
 export async function unsubscribePush(endpoint: string): Promise<void> {
   await request("/api/push/subscribe", { method: "DELETE", body: JSON.stringify({ endpoint }) });
 }
+
+// ── Saved rooms (server sync) ─────────────────────────────────────────────
+import type { SavedRoom } from "./rooms";
+
+export async function pullServerRooms(): Promise<SavedRoom[]> {
+  const data = await request<{ rooms: SavedRoom[] }>("/api/rooms");
+  return data.rooms;
+}
+
+/** Bulk-merge local → server, returns the server's merged state. */
+export async function syncRoomsToServer(local: SavedRoom[]): Promise<SavedRoom[]> {
+  const data = await request<{ rooms: SavedRoom[] }>("/api/rooms/sync", {
+    method: "POST",
+    body: JSON.stringify({ rooms: local }),
+  });
+  return data.rooms;
+}

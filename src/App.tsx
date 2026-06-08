@@ -4,6 +4,7 @@ import { metrica, initMetrica } from "./lib/metrica";
 import { getConsent } from "./components/CookieBanner";
 import { SessionContext, useSessionProvider } from "./hooks/useSession";
 import { useTheme } from "./hooks/useTheme";
+import { useRoomsSync } from "./hooks/useRoomsSync";
 import { LocaleContext, createLocaleState } from "./hooks/useLocale";
 import { PwaPrompt } from "./components/PwaPrompt";
 import { CookieBanner } from "./components/CookieBanner";
@@ -65,6 +66,9 @@ export default function App() {
   const session = useSessionProvider();
   const locale = createLocaleState();
   useTheme();
+  // Bridge localStorage rooms ↔ /api/rooms whenever the user signs in. Mounted
+  // once at App-level so multiple <useRooms> consumers don't fight.
+  useRoomsSync({ user: session.user, loading: session.loading });
 
   const [searchOpen, setSearchOpen] = useState(false);
   // Stable identities → BottomNav + GlobalSearch don't re-attach effects on every parent render

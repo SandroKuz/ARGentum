@@ -31,6 +31,7 @@ import { importRouter }    from "./routes/import.js";
 import { pushRouter }      from "./routes/push.js";
 import { inquiryRouter }   from "./routes/inquiries.js";
 import { arHistoryRouter }  from "./routes/arHistory.js";
+import { roomsRouter }      from "./routes/rooms.js";
 import { startAgents }      from "./lib/agents.js";
 import type { SafeUserRow, JwtPayload, AuthRequest } from "./routes/_types.js";
 
@@ -209,6 +210,26 @@ db.exec(`
   );
   CREATE INDEX IF NOT EXISTS idx_auth_tokens_lookup ON auth_tokens(kind, identifier, consumed_at);
   CREATE INDEX IF NOT EXISTS idx_auth_tokens_expiry ON auth_tokens(expires_at);
+`);
+
+// saved_rooms — server-side mirror of localStorage rooms. Synced when the
+// buyer signs in (one PUSH/MERGE per session). Cross-device portability is
+// the only reason to register, so this is the lynchpin of the auth value-prop.
+// `id` is the CLIENT-generated UUID — same id across devices ⇒ same row,
+// merge by last-writer-wins on `updated_at`.
+// `product_ids_json` keeps the most-recent-first order in a single column;
+// 6-50 ids per room, denormalising avoids a join + an N×items.length write
+// on every sync. If we ever need per-item analytics, split into room_items.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS saved_rooms (
+    id               TEXT PRIMARY KEY,
+    user_id          INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name             TEXT NOT NULL,
+    created_at       DATETIME NOT NULL,
+    updated_at       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    product_ids_json TEXT NOT NULL DEFAULT '[]'
+  );
+  CREATE INDEX IF NOT EXISTS idx_saved_rooms_user ON saved_rooms(user_id, updated_at DESC);
 `);
 
 // ar_insights — AR Scout market intelligence entries
@@ -740,6 +761,7 @@ async function startServer() {
   app.use("/api/push",      pushRouter(deps));
   app.use("/api/inquiries",   inquiryRouter(deps));
   app.use("/api/ar-history",  arHistoryRouter(deps));
+  app.use("/api/rooms",       roomsRouter(deps));
 
   // ── Health endpoint ──────────────────────────────────────────────────────
   // Contract (matches tests/e2e/api.spec.ts): { ok: boolean, uptime: number, ... }
