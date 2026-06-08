@@ -26,6 +26,7 @@ import type { RouteDeps, AuthRequest } from "./_types.js";
 import { audit, clientIp } from "../lib/audit.js";
 import { sendPlanUpgrade } from "../lib/email.js";
 import { notifyPayment } from "../lib/telegram.js";
+import { CREDIT_PACKS as PRICING_PACKS, PRO_PLAN } from "../src/lib/pricing.js";
 
 const payLimiter = rateLimit({ windowMs: 60 * 1000, max: 5, message: { error: "Too many payment requests" } });
 
@@ -33,15 +34,19 @@ const BEPAID_API_URL = process.env.NODE_ENV === "production"
   ? "https://checkout.bepaid.by/ctp/api/checkouts"
   : "https://sandbox.bepaid.by/ctp/api/checkouts";
 
-const PRO_PRICE_BYN = 20_00; // 20.00 BYN in kopecks
 const PRO_DAYS = 30;
 const CURRENCY = "BYN" as const; // post-2016 BYN — NOT the old BYR
 
-const CREDIT_PACKS = [
-  { id: "s", views: 20,  price_byn: 3_00,  label: "Старт" },
-  { id: "m", views: 100, price_byn: 10_00, label: "Стандарт" },
-  { id: "l", views: 500, price_byn: 35_00, label: "Бизнес" },
-] as const;
+// Тарифы — единый источник в src/lib/pricing.ts (импортируется и фронтом),
+// цены там в рублях; здесь переводим в копейки (× 100) для BePaid.
+const PRO_PRICE_BYN = PRO_PLAN.priceByn * 100; // в копейках
+
+const CREDIT_PACKS = PRICING_PACKS.map(p => ({
+  id: p.id,
+  views: p.views,
+  price_byn: p.priceByn * 100, // в копейках
+  label: p.label,
+})) as ReadonlyArray<{ id: string; views: number; price_byn: number; label: string }>;
 
 interface PaymentOrderRow {
   id: string;
