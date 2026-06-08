@@ -86,6 +86,23 @@ export async function verifyEmailMagic(email: string, code: string): Promise<Use
   return data.user;
 }
 
+// ── Passwordless: SMS-OTP ─────────────────────────────────────────────────
+export async function startPhoneSms(phone: string, ref?: string): Promise<void> {
+  await request("/api/auth/passwordless/phone/start", {
+    method: "POST",
+    body: JSON.stringify({ phone, consent: true, ...(ref ? { ref } : {}) }),
+  });
+}
+
+export async function verifyPhoneSms(phone: string, code: string): Promise<User> {
+  const data = await request<{ token: string; user: User }>("/api/auth/passwordless/phone/verify", {
+    method: "POST",
+    body: JSON.stringify({ phone, code }),
+  });
+  setToken(data.token);
+  return data.user;
+}
+
 // ── Telegram Login Widget callback ────────────────────────────────────────
 // Payload comes from the official widget on the auth page (window.onTelegramAuth).
 export interface TelegramAuthPayload {

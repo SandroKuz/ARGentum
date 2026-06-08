@@ -1850,6 +1850,24 @@ h1, h2, h3, h4, h5 {
 
 /* PasswordlessLogin */
 .pwl { display: flex; flex-direction: column; gap: 12px; }
+.pwl-tabs {
+  display: flex; gap: 6px;
+  padding: 4px; margin-bottom: 8px;
+  background: rgba(0,0,0,.04); border-radius: 12px;
+}
+.pwl-tab {
+  flex: 1; height: 36px; padding: 0 10px;
+  border: none; border-radius: 9px;
+  background: transparent; color: rgba(0,0,0,.55);
+  font-size: 13px; font-weight: 600; cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.pwl-tab:hover:not(:disabled) { color: #1a1a2e; }
+.pwl-tab--on {
+  background: #fff; color: #ff6f61;
+  box-shadow: 0 2px 8px -2px rgba(0,0,0,.12);
+}
+.pwl-tab:disabled { opacity: .55; cursor: not-allowed; }
 .pwl-tg-row { display: flex; justify-content: center; min-height: 46px; }
 .pwl-or {
   position: relative; text-align: center; margin: 4px 0;
