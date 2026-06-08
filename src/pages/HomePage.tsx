@@ -426,6 +426,37 @@ export function HomePage() {
         <CategoryCarousel />
       </section>
 
+      {/* ═══════════════ ЗАГРУЗИ СВОЁ ФОТО → 3D → AR ═══════════════
+          Hero-сила продукта: своё фото превращается в AR-модель. Ведёт на /try
+          (за регистрацией). Master-prompt: «загрузи фото — Meshy делает 3D». */}
+      <section className="tyo">
+        <div className="tyo-card">
+          <div className="tyo-body">
+            <p className="tyo-eyebrow">Нет в каталоге?</p>
+            <h2 className="tyo-title">Сфоткай — и примерь своё</h2>
+            <p className="tyo-sub">
+              Загрузи фото любого предмета — дверь, диван, лампу. Через минуту
+              он оживёт в 3D, и ты примеришь его у себя дома.
+            </p>
+            <Link to="/try" className="tyo-cta">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4 8h2.5l1.2-2h8.6l1.2 2H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z" /><circle cx="12" cy="13" r="3.2" />
+              </svg>
+              Загрузить фото
+            </Link>
+          </div>
+          <div className="tyo-art" aria-hidden>
+            <div className="tyo-art-photo" />
+            <div className="tyo-art-arrow">→</div>
+            <div className="tyo-art-cube">
+              <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 2.5 21 7v10l-9 4.5L3 17V7Z" /><path d="M3 7l9 4.5M21 7l-9 4.5M12 11.5V21.5" />
+              </svg>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* ═══════════════ SOCIAL PROOF — реальные истории (Master-Prompt 2) ═══════
           Replaces the old templated "Истории покупателей" (Марина К. / Алексей В.
           / Светлана П. — hardcoded). Now drop-in: probes /social-proof/{slug}-face.jpg
