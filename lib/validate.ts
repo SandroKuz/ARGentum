@@ -61,6 +61,19 @@ export const schemas = {
     ref:        z.string().regex(/^[0-9a-z]{1,8}$/i).optional(),
   }),
 
+  // SMS-OTP — step 1 (request).
+  smsStart: z.object({
+    phone: z.string().trim().min(7).max(20),
+    consent: z.literal(true, { error: "Необходимо принять условия обработки персональных данных (99-З)" }).optional(),
+    ref: z.string().regex(/^[0-9a-z]{1,8}$/i).optional(),
+  }),
+
+  // SMS-OTP — step 2 (verify).
+  smsVerify: z.object({
+    phone: z.string().trim().min(7).max(20),
+    code:  z.string().trim().regex(/^\d{6}$/, "6 цифр"),
+  }),
+
   createProduct: z.object({
     name:          nonEmpty(200),
     price,

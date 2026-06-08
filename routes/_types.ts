@@ -12,7 +12,7 @@ export interface UserRow {
   plan_ends_at: string | null; ar_credits: number; created_at: string;
   telegram_id?: number | null;
   telegram_username?: string | null;
-  auth_method?: "password" | "telegram" | "email" | null;
+  auth_method?: "password" | "telegram" | "email" | "phone" | null;
   email_verified?: number;
 }
 export interface SafeUserRow {
