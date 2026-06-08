@@ -84,8 +84,11 @@ export function CookieBanner() {
           <p className="cookie-banner-title">Мы используем файлы cookie</p>
           <p className="cookie-banner-desc">
             Необходимые cookie обеспечивают работу сайта. Дополнительные — только с вашего согласия.{" "}
+            <Link to="/legal/cookies" target="_blank" className="cookie-banner-link">
+              Политика cookie
+            </Link>{" · "}
             <Link to="/legal/privacy" target="_blank" className="cookie-banner-link">
-              Политика конфиденциальности
+              Политика ПД
             </Link>
           </p>
         </div>

@@ -447,8 +447,10 @@ export function HomePage() {
         <div className="hx-footer-links">
           <Link to="/legal/oferta">{t("footer.terms")}</Link>
           <Link to="/legal/privacy">{t("footer.privacy")}</Link>
+          <Link to="/legal/cookies">Cookie</Link>
           <Link to="/legal/refund">Возврат средств</Link>
           <Link to="/legal/seller-agreement">{t("footer.sellers")}</Link>
+          <Link to="/legal/contacts">Контакты</Link>
           <Link to="/login">{t("footer.login")}</Link>
         </div>
         <address className="hx-footer-legal">
