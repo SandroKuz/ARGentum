@@ -10,6 +10,7 @@ import { toast } from "../hooks/useToast";
 import { MetaTags } from "../components/MetaTags";
 import { apiFetch } from "../lib/api";
 import { CATEGORY_LABELS } from "../lib/categories";
+import { AdminProductEditor, type AdminEditableProduct } from "../components/AdminProductEditor";
 
 interface AdminProduct {
   id: number;
@@ -119,6 +120,8 @@ export function AdminPage() {
   const [pain, setPain] = useState<PainAnalysis | null>(null);
   const [tab, setTab] = useState<"products" | "stats" | "audit" | "cache" | "security" | "scout" | "health" | "pain">("products");
   const [filter, setFilter] = useState<"all" | "active" | "hidden">("all");
+  const [editing, setEditing] = useState<AdminEditableProduct | null>(null);
+  const [editorOpen, setEditorOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [auditAction, setAuditAction] = useState("");
   const [fetching, setFetching] = useState(true);
@@ -128,6 +131,12 @@ export function AdminPage() {
       navigate("/", { replace: true });
     }
   }, [user, loading, navigate]);
+
+  const reloadProducts = () => {
+    apiFetch<{ products: AdminProduct[] }>("/api/admin/products")
+      .then(r => setProducts(r.products || []))
+      .catch(() => {});
+  };
 
   useEffect(() => {
     if (!user || user.role !== "admin") return;
@@ -309,6 +318,12 @@ export function AdminPage() {
                 </button>
               ))}
             </div>
+            <button
+              className="admin-add-btn"
+              onClick={() => { setEditing(null); setEditorOpen(true); }}
+            >
+              + Создать товар
+            </button>
           </div>
 
           <p className="admin-count">{filtered.length} товаров</p>
@@ -338,6 +353,16 @@ export function AdminPage() {
                       onClick={() => toggleActive(p.id, p.is_active)}
                     >
                       {p.is_active ? "Скрыть" : "Показать"}
+                    </button>
+                    <button
+                      className="admin-toggle-btn"
+                      onClick={() => { setEditing({
+                        id: p.id, name: p.name, description: p.description,
+                        price: p.price, category: p.category,
+                        model_url: p.model_url, thumbnail_url: (p as unknown as { thumbnail_url?: string }).thumbnail_url ?? "",
+                      }); setEditorOpen(true); }}
+                    >
+                      Изменить
                     </button>
                   </div>
                 </div>
@@ -639,6 +664,13 @@ export function AdminPage() {
           )}
         </div>
       )}
+
+      <AdminProductEditor
+        editing={editing}
+        open={editorOpen}
+        onClose={() => setEditorOpen(false)}
+        onSaved={reloadProducts}
+      />
     </div>
   );
 }
