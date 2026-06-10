@@ -113,6 +113,68 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
     res.json({ ok: true });
   });
 
+  // GET /api/admin/telegram-test — диагностика Telegram-интеграции.
+  // Открой эту URL в браузере (когда залогинен как админ) — вернёт raw-ответ
+  // от Telegram API. Поможет понять что не так: 401 → токен битый;
+  // 'chat not found' → не тот CHAT_ID; 'forbidden' → бот не админ канала.
+  router.get("/telegram-test", requireAdmin, async (_req, res) => {
+    const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN ?? "";
+    const CHAT_ID   = process.env.TELEGRAM_CHAT_ID   ?? "";
+    if (!BOT_TOKEN) return res.json({ ok: false, error: "TELEGRAM_BOT_TOKEN не задан в .env.production" });
+    if (!CHAT_ID)   return res.json({ ok: false, error: "TELEGRAM_CHAT_ID не задан в .env.production" });
+
+    // Маска для дебага — не светим полный токен в логи/ответ
+    const tokenMask = BOT_TOKEN.length >= 10
+      ? `${BOT_TOKEN.slice(0, 12)}…${BOT_TOKEN.slice(-4)}`
+      : "<too short>";
+    const tokenLooksValid = /^\d+:[A-Za-z0-9_-]{30,}$/.test(BOT_TOKEN);
+
+    try {
+      // 1. Проверяем сам токен через getMe
+      const meResp = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/getMe`, {
+        signal: AbortSignal.timeout(5000),
+      });
+      const meBody = await meResp.json().catch(() => ({ raw: "parse-error" })) as Record<string, unknown>;
+
+      // 2. Пробуем отправить тестовое сообщение
+      const sendResp = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: CHAT_ID,
+          text: "✅ <b>ARdesign — тестовое сообщение</b>\nЕсли видишь это — Telegram-интеграция работает.",
+          parse_mode: "HTML",
+        }),
+        signal: AbortSignal.timeout(5000),
+      });
+      const sendBody = await sendResp.json().catch(() => ({ raw: "parse-error" })) as Record<string, unknown>;
+
+      res.json({
+        debug: {
+          tokenMask,
+          tokenLooksValid,
+          chatId: CHAT_ID,
+          chatIdLooksLikeChannel: CHAT_ID.startsWith("-100"),
+        },
+        getMe: {
+          httpStatus: meResp.status,
+          body: meBody,
+        },
+        sendMessage: {
+          httpStatus: sendResp.status,
+          body: sendBody,
+        },
+        hint: !tokenLooksValid
+          ? "Токен не похож на правильный формат. Ожидается '<digits>:<30+ symbols>'. Скопируй из @BotFather → /mybots → AR_design_bot → API Token. Без угловых скобок < >."
+          : !CHAT_ID.startsWith("-100") && CHAT_ID !== "1004234099163"
+            ? "CHAT_ID для канала обычно начинается с '-100…'. Для приватного чата с тобой — положительное число. Получить chat_id своего канала: переслать любое сообщение из канала боту @userinfobot."
+            : "Если getMe.ok=true, а sendMessage.ok=false с 'chat not found' — добавь бота в канал как администратора с правом 'публикация сообщений'.",
+      });
+    } catch (e) {
+      res.json({ ok: false, error: "Network error: " + (e as Error).message });
+    }
+  });
+
   router.get("/stats", requireAdmin, (_req, res) => {
     res.json({
       total_products:  dbCount("SELECT count(*) as c FROM products"),
