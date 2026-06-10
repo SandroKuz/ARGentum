@@ -844,6 +844,43 @@ async function startServer() {
       .send(svg);
   });
 
+  // ── Branded share-card (JPEG) — для Telegram/VK/WhatsApp/Twitter OG ─────
+  // SVG в OG ненадёжен (некоторые клиенты показывают серый квадрат), JPEG
+  // работает везде. Композитим sharp'ом: photo+veil+brand+text. Кэш 1 час.
+  app.get("/og/product/:id.jpg", async (req, res) => {
+    const id = parseInt(req.params.id, 10);
+    if (!Number.isInteger(id) || id <= 0) return res.status(400).end();
+    const p = db.prepare(`
+      SELECT p.name, p.price, p.category, p.thumbnail_url,
+             m.name AS manufacturer_name
+      FROM products p
+      LEFT JOIN manufacturers m ON m.id = p.manufacturer_id
+      WHERE p.id = ? AND p.is_active = 1
+    `).get(id) as { name: string; price: number; category: string; thumbnail_url: string | null; manufacturer_name: string | null } | undefined;
+    if (!p) return res.status(404).end();
+
+    try {
+      const { buildShareCard } = await import("./lib/og-card.js");
+      const path = await import("path");
+      const publicDir = path.join(process.cwd(), "public");
+      const jpeg = await buildShareCard({
+        productId: id,
+        productName: p.name,
+        price: p.price,
+        manufacturer: p.manufacturer_name ?? undefined,
+        category: p.category,
+        thumbnailPath: p.thumbnail_url ?? undefined,
+        publicDir,
+      });
+      res.type("image/jpeg")
+        .setHeader("Cache-Control", "public, max-age=3600, stale-while-revalidate=86400")
+        .send(jpeg);
+    } catch (e) {
+      console.error("[og-card] generation failed:", (e as Error).message);
+      res.status(500).end();
+    }
+  });
+
   // ── SEO: dynamic sitemap.xml from active products ───────────────────────
   app.get("/sitemap.xml", (_req, res) => {
     const APP_URL = process.env.APP_URL || "https://ardesign.by";
@@ -1115,7 +1152,9 @@ document.getElementById("f").addEventListener("submit",async e=>{
 
       const title = `${esc(p.name)} — примерить в AR | ARdesign`;
       const desc  = `Примерьте «${esc(p.name)}» в дополненной реальности прямо в браузере — без приложения. Реальный размер в вашем интерьере до покупки. ARdesign, Беларусь.`;
-      const img   = p.thumbnail_url ? esc(p.thumbnail_url) : `${APP_URL}/og/product/${p.id}.svg`;
+      // Branded JPEG card гарантированно рендерится во всех соц-сетях
+      // (raw thumbnail без бренда теряет ассоциацию с ARdesign).
+      const img   = `${APP_URL}/og/product/${p.id}.jpg`;
       const canon = `${APP_URL}/model/${p.id}`;
       const jsonld = JSON.stringify({
         "@context": "https://schema.org",
