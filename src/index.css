@@ -2907,7 +2907,9 @@ h1, h2, h3, h4, h5 {
 
 /* Wishlist button on product cards */
 .wishlist-btn {
-  width: 34px; height: 34px; border-radius: 50%;
+  /* Apple HIG: min 44×44 для touch-target. Heart на белом полупрозрачном
+     фоне — был 34×34 (мажется мимо пальца), теперь 44×44. */
+  width: 44px; height: 44px; border-radius: 50%;
   background: rgba(255,255,255,.85); backdrop-filter: blur(8px);
   border: none; display: flex; align-items: center; justify-content: center;
   color: #aeaeb2; cursor: pointer; transition: all .15s;
@@ -6961,8 +6963,10 @@ h1, h2, h3, h4, h5 {
 .cx-badge--new { background: rgba(34,197,94,.92); color: #04140a; }
 .cx-badge-3d { position: absolute; bottom: 10px; left: 10px; padding: 3px 9px; border-radius: 8px; font-size: 11px; font-weight: 800; color: var(--hx-blue); background: rgba(6,7,13,.6); border: 1px solid var(--hx-line-2); backdrop-filter: blur(8px); }
 .cx-wishlist {
+  /* Apple HIG ≥ 44×44 для touch — было 32×32. На карточке каталога heart
+     теперь полноценный тап-таргет. */
   position: absolute; top: 8px; right: 8px; z-index: 3;
-  width: 32px; height: 32px; border-radius: 10px; display: flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
   background: rgba(6,7,13,.55); border: 1px solid var(--hx-line-2); color: var(--hx-ink-2);
   backdrop-filter: blur(8px); cursor: pointer; transition: background .15s, color .15s; box-shadow: none;
 }

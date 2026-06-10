@@ -88,10 +88,11 @@ export function CatalogPage() {
   return (
     <div className="catalog-v3">
       <MetaTags
-        title={title}
+        title={`${title} — примерь в AR | ARdesign`}
         description={city
-          ? `${title} с доставкой по ${city.region}. Примерьте у себя дома до покупки.`
-          : `${title} — примерьте у себя дома до покупки.`}
+          ? `${title} с доставкой по ${city.region}. Примерьте у себя дома до покупки — без приложений, прямо в браузере.`
+          : `${title} — примерьте у себя дома до покупки. WebAR-каталог, без приложений.`}
+        image="https://ardesign.by/og-image.svg"
         url={city ? `https://ardesign.by/c/${city.slug}/doors/${category}` : `https://ardesign.by/doors/${category}`}
         jsonLd={city ? {
           "@context": "https://schema.org", "@type": "ItemList", name: title,

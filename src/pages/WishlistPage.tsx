@@ -86,7 +86,11 @@ export function WishlistPage() {
 
   return (
     <div className="page wishlist-page">
-      <MetaTags title="Избранное" description="Доска вдохновения — сохранённые товары, которые можно примерить у себя дома в любое время" />
+      <MetaTags
+        title="Моя доска — ARdesign"
+        description="Доска вдохновения — сохранённые товары, которые можно примерить у себя дома в любое время"
+        url="https://ardesign.by/wishlist"
+      />
 
       <header className="page-header">
         <Link to="/" className="back-btn" aria-label="Назад" viewTransition>
