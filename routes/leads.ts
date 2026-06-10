@@ -16,6 +16,7 @@ import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
 import type { RouteDeps } from "./_types.js";
 import { audit, clientIp } from "../lib/audit.js";
+import { notifyNewLead } from "../lib/telegram.js";
 
 const leadLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
@@ -50,6 +51,9 @@ export function leadsRouter({ db }: RouteDeps) {
 
     if (result.changes > 0) {
       audit(db, { action: "lead_capture", target: source, ip });
+      // Fire-and-forget — никогда не блокирует ответ. Без TELEGRAM_BOT_TOKEN /
+      // TELEGRAM_CHAT_ID просто молчаливый no-op (см. lib/telegram.ts).
+      notifyNewLead({ email, source }).catch(() => {});
     }
     res.status(200).json({ ok: true });
   });
