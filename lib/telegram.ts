@@ -100,6 +100,22 @@ export async function notifyNewProduct(opts: {
   await sendTg(CHAT_ID, text);
 }
 
+/** Notify admin about new lead capture (waitlist / b2b-seller form etc).
+    Источник полезен для аналитики: «b2b-seller» → магазин хочет подключиться. */
+export async function notifyNewLead(opts: { email: string; source: string }): Promise<void> {
+  if (!CHAT_ID) return;
+  const sourceLabel = opts.source === "b2b-seller" ? "🏢 ЗАЯВКА от магазина"
+                    : opts.source === "waitlist"  ? "📋 Waitlist"
+                    : `📨 Lead (${escHtml(opts.source)})`;
+  const text = [
+    `<b>${sourceLabel}</b>`,
+    `📧 ${escHtml(opts.email)}`,
+    `⏰ ${new Date().toLocaleString("ru-RU", { timeZone: "Europe/Minsk" })}`,
+    opts.source === "b2b-seller" ? `\nОтветить: <a href="mailto:${encodeURIComponent(opts.email)}">${escHtml(opts.email)}</a>` : "",
+  ].filter(Boolean).join("\n");
+  await sendTg(CHAT_ID, text);
+}
+
 function escHtml(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
