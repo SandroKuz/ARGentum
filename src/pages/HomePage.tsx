@@ -11,6 +11,7 @@ import { ParticleField } from "../components/ParticleField";
 import { HeroCinemaBg } from "../components/HeroCinemaBg";
 import { VideoTestimonials } from "../components/VideoTestimonials";
 import { SocialProofWall } from "../components/SocialProofWall";
+import { BusinessLeadForm } from "../components/BusinessLeadForm";
 import type { Product } from "../types";
 
 /* ────────────────────────────────────────────────────────────────────────
@@ -229,7 +230,9 @@ function HeroStage() {
   );
 }
 
-// ── Trending this week row ─────────────────────────────────────────────────
+// ── Trending this week — grid с фото-карточками ───────────────────────────
+// Founder field-test: список ссылок в строку никто не замечает. Превратили в
+// полноценную сетку (1→2→3 cols), фото-плитка во весь borderbox + overlay-name.
 function TrendingRow() {
   const { t } = useLocale();
   const [items, setItems] = useState<Product[]>([]);
@@ -243,15 +246,20 @@ function TrendingRow() {
         <h2 className="hx-trending-title">{t("home.trending_title")}</h2>
         <span className="hx-trending-sub">{t("home.trending_sub")}</span>
       </div>
-      <div className="hx-trending-scroll">
+      <div className="hx-trending-grid">
         {items.map(p => (
           <Link key={p.id} to={`/model/${p.id}`} className="hx-trending-card">
-            {p.thumbnail_url
-              ? <img src={p.thumbnail_url} alt={p.name} className="hx-trending-thumb" loading="lazy" />
-              : <div className="hx-trending-thumb hx-trending-thumb--ph" />}
-            <div className="hx-trending-meta">
-              <p className="hx-trending-name">{p.name}</p>
-              <p className="hx-trending-cta">Примерить у себя →</p>
+            <div className="hx-trending-media">
+              {p.thumbnail_url
+                ? <img src={p.thumbnail_url} alt={p.name} className="hx-trending-thumb" loading="lazy" />
+                : <div className="hx-trending-thumb hx-trending-thumb--ph" />}
+              <span className="hx-trending-veil" aria-hidden />
+              <span className="hx-trending-name">{p.name}</span>
+              <span className="hx-trending-cta" aria-hidden>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M5 12h14M12 5l7 7-7 7" />
+                </svg>
+              </span>
             </div>
           </Link>
         ))}
@@ -336,6 +344,17 @@ export function HomePage() {
 
         <nav className="hx-nav">
           <Link to="/" className="hx-nav-logo"><Logo size={28} withText dark layout="horizontal" /></Link>
+
+          {/* Desktop-only menu (≥960px). Mobile сохраняет app-like flow:
+              avatar-chip справа + bottom-nav. Adaptive нужен потому что
+              B2B/инвестор открывает с десктопа и ждёт классическую шапку,
+              а покупатель — мобайл-пользователь без шапки. */}
+          <div className="hx-nav-menu" role="navigation" aria-label="Основная навигация">
+            <a href="#catalog" className="hx-nav-menu-link">Каталог</a>
+            <a href="#business" className="hx-nav-menu-link">Для бизнеса</a>
+            <Link to="/legal/contacts" className="hx-nav-menu-link">Контакты</Link>
+          </div>
+
           <div className="hx-nav-actions">
             {user ? (
               <>
@@ -464,10 +483,13 @@ export function HomePage() {
           CTA, never fake content. */}
       <SocialProofWall />
 
-      {/* SELLER CTA — hidden from buyers per master-prompt («Продавец видит
-          только свои товары/заявки/стату/оплату»; buyers must NEVER see
-          seller-targeted copy on the public homepage). Sellers come in via
-          invite-only flow → /register with code, not via homepage CTA. */}
+      {/* ═══════════════ B2B — лидген для подключения магазинов ═══════════════
+          Не противоречит master-prompt (регистрация продавца по инвайту):
+          форма НЕ создаёт seller-аккаунт. Это только сбор email в /api/leads
+          source=b2b-seller, дальше admin@ardesign.by вручную проверяет и
+          высылает инвайт. Покупатель скроллит дальше без шума, B2B-посетитель
+          и инвестор видят бизнес-track. */}
+      <BusinessLeadForm />
 
       {/* ═══════════════ FOOTER ═══════════════ */}
       <footer className="hx-footer">
@@ -484,11 +506,25 @@ export function HomePage() {
           <Link to="/legal/contacts">Контакты</Link>
           <Link to="/login">{t("footer.login")}</Link>
         </div>
+        {/* Прямые контакты в подвал — мастер-промт «инвесторы и клиенты должны
+            видеть, что за сайтом стоят люди». Телефон-плейсхолдер убран:
+            фейк-номер вреднее отсутствия. Когда появится реальный — заменим. */}
+        <div className="hx-footer-contacts">
+          <a className="hx-footer-contact" href="mailto:support@ardesign.by">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22 6 12 13 2 6"/></svg>
+            support@ardesign.by
+          </a>
+          <a className="hx-footer-contact" href="https://t.me/ardesignby" target="_blank" rel="noopener noreferrer">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0Zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212-.07-.062-.174-.041-.249-.024-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635Z"/></svg>
+            t.me/ardesignby
+          </a>
+          <a className="hx-footer-contact" href="mailto:admin@ardesign.by">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4"/></svg>
+            Для магазинов: admin@ardesign.by
+          </a>
+        </div>
         <address className="hx-footer-legal">
-          ООО «АйСоур» · УНП 291943813 · г. Брест, Республика Беларусь<br />
-          <a href="mailto:support@ardesign.by">support@ardesign.by</a>
-          {" · "}
-          <a href="tel:+375000000000">+375 (00) 000-00-00</a>
+          ООО «АйСоур» · УНП 291943813 · г. Брест, Республика Беларусь
         </address>
         <p className="hx-footer-copy">&copy; 2026 ARdesign. {t("footer.rights")}<br />{t("footer.payments")}</p>
       </footer>
