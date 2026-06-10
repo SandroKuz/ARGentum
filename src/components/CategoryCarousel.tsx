@@ -99,11 +99,15 @@ export function CategoryCarousel() {
       {/* Brand mark, top-left. */}
       <p className="cc-brand">КАТАЛОГ</p>
 
-      {/* Quest progress ring, top-right — visible to every visitor (0/6 reads
-          as an invitation), fills + pulses as categories get tried. */}
-      <div className="cc-progress">
-        <ProgressRing value={triedCount} total={TOTAL_CATEGORIES} size={64} caption="примерено" />
-      </div>
+      {/* Quest progress ring — показывается ТОЛЬКО когда уже есть прогресс.
+          Founder field-test: 0/6 для новичка демотивирует. Пустое кольцо =
+          сигнал «у тебя ничего нет» вместо «попробуй». Когда triedCount === 0,
+          скрываем ring; первая успешная примерка → ring появляется с pulse. */}
+      {triedCount > 0 && (
+        <div className="cc-progress">
+          <ProgressRing value={triedCount} total={TOTAL_CATEGORIES} size={64} caption="примерено" />
+        </div>
+      )}
 
       {/* The carousel stage. */}
       <div className="cc-stage" aria-live="polite">
