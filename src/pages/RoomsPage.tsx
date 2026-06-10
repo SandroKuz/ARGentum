@@ -54,8 +54,9 @@ export function RoomsPage() {
   return (
     <div className="page rooms-page">
       <MetaTags
-        title="Мои комнаты"
-        description="Доска вдохновения — сохранённые комнаты из примерок ARdesign"
+        title="Мои комнаты — ARdesign"
+        description="Доска вдохновения — сохранённые комнаты из примерок мебели и дверей в AR"
+        url="https://ardesign.by/rooms"
       />
 
       <header className="page-header">

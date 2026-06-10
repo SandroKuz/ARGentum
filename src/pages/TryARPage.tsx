@@ -170,7 +170,9 @@ export function TryARPage() {
     <div className="page try-ar-page">
       <MetaTags
         title="Примерь свой предмет в AR — ARdesign"
-        description="Загрузи фото любого предмета — мебели, забора, двери — и сразу примерь в своём интерьере через AR. Без приложения."
+        description="Загрузи фото мебели, двери или декора — AI создаёт 3D-модель за минуту, и ты примеряешь её в своём интерьере. Без приложений."
+        url="https://ardesign.by/try"
+        image="https://ardesign.by/og-image.svg"
       />
 
       <header className="page-header">
