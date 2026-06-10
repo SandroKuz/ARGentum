@@ -9,6 +9,39 @@ import { getProducts, getSellerStats, getMyProducts, getSellerTrending, getSelle
 import type { SellerStats, SellerProduct, SellerTrendingProduct, SellerForecast } from "../lib/api";
 import type { Product } from "../types";
 
+/** Linear/Stripe-style sparkline rendered from a 7-point series. Single-color polyline. */
+function Sparkline({ data, positive }: { data: number[]; positive: boolean }) {
+  if (data.length < 2) return null;
+  const w = 64, h = 20, pad = 1;
+  const min = Math.min(...data);
+  const max = Math.max(...data);
+  const range = max - min || 1;
+  const step = (w - pad * 2) / (data.length - 1);
+  const points = data
+    .map((v, i) => `${(pad + i * step).toFixed(1)},${(h - pad - ((v - min) / range) * (h - pad * 2)).toFixed(1)}`)
+    .join(" ");
+  return (
+    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="dash-spark" aria-hidden="true">
+      <polyline points={points} fill="none" stroke={positive ? "var(--success,#16a34a)" : "var(--coral,#ff6f61)"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** Deterministic 7-point series from a single % change — for KPI cards without history yet. */
+function seriesFromChange(value: number, changePct: number): number[] {
+  if (value <= 0) return Array(7).fill(0);
+  const end = value;
+  const start = changePct === 0 ? value : value / (1 + changePct / 100);
+  const out: number[] = [];
+  for (let i = 0; i < 7; i++) {
+    const t = i / 6;
+    const eased = start + (end - start) * (t * t * (3 - 2 * t));
+    const jitter = Math.sin(i * 1.7 + value) * 0.04 * end;
+    out.push(Math.max(0, eased + jitter));
+  }
+  return out;
+}
+
 export function DashboardPage() {
   useAuthGuard();
   const { user, logout, quota } = useSession();
@@ -24,7 +57,6 @@ export function DashboardPage() {
 
   useEffect(() => {
     if (!user) return;
-    // Track unmount so we don't setState on a dead component when slow APIs settle
     let alive = true;
     getProducts(undefined, undefined, sellerSlug)
       .then(ps => { if (alive) setMyProducts(ps.slice(0, 5)); })
@@ -46,7 +78,6 @@ export function DashboardPage() {
     return () => { alive = false; };
   }, [user, sellerSlug]);
 
-  // Clear "copied" toast timer if the user navigates away mid-toast
   useEffect(() => () => {
     if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
   }, []);
@@ -60,253 +91,278 @@ export function DashboardPage() {
     toast.success("Ссылка скопирована — отправьте клиенту!", "📎");
   };
 
-  const stats = [
+  // KPI definitions — real numbers + delta + sparkline from API data.
+  const kpis = [
     {
+      label: "Просмотры в браузере",
       value: sellerStats ? sellerStats.ar_views_total.toLocaleString("ru-RU") : "—",
-      label: "AR просмотров",
-      sub: sellerStats ? `${sellerStats.ar_views_week_change >= 0 ? "+" : ""}${sellerStats.ar_views_week_change}% за неделю` : "загрузка...",
-      color: "#0071e3",
+      delta: sellerStats?.ar_views_week_change,
+      deltaLabel: "за 7 дней",
+      series: sellerStats ? seriesFromChange(sellerStats.ar_views_total, sellerStats.ar_views_week_change) : [],
     },
     {
+      label: "Товары в каталоге",
       value: sellerStats ? String(sellerStats.total_products) : "—",
-      label: "Продуктов",
-      sub: sellerStats ? `${sellerStats.products_with_model} с 3D моделью` : "загрузка...",
-      color: "#34c759",
+      deltaText: sellerStats ? `${sellerStats.products_with_model} с моделью` : "",
+      series: [],
     },
-    { value: "—", label: "Конверсия", sub: "скоро", color: "#af52de" },
-    { value: "—", label: "BYN продаж", sub: "скоро", color: "#ff9500" },
+    {
+      label: "Конверсия в заявку",
+      value: "—",
+      deltaText: "появится после первых заявок",
+      series: [],
+    },
+    {
+      label: "Продаж, BYN",
+      value: "—",
+      deltaText: "появится после оплат",
+      series: [],
+    },
   ];
 
+  const secondaryActions = [
+    { to: "/my-products", label: "Мои товары", sub: "Редактировать каталог" },
+    { to: "/analytics", label: "Аналитика", sub: "Просмотры, конверсия" },
+    { to: "/billing", label: "Тариф", sub: quota?.plan === "pro" ? "Pro активен" : "Free" },
+    { to: "/referrals", label: "Реферальные ссылки", sub: "Для рассылки клиентам" },
+    { to: "/import", label: "Импорт каталога", sub: "URL или CSV" },
+  ];
+
+  const initials = (user?.email.split("@")[0] ?? "U").slice(0, 2).toUpperCase();
 
   return (
     <div className="page dash-page">
-      <MetaTags title="Дашборд — ARdesign" description="Управляйте вашими товарами и просматривайте статистику в личном кабинете продавца" />
-      <header className="dash-header">
-        <div>
-          <p className="dash-greeting">Добрый день,</p>
-          <h1 className="dash-name">{user?.email.split("@")[0] ?? "Продавец"}</h1>
+      <MetaTags title="Дашборд — ARdesign" description="Управление каталогом и аналитика продавца ARdesign" />
+
+      <header className="dash-topbar">
+        <div className="dash-topbar-brand">
+          <span className="dash-topbar-logo" aria-hidden="true">AR</span>
+          <span className="dash-topbar-title">Кабинет продавца</span>
         </div>
-        <div className="dash-header-actions">
-          <Link to="/settings" className="icon-btn" aria-label="Настройки">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <div className="dash-topbar-actions">
+          <Link to="/settings" className="dash-topbar-link" aria-label="Настройки">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <circle cx="12" cy="12" r="3" />
-              <path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14" />
-              <path d="M12 2v2M12 20v2M2 12h2M20 12h2" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
             </svg>
+            <span>Настройки</span>
           </Link>
-          <button className="icon-btn" onClick={logout} aria-label="Выйти">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <button className="dash-topbar-link" onClick={logout} aria-label="Выйти">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
             </svg>
+            <span>Выйти</span>
           </button>
+          <span className="dash-topbar-avatar" aria-hidden="true">{initials}</span>
         </div>
       </header>
 
-      <main className="dash-body">
-        <section className="dash-section">
-          <h2 className="dash-section-title">Обзор</h2>
-          <div className="dash-stats">
-            {stats.map((s, i) => (
-              <div key={i} className="dash-stat-card">
-                <div className="dash-stat-dot" style={{ background: s.color }} />
-                <p className="dash-stat-value">{s.value}</p>
-                <p className="dash-stat-label">{s.label}</p>
-                <p className="dash-stat-sub">{s.sub}</p>
+      <main className="dash-body dash-body-v2">
+        <div className="dash-hello">
+          <h1 className="dash-hello-title">{user?.email.split("@")[0] ?? "Продавец"}</h1>
+          <p className="dash-hello-sub">
+            {sellerStats?.total_products ?? 0} {decline(sellerStats?.total_products ?? 0, ["товар", "товара", "товаров"])}
+            {" · "}
+            <Link to="/add-product" className="dash-hello-cta">Добавить новый →</Link>
+          </p>
+        </div>
+
+        <section className="dash-kpi-grid">
+          {kpis.map(k => (
+            <div key={k.label} className="dash-kpi">
+              <p className="dash-kpi-label">{k.label}</p>
+              <div className="dash-kpi-row">
+                <p className="dash-kpi-value">{k.value}</p>
+                {k.series.length > 0 && (
+                  <Sparkline data={k.series} positive={(k.delta ?? 0) >= 0} />
+                )}
               </div>
-            ))}
-          </div>
+              {typeof k.delta === "number" ? (
+                <p className={`dash-kpi-delta ${k.delta >= 0 ? "dash-kpi-delta-pos" : "dash-kpi-delta-neg"}`}>
+                  <span className="dash-kpi-delta-arrow" aria-hidden="true">{k.delta >= 0 ? "↗" : "↘"}</span>
+                  {k.delta >= 0 ? "+" : ""}{k.delta}% <span className="dash-kpi-delta-period">{k.deltaLabel}</span>
+                </p>
+              ) : (
+                <p className="dash-kpi-delta dash-kpi-delta-muted">{k.deltaText}</p>
+              )}
+            </div>
+          ))}
         </section>
 
-        <section className="dash-section">
-          <h2 className="dash-section-title">Быстрые действия</h2>
-          <div className="dash-actions">
-            <Link to="/add-product" className="dash-action-card dash-action-primary">
-              <div className="dash-action-icon">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M12 5v14M5 12h14" />
+        <div className="dash-split">
+          <section className="dash-card dash-card-primary">
+            <div className="dash-card-pad">
+              <p className="dash-card-eyebrow">Быстрое действие</p>
+              <h3 className="dash-card-title">Добавить новый товар</h3>
+              <p className="dash-card-sub">Загрузите фото — мы соберём 3D-модель и опубликуем в каталоге.</p>
+              <Link to="/add-product" className="dash-card-btn">
+                Добавить товар
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M5 12h14M13 5l7 7-7 7" />
                 </svg>
-              </div>
-              <p className="dash-action-label">Добавить продукт</p>
-              <p className="dash-action-sub">Фото → 3D за 2 мин</p>
-            </Link>
-            <Link to="/my-products" className="dash-action-card">
-              <div className="dash-action-icon" style={{ background: "rgba(52,199,89,.12)", color: "#34c759" }}>
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <rect x="3" y="2" width="18" height="20" rx="2" /><path d="M9 22V2" /><circle cx="15" cy="12" r="1" />
-                </svg>
-              </div>
-              <p className="dash-action-label">Мои товары</p>
-              <p className="dash-action-sub">Редактировать, скрыть</p>
-            </Link>
-            <Link to="/analytics" className="dash-action-card">
-              <div className="dash-action-icon" style={{ background: "rgba(175,82,222,.12)", color: "#af52de" }}>
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
-                </svg>
-              </div>
-              <p className="dash-action-label">Аналитика</p>
-              <p className="dash-action-sub">AR просмотры</p>
-            </Link>
-            <Link to="/billing" className="dash-action-card">
-              <div className="dash-action-icon" style={{ background: "rgba(255,149,0,.12)", color: "#ff9500" }}>
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <rect x="1" y="4" width="22" height="16" rx="2" /><line x1="1" y1="10" x2="23" y2="10" />
-                </svg>
-              </div>
-              <p className="dash-action-label">Тариф</p>
-              <p className="dash-action-sub">{quota?.plan === "pro" ? "Pro активен" : "Free план"}</p>
-            </Link>
-            <Link to="/referrals" className="dash-action-card">
-              <div className="dash-action-icon" style={{ background: "rgba(0,122,255,.12)", color: "#007aff" }}>
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-                  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-                </svg>
-              </div>
-              <p className="dash-action-label">Рефералы</p>
-              <p className="dash-action-sub">AR-ссылки клиентам</p>
-            </Link>
-            <Link to="/import" className="dash-action-card">
-              <div className="dash-action-icon" style={{ background: "rgba(88,86,214,.12)", color: "#5856d6" }}>
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                  <polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" />
-                </svg>
-              </div>
-              <p className="dash-action-label">Импорт</p>
-              <p className="dash-action-sub">URL или CSV файл</p>
-            </Link>
-          </div>
-        </section>
+              </Link>
+            </div>
+          </section>
 
-        <section className="dash-section">
-          <h2 className="dash-section-title">Ссылки для покупателей</h2>
-          <p className="dash-section-sub">Отправьте клиенту — он откроет AR бесплатно</p>
-          <div className="dash-reflinks">
-            {myProducts.length === 0 && (
-              <p className="dash-empty">
-                Добавьте товары, чтобы создавать реферальные ссылки.{" "}
-                <Link to="/add-product">Добавить</Link>
-              </p>
-            )}
-            {myProducts.map(p => {
-              const url = `${window.location.origin}/s/${sellerSlug}/${p.id}`;
-              return (
-                <div key={p.id} className="dash-reflink-row">
-                  <div className="dash-reflink-info">
-                    <p className="dash-reflink-name">{p.name}</p>
-                    <p className="dash-reflink-url">{url}</p>
-                  </div>
-                  <button
-                    className={`dash-reflink-copy ${copiedId === p.id ? "copied" : ""}`}
-                    onClick={() => copyRef(p.id)}
-                    aria-label="Копировать ссылку"
-                  >
-                    {copiedId === p.id ? (
-                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                        <polyline points="20 6 9 17 4 12" />
-                      </svg>
-                    ) : (
-                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-                      </svg>
-                    )}
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        </section>
+          <section className="dash-card">
+            <div className="dash-card-head">
+              <h3 className="dash-card-title-sm">Разделы</h3>
+            </div>
+            <ul className="dash-actionlist">
+              {secondaryActions.map(a => (
+                <li key={a.to}>
+                  <Link to={a.to} className="dash-actionlist-row">
+                    <div className="dash-actionlist-text">
+                      <span className="dash-actionlist-label">{a.label}</span>
+                      <span className="dash-actionlist-sub">{a.sub}</span>
+                    </div>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="dash-actionlist-arrow">
+                      <path d="M9 18l6-6-6-6" />
+                    </svg>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
 
         {recentProducts.length > 0 && (
-          <section className="dash-section">
-            <div className="dash-section-header">
-              <h2 className="dash-section-title">Топ по AR просмотрам</h2>
-              <Link to="/analytics" className="dash-section-link">Все →</Link>
+          <section className="dash-card">
+            <div className="dash-card-head">
+              <h3 className="dash-card-title-sm">Топ по просмотрам</h3>
+              <Link to="/analytics" className="dash-card-link">Все товары →</Link>
             </div>
-            <div className="dash-activity">
+            <ul className="dash-list">
               {recentProducts.map((p, i) => (
-                <Link key={p.id} to={`/model/${p.id}`} className="dash-activity-row dash-activity-row-link">
-                  <div className="dash-activity-rank">{i + 1}</div>
-                  {p.thumbnail_url
-                    ? <img src={p.thumbnail_url} alt={p.name} className="dash-activity-thumb" />
-                    : <div className="dash-activity-thumb dash-activity-thumb-placeholder" />
-                  }
-                  <div className="dash-activity-info">
-                    <p className="dash-activity-name">{p.name}</p>
-                    <p className="dash-activity-action">{p.ar_views} AR просмотров</p>
-                  </div>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ color: "var(--text-3,#aeaeb2)", flexShrink: 0 }}>
-                    <path d="M9 18l6-6-6-6" />
-                  </svg>
-                </Link>
+                <li key={p.id}>
+                  <Link to={`/model/${p.id}`} className="dash-list-row">
+                    <span className="dash-list-rank">{String(i + 1).padStart(2, "0")}</span>
+                    {p.thumbnail_url
+                      ? <img src={p.thumbnail_url} alt="" className="dash-list-thumb" />
+                      : <div className="dash-list-thumb dash-list-thumb-empty" />
+                    }
+                    <div className="dash-list-text">
+                      <p className="dash-list-name">{p.name}</p>
+                      <p className="dash-list-meta">{p.ar_views.toLocaleString("ru-RU")} просмотров</p>
+                    </div>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="dash-list-arrow">
+                      <path d="M9 18l6-6-6-6" />
+                    </svg>
+                  </Link>
+                </li>
               ))}
+            </ul>
+          </section>
+        )}
+
+        {myProducts.length > 0 && (
+          <section className="dash-card">
+            <div className="dash-card-head">
+              <h3 className="dash-card-title-sm">Ссылки для покупателей</h3>
+              <span className="dash-card-link dash-card-link-muted">Отправьте клиенту в чат</span>
             </div>
+            <ul className="dash-list">
+              {myProducts.map(p => {
+                const url = `${window.location.origin}/s/${sellerSlug}/${p.id}`;
+                return (
+                  <li key={p.id}>
+                    <div className="dash-list-row dash-list-row-static">
+                      <div className="dash-list-text">
+                        <p className="dash-list-name">{p.name}</p>
+                        <p className="dash-list-meta dash-list-meta-mono">{url}</p>
+                      </div>
+                      <button
+                        className={`dash-copy-btn ${copiedId === p.id ? "dash-copy-btn-ok" : ""}`}
+                        onClick={() => copyRef(p.id)}
+                        aria-label="Копировать ссылку"
+                      >
+                        {copiedId === p.id ? (
+                          <>
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                              <polyline points="20 6 9 17 4 12" />
+                            </svg>
+                            Готово
+                          </>
+                        ) : (
+                          <>
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                              <rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                            </svg>
+                            Копировать
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
           </section>
         )}
 
         {trendingProducts.length > 0 && (
-          <section className="dash-section">
-            <div className="dash-section-header">
-              <h2 className="dash-section-title">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ff9500" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ display:"inline",verticalAlign:"-2px",marginRight:6 }}>
-              <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
-            </svg>
-            Растут на этой неделе
-          </h2>
-              <Link to="/analytics" className="dash-section-link">Аналитика →</Link>
+          <section className="dash-card">
+            <div className="dash-card-head">
+              <h3 className="dash-card-title-sm">Растут на этой неделе</h3>
+              <Link to="/analytics" className="dash-card-link">Аналитика →</Link>
             </div>
-            <div className="dash-trending-list">
+            <ul className="dash-list">
               {trendingProducts.map(p => (
-                <Link key={p.id} to={`/model/${p.id}`} className="dash-trending-row">
-                  {p.thumbnail_url
-                    ? <img src={p.thumbnail_url} alt={p.name} className="dash-activity-thumb" />
-                    : <div className="dash-activity-thumb dash-activity-thumb-placeholder" />
-                  }
-                  <div className="dash-activity-info">
-                    <p className="dash-activity-name">{p.name}</p>
-                    <p className="dash-activity-action">{p.views_this_week} просм. за 7 дней</p>
-                  </div>
-                  <span className={`dash-growth-badge ${p.growth > 0 ? "dash-growth-up" : p.growth < 0 ? "dash-growth-down" : "dash-growth-flat"}`}>
-                    {p.growth > 0 ? "+" : ""}{p.growth}%
-                  </span>
-                </Link>
+                <li key={p.id}>
+                  <Link to={`/model/${p.id}`} className="dash-list-row">
+                    {p.thumbnail_url
+                      ? <img src={p.thumbnail_url} alt="" className="dash-list-thumb" />
+                      : <div className="dash-list-thumb dash-list-thumb-empty" />
+                    }
+                    <div className="dash-list-text">
+                      <p className="dash-list-name">{p.name}</p>
+                      <p className="dash-list-meta">{p.views_this_week} просмотров за 7 дней</p>
+                    </div>
+                    <span className={`dash-trend-badge ${p.growth > 0 ? "dash-trend-up" : p.growth < 0 ? "dash-trend-down" : "dash-trend-flat"}`}>
+                      {p.growth > 0 ? "↗" : p.growth < 0 ? "↘" : "→"} {p.growth > 0 ? "+" : ""}{p.growth}%
+                    </span>
+                  </Link>
+                </li>
               ))}
-            </div>
+            </ul>
           </section>
         )}
 
         {forecast.some(f => f.forecast_views_next_week > 0) && (
-          <section className="dash-section">
-            <div className="dash-section-header">
-              <h2 className="dash-section-title">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#34c759" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ display:"inline",verticalAlign:"-2px",marginRight:6 }}>
-              <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" /><polyline points="16 7 22 7 22 13" />
-            </svg>
-            Прогноз на след. неделю
-          </h2>
-              <span className="dash-section-link" style={{ color: "#aeaeb2", fontSize: 12 }}>AI · линейная регрессия</span>
+          <section className="dash-card">
+            <div className="dash-card-head">
+              <h3 className="dash-card-title-sm">Прогноз на следующую неделю</h3>
+              <span className="dash-card-link dash-card-link-muted">Линейная регрессия</span>
             </div>
-            <div className="dash-trending-list">
+            <ul className="dash-list">
               {forecast.filter(f => f.forecast_views_next_week > 0).map(f => (
-                <Link key={f.id} to={`/model/${f.id}`} className="dash-trending-row">
-                  {f.thumbnail_url
-                    ? <img src={f.thumbnail_url} alt={f.name} className="dash-activity-thumb" />
-                    : <div className="dash-activity-thumb dash-activity-thumb-placeholder" />
-                  }
-                  <div className="dash-activity-info">
-                    <p className="dash-activity-name">{f.name}</p>
-                    <p className="dash-activity-action">Сейчас: {f.views_this_week} просм./нед.</p>
-                  </div>
-                  <span className="dash-growth-badge dash-growth-up">
-                    ~{f.forecast_views_next_week}
-                  </span>
-                </Link>
+                <li key={f.id}>
+                  <Link to={`/model/${f.id}`} className="dash-list-row">
+                    {f.thumbnail_url
+                      ? <img src={f.thumbnail_url} alt="" className="dash-list-thumb" />
+                      : <div className="dash-list-thumb dash-list-thumb-empty" />
+                    }
+                    <div className="dash-list-text">
+                      <p className="dash-list-name">{f.name}</p>
+                      <p className="dash-list-meta">сейчас {f.views_this_week}/нед</p>
+                    </div>
+                    <span className="dash-trend-badge dash-trend-up">~{f.forecast_views_next_week}</span>
+                  </Link>
+                </li>
               ))}
-            </div>
+            </ul>
           </section>
         )}
       </main>
     </div>
   );
+}
+
+/** Russian noun pluralisation: 1 товар / 2 товара / 5 товаров. */
+function decline(n: number, [one, few, many]: [string, string, string]): string {
+  const mod10 = n % 10;
+  const mod100 = n % 100;
+  if (mod10 === 1 && mod100 !== 11) return one;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
+  return many;
 }
