@@ -3,6 +3,7 @@ import { randomBytes } from "crypto";
 import type { RouteDeps, AuthRequest } from "./_types.js";
 import { askClaude } from "../lib/claude.js";
 import { catalogCache, feedCache } from "../lib/cache.js";
+import { invalidateShareCard } from "../lib/og-card.js";
 
 const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent";
 
@@ -66,6 +67,7 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
     if (updates.length === 0) return res.status(400).json({ error: "Нет полей для обновления" });
     params.push(id);
     db.prepare(`UPDATE products SET ${updates.join(", ")} WHERE id = ?`).run(...params); // safe-sql-name
+    invalidateShareCard(id);
     res.json({ ok: true });
   });
 
@@ -107,6 +109,7 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
       return res.status(404).json({ error: "Product not found" });
     }
     db.prepare("DELETE FROM products WHERE id = ?").run(id);
+    invalidateShareCard(id);
     res.json({ ok: true });
   });
 
