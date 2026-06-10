@@ -44,6 +44,72 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
     res.json({ ok: true });
   });
 
+  // PATCH /api/admin/products/:id — админ редактирует поля товара
+  // (name, description, price, category, model_url, thumbnail_url, dims).
+  // НЕ трогает seller_id, created_at, is_active — это отдельные операции.
+  router.patch("/products/:id", requireAdmin, (req: AuthRequest, res) => {
+    const id = parseId(req.params.id);
+    if (!id) return res.status(400).json({ error: "Invalid product id" });
+    if (!db.prepare("SELECT id FROM products WHERE id = ?").get(id)) {
+      return res.status(404).json({ error: "Product not found" });
+    }
+    const body = req.body as Record<string, unknown>;
+    const allowed = ["name", "description", "price", "category", "model_url", "thumbnail_url", "width_mm", "height_mm", "depth_mm"];
+    const updates: string[] = [];
+    const params: (string | number)[] = [];
+    for (const k of allowed) {
+      if (k in body && body[k] !== undefined && body[k] !== null && body[k] !== "") {
+        updates.push(`${k} = ?`); // safe-sql-name: k whitelisted above
+        params.push(body[k] as string | number);
+      }
+    }
+    if (updates.length === 0) return res.status(400).json({ error: "Нет полей для обновления" });
+    params.push(id);
+    db.prepare(`UPDATE products SET ${updates.join(", ")} WHERE id = ?`).run(...params); // safe-sql-name
+    res.json({ ok: true });
+  });
+
+  // POST /api/admin/products — создание товара админом (как fallback,
+  // если seller-cabinet недоступен или нужно завести демо-товар).
+  router.post("/products", requireAdmin, (req: AuthRequest, res) => {
+    const b = req.body as Record<string, unknown>;
+    const name = String(b.name ?? "").trim();
+    const category = String(b.category ?? "").trim();
+    const price = Number(b.price ?? 0);
+    const model_url = String(b.model_url ?? "").trim();
+    if (!name || !category || !price || !model_url) {
+      return res.status(400).json({ error: "Обязательные поля: name, category, price, model_url" });
+    }
+    const result = db.prepare(`
+      INSERT INTO products (name, description, price, category, model_url, thumbnail_url, width_mm, height_mm, depth_mm, seller_id, is_active)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, 1)
+    `).run(
+      name,
+      String(b.description ?? ""),
+      price,
+      category,
+      model_url,
+      String(b.thumbnail_url ?? ""),
+      Number(b.width_mm ?? 900),
+      Number(b.height_mm ?? 2050),
+      Number(b.depth_mm ?? 40),
+    );
+    res.json({ ok: true, id: result.lastInsertRowid });
+  });
+
+  // DELETE /api/admin/products/:id — hard delete. Используй с осторожностью —
+  // прерывает реферальные ссылки, удаляет историю просмотров привязанную к товару.
+  // Стандартный путь для модерации — POST /toggle (soft hide).
+  router.delete("/products/:id", requireAdmin, (req: AuthRequest, res) => {
+    const id = parseId(req.params.id);
+    if (!id) return res.status(400).json({ error: "Invalid product id" });
+    if (!db.prepare("SELECT id FROM products WHERE id = ?").get(id)) {
+      return res.status(404).json({ error: "Product not found" });
+    }
+    db.prepare("DELETE FROM products WHERE id = ?").run(id);
+    res.json({ ok: true });
+  });
+
   router.get("/stats", requireAdmin, (_req, res) => {
     res.json({
       total_products:  dbCount("SELECT count(*) as c FROM products"),
