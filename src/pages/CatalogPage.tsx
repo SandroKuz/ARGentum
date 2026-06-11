@@ -68,6 +68,36 @@ export function CatalogPage() {
   const title = city ? `${baseTitle} ${city.prepositional}` : baseTitle;
   const art = artForCategory(category);
 
+  // BreadcrumbList — Главная → Каталог категории → (опц.) город.
+  // Google Rich Results использует это для site-link иерархии в SERP.
+  // Канонический URL базовой категории = /doors/:category; city-вариант =
+  // дочерний уровень, чтобы Google не считал их дублями.
+  const breadcrumbLd = useMemo(() => {
+    if (!category) return null;
+    const items: Array<Record<string, unknown>> = [
+      { "@type": "ListItem", position: 1, name: "Главная", item: "https://ardesign.by/" },
+      { "@type": "ListItem", position: 2, name: baseTitle, item: `https://ardesign.by/doors/${category}` },
+    ];
+    if (city) {
+      items.push({ "@type": "ListItem", position: 3, name: city.ru, item: `https://ardesign.by/c/${city.slug}/doors/${category}` });
+    }
+    return { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: items };
+  }, [category, city, baseTitle]);
+
+  const itemListLd = useMemo(() => city && category ? {
+    "@context": "https://schema.org", "@type": "ItemList", name: title,
+    description: `Каталог: ${baseTitle.toLowerCase()} ${city.prepositional}, доставка по ${city.region}.`,
+    areaServed: { "@type": "City", name: city.ru, containedInPlace: { "@type": "AdministrativeArea", name: city.region }, addressCountry: "BY" },
+    numberOfItems: products.length,
+  } : null, [city, category, title, baseTitle, products.length]);
+
+  const combinedLd = useMemo(() => {
+    const list: Array<Record<string, unknown>> = [];
+    if (breadcrumbLd) list.push(breadcrumbLd);
+    if (itemListLd) list.push(itemListLd);
+    return list.length ? list : undefined;
+  }, [breadcrumbLd, itemListLd]);
+
   // Read the tried-categories streak from localStorage. Re-read when the tab
   // regains focus so a placement on /model/:id is reflected the moment the
   // buyer returns here.
@@ -94,12 +124,7 @@ export function CatalogPage() {
           : `${title} — примерьте у себя дома до покупки. WebAR-каталог, без приложений.`}
         image="https://ardesign.by/og-image.svg"
         url={city ? `https://ardesign.by/c/${city.slug}/doors/${category}` : `https://ardesign.by/doors/${category}`}
-        jsonLd={city ? {
-          "@context": "https://schema.org", "@type": "ItemList", name: title,
-          description: `Каталог: ${baseTitle.toLowerCase()} ${city.prepositional}, доставка по ${city.region}.`,
-          areaServed: { "@type": "City", name: city.ru, containedInPlace: { "@type": "AdministrativeArea", name: city.region }, addressCountry: "BY" },
-          numberOfItems: products.length,
-        } : undefined}
+        jsonLd={combinedLd}
       />
 
       {/* Sticky glass header */}
@@ -107,7 +132,18 @@ export function CatalogPage() {
         <Link to="/" className="cx-icon-btn" aria-label={t("catalog.back")}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
         </Link>
-        <h1 className="cx-title">{title}</h1>
+        <div className="cx-title-wrap">
+          {city && category && (
+            <nav className="cx-breadcrumbs" aria-label="Хлебные крошки">
+              <Link to="/" className="cx-breadcrumb-link">Главная</Link>
+              <span className="cx-breadcrumb-sep" aria-hidden>›</span>
+              <Link to={`/doors/${category}`} className="cx-breadcrumb-link">{baseTitle}</Link>
+              <span className="cx-breadcrumb-sep" aria-hidden>›</span>
+              <span className="cx-breadcrumb-current" aria-current="page">{city.ru}</span>
+            </nav>
+          )}
+          <h1 className="cx-title">{title}</h1>
+        </div>
         <Link to="/wishlist" className="cx-icon-btn" aria-label={t("catalog.wishlist")}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" /></svg>
           {wishlistIds.length > 0 && <span className="cx-wishlist-badge">{wishlistIds.length}</span>}

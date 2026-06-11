@@ -130,8 +130,8 @@ export function TryARPage() {
 
   const handleShare = async () => {
     const shareData: ShareData = {
-      title: "Смотри — я сделал 3D модель в AR!",
-      text: "Загрузил фото и получил 3D-модель прямо на телефоне. Попробуй сам!",
+      title: "Примерил вещь у себя дома — прямо с телефона",
+      text: "Сфоткал и сразу примерил у себя в комнате. Попробуй сам!",
       url: window.location.href,
     };
     if (navigator.canShare?.(shareData)) {
@@ -251,7 +251,7 @@ export function TryARPage() {
                 <path d="M21 17v2a2 2 0 0 1-2 2h-2" /><path d="M7 21H5a2 2 0 0 1-2-2v-2" />
                 <circle cx="12" cy="12" r="3" />
               </svg>
-              Получить 3D-модель бесплатно
+              Примерить у себя бесплатно
             </button>
           </>
         )}

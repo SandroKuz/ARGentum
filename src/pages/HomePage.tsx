@@ -457,7 +457,7 @@ export function HomePage() {
             <h2 className="tyo-title">Сфоткай — и примерь своё</h2>
             <p className="tyo-sub">
               Загрузи фото любого предмета — дверь, диван, лампу. Через минуту
-              он оживёт в 3D, и ты примеришь его у себя дома.
+              он появится у тебя дома — рассмотришь со всех сторон.
             </p>
             <Link to="/try" className="tyo-cta">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
