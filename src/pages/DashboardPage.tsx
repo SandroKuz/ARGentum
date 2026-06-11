@@ -9,6 +9,7 @@ import { emailToSlug } from "../lib/utils";
 import { getProducts, getSellerStats, getMyProducts, getSellerTrending, getSellerForecast } from "../lib/api";
 import type { SellerStats, SellerProduct, SellerTrendingProduct, SellerForecast } from "../lib/api";
 import type { Product } from "../types";
+import { userDisplayName } from "../types";
 
 /** Linear/Stripe-style sparkline rendered from a 7-point series. Single-color polyline. */
 function Sparkline({ data, positive }: { data: number[]; positive: boolean }) {
@@ -129,7 +130,8 @@ export function DashboardPage() {
     { to: "/import", label: "Импорт каталога", sub: "URL или CSV" },
   ];
 
-  const initials = (user?.email.split("@")[0] ?? "U").slice(0, 2).toUpperCase();
+  const name = userDisplayName(user);
+  const initials = name.slice(0, 2).toUpperCase();
 
   return (
     <div className="page dash-page dash-page--luxe">
@@ -161,7 +163,7 @@ export function DashboardPage() {
 
       <main className="dash-body dash-body-v2">
         <div className="dash-hello">
-          <h1 className="dash-hello-title">{user?.email.split("@")[0] ?? "Продавец"}</h1>
+          <h1 className="dash-hello-title">{name}</h1>
           <p className="dash-hello-sub">
             {sellerStats?.total_products ?? 0} {decline(sellerStats?.total_products ?? 0, ["товар", "товара", "товаров"])}
             {" · "}

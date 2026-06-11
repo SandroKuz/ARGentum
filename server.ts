@@ -197,6 +197,7 @@ try { db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_leads_unp ON leads(unp) WHE
 // auth_method: which channel created the user ('password' | 'telegram' | 'email').
 try { db.exec("ALTER TABLE users ADD COLUMN telegram_id INTEGER"); } catch { /* already exists */ }
 try { db.exec("ALTER TABLE users ADD COLUMN telegram_username TEXT"); } catch { /* already exists */ }
+try { db.exec("ALTER TABLE users ADD COLUMN display_name TEXT"); } catch { /* already exists */ }
 try { db.exec("ALTER TABLE users ADD COLUMN auth_method TEXT DEFAULT 'password'"); } catch { /* already exists */ }
 try { db.exec("ALTER TABLE users ADD COLUMN email_verified INTEGER DEFAULT 0"); } catch { /* already exists */ }
 try { db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_telegram_id ON users(telegram_id) WHERE telegram_id IS NOT NULL"); } catch { /* */ }
@@ -482,7 +483,7 @@ const stmts = {
   `),
 
   getUserByEmail: db.prepare("SELECT * FROM users WHERE email = ?"),
-  getUserById:    db.prepare("SELECT id, email, role, plan, plan_ends_at, ar_credits FROM users WHERE id = ?"),
+  getUserById:    db.prepare("SELECT id, email, role, plan, plan_ends_at, ar_credits, display_name, telegram_username FROM users WHERE id = ?"),
   createUser:     db.prepare("INSERT INTO users (email, password_hash, role, consent_given_at, consent_ip, consent_version) VALUES (?, ?, ?, ?, ?, ?)"),
 
   checkProductActive:   db.prepare("SELECT id FROM products WHERE id = ? AND is_active = 1"),

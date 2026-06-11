@@ -280,18 +280,26 @@ export function authRouter({ db, stmts, rotateSession, createAuthToken, authenti
         placeholderEmail, PASSWORDLESS_HASH, "user", new Date().toISOString(), ip, "1.0",
       );
       const userId = result.lastInsertRowid as number;
+      // Имя для отображения: «First Last» из Telegram, иначе @username — чтобы
+      // в кабинете светилось живое имя, а не «tg-390502900».
+      const displayName = [payload.first_name, payload.last_name].filter(Boolean).join(" ").trim()
+        || payload.username || null;
       db.prepare(`
-        UPDATE users SET telegram_id = ?, telegram_username = ?, auth_method = 'telegram'
+        UPDATE users SET telegram_id = ?, telegram_username = ?, display_name = ?, auth_method = 'telegram'
         WHERE id = ?
-      `).run(payload.id, payload.username ?? null, userId);
+      `).run(payload.id, payload.username ?? null, displayName, userId);
       if (referredBy && referredBy !== userId) {
         db.prepare("UPDATE users SET referred_by = ? WHERE id = ?").run(referredBy, userId);
       }
       audit(db, { userId, action: "telegram_register", ip, requestId: req.requestId });
       user = db.prepare("SELECT * FROM users WHERE id = ?").get(userId) as UserRow;
-    } else if (user.telegram_username !== (payload.username ?? null)) {
-      // Keep the displayed @handle fresh — costs nothing, helps the dashboard.
-      db.prepare("UPDATE users SET telegram_username = ? WHERE id = ?").run(payload.username ?? null, user.id);
+    } else {
+      // На каждом входе освежаем @username и имя — Telegram мог их сменить, и
+      // существующие tg-аккаунты без display_name получат его задним числом.
+      const displayName = [payload.first_name, payload.last_name].filter(Boolean).join(" ").trim()
+        || payload.username || null;
+      db.prepare("UPDATE users SET telegram_username = ?, display_name = COALESCE(?, display_name) WHERE id = ?")
+        .run(payload.username ?? null, displayName, user.id);
     }
 
     rotateSession(req, res, user.id);

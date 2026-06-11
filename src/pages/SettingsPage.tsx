@@ -6,6 +6,7 @@ import { useTheme, type Theme } from "../hooks/useTheme";
 import { useLocale } from "../hooks/useLocale";
 import { toast } from "../hooks/useToast";
 import { MetaTags } from "../components/MetaTags";
+import { userDisplayName } from "../types";
 import { LanguageSwitcher } from "../components/LanguageSwitcher";
 import { apiFetch, deleteAccount } from "../lib/api";
 
@@ -52,6 +53,7 @@ export function SettingsPage() {
   const { user, logout } = useSession();
   const { theme, setTheme } = useTheme();
   const { t } = useLocale();
+  const isTelegramAccount = !!user?.email?.endsWith("@telegram.local");
   const navigate = useNavigate();
   const [apiKeyVisible, setApiKeyVisible] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -161,8 +163,20 @@ export function SettingsPage() {
                 </svg>
               </div>
               <div className="settings-row-info">
-                <p className="settings-row-label">Email</p>
-                <p className="settings-row-value">{user?.email ?? "—"}</p>
+                {isTelegramAccount ? (
+                  <>
+                    <p className="settings-row-label">Аккаунт Telegram</p>
+                    <p className="settings-row-value">
+                      {userDisplayName(user)}
+                      {user?.telegram_username ? ` · @${user.telegram_username}` : ""}
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="settings-row-label">Email</p>
+                    <p className="settings-row-value">{user?.email ?? "—"}</p>
+                  </>
+                )}
               </div>
             </div>
 
