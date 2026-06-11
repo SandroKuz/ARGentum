@@ -393,7 +393,7 @@ export function ModelPage() {
         {!modelReady && !modelError && !product.model_url?.startsWith("pending:") && (
           <div className="model-loading-overlay" aria-hidden>
             <div className="model-loading-spinner" />
-            <p className="model-loading-text">Загружаем 3D…</p>
+            <p className="model-loading-text">Готовим к примерке…</p>
           </div>
         )}
         {modelError && (
@@ -401,7 +401,7 @@ export function ModelPage() {
             {product.thumbnail_url
               ? <img src={product.thumbnail_url} alt={product.name} className="model-err-thumb" />
               : <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.3)" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2.5 21 7v10l-9 4.5L3 17V7Z" /><path d="M3 7l9 4.5M21 7l-9 4.5M12 11.5V21.5" /></svg>}
-            <p className="model-loading-text">3D пока недоступно — можно заказать по кнопке ниже</p>
+            <p className="model-loading-text">Превью пока недоступно — можно заказать по кнопке ниже</p>
             <button
               className="model-retry-btn"
               onClick={() => {
