@@ -172,7 +172,7 @@ export function TryARPage() {
         title="Примерь свой предмет в AR — ARdesign"
         description="Загрузи фото мебели, двери или декора — AI создаёт 3D-модель за минуту, и ты примеряешь её в своём интерьере. Без приложений."
         url="https://ardesign.by/try"
-        image="https://ardesign.by/og-image.svg"
+        image="https://ardesign.by/og/try.jpg"
       />
 
       <header className="page-header">

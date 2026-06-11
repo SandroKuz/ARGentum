@@ -186,3 +186,115 @@ export async function buildShareCard(input: CardInput): Promise<Buffer> {
 export function invalidateShareCard(productId: number): void {
   cache.delete(productId);
 }
+
+// ════════════════════════════════════════════════════════════════════════════
+// Landing share-cards (home / business / try) — share при launch на VK/TG/PH RU.
+// Для лендингов нет «товара» с фото — используем категорийную обложку или
+// плотный тёмный gradient в качестве фона. Тот же sharp pipeline, тот же шрифт-
+// стек, единый brand-look — карточка homepage визуально парная карточке товара.
+// ════════════════════════════════════════════════════════════════════════════
+
+export type LandingPage = "home" | "business" | "try";
+
+interface LandingPreset {
+  heading: string;     // главный заголовок (huge)
+  sub: string;         // подзаголовок (medium)
+  pill: string;        // bottom-right pill text
+  bgCategory: string;  // какой category-cover использовать как подложку
+}
+
+const LANDING_PRESETS: Record<LandingPage, LandingPreset> = {
+  home:     { heading: "Сначала примерь.\nПотом купи.",       sub: "Любая вещь у тебя дома — прямо из браузера",         pill: "Открыть каталог →",   bgCategory: "entrance" },
+  business: { heading: "Магазин\nс примеркой в браузере",     sub: "Подключи свой каталог — покупатели примеряют сразу",  pill: "Стать партнёром →",  bgCategory: "furniture" },
+  try:      { heading: "Сфоткай вещь —\nи она у тебя дома",   sub: "Загрузи фото, примерь у себя. Бесплатно, без приложений", pill: "Попробовать →",  bgCategory: "decor" },
+};
+
+// Кэш отдельный — int-ключ не подходит, используем string-key Map.
+const landingCache = new Map<LandingPage, { jpeg: Buffer; ts: number }>();
+
+function buildLandingOverlaySvg(preset: LandingPreset): string {
+  const escLine = (s: string) => s
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+  // Простое разбиение heading на строки по \n — multi-line tspan.
+  const lines = preset.heading.split("\n").map(escLine);
+  const tspans = lines.map((l, i) =>
+    `<tspan x="56" dy="${i === 0 ? 0 : 78}">${l}</tspan>`,
+  ).join("");
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+    <defs>
+      <linearGradient id="veil" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%"  stop-color="#06070d" stop-opacity="0.55"/>
+        <stop offset="60%" stop-color="#06070d" stop-opacity="0.72"/>
+        <stop offset="100%" stop-color="#06070d" stop-opacity="0.96"/>
+      </linearGradient>
+      <linearGradient id="coralGlow" x1="1" y1="0" x2="0" y2="1">
+        <stop offset="0%"  stop-color="#ff6f61" stop-opacity="0.28"/>
+        <stop offset="80%" stop-color="#ff6f61" stop-opacity="0.0"/>
+      </linearGradient>
+      <linearGradient id="coralPill" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%"  stop-color="#ff6f61"/>
+        <stop offset="100%" stop-color="#e8432f"/>
+      </linearGradient>
+    </defs>
+
+    <rect width="${W}" height="${H}" fill="url(#veil)"/>
+    <rect width="${W}" height="${H}" fill="url(#coralGlow)"/>
+
+    <!-- Brand mark + wordmark + tagline -->
+    <g transform="translate(56,56)">
+      <rect width="56" height="56" rx="14" fill="#ff6f61"/>
+      <rect x="6" y="6" width="44" height="44" rx="10" fill="#0b0e18"/>
+      <circle cx="28" cy="28" r="13" fill="none" stroke="#ff6f61" stroke-width="3"/>
+      <circle cx="28" cy="28" r="5" fill="#ff6f61"/>
+      <text x="74" y="24" fill="#fff" font-family="Outfit,Inter,sans-serif" font-size="22" font-weight="700" letter-spacing="-0.01em">ARdesign</text>
+      <text x="74" y="46" fill="rgba(245,247,252,0.65)" font-family="Inter,sans-serif" font-size="14" font-weight="500" letter-spacing="0.02em">Примерь в браузере · без приложений</text>
+    </g>
+
+    <!-- Main heading + sub -->
+    <text x="56" y="288" fill="#fff" font-family="Outfit,Inter,sans-serif" font-size="72" font-weight="800" letter-spacing="-0.025em">${tspans}</text>
+    <text x="56" y="${preset.heading.includes("\n") ? 510 : 432}" fill="rgba(245,247,252,0.82)" font-family="Inter,sans-serif" font-size="26" font-weight="500">${escLine(preset.sub)}</text>
+
+    <!-- Bottom-right pill + ardesign.by -->
+    <g transform="translate(${W - 56},${H - 56})">
+      <rect x="-260" y="-44" width="260" height="44" rx="22" fill="url(#coralPill)"/>
+      <text x="-130" y="-15" text-anchor="middle" fill="#fff" font-family="Outfit,Inter,sans-serif" font-size="18" font-weight="700">${escLine(preset.pill)}</text>
+    </g>
+    <text x="${W - 56}" y="${H - 16}" text-anchor="end" fill="rgba(245,247,252,0.55)" font-family="Inter,sans-serif" font-size="14" font-weight="500">ardesign.by</text>
+  </svg>`;
+}
+
+/**
+ * Build branded share card для лендинга (home/business/try) — 1200×630 JPEG.
+ * Кэшируется на час, тот же sharp pipeline что и для product cards.
+ */
+export async function buildLandingShareCard(page: LandingPage, publicDir: string): Promise<Buffer> {
+  const cached = landingCache.get(page);
+  if (cached && Date.now() - cached.ts < CACHE_TTL_MS) {
+    return cached.jpeg;
+  }
+  const preset = LANDING_PRESETS[page];
+
+  // 1. Подложка — category cover в качестве визуального фона
+  let bg: SharpChain;
+  try {
+    const bgRaw = await fs.readFile(categoryArtPath(preset.bgCategory, publicDir));
+    bg = sharpFn(bgRaw, { failOn: "none" }).resize(W, H, { fit: "cover", position: "center" });
+  } catch {
+    // Fallback — тёмный gradient, если категорийная обложка не найдена
+    bg = sharpFn({ create: { width: W, height: H, channels: 3, background: { r: 11, g: 14, b: 24 } } });
+  }
+
+  // 2. Overlay со всем текстом
+  const overlay = Buffer.from(buildLandingOverlaySvg(preset));
+
+  // 3. Композит → JPEG
+  const jpeg = await bg
+    .composite([{ input: overlay, top: 0, left: 0 }])
+    .jpeg({ quality: 85, mozjpeg: true })
+    .toBuffer();
+
+  landingCache.set(page, { jpeg, ts: Date.now() });
+  return jpeg;
+}

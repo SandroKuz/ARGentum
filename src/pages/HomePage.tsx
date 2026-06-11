@@ -303,7 +303,7 @@ export function HomePage() {
         title="ARdesign — примерь интерьер в AR до покупки"
         description="Примерьте мебель, двери, освещение и любой предмет интерьера или экстерьера в своём пространстве через камеру телефона — без приложений, прямо в браузере."
         url="https://ardesign.by/"
-        image="https://ardesign.by/og-image.svg"
+        image="https://ardesign.by/og/home.jpg"
         jsonLd={[
           {
             "@context": "https://schema.org",
