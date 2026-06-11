@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { MetaTags } from "../components/MetaTags";
 import { tryObject, pollTryObject, isApiError, captureLead } from "../lib/api";
 import { toast } from "../hooks/useToast";
+import { useAuthGuard } from "../hooks/useAuthGuard";
 import { metrica } from "../lib/metrica";
 import type { ModelViewerElement } from "@google/model-viewer";
 
@@ -32,6 +33,10 @@ const STATUS_TO_STEP: Record<string, number> = {
 };
 
 export function TryARPage() {
+  // Photo→3D генерация стоит нам Meshy-кредитов на каждую попытку, поэтому
+  // доступна только зарегистрированным (founder: «покупатель когда
+  // зарегистрируется»). Гость → /login?from=/try, после входа возвращается.
+  const { user, loading: authLoading } = useAuthGuard();
   const inputRef = useRef<HTMLInputElement>(null);
   const pollRef = useRef<number | null>(null);
   const modelRef = useRef<ModelViewerElement | null>(null);
@@ -151,11 +156,23 @@ export function TryARPage() {
     if (pollRef.current) clearInterval(pollRef.current);
   };
 
+  // While auth resolves (or redirect to /login is in flight) show a spinner —
+  // never flash the upload UI to a guest.
+  if (authLoading || !user) {
+    return (
+      <div className="page try-ar-page" style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "60vh" }}>
+        <div className="loading-spinner" />
+      </div>
+    );
+  }
+
   return (
     <div className="page try-ar-page">
       <MetaTags
         title="Примерь свой предмет в AR — ARdesign"
-        description="Загрузи фото любого предмета — мебели, забора, двери — и сразу примерь в своём интерьере через AR. Без приложения."
+        description="Загрузи фото мебели, двери или декора — AI создаёт 3D-модель за минуту, и ты примеряешь её в своём интерьере. Без приложений."
+        url="https://ardesign.by/try"
+        image="https://ardesign.by/og-image.svg"
       />
 
       <header className="page-header">

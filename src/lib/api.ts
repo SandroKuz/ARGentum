@@ -69,6 +69,60 @@ export async function getMyRefLink(): Promise<{ code: string; share_url: string 
   return request("/api/auth/my-ref-link");
 }
 
+// ── Passwordless: email magic-code ────────────────────────────────────────
+export async function startEmailMagic(email: string, ref?: string): Promise<void> {
+  await request("/api/auth/passwordless/email/start", {
+    method: "POST",
+    body: JSON.stringify({ email, consent: true, ...(ref ? { ref } : {}) }),
+  });
+}
+
+export async function verifyEmailMagic(email: string, code: string): Promise<User> {
+  const data = await request<{ token: string; user: User }>("/api/auth/passwordless/email/verify", {
+    method: "POST",
+    body: JSON.stringify({ email, code }),
+  });
+  setToken(data.token);
+  return data.user;
+}
+
+// ── Passwordless: SMS-OTP ─────────────────────────────────────────────────
+export async function startPhoneSms(phone: string, ref?: string): Promise<void> {
+  await request("/api/auth/passwordless/phone/start", {
+    method: "POST",
+    body: JSON.stringify({ phone, consent: true, ...(ref ? { ref } : {}) }),
+  });
+}
+
+export async function verifyPhoneSms(phone: string, code: string): Promise<User> {
+  const data = await request<{ token: string; user: User }>("/api/auth/passwordless/phone/verify", {
+    method: "POST",
+    body: JSON.stringify({ phone, code }),
+  });
+  setToken(data.token);
+  return data.user;
+}
+
+// ── Telegram Login Widget callback ────────────────────────────────────────
+// Payload comes from the official widget on the auth page (window.onTelegramAuth).
+export interface TelegramAuthPayload {
+  id:         number;
+  first_name?: string;
+  last_name?:  string;
+  username?:   string;
+  photo_url?:  string;
+  auth_date:   number;
+  hash:        string;
+}
+export async function loginWithTelegram(payload: TelegramAuthPayload, ref?: string): Promise<User> {
+  const data = await request<{ token: string; user: User }>("/api/auth/telegram", {
+    method: "POST",
+    body: JSON.stringify({ ...payload, ...(ref ? { ref } : {}) }),
+  });
+  setToken(data.token);
+  return data.user;
+}
+
 export async function getMe(): Promise<User | null> {
   if (!getToken()) return null;
   try {
@@ -348,4 +402,21 @@ export async function subscribePush(subscription: PushSubscriptionJSON): Promise
 
 export async function unsubscribePush(endpoint: string): Promise<void> {
   await request("/api/push/subscribe", { method: "DELETE", body: JSON.stringify({ endpoint }) });
+}
+
+// ── Saved rooms (server sync) ─────────────────────────────────────────────
+import type { SavedRoom } from "./rooms";
+
+export async function pullServerRooms(): Promise<SavedRoom[]> {
+  const data = await request<{ rooms: SavedRoom[] }>("/api/rooms");
+  return data.rooms;
+}
+
+/** Bulk-merge local → server, returns the server's merged state. */
+export async function syncRoomsToServer(local: SavedRoom[]): Promise<SavedRoom[]> {
+  const data = await request<{ rooms: SavedRoom[] }>("/api/rooms/sync", {
+    method: "POST",
+    body: JSON.stringify({ rooms: local }),
+  });
+  return data.rooms;
 }

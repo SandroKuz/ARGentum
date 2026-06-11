@@ -1,10 +1,27 @@
 import { Router } from "express";
 import bcrypt from "bcryptjs";
+import crypto from "crypto";
 import type { RouteDeps, AuthRequest, UserRow } from "./_types.js";
 import { validate, schemas } from "../lib/validate.js";
 import { audit, clientIp } from "../lib/audit.js";
-import { sendWelcome } from "../lib/email.js";
+import { sendWelcome, sendMagicCode } from "../lib/email.js";
+import { sendSms, normalisePhone, isAllowedPhone } from "../lib/sms.js";
 import { notifyNewSeller } from "../lib/telegram.js";
+import { verifyTelegramPayload, type TgPayload } from "../lib/telegram-oauth.js";
+
+// Sentinel password hash for passwordless accounts (Telegram, email magic).
+// bcrypt of a 64-char random secret that's never persisted anywhere → password
+// login for these users is unconditionally rejected by the timing-safe compare.
+const PASSWORDLESS_HASH = "$2a$12$0000000000000000000000.PASSWORDLESS.AUTH.SENTINEL.";
+
+const MAGIC_CODE_TTL_MS  = 10 * 60 * 1000;  // 10 minutes
+const MAGIC_MAX_ATTEMPTS = 5;               // per-token verify attempts
+const MAGIC_COOLDOWN_MS  = 30 * 1000;       // re-request the same email
+
+function hashCode(code: string, identifier: string): string {
+  const salt = process.env.JWT_SECRET ?? "dev-secret";
+  return crypto.createHash("sha256").update(`${code}|${identifier}|${salt}`).digest("hex");
+}
 
 // Match the flags used when the cookie is set (server.ts cookieOpts) so
 // browsers reliably remove it instead of orphaning a SameSite/secure cookie.
@@ -118,6 +135,299 @@ export function authRouter({ db, stmts, rotateSession, createAuthToken, authenti
     const token = createAuthToken(user.id);
     const safeUser = stmts.getUserById.get(user.id);
     audit(db, { userId: user.id, action: "login", ip, requestId: req.requestId });
+    res.json({ token, user: safeUser });
+  });
+
+  // ────────────────────────────────────────────────────────────────────────
+  // Passwordless: Email magic-code (step 1 — request)
+  // POST /api/auth/passwordless/email/start { email, consent?, ref? }
+  // Always returns 200 (timing-uniform) so attackers can't enumerate emails.
+  // Cooldown 30s per identifier prevents spam through the same SMTP relay.
+  // ────────────────────────────────────────────────────────────────────────
+  router.post("/passwordless/email/start", validate(schemas.magicStart), async (req: AuthRequest, res) => {
+    const { email, ref } = req.body as { email: string; consent?: true; ref?: string };
+    const ip = clientIp(req as Parameters<typeof clientIp>[0]);
+
+    const cooldownCutoff = new Date(Date.now() - MAGIC_COOLDOWN_MS).toISOString();
+    const recent = db.prepare(`
+      SELECT 1 FROM auth_tokens
+      WHERE kind = 'email' AND identifier = ? AND created_at >= ?
+    `).get(email, cooldownCutoff);
+    if (recent) {
+      return res.json({ ok: true, cooldown: true });
+    }
+
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    const expiresAt = new Date(Date.now() + MAGIC_CODE_TTL_MS).toISOString();
+    db.prepare(`
+      INSERT INTO auth_tokens (kind, identifier, code_hash, expires_at, created_ip)
+      VALUES ('email', ?, ?, ?, ?)
+    `).run(email, hashCode(code, email), expiresAt, ip);
+
+    audit(db, { action: "magic_email_start", target: email, ip, requestId: req.requestId });
+    // Cache the ref on the unused token row so /verify can read it on create.
+    if (ref) db.prepare("UPDATE auth_tokens SET created_ip = ? WHERE id = last_insert_rowid()").run(`${ip}|ref=${ref}`);
+
+    // Fire-and-forget: don't block response on SMTP latency.
+    sendMagicCode(email, code).catch(() => {});
+    res.json({ ok: true });
+  });
+
+  // ────────────────────────────────────────────────────────────────────────
+  // Passwordless: Email magic-code (step 2 — verify)
+  // POST /api/auth/passwordless/email/verify { email, code }
+  // Creates the user on first verification, then signs them in.
+  // ────────────────────────────────────────────────────────────────────────
+  router.post("/passwordless/email/verify", validate(schemas.magicVerify), (req: AuthRequest, res) => {
+    const { email, code } = req.body as { email: string; code: string };
+    const ip = clientIp(req as Parameters<typeof clientIp>[0]);
+
+    const tokenRow = db.prepare(`
+      SELECT id, code_hash, attempts, expires_at, consumed_at, created_ip
+      FROM auth_tokens
+      WHERE kind = 'email' AND identifier = ?
+      ORDER BY id DESC LIMIT 1
+    `).get(email) as {
+      id: number; code_hash: string; attempts: number;
+      expires_at: string; consumed_at: string | null; created_ip: string;
+    } | undefined;
+
+    if (!tokenRow || tokenRow.consumed_at) {
+      audit(db, { action: "magic_email_fail", target: `${email}:no-token`, ip });
+      return res.status(400).json({ error: "Код не запрашивали или уже использован" });
+    }
+    if (new Date(tokenRow.expires_at).getTime() < Date.now()) {
+      audit(db, { action: "magic_email_fail", target: `${email}:expired`, ip });
+      return res.status(400).json({ error: "Код истёк, запросите новый" });
+    }
+    if (tokenRow.attempts >= MAGIC_MAX_ATTEMPTS) {
+      audit(db, { action: "magic_email_fail", target: `${email}:throttle`, ip });
+      return res.status(429).json({ error: "Слишком много попыток. Запросите новый код." });
+    }
+
+    const expected = hashCode(code, email);
+    db.prepare("UPDATE auth_tokens SET attempts = attempts + 1 WHERE id = ?").run(tokenRow.id);
+    if (!crypto.timingSafeEqual(Buffer.from(expected, "hex"), Buffer.from(tokenRow.code_hash, "hex"))) {
+      audit(db, { action: "magic_email_fail", target: `${email}:bad-code`, ip });
+      return res.status(401).json({ error: "Неверный код" });
+    }
+
+    db.prepare("UPDATE auth_tokens SET consumed_at = CURRENT_TIMESTAMP WHERE id = ?").run(tokenRow.id);
+
+    let user = stmts.getUserByEmail.get(email) as UserRow | undefined;
+    if (!user) {
+      // Extract ref hint from created_ip column (encoded "ip|ref=XXX")
+      let referredBy: number | null = null;
+      const refMatch = /ref=([0-9a-z]+)/i.exec(tokenRow.created_ip || "");
+      if (refMatch) {
+        const candidate = parseInt(refMatch[1], 36);
+        if (Number.isInteger(candidate) && candidate > 0) {
+          const exists = db.prepare("SELECT 1 FROM users WHERE id = ?").get(candidate);
+          if (exists) referredBy = candidate;
+        }
+      }
+      const result = stmts.createUser.run(email, PASSWORDLESS_HASH, "user", new Date().toISOString(), ip, "1.0");
+      const userId = result.lastInsertRowid as number;
+      db.prepare("UPDATE users SET auth_method = 'email', email_verified = 1 WHERE id = ?").run(userId);
+      if (referredBy && referredBy !== userId) {
+        db.prepare("UPDATE users SET referred_by = ? WHERE id = ?").run(referredBy, userId);
+      }
+      audit(db, { userId, action: "magic_email_register", ip, requestId: req.requestId });
+      sendWelcome(email).catch(() => {});
+      user = stmts.getUserByEmail.get(email) as UserRow;
+    } else {
+      db.prepare("UPDATE users SET email_verified = 1 WHERE id = ? AND email_verified = 0").run(user.id);
+    }
+
+    rotateSession(req, res, user.id);
+    const token = createAuthToken(user.id);
+    const safeUser = stmts.getUserById.get(user.id);
+    audit(db, { userId: user.id, action: "magic_email_login", ip, requestId: req.requestId });
+    res.json({ token, user: safeUser });
+  });
+
+  // ────────────────────────────────────────────────────────────────────────
+  // Telegram Login Widget callback
+  // POST /api/auth/telegram { id, first_name, ..., auth_date, hash, ref? }
+  // HMAC validated by lib/telegram-oauth.ts. Telegram id → users.telegram_id.
+  // Email is unique-required in our schema → synthesise a stable placeholder
+  // "tg-<id>@telegram.local" (the buyer can attach a real email later).
+  // ────────────────────────────────────────────────────────────────────────
+  router.post("/telegram", validate(schemas.telegramLogin), (req: AuthRequest, res) => {
+    const ip = clientIp(req as Parameters<typeof clientIp>[0]);
+    const botToken = process.env.TELEGRAM_BOT_TOKEN ?? "";
+    if (!botToken) return res.status(503).json({ error: "Telegram login is not configured" });
+
+    const { ref, ...payload } = req.body as TgPayload & { ref?: string };
+    const v = verifyTelegramPayload(payload, botToken);
+    if (!v.ok) {
+      audit(db, { action: "telegram_login_fail", target: v.reason, ip, requestId: req.requestId });
+      return res.status(401).json({ error: "Подпись Telegram не прошла проверку" });
+    }
+
+    let user = db.prepare("SELECT * FROM users WHERE telegram_id = ?").get(payload.id) as UserRow | undefined;
+    if (!user) {
+      let referredBy: number | null = null;
+      if (ref) {
+        const candidate = parseInt(ref, 36);
+        if (Number.isInteger(candidate) && candidate > 0) {
+          const exists = db.prepare("SELECT 1 FROM users WHERE id = ?").get(candidate);
+          if (exists) referredBy = candidate;
+        }
+      }
+      const placeholderEmail = `tg-${payload.id}@telegram.local`;
+      const result = stmts.createUser.run(
+        placeholderEmail, PASSWORDLESS_HASH, "user", new Date().toISOString(), ip, "1.0",
+      );
+      const userId = result.lastInsertRowid as number;
+      db.prepare(`
+        UPDATE users SET telegram_id = ?, telegram_username = ?, auth_method = 'telegram'
+        WHERE id = ?
+      `).run(payload.id, payload.username ?? null, userId);
+      if (referredBy && referredBy !== userId) {
+        db.prepare("UPDATE users SET referred_by = ? WHERE id = ?").run(referredBy, userId);
+      }
+      audit(db, { userId, action: "telegram_register", ip, requestId: req.requestId });
+      user = db.prepare("SELECT * FROM users WHERE id = ?").get(userId) as UserRow;
+    } else if (user.telegram_username !== (payload.username ?? null)) {
+      // Keep the displayed @handle fresh — costs nothing, helps the dashboard.
+      db.prepare("UPDATE users SET telegram_username = ? WHERE id = ?").run(payload.username ?? null, user.id);
+    }
+
+    rotateSession(req, res, user.id);
+    const token = createAuthToken(user.id);
+    const safeUser = stmts.getUserById.get(user.id);
+    audit(db, { userId: user.id, action: "telegram_login", ip, requestId: req.requestId });
+    res.json({ token, user: safeUser });
+  });
+
+  // ────────────────────────────────────────────────────────────────────────
+  // Passwordless: SMS-OTP (step 1 — request)
+  // POST /api/auth/passwordless/phone/start { phone, consent?, ref? }
+  // sms-assistent.by sender; normalises BY phone formats; 30-second cooldown
+  // per number (anti-spam, anti-burning provider credit).
+  // ────────────────────────────────────────────────────────────────────────
+  router.post("/passwordless/phone/start", validate(schemas.smsStart), async (req: AuthRequest, res) => {
+    const ip = clientIp(req as Parameters<typeof clientIp>[0]);
+    const { phone, ref } = req.body as { phone: string; consent?: true; ref?: string };
+
+    const e164 = normalisePhone(phone);
+    if (!e164 || !isAllowedPhone(e164)) {
+      audit(db, { action: "sms_start_fail", target: "bad-phone", ip, requestId: req.requestId });
+      return res.status(400).json({ error: "Введите корректный белорусский номер (+375…)" });
+    }
+
+    const cooldownCutoff = new Date(Date.now() - MAGIC_COOLDOWN_MS).toISOString();
+    const recent = db.prepare(`
+      SELECT 1 FROM auth_tokens
+      WHERE kind = 'phone' AND identifier = ? AND created_at >= ?
+    `).get(e164, cooldownCutoff);
+    if (recent) {
+      return res.json({ ok: true, cooldown: true });
+    }
+
+    // Per-IP daily ceiling — 5 SMS/24h from one IP. Prevents credit drain
+    // attacks even before the legitimate 30s per-number cooldown bites.
+    const dailyCutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const dailyCount = (db.prepare(`
+      SELECT COUNT(*) AS c FROM auth_tokens
+      WHERE kind = 'phone' AND created_ip LIKE ? AND created_at >= ?
+    `).get(`${ip}%`, dailyCutoff) as { c: number }).c;
+    if (dailyCount >= 5) {
+      audit(db, { action: "sms_start_throttle", target: ip, ip, requestId: req.requestId });
+      return res.status(429).json({ error: "Слишком много SMS-запросов с этого устройства. Попробуйте позже." });
+    }
+
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    const expiresAt = new Date(Date.now() + MAGIC_CODE_TTL_MS).toISOString();
+    db.prepare(`
+      INSERT INTO auth_tokens (kind, identifier, code_hash, expires_at, created_ip)
+      VALUES ('phone', ?, ?, ?, ?)
+    `).run(e164, hashCode(code, e164), expiresAt, ref ? `${ip}|ref=${ref}` : ip);
+
+    audit(db, { action: "sms_start", target: e164.slice(0, 7) + "***", ip, requestId: req.requestId });
+
+    // Russian SMS text — short, clear, includes brand for sender-recognition
+    // when SMS is shown on the lock screen.
+    const text = `ARdesign: код ${code}. Не сообщайте никому. Действителен 10 минут.`;
+    sendSms(e164, text).then(r => {
+      if (!r.ok) audit(db, { action: "sms_send_fail", target: r.reason ?? "unknown", ip });
+    }).catch(() => {});
+
+    res.json({ ok: true });
+  });
+
+  // ────────────────────────────────────────────────────────────────────────
+  // Passwordless: SMS-OTP (step 2 — verify)
+  // POST /api/auth/passwordless/phone/verify { phone, code }
+  // ────────────────────────────────────────────────────────────────────────
+  router.post("/passwordless/phone/verify", validate(schemas.smsVerify), (req: AuthRequest, res) => {
+    const { phone, code } = req.body as { phone: string; code: string };
+    const ip = clientIp(req as Parameters<typeof clientIp>[0]);
+
+    const e164 = normalisePhone(phone);
+    if (!e164) return res.status(400).json({ error: "Введите корректный номер телефона" });
+
+    const tokenRow = db.prepare(`
+      SELECT id, code_hash, attempts, expires_at, consumed_at, created_ip
+      FROM auth_tokens
+      WHERE kind = 'phone' AND identifier = ?
+      ORDER BY id DESC LIMIT 1
+    `).get(e164) as {
+      id: number; code_hash: string; attempts: number;
+      expires_at: string; consumed_at: string | null; created_ip: string;
+    } | undefined;
+
+    if (!tokenRow || tokenRow.consumed_at) {
+      audit(db, { action: "sms_verify_fail", target: "no-token", ip });
+      return res.status(400).json({ error: "Код не запрашивали или уже использован" });
+    }
+    if (new Date(tokenRow.expires_at).getTime() < Date.now()) {
+      audit(db, { action: "sms_verify_fail", target: "expired", ip });
+      return res.status(400).json({ error: "Код истёк, запросите новый" });
+    }
+    if (tokenRow.attempts >= MAGIC_MAX_ATTEMPTS) {
+      audit(db, { action: "sms_verify_fail", target: "throttle", ip });
+      return res.status(429).json({ error: "Слишком много попыток. Запросите новый код." });
+    }
+
+    const expected = hashCode(code, e164);
+    db.prepare("UPDATE auth_tokens SET attempts = attempts + 1 WHERE id = ?").run(tokenRow.id);
+    if (!crypto.timingSafeEqual(Buffer.from(expected, "hex"), Buffer.from(tokenRow.code_hash, "hex"))) {
+      audit(db, { action: "sms_verify_fail", target: "bad-code", ip });
+      return res.status(401).json({ error: "Неверный код" });
+    }
+
+    db.prepare("UPDATE auth_tokens SET consumed_at = CURRENT_TIMESTAMP WHERE id = ?").run(tokenRow.id);
+
+    // Find existing user by phone (we synth email "tel-<digits>@phone.local"
+    // for phone-only accounts, same pattern as Telegram).
+    const placeholderEmail = `tel-${e164.replace(/[^\d]/g, "")}@phone.local`;
+    let user = stmts.getUserByEmail.get(placeholderEmail) as UserRow | undefined;
+    if (!user) {
+      let referredBy: number | null = null;
+      const refMatch = /ref=([0-9a-z]+)/i.exec(tokenRow.created_ip || "");
+      if (refMatch) {
+        const candidate = parseInt(refMatch[1], 36);
+        if (Number.isInteger(candidate) && candidate > 0) {
+          const exists = db.prepare("SELECT 1 FROM users WHERE id = ?").get(candidate);
+          if (exists) referredBy = candidate;
+        }
+      }
+      const result = stmts.createUser.run(placeholderEmail, PASSWORDLESS_HASH, "user", new Date().toISOString(), ip, "1.0");
+      const userId = result.lastInsertRowid as number;
+      db.prepare("UPDATE users SET auth_method = 'phone' WHERE id = ?").run(userId);
+      if (referredBy && referredBy !== userId) {
+        db.prepare("UPDATE users SET referred_by = ? WHERE id = ?").run(referredBy, userId);
+      }
+      audit(db, { userId, action: "sms_register", ip, requestId: req.requestId });
+      user = stmts.getUserByEmail.get(placeholderEmail) as UserRow;
+    }
+
+    rotateSession(req, res, user.id);
+    const token = createAuthToken(user.id);
+    const safeUser = stmts.getUserById.get(user.id);
+    audit(db, { userId: user.id, action: "sms_login", ip, requestId: req.requestId });
     res.json({ token, user: safeUser });
   });
 

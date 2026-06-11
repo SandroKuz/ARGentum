@@ -4,6 +4,7 @@ import { metrica, initMetrica } from "./lib/metrica";
 import { getConsent } from "./components/CookieBanner";
 import { SessionContext, useSessionProvider } from "./hooks/useSession";
 import { useTheme } from "./hooks/useTheme";
+import { useRoomsSync } from "./hooks/useRoomsSync";
 import { LocaleContext, createLocaleState } from "./hooks/useLocale";
 import { PwaPrompt } from "./components/PwaPrompt";
 import { CookieBanner } from "./components/CookieBanner";
@@ -41,6 +42,8 @@ const BusinessPage        = lazy(() => import("./pages/BusinessPage").then(m => 
 const AdminPage           = lazy(() => import("./pages/AdminPage").then(m => ({ default: m.AdminPage })));
 const ReferralsPage       = lazy(() => import("./pages/ReferralsPage").then(m => ({ default: m.ReferralsPage })));
 const ImportPage          = lazy(() => import("./pages/ImportPage").then(m => ({ default: m.ImportPage })));
+const RoomsPage           = lazy(() => import("./pages/RoomsPage").then(m => ({ default: m.RoomsPage })));
+const RoomDetailPage      = lazy(() => import("./pages/RoomDetailPage").then(m => ({ default: m.RoomDetailPage })));
 const ArHistoryPage       = lazy(() => import("./pages/ArHistoryPage").then(m => ({ default: m.ArHistoryPage })));
 const LogoPreviewPage     = lazy(() => import("./pages/LogoPreviewPage").then(m => ({ default: m.LogoPreviewPage })));
 
@@ -62,6 +65,9 @@ export default function App() {
   const session = useSessionProvider();
   const locale = createLocaleState();
   useTheme();
+  // Bridge localStorage rooms ↔ /api/rooms whenever the user signs in. Mounted
+  // once at App-level so multiple <useRooms> consumers don't fight.
+  useRoomsSync({ user: session.user, loading: session.loading });
 
   const [searchOpen, setSearchOpen] = useState(false);
   // Stable identities → BottomNav + GlobalSearch don't re-attach effects on every parent render
@@ -121,6 +127,8 @@ export default function App() {
           <Route path="/settings"                element={<SettingsPage />} />
           <Route path="/onboarding"              element={<OnboardingPage />} />
 
+          <Route path="/rooms"                   element={<RoomsPage />} />
+          <Route path="/rooms/:id"               element={<RoomDetailPage />} />
           <Route path="/ar-history"              element={<ArHistoryPage />} />
           <Route path="/referrals"               element={<ReferralsPage />} />
           <Route path="/import"                  element={<ImportPage />} />

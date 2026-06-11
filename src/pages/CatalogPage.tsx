@@ -88,10 +88,11 @@ export function CatalogPage() {
   return (
     <div className="catalog-v3">
       <MetaTags
-        title={title}
+        title={`${title} — примерь в AR | ARdesign`}
         description={city
-          ? `${title} с доставкой по ${city.region}. Примерьте у себя дома до покупки.`
-          : `${title} — примерьте у себя дома до покупки.`}
+          ? `${title} с доставкой по ${city.region}. Примерьте у себя дома до покупки — без приложений, прямо в браузере.`
+          : `${title} — примерьте у себя дома до покупки. WebAR-каталог, без приложений.`}
+        image="https://ardesign.by/og-image.svg"
         url={city ? `https://ardesign.by/c/${city.slug}/doors/${category}` : `https://ardesign.by/doors/${category}`}
         jsonLd={city ? {
           "@context": "https://schema.org", "@type": "ItemList", name: title,
@@ -167,21 +168,19 @@ export function CatalogPage() {
                     className="cx-card-img"
                     aspect="4 / 5"
                   />
-                  {/* "AR" badge removed — master-prompt: buyer never sees the
-                      tech name of the feature. Tap on the card already implies
-                      try-on; the badge was visual noise. Photo fallback now
-                      uses the category's Unsplash hero (was a door silhouette,
-                      wrong for furniture / decor / lighting categories). */}
+                  {/* Bottom gradient overlay with name — Pinterest pattern.
+                      Reads as editorial moodboard, not a checkout grid. */}
+                  <span className="cx-card-veil" aria-hidden />
+                  <span className="cx-card-name-overlay">{p.name}</span>
                 </Link>
 
                 <WishlistBtn productId={p.id} className="cx-wishlist" />
 
-                <div className="cx-card-info">
-                  <Link to={`/model/${p.id}`} className="cx-card-name">{p.name}</Link>
-                  <Link to={`/model/${p.id}`} className="cx-card-ar-cta">
-                    Примерить у себя
-                  </Link>
-                </div>
+                <Link to={`/model/${p.id}?ar=1`} className="cx-card-cta-floating" aria-label={`Примерить «${p.name}» у себя`}>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M5 12h14M12 5l7 7-7 7" />
+                  </svg>
+                </Link>
               </article>
             ))}
           </div>

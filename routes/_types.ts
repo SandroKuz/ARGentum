@@ -10,6 +10,10 @@ export interface UserRow {
   id: number; email: string; password_hash: string;
   role: "user" | "seller" | "admin"; plan: "free" | "pro";
   plan_ends_at: string | null; ar_credits: number; created_at: string;
+  telegram_id?: number | null;
+  telegram_username?: string | null;
+  auth_method?: "password" | "telegram" | "email" | "phone" | null;
+  email_verified?: number;
 }
 export interface SafeUserRow {
   id: number; email: string; role: string; plan: string;

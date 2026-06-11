@@ -6,6 +6,7 @@ import {
   TOTAL_CATEGORIES,
   type CategoryArt,
 } from "../lib/category-art";
+import { ProgressRing } from "./ProgressRing";
 
 /**
  * CategoryCarousel — TOONHUB-style 3D category carousel.
@@ -80,7 +81,6 @@ export function CategoryCarousel() {
 
   const cur = ITEMS[active];
   const triedCount = tried.size;
-  const allDone = triedCount >= TOTAL_CATEGORIES;
 
   return (
     <section
@@ -98,6 +98,16 @@ export function CategoryCarousel() {
 
       {/* Brand mark, top-left. */}
       <p className="cc-brand">КАТАЛОГ</p>
+
+      {/* Quest progress ring — показывается ТОЛЬКО когда уже есть прогресс.
+          Founder field-test: 0/6 для новичка демотивирует. Пустое кольцо =
+          сигнал «у тебя ничего нет» вместо «попробуй». Когда triedCount === 0,
+          скрываем ring; первая успешная примерка → ring появляется с pulse. */}
+      {triedCount > 0 && (
+        <div className="cc-progress">
+          <ProgressRing value={triedCount} total={TOTAL_CATEGORIES} size={64} caption="примерено" />
+        </div>
+      )}
 
       {/* The carousel stage. */}
       <div className="cc-stage" aria-live="polite">
@@ -117,6 +127,7 @@ export function CategoryCarousel() {
                 alt={c.label}
                 draggable={false}
                 loading={role === "center" || role === "left" || role === "right" ? "eager" : "lazy"}
+                onError={(e) => { e.currentTarget.style.visibility = "hidden"; }}
               />
               {tried.has(c.slug) && (
                 <span className="cc-tried-mark" aria-label="Уже примерил">
@@ -134,18 +145,6 @@ export function CategoryCarousel() {
       <div className="cc-bottom-left">
         <p className="cc-title">{cur.label}</p>
         <p className="cc-sub">{cur.sub}</p>
-        {triedCount > 0 && (
-          <div className="cc-streak" aria-live="polite">
-            <span className="cc-streak-dots">
-              {ITEMS.map(c => (
-                <span key={c.slug} className={`cc-streak-dot ${tried.has(c.slug) ? "cc-streak-dot--on" : ""}`} />
-              ))}
-            </span>
-            <span className="cc-streak-text">
-              {allDone ? "Все примерил" : `Примерено: ${triedCount} из ${TOTAL_CATEGORIES}`}
-            </span>
-          </div>
-        )}
         <div className="cc-nav">
           <button className="cc-nav-btn" onClick={() => navigate("prev")} aria-label="Предыдущая категория">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">

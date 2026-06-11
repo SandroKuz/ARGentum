@@ -25,6 +25,11 @@ import { ModelHeader } from "../components/ModelViewer/ModelHeader";
 import { ModelSheet } from "../components/ModelViewer/ModelSheet";
 import { ArPlacedBar } from "../components/ModelViewer/ArPlacedBar";
 import { CategoryNextNudge } from "../components/CategoryNextNudge";
+import { SuitsYourInterior } from "../components/SuitsYourInterior";
+import { SaveToRoomBtn } from "../components/SaveToRoomBtn";
+import { AchievementToast } from "../components/AchievementToast";
+import { AchievementRibbon } from "../components/AchievementRibbon";
+import { popNewlyEarned, type Badge } from "../lib/achievements";
 import { artForCategory, markCategoryTried } from "../lib/category-art";
 import { formatPrice } from "../lib/utils";
 import type { ModelViewerElement } from "@google/model-viewer";
@@ -34,7 +39,7 @@ import "@google/model-viewer";
 // Visible build stamp so we can confirm from the phone WHICH build is running
 // on the product page (the /ar-test BUILD_TAG only covers that page). Shown in
 // the AR-fallback diagnostic line. Must match ArTestPage BUILD_TAG per deploy.
-const PAGE_BUILD = "ar-mv-50";
+const PAGE_BUILD = "ar-mv-51";
 
 // nginx serves /models/*.glb with `Cache-Control: public, immutable` for 30d,
 // so when a model file's CONTENT changes at the same URL, devices that cached
@@ -99,7 +104,12 @@ function PhotoHero({
         )}
       </button>
       <div className="ph-photo-wrap">
-        <img src={photo} alt={product.name} className="ph-photo" />
+        <img
+          src={photo}
+          alt={product.name}
+          className="ph-photo"
+          onError={(e) => { e.currentTarget.style.visibility = "hidden"; }}
+        />
       </div>
       <div className="ph-info">
         <h1 className="ph-name">{product.name}</h1>
@@ -110,6 +120,12 @@ function PhotoHero({
           </svg>
           Примерить у себя
         </button>
+        {/* Secondary actions — reachable WITHOUT going through AR. On Scene
+            Viewer devices the post-AR section never fires (Google's app doesn't
+            emit model-viewer ar-status), so "В комнату" must live here too. */}
+        <div className="ph-actions">
+          <SaveToRoomBtn productId={product.id} productName={product.name} />
+        </div>
       </div>
     </div>
   );
@@ -228,8 +244,19 @@ export function ModelPage() {
 
   // Stamp the category into the "tried" streak the moment AR actually places.
   // Drives the gamified next-category nudge — buyer-visible reward for trying.
+  // Then check if the new tried-count crossed an achievement threshold; if so,
+  // pop the badge toast exactly once per badge (popNewlyEarned manages the seen
+  // set in localStorage so reloads don't re-fire).
+  const [newBadge, setNewBadge] = useState<Badge | null>(null);
   useEffect(() => {
-    if (arWasPlaced && product?.category) markCategoryTried(product.category);
+    if (!arWasPlaced || !product?.category) return;
+    markCategoryTried(product.category);
+    // Defer one tick so popNewlyEarned reads the freshly-written streak.
+    const id = window.setTimeout(() => {
+      const fresh = popNewlyEarned();
+      if (fresh) setNewBadge(fresh);
+    }, 50);
+    return () => window.clearTimeout(id);
   }, [arWasPlaced, product?.category]);
 
   // Auto-start AR if ?ar=1 — only once the model is actually loaded and AR is
@@ -513,13 +540,33 @@ export function ModelPage() {
               metrica.share(channel) so we know which channels actually drive
               virality (vs generic navigator.share which is opaque). */}
           <SocialShareMenu productName={product.name} productId={product.id} />
+          {/* Save to a named room — Pinterest pattern, drives return visits
+              and turns the catalog into a moodboard composer. */}
+          <SaveToRoomBtn productId={product.id} productName={product.name} />
         </div>
       )}
+
+      {/* "Подходит к твоему интерьеру" — Master-Prompt 2 priority #3.
+          Shown on the product page whenever NOT in AR — not gated on
+          arWasPlaced, because Scene Viewer (the founder's Xiaomi path) never
+          flips that flag, so recommendations would otherwise never appear. */}
+      {!inAr && (
+        <SuitsYourInterior products={similarProducts} categoryHint={product.category} />
+      )}
+
+      {/* Achievements ribbon — Master-Prompt 2 priority #4. Three pills
+          (earned + locked) so the buyer always knows the next milestone. */}
+      {arWasPlaced && !inAr && <AchievementRibbon />}
 
       {/* Game-style "what's next?" — visible only after a real AR placement.
           Streak dots + next-category card make the catalog feel like a small
           quest the buyer wants to finish (and come back to). */}
       <CategoryNextNudge currentCategory={product.category} visible={arWasPlaced && !inAr} />
+
+      {/* One-shot unlock toast — fires the moment a new badge crosses its
+          streak threshold. popNewlyEarned() ensures each badge fires once
+          for the buyer's lifetime on this device. */}
+      <AchievementToast badge={newBadge} onDismiss={() => setNewBadge(null)} />
 
       {!inAr && showBeforeAfter && (
         <div className="model-ba-wrap">

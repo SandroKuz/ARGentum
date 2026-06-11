@@ -31,6 +31,7 @@ import { importRouter }    from "./routes/import.js";
 import { pushRouter }      from "./routes/push.js";
 import { inquiryRouter }   from "./routes/inquiries.js";
 import { arHistoryRouter }  from "./routes/arHistory.js";
+import { roomsRouter }      from "./routes/rooms.js";
 import { startAgents }      from "./lib/agents.js";
 import type { SafeUserRow, JwtPayload, AuthRequest } from "./routes/_types.js";
 
@@ -604,15 +605,23 @@ async function startServer() {
         // Dev: Vite HMR requires 'unsafe-inline' for injected bootstrap scripts
         scriptSrc:   ["'self'", "'wasm-unsafe-eval'", "unpkg.com", "cdn.jsdelivr.net",
                       ...(!isProd ? ["'unsafe-inline'"] : [])],
-        styleSrc:    ["'self'", "'unsafe-inline'"],
+        // fonts.googleapis.com — stylesheet for Outfit/Inter/Anton (loaded
+        // from <link rel="stylesheet"> in index.html). Without this the page
+        // falls back to the system sans-serif and the brutalist hero/ghost
+        // type renders wrong.
+        styleSrc:    ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+        // images.unsplash.com — category artwork (carousel, catalog cards,
+        // wishlist fallbacks, next-nudge). Centralised in src/lib/category-art.ts.
         imgSrc:      ["'self'", "data:", "blob:", "*.ardesign.by", "*.r2.dev",
-                      "assets.meshy.ai", "cdn.meshy.ai", "*.cloudflare.com"],
+                      "assets.meshy.ai", "cdn.meshy.ai", "*.cloudflare.com",
+                      "https://images.unsplash.com"],
         // Meshy GLB models + R2 objects loaded by model-viewer
         connectSrc:  ["'self'", "blob:", "https://api.meshy.ai",
                       "https://*.r2.dev", "https://*.r2.cloudflarestorage.com",
                       "https://generativelanguage.googleapis.com",
                       ...(!isProd ? ["ws://localhost:*", "wss://localhost:*"] : ["wss://*.ardesign.by"])],
-        fontSrc:     ["'self'", "data:"],
+        // fonts.gstatic.com — actual .woff2 binaries for Google Fonts.
+        fontSrc:     ["'self'", "data:", "https://fonts.gstatic.com"],
         objectSrc:   ["'none'"],
         mediaSrc:    ["'self'", "blob:"],
         workerSrc:   ["'self'", "blob:"],
@@ -761,6 +770,7 @@ async function startServer() {
   app.use("/api/push",      pushRouter(deps));
   app.use("/api/inquiries",   inquiryRouter(deps));
   app.use("/api/ar-history",  arHistoryRouter(deps));
+  app.use("/api/rooms",       roomsRouter(deps));
 
   // ── Health endpoint ──────────────────────────────────────────────────────
   // Contract (matches tests/e2e/api.spec.ts): { ok: boolean, uptime: number, ... }
@@ -841,6 +851,43 @@ async function startServer() {
     res.type("image/svg+xml")
       .setHeader("Cache-Control", "public, max-age=3600, stale-while-revalidate=86400")
       .send(svg);
+  });
+
+  // ── Branded share-card (JPEG) — для Telegram/VK/WhatsApp/Twitter OG ─────
+  // SVG в OG ненадёжен (некоторые клиенты показывают серый квадрат), JPEG
+  // работает везде. Композитим sharp'ом: photo+veil+brand+text. Кэш 1 час.
+  app.get("/og/product/:id.jpg", async (req, res) => {
+    const id = parseInt(req.params.id, 10);
+    if (!Number.isInteger(id) || id <= 0) return res.status(400).end();
+    const p = db.prepare(`
+      SELECT p.name, p.price, p.category, p.thumbnail_url,
+             m.name AS manufacturer_name
+      FROM products p
+      LEFT JOIN manufacturers m ON m.id = p.manufacturer_id
+      WHERE p.id = ? AND p.is_active = 1
+    `).get(id) as { name: string; price: number; category: string; thumbnail_url: string | null; manufacturer_name: string | null } | undefined;
+    if (!p) return res.status(404).end();
+
+    try {
+      const { buildShareCard } = await import("./lib/og-card.js");
+      const path = await import("path");
+      const publicDir = path.join(process.cwd(), "public");
+      const jpeg = await buildShareCard({
+        productId: id,
+        productName: p.name,
+        price: p.price,
+        manufacturer: p.manufacturer_name ?? undefined,
+        category: p.category,
+        thumbnailPath: p.thumbnail_url ?? undefined,
+        publicDir,
+      });
+      res.type("image/jpeg")
+        .setHeader("Cache-Control", "public, max-age=3600, stale-while-revalidate=86400")
+        .send(jpeg);
+    } catch (e) {
+      console.error("[og-card] generation failed:", (e as Error).message);
+      res.status(500).end();
+    }
   });
 
   // ── SEO: dynamic sitemap.xml from active products ───────────────────────
@@ -1114,7 +1161,9 @@ document.getElementById("f").addEventListener("submit",async e=>{
 
       const title = `${esc(p.name)} — примерить в AR | ARdesign`;
       const desc  = `Примерьте «${esc(p.name)}» в дополненной реальности прямо в браузере — без приложения. Реальный размер в вашем интерьере до покупки. ARdesign, Беларусь.`;
-      const img   = p.thumbnail_url ? esc(p.thumbnail_url) : `${APP_URL}/og/product/${p.id}.svg`;
+      // Branded JPEG card гарантированно рендерится во всех соц-сетях
+      // (raw thumbnail без бренда теряет ассоциацию с ARdesign).
+      const img   = `${APP_URL}/og/product/${p.id}.jpg`;
       const canon = `${APP_URL}/model/${p.id}`;
       const jsonld = JSON.stringify({
         "@context": "https://schema.org",

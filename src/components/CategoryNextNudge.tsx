@@ -6,6 +6,7 @@ import {
   markCategoryTried as _markCategoryTried,
   TOTAL_CATEGORIES,
 } from "../lib/category-art";
+import { ProgressRing } from "./ProgressRing";
 
 // Re-exported so existing call sites (ModelPage) keep working unchanged.
 export const markCategoryTried = _markCategoryTried;
@@ -59,16 +60,8 @@ export function CategoryNextNudge({ currentCategory, visible }: Props) {
 
   return (
     <section className="cnn" aria-label="Что дальше">
-      <div className="cnn-streak" aria-hidden>
-        <div className="cnn-streak-dots">
-          {CATEGORY_ART.map(c => (
-            <span
-              key={c.slug}
-              className={`cnn-dot ${tried.has(c.slug) ? "cnn-dot--on" : ""}`}
-              title={c.label}
-            />
-          ))}
-        </div>
+      <div className="cnn-streak">
+        <ProgressRing value={triedCount} total={TOTAL_CATEGORIES} size={56} />
         <p className="cnn-streak-text">
           {allDone
             ? <>Ты примерил <strong>все категории</strong>. Чемпион.</>
@@ -81,7 +74,13 @@ export function CategoryNextNudge({ currentCategory, visible }: Props) {
         className="cnn-card"
         style={{ backgroundColor: next.bg }}
       >
-        <img src={next.card} alt={next.label} className="cnn-photo" loading="lazy" />
+        <img
+          src={next.card}
+          alt={next.label}
+          className="cnn-photo"
+          loading="lazy"
+          onError={(e) => { e.currentTarget.style.visibility = "hidden"; }}
+        />
         <div className="cnn-body">
           <p className="cnn-eyebrow">{allDone ? "Ещё раунд" : "Что дальше?"}</p>
           <p className="cnn-title">{next.label}</p>

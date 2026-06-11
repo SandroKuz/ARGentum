@@ -8,6 +8,10 @@ import { getTrendingProducts } from "../lib/api";
 import { Logo } from "../components/Logo";
 import { MetaTags } from "../components/MetaTags";
 import { ParticleField } from "../components/ParticleField";
+import { HeroCinemaBg } from "../components/HeroCinemaBg";
+import { VideoTestimonials } from "../components/VideoTestimonials";
+import { SocialProofWall } from "../components/SocialProofWall";
+import { BusinessLeadForm } from "../components/BusinessLeadForm";
 import type { Product } from "../types";
 
 /* ────────────────────────────────────────────────────────────────────────
@@ -66,13 +70,6 @@ const IconArrowDown = ({ s }: IconProps) => (
   <svg {...stroke(s)}><path d="M12 5v14M6 13l6 6 6-6" /></svg>
 );
 
-const BENEFITS: { stat?: string; title: string; sub: string; photo?: string; tone: string }[] = [
-  { stat: "75%",    title: "хотят примерить до покупки", sub: "таков спрос в 2026-м",       tone: "#2563eb" },
-  { stat: "0",      title: "приложений — работает прямо в браузере", sub: "наведи камеру телефона", tone: "#f97316" },
-  {                 title: "Видишь предмет у себя",      sub: "ещё до оплаты",              tone: "#16a34a" },
-  { stat: "∞",      title: "примерок без лимита",        sub: "цвет · размер · место",      tone: "#9333ea" },
-];
-
 const PAIN_POINTS = [
   { Icon: IconPalette, pain: "Взяли не тот цвет?",        fix: "Видите цвет в своём интерьере ещё до покупки" },
   { Icon: IconRuler,   pain: "Не вписалось по размеру?",  fix: "AR показывает точные габариты прямо в комнате" },
@@ -83,14 +80,6 @@ const STEPS = [
   { num: "01", Icon: IconCube,   title: "Выберите предмет", desc: "Двери, мебель, свет, экстерьер — или загрузите свой по фото" },
   { num: "02", Icon: IconScan,   title: "Наведите камеру",  desc: "Укажите смартфоном на пол или стену в комнате" },
   { num: "03", Icon: IconCamera, title: "Смотрите и делитесь", desc: "Фотографируйте, сравнивайте, отправляйте близким" },
-];
-
-// `photo` — путь к реальному снимку клиента (положи в /public/photos/…).
-// Пока пусто → рендерится элегантный градиент-аватар с инициалом.
-const REVIEWS: { name: string; city: string; text: string; photo?: string; tone: string }[] = [
-  { name: "Марина К.",   city: "Минск",  tone: "#2563eb", text: "Боялась ошибиться с цветом. Примерила у себя в комнате — сразу поняла, подходит ли к интерьеру. Заказала и не пожалела." },
-  { name: "Алексей В.",  city: "Гродно", tone: "#f97316", text: "Удобно, что без приложения. Прямо с телефона посмотрел, как вещь встанет у меня в комнате. Решили за минуту." },
-  { name: "Светлана П.", city: "Брест",  tone: "#16a34a", text: "Скинула скриншот мужу — он тоже посмотрел. Выбрали вместе, не выходя из дома. Очень практично." },
 ];
 
 // Live hero carousel — real GLBs (decoder-free), proving "примерь любой предмет".
@@ -116,17 +105,6 @@ const Counter = React.memo(function Counter({ end, suffix = "" }: { end: number;
   return <>{count.toLocaleString("ru-RU")}{suffix}</>;
 });
 
-function Stars() {
-  return (
-    <span className="hx-stars" aria-label="5 из 5">
-      {[0,1,2,3,4].map(i => (
-        <svg key={i} width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-          <path d="m12 2 2.9 6.1 6.6.8-4.9 4.5 1.3 6.6L12 17.8 6.1 20l1.3-6.6L2.5 8.9l6.6-.8Z" />
-        </svg>
-      ))}
-    </span>
-  );
-}
 
 // Live activity notification — real data from /api/ar/recent
 interface ArRecentItem { product_name: string; category: string; minutes_ago: number; }
@@ -252,7 +230,9 @@ function HeroStage() {
   );
 }
 
-// ── Trending this week row ─────────────────────────────────────────────────
+// ── Trending this week — grid с фото-карточками ───────────────────────────
+// Founder field-test: список ссылок в строку никто не замечает. Превратили в
+// полноценную сетку (1→2→3 cols), фото-плитка во весь borderbox + overlay-name.
 function TrendingRow() {
   const { t } = useLocale();
   const [items, setItems] = useState<Product[]>([]);
@@ -266,15 +246,20 @@ function TrendingRow() {
         <h2 className="hx-trending-title">{t("home.trending_title")}</h2>
         <span className="hx-trending-sub">{t("home.trending_sub")}</span>
       </div>
-      <div className="hx-trending-scroll">
+      <div className="hx-trending-grid">
         {items.map(p => (
           <Link key={p.id} to={`/model/${p.id}`} className="hx-trending-card">
-            {p.thumbnail_url
-              ? <img src={p.thumbnail_url} alt={p.name} className="hx-trending-thumb" loading="lazy" />
-              : <div className="hx-trending-thumb hx-trending-thumb--ph" />}
-            <div className="hx-trending-meta">
-              <p className="hx-trending-name">{p.name}</p>
-              <p className="hx-trending-cta">Примерить у себя →</p>
+            <div className="hx-trending-media">
+              {p.thumbnail_url
+                ? <img src={p.thumbnail_url} alt={p.name} className="hx-trending-thumb" loading="lazy" />
+                : <div className="hx-trending-thumb hx-trending-thumb--ph" />}
+              <span className="hx-trending-veil" aria-hidden />
+              <span className="hx-trending-name">{p.name}</span>
+              <span className="hx-trending-cta" aria-hidden>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M5 12h14M12 5l7 7-7 7" />
+                </svg>
+              </span>
             </div>
           </Link>
         ))}
@@ -317,6 +302,8 @@ export function HomePage() {
       <MetaTags
         title="ARdesign — примерь интерьер в AR до покупки"
         description="Примерьте мебель, двери, освещение и любой предмет интерьера или экстерьера в своём пространстве через камеру телефона — без приложений, прямо в браузере."
+        url="https://ardesign.by/"
+        image="https://ardesign.by/og-image.svg"
         jsonLd={[
           {
             "@context": "https://schema.org",
@@ -342,8 +329,15 @@ export function HomePage() {
         ]}
       />
 
-      {/* ═══════════════ HERO — cinematic spatial showroom ═══════════════ */}
+      {/* ═══════════════ HERO — cinematic spatial showroom ═══════════════
+          Layered, back-to-front:
+            1. HeroCinemaBg  — cross-fading premium interior photos (master-prompt 2)
+            2. hx-hero-mesh / blob3 / grid-floor  — brand colour wash on top
+            3. ParticleField + grain  — kinetic noise so the photo doesn't feel flat
+            4. nav / copy / HeroStage  — content
+       */}
       <section className="hx-hero" ref={heroRef}>
+        <HeroCinemaBg />
         <div className="hx-hero-mesh" aria-hidden />
         <div className="hx-hero-blob3" aria-hidden />
         <div className="hx-grid-floor" aria-hidden />
@@ -352,6 +346,17 @@ export function HomePage() {
 
         <nav className="hx-nav">
           <Link to="/" className="hx-nav-logo"><Logo size={28} withText dark layout="horizontal" /></Link>
+
+          {/* Desktop-only menu (≥960px). Mobile сохраняет app-like flow:
+              avatar-chip справа + bottom-nav. Adaptive нужен потому что
+              B2B/инвестор открывает с десктопа и ждёт классическую шапку,
+              а покупатель — мобайл-пользователь без шапки. */}
+          <div className="hx-nav-menu" role="navigation" aria-label="Основная навигация">
+            <a href="#catalog" className="hx-nav-menu-link">Каталог</a>
+            <a href="#business" className="hx-nav-menu-link">Для бизнеса</a>
+            <Link to="/legal/contacts" className="hx-nav-menu-link">Контакты</Link>
+          </div>
+
           <div className="hx-nav-actions">
             {user ? (
               <>
@@ -359,10 +364,14 @@ export function HomePage() {
                 <button className="hx-nav-link" onClick={logout}>{t("nav.logout")}</button>
               </>
             ) : (
-              <>
-                <Link to="/login" className="hx-nav-link">{t("nav.login")}</Link>
-                <Link to="/register" className="hx-nav-pill">{t("nav.start_free")}</Link>
-              </>
+              // Buyer never sees signup CTA (master-prompt: «Регистрация только
+              // по инвайту для продавцов»). Login becomes a quiet round avatar
+              // chip — minimal, brand-coral, doesn't compete with the hero.
+              <Link to="/login" className="hx-nav-avatar" aria-label={t("nav.login")}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+                </svg>
+              </Link>
             )}
           </div>
         </nav>
@@ -378,13 +387,17 @@ export function HomePage() {
               Сначала примерь.<br /><em>Потом купи.</em>
             </h1>
             <p className="hx-subtitle">
-              Двери, диваны, шкафы — в твоей комнате до покупки.
+              Двери, мебель, свет — у тебя дома за 10 секунд.
             </p>
 
             <div className="hx-ctas">
-              {/* ONE primary CTA. The buyer lands on the 6-tile category
+              {/* ONE primary CTA. ▶ icon per master-prompt 2 — reads as
+                  "Launch" not "Submit". Buyer lands on the 6-tile category
                   hub via #catalog anchor → no detours. */}
               <a href="#catalog" className="hx-cta-primary">
+                <svg className="hx-cta-icon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+                  <path d="M8 5v14l11-7z" />
+                </svg>
                 Попробовать сейчас
               </a>
             </div>
@@ -411,31 +424,16 @@ export function HomePage() {
           first interaction IS the explanation. Path is now: hero → trending →
           categories → AR. Zero objection-handling. */}
 
-      {/* ═══════════════ BENEFITS — photo-ready lifestyle cards ═══════════════
-          Слоты под реальные «довольные лица» клиентов: задай `photo` в BENEFITS
-          (файл в /public/photos) → фото станет фоном, подпись ляжет поверх. */}
-      <section className="hx-benefits">
-        <div className="hx-benefits-grid">
-          {BENEFITS.map((b, i) => (
-            <article
-              key={i}
-              className={`hx-benefit ${b.photo ? "has-photo" : ""}`}
-              style={{ "--tone": b.tone, animationDelay: `${i * 70}ms` } as React.CSSProperties}
-            >
-              {b.photo && <img src={b.photo} alt="" className="hx-benefit-photo" loading="lazy" />}
-              <div className="hx-benefit-veil" aria-hidden />
-              <div className="hx-benefit-body">
-                {b.stat && <p className="hx-benefit-stat">{b.stat}</p>}
-                <p className="hx-benefit-title">{b.title}</p>
-                <p className="hx-benefit-sub">{b.sub}</p>
-              </div>
-            </article>
-          ))}
-        </div>
-      </section>
+      {/* BENEFITS stat band removed (founder field-test): "бесполезно".
+          Replaced by VideoTestimonials — короткие ролики довольных клиентов,
+          которые примерили у себя дома. Renders nothing until clips exist, so
+          no dead space on the page. */}
+      <VideoTestimonials />
 
       {/* ═══════════════ TRENDING ═══════════════ */}
       <TrendingRow />
+
+      {/* BEFORE / AFTER strip removed (founder field-test: "не смотрится"). */}
 
       {/* ═══════════════ CATEGORIES ═══════════════ */}
       <section className="hx-cats hx-cats--carousel" id="catalog">
@@ -449,32 +447,51 @@ export function HomePage() {
         <CategoryCarousel />
       </section>
 
-      {/* ═══════════════ STORIES / reviews — photo-ready ═══════════════ */}
-      <section className="hx-stories">
-        <header className="hx-sec-head">
-          <h2 className="hx-sec-title hx-sec-title--light">Истории покупателей</h2>
-          <p className="hx-sec-sub hx-sec-sub--light">Реальные решения, принятые дома, без поездок в салон</p>
-        </header>
-        <div className="hx-stories-scroll">
-          {REVIEWS.map((r, i) => (
-            <article key={i} className="hx-story">
-              <Stars />
-              <p className="hx-story-text">«{r.text}»</p>
-              <div className="hx-story-author">
-                {r.photo
-                  ? <img src={r.photo} alt={r.name} className="hx-story-photo" />
-                  : <span className="hx-story-mono" style={{ background: `linear-gradient(135deg, ${r.tone}, ${r.tone}99)` }}>{r.name[0]}</span>}
-                <span className="hx-story-name">{r.name}<em>{r.city}</em></span>
-              </div>
-            </article>
-          ))}
+      {/* ═══════════════ ЗАГРУЗИ СВОЁ ФОТО → 3D → AR ═══════════════
+          Hero-сила продукта: своё фото превращается в AR-модель. Ведёт на /try
+          (за регистрацией). Master-prompt: «загрузи фото — Meshy делает 3D». */}
+      <section className="tyo">
+        <div className="tyo-card">
+          <div className="tyo-body">
+            <p className="tyo-eyebrow">Нет в каталоге?</p>
+            <h2 className="tyo-title">Сфоткай — и примерь своё</h2>
+            <p className="tyo-sub">
+              Загрузи фото любого предмета — дверь, диван, лампу. Через минуту
+              он оживёт в 3D, и ты примеришь его у себя дома.
+            </p>
+            <Link to="/try" className="tyo-cta">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4 8h2.5l1.2-2h8.6l1.2 2H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z" /><circle cx="12" cy="13" r="3.2" />
+              </svg>
+              Загрузить фото
+            </Link>
+          </div>
+          <div className="tyo-art" aria-hidden>
+            <div className="tyo-art-photo" />
+            <div className="tyo-art-arrow">→</div>
+            <div className="tyo-art-cube">
+              <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 2.5 21 7v10l-9 4.5L3 17V7Z" /><path d="M3 7l9 4.5M21 7l-9 4.5M12 11.5V21.5" />
+              </svg>
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* SELLER CTA — hidden from buyers per master-prompt («Продавец видит
-          только свои товары/заявки/стату/оплату»; buyers must NEVER see
-          seller-targeted copy on the public homepage). Sellers come in via
-          invite-only flow → /register with code, not via homepage CTA. */}
+      {/* ═══════════════ SOCIAL PROOF — реальные истории (Master-Prompt 2) ═══════
+          Replaces the old templated "Истории покупателей" (Марина К. / Алексей В.
+          / Светлана П. — hardcoded). Now drop-in: probes /social-proof/{slug}-face.jpg
+          and only renders entries with real photos. Zero entries → "Будь первым"
+          CTA, never fake content. */}
+      <SocialProofWall />
+
+      {/* ═══════════════ B2B — лидген для подключения магазинов ═══════════════
+          Не противоречит master-prompt (регистрация продавца по инвайту):
+          форма НЕ создаёт seller-аккаунт. Это только сбор email в /api/leads
+          source=b2b-seller, дальше admin@ardesign.by вручную проверяет и
+          высылает инвайт. Покупатель скроллит дальше без шума, B2B-посетитель
+          и инвестор видят бизнес-track. */}
+      <BusinessLeadForm />
 
       {/* ═══════════════ FOOTER ═══════════════ */}
       <footer className="hx-footer">
@@ -485,16 +502,31 @@ export function HomePage() {
         <div className="hx-footer-links">
           <Link to="/legal/oferta">{t("footer.terms")}</Link>
           <Link to="/legal/privacy">{t("footer.privacy")}</Link>
+          <Link to="/legal/cookies">Cookie</Link>
           <Link to="/legal/refund">Возврат средств</Link>
           <Link to="/legal/seller-agreement">{t("footer.sellers")}</Link>
           <Link to="/business">Для магазинов</Link>
           <Link to="/login">{t("footer.login")}</Link>
         </div>
+        {/* Прямые контакты в подвал — мастер-промт «инвесторы и клиенты должны
+            видеть, что за сайтом стоят люди». Телефон-плейсхолдер убран:
+            фейк-номер вреднее отсутствия. Когда появится реальный — заменим. */}
+        <div className="hx-footer-contacts">
+          <a className="hx-footer-contact" href="mailto:support@ardesign.by">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22 6 12 13 2 6"/></svg>
+            support@ardesign.by
+          </a>
+          <a className="hx-footer-contact" href="https://t.me/ARdesign_by" target="_blank" rel="noopener noreferrer">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0Zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212-.07-.062-.174-.041-.249-.024-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635Z"/></svg>
+            t.me/ARdesign_by
+          </a>
+          <a className="hx-footer-contact" href="mailto:admin@ardesign.by">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4"/></svg>
+            Для магазинов: admin@ardesign.by
+          </a>
+        </div>
         <address className="hx-footer-legal">
-          ООО «АйСоур» · УНП 291943813 · г. Брест, Республика Беларусь<br />
-          <a href="mailto:support@ardesign.by">support@ardesign.by</a>
-          {" · "}
-          <a href="tel:+375000000000">+375 (00) 000-00-00</a>
+          ООО «АйСоур» · УНП 291943813 · г. Брест, Республика Беларусь
         </address>
         <p className="hx-footer-copy">&copy; 2026 ARdesign. {t("footer.rights")}<br />{t("footer.payments")}</p>
       </footer>
