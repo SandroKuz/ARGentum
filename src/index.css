@@ -7116,7 +7116,15 @@ h1, h2, h3, h4, h5 {
   text-decoration: none; position: relative; transition: background .15s, border-color .15s;
 }
 .cx-icon-btn:hover { background: rgba(255,255,255,.1); border-color: var(--hx-line-2); }
-.cx-title { font-family: var(--font-heading); font-size: clamp(17px, 4.6vw, 22px); font-weight: 700; letter-spacing: -.4px; text-align: center; color: var(--hx-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cx-title-wrap { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.cx-title { font-family: var(--font-heading); font-size: clamp(17px, 4.6vw, 22px); font-weight: 700; letter-spacing: -.4px; text-align: center; color: var(--hx-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+/* Breadcrumbs over the sticky header — only on city-scoped programmatic SEO
+   pages. Compact, low-contrast, mono-line; ellipsis stays on the H1 title. */
+.cx-breadcrumbs { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--hx-ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; line-height: 1; }
+.cx-breadcrumb-link { color: var(--hx-ink-3); text-decoration: none; transition: color .15s; }
+.cx-breadcrumb-link:hover { color: var(--hx-ink); }
+.cx-breadcrumb-sep { color: var(--hx-ink-3); opacity: .55; }
+.cx-breadcrumb-current { color: var(--hx-ink-2); font-weight: 500; }
 .cx-wishlist-badge { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--hx-amber-d); color: #1a1206; font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; border: 2px solid var(--hx-bg); }
 
 /* ── Streak chip — quest progress shown to returning buyers. ─────────── */
