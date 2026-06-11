@@ -82,11 +82,11 @@ export function BusinessPage() {
                 : "Свяжемся в течение 1 рабочего дня. Пришлём договор и пригласительный код для подключения каталога."}
             </p>
             <div className="biz-success-row">
-              <a href="https://t.me/ARdesign_by" target="_blank" rel="noopener noreferrer" className="biz-btn biz-btn-ghost">
+              <a href="https://t.me/Design_AR_bot" target="_blank" rel="noopener noreferrer" className="biz-btn biz-btn-ghost">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                   <path d="M9.78 18.65 10 14.83l7.04-6.39c.31-.28-.07-.42-.48-.17L7.74 13.9 3.64 12.6c-.88-.27-.89-.88.2-1.32l16.06-6.18c.73-.34 1.43.17 1.15 1.29l-2.74 12.92c-.19.91-.74 1.13-1.5.7L12.6 17.05l-1.99 1.93c-.23.23-.42.42-.83.42z" />
                 </svg>
-                Написать в Telegram
+                Написать боту в Telegram
               </a>
               <button className="biz-btn biz-btn-primary" onClick={() => navigate("/")}>
                 На главную
@@ -295,8 +295,8 @@ export function BusinessPage() {
                 </button>
 
                 <p className="biz-fine">
-                  Или напишите сразу в Telegram —{" "}
-                  <a href="https://t.me/ARdesign_by" target="_blank" rel="noopener noreferrer">@ARdesign_by</a>
+                  Или напишите сразу нашему боту —{" "}
+                  <a href="https://t.me/Design_AR_bot" target="_blank" rel="noopener noreferrer">@Design_AR_bot</a>
                 </p>
               </form>
             </div>

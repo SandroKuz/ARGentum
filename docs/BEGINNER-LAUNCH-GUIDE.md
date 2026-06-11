@@ -40,13 +40,13 @@ TELEGRAM_BOT_TOKEN=8245953053:<ТОКЕН_ОТ_BotFather>
 TELEGRAM_CHAT_ID=1004234099163
 
 # (опционально, для входа покупателей через Telegram-виджет)
-# VITE_TG_BOT_USERNAME=AR_design_bot
+# VITE_TG_BOT_USERNAME=Design_AR_bot   # РЕАЛЬНЫЙ username (после t.me/), НЕ display-name!
 ```
 
 **Где взять токен бота:**
 1. Открой Telegram → найди `@BotFather`
 2. Напиши команду `/mybots`
-3. Выбери своего `AR_design_bot`
+3. Выбери своего бота (`@Design_AR_bot` — username в заголовке «Edit @… info»)
 4. → API Token → копируй строку формата `8245953053:AAFxxx...`
 5. Вставь в `.env.production` после `TELEGRAM_BOT_TOKEN=`
 
