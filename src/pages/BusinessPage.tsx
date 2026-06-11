@@ -189,6 +189,26 @@ export function BusinessPage() {
                 </p>
               </header>
 
+              {/* Альтернативный путь — DM боту. Master-prompt: «непонятно
+                  где написать боту». Делаем явный premium-tile с avatarom бота
+                  ВВЕРХУ формы, не маленьким текстом внизу. */}
+              <a href="https://t.me/Design_AR_bot" target="_blank" rel="noopener noreferrer" className="biz-bot-cta">
+                <span className="biz-bot-cta-icon" aria-hidden="true">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M9.78 18.65 10 14.83l7.04-6.39c.31-.28-.07-.42-.48-.17L7.74 13.9 3.64 12.6c-.88-.27-.89-.88.2-1.32l16.06-6.18c.73-.34 1.43.17 1.15 1.29l-2.74 12.92c-.19.91-.74 1.13-1.5.7L12.6 17.05l-1.99 1.93c-.23.23-.42.42-.83.42z"/>
+                  </svg>
+                </span>
+                <span className="biz-bot-cta-text">
+                  <strong>Написать сразу боту в Telegram</strong>
+                  <span>@Design_AR_bot — личный диалог, не публичный канал</span>
+                </span>
+                <svg className="biz-bot-cta-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M5 12h14M13 5l7 7-7 7" />
+                </svg>
+              </a>
+
+              <div className="biz-divider" aria-hidden="true"><span>или заполни форму</span></div>
+
               <form className="biz-form" onSubmit={onSubmit} noValidate>
                 <div className={`biz-field ${focused === "company" ? "biz-field-focus" : ""}`}>
                   <label className="biz-label" htmlFor="biz-company">Название ИП или юр.лица</label>
@@ -294,10 +314,6 @@ export function BusinessPage() {
                   )}
                 </button>
 
-                <p className="biz-fine">
-                  Или напишите сразу нашему боту —{" "}
-                  <a href="https://t.me/Design_AR_bot" target="_blank" rel="noopener noreferrer">@Design_AR_bot</a>
-                </p>
               </form>
             </div>
           </section>

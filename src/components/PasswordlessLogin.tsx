@@ -152,6 +152,15 @@ export function PasswordlessLogin({ onSuccess, ref }: Props) {
       {channel === "telegram" && tgEnabled && (
         <div className="pwl-tg-row">
           <div id="tg-login-slot" />
+          {error && (
+            <div className="pwl-tg-error" role="alert">
+              <strong>Вход через Telegram не удался.</strong>
+              <span>{error}</span>
+              <span className="pwl-tg-hint">
+                Попробуй вход по Email — кнопка справа.
+              </span>
+            </div>
+          )}
         </div>
       )}
 
