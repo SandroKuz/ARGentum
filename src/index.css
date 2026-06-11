@@ -7383,6 +7383,11 @@ img.cx-compare-thumb { background: #eef0f4; }
 .ar-failed-list li { margin-bottom: 6px; }
 .ar-failed-list strong { color: #fff; }
 .ar-failed-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+/* Desktop QR fallback */
+.ar-qr-box { display: flex; justify-content: center; margin: 4px 0 18px; }
+.ar-qr-img { width: 200px; height: 200px; border-radius: 16px; padding: 12px; background: #fff; box-shadow: 0 8px 28px -10px rgba(0,0,0,.6); }
+.ar-qr-skeleton { width: 200px; height: 200px; border-radius: 16px; background: linear-gradient(110deg, rgba(255,255,255,.06) 30%, rgba(255,255,255,.12) 50%, rgba(255,255,255,.06) 70%); background-size: 200% 100%; animation: ar-qr-shimmer 1.2s linear infinite; }
+@keyframes ar-qr-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 .ar-failed-btn { display: inline-flex; align-items: center; justify-content: center; height: 46px; padding: 0 22px; border-radius: 100px; border: none; cursor: pointer; font-size: 14px; font-weight: 700; text-decoration: none; transition: transform .15s, background .15s; }
 .ar-failed-btn--primary { background: linear-gradient(135deg, #fb923c, #f97316); color: #1a1206; box-shadow: 0 8px 22px -8px rgba(249,115,22,.55); flex: 1; min-width: 180px; }
 .ar-failed-btn--primary:hover { transform: translateY(-1px); }
@@ -8784,3 +8789,126 @@ img.cx-compare-thumb { background: #eef0f4; }
   .biz-success-row { flex-direction: row; justify-content: center; }
   .biz-success-row .biz-btn { min-width: 180px; }
 }
+
+/* ═══════════════════════════════════════════════════════════════════
+   REBASE-RESTORE — блоки, утраченные при rebase main→branch.
+   1) .hx-trending-grid/-media/-veil — компонент TrendingRow их использует,
+      но CSS остался старой scroll-версии → гигантский квадрат. Возвращаем.
+   2) .hbiz-* — секция «Подключите магазин» на главной (teaser → /business).
+      Namespace hbiz, чтобы НИКОГДА не коллизить с .biz-* страницы /business.
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* ── Trending grid (restored) ──────────────────────────────────── */
+.hx-trending-grid {
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;
+  padding: 0 clamp(16px, 5vw, 28px);
+  max-width: 1080px; margin: 0 auto;
+}
+@media (min-width: 720px)  { .hx-trending-grid { grid-template-columns: repeat(3, 1fr); gap: 16px; } }
+@media (min-width: 1080px) { .hx-trending-grid { grid-template-columns: repeat(4, 1fr); gap: 18px; } }
+.hx-trending-grid .hx-trending-card {
+  display: block; position: relative;
+  flex: none;
+  border-radius: 18px; overflow: hidden;
+  background: #11151f; border: 1px solid rgba(255,255,255,.07);
+  text-decoration: none;
+  transition: transform .25s cubic-bezier(.2,.7,.2,1), border-color .2s, box-shadow .25s;
+}
+.hx-trending-grid .hx-trending-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(255,111,97,.5);
+  box-shadow: 0 22px 44px -22px rgba(0,0,0,.7);
+}
+.hx-trending-media { position: relative; aspect-ratio: 4 / 5; overflow: hidden; background: linear-gradient(160deg, #161b2b, #0b0e18); }
+.hx-trending-grid .hx-trending-thumb {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block;
+  aspect-ratio: auto;
+  transition: transform .45s cubic-bezier(.2,.7,.2,1);
+}
+.hx-trending-grid .hx-trending-card:hover .hx-trending-thumb { transform: scale(1.05); }
+.hx-trending-grid .hx-trending-thumb--ph {
+  background:
+    radial-gradient(120% 90% at 50% 20%, rgba(255,111,97,.18), transparent 60%),
+    linear-gradient(160deg, #161b2b 0%, #0b0e18 100%);
+}
+.hx-trending-veil {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 55%; z-index: 1;
+  background: linear-gradient(to top, rgba(6,7,13,.95) 0%, rgba(6,7,13,.55) 55%, transparent 100%);
+  pointer-events: none;
+}
+.hx-trending-grid .hx-trending-name {
+  position: absolute; left: 14px; right: 56px; bottom: 14px; z-index: 2;
+  font-family: 'Outfit',sans-serif; font-weight: 700; color: #fff;
+  font-size: 14px; line-height: 1.25; letter-spacing: -.01em;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  text-shadow: 0 1px 4px rgba(0,0,0,.4);
+}
+.hx-trending-grid .hx-trending-cta {
+  position: absolute; right: 12px; bottom: 12px; z-index: 3;
+  width: 32px; height: 32px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: #ff6f61; color: #fff;
+  box-shadow: 0 10px 22px -6px rgba(255,111,97,.55);
+  transition: transform .22s cubic-bezier(.2,.7,.2,1);
+}
+.hx-trending-grid .hx-trending-card:hover .hx-trending-cta { transform: translateX(2px) scale(1.08); }
+
+/* ── Homepage business teaser (.hbiz-*) ────────────────────────── */
+.hbiz { background: var(--hx-bg-2); padding: clamp(40px, 9vw, 92px) clamp(16px, 5vw, 28px); }
+.hbiz-card {
+  max-width: 1080px; margin: 0 auto;
+  display: grid; grid-template-columns: 1fr; gap: 28px;
+  padding: clamp(24px, 4vw, 40px);
+  border-radius: 26px;
+  background:
+    radial-gradient(120% 90% at 0% 0%, rgba(37,99,235,.16), transparent 60%),
+    linear-gradient(135deg, #161b2b 0%, #0b0e18 100%);
+  border: 1px solid rgba(37,99,235,.28);
+}
+@media (min-width: 760px) { .hbiz-card { grid-template-columns: 1.4fr 1fr; gap: 36px; align-items: center; } }
+.hbiz-eyebrow {
+  margin: 0 0 10px; font-family: 'Anton','Outfit',sans-serif;
+  font-size: 11px; letter-spacing: .26em; text-transform: uppercase; color: #5b8cff;
+}
+.hbiz-title {
+  margin: 0 0 14px; font-family: var(--font-heading), 'Outfit', sans-serif;
+  font-weight: 800; letter-spacing: -.03em; line-height: 1.04;
+  font-size: clamp(26px, 5.5vw, 40px); color: #f5f7fc;
+}
+.hbiz-sub {
+  margin: 0 0 18px; font-size: 15px; line-height: 1.55; color: rgba(245,247,252,.72); max-width: 540px;
+}
+.hbiz-list { margin: 0; padding: 0; list-style: none; }
+.hbiz-list li {
+  position: relative; padding: 6px 0 6px 26px;
+  font-size: 14px; line-height: 1.45; color: rgba(245,247,252,.82);
+}
+.hbiz-list li::before {
+  content: ''; position: absolute; left: 0; top: 12px;
+  width: 16px; height: 8px;
+  border-left: 2px solid #5b8cff; border-bottom: 2px solid #5b8cff;
+  transform: rotate(-45deg);
+}
+.hbiz-aside {
+  padding: 24px;
+  border-radius: 18px;
+  background: rgba(255,255,255,.04);
+  border: 1px solid rgba(255,255,255,.08);
+  align-self: center;
+}
+.hbiz-aside-title { margin: 0 0 6px; font-size: 17px; font-weight: 800; color: #f5f7fc; letter-spacing: -.01em; }
+.hbiz-aside-sub { margin: 0 0 16px; font-size: 13px; line-height: 1.5; color: rgba(245,247,252,.65); }
+.hbiz-cta {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; min-height: 48px; padding: 0 22px;
+  border: none; border-radius: 12px;
+  background: linear-gradient(135deg, #5b8cff 0%, #2563eb 100%);
+  color: #fff; font-size: 15px; font-weight: 800; cursor: pointer;
+  text-decoration: none;
+  box-shadow: 0 12px 30px -8px rgba(37,99,235,.55), inset 0 1px 0 rgba(255,255,255,.16);
+  transition: transform .18s, box-shadow .18s;
+}
+.hbiz-cta:hover { transform: translateY(-2px); box-shadow: 0 16px 38px -8px rgba(37,99,235,.65), inset 0 1px 0 rgba(255,255,255,.16); }
+.hbiz-cta:active { transform: scale(.98); }
+.hbiz-hint { margin: 12px 0 0; font-size: 12px; color: rgba(245,247,252,.55); text-align: center; }
+.hbiz-hint a { color: #8aaaff; }
