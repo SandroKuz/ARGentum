@@ -20,7 +20,7 @@
  * amount as integer minor units, this avoids float drift.
  */
 import { Router } from "express";
-import { createHmac, randomUUID } from "crypto";
+import { createHmac, randomUUID, timingSafeEqual } from "crypto";
 import { rateLimit } from "express-rate-limit";
 import type { RouteDeps, AuthRequest } from "./_types.js";
 import { audit, clientIp } from "../lib/audit.js";
@@ -196,10 +196,29 @@ export function paymentsRouter({ db, authenticate, BEPAID_SHOP_ID, BEPAID_SHOP_K
       return res.sendStatus(400);
     }
 
-    // Verify HMAC against raw bytes — prevents non-deterministic re-serialisation bypass
+    // BePaid sandbox docs ambiguous: signature может прийти в HTTP-header ИЛИ
+    // в body.signature. Поддерживаем оба — какой бы вариант ни прислала
+    // bepaid.by в проде. HMAC всегда считается над raw bytes, ключ секретный,
+    // подделка без ключа невозможна в обеих формах.
+    const headerSig = String(
+      req.headers["x-webhook-signature"]
+      ?? req.headers["x-signature"]
+      ?? req.headers["x-bepaid-signature"]
+      ?? "",
+    );
+    const providedSig = headerSig || body.signature || "";
     const expected = createHmac("sha256", BEPAID_SHOP_KEY).update(rawBody).digest("hex");
-    if (body.signature !== expected) {
-      console.error("[BePaid] Webhook signature mismatch");
+
+    // timingSafeEqual требует одинаковую длину — иначе throw → 401.
+    // Используем для защиты от timing attack (детектирующего длину prefix-match).
+    const sigOk = (() => {
+      if (!providedSig || providedSig.length !== expected.length) return false;
+      try {
+        return timingSafeEqual(Buffer.from(providedSig, "hex"), Buffer.from(expected, "hex"));
+      } catch { return false; }
+    })();
+    if (!sigOk) {
+      console.error("[BePaid] Webhook signature mismatch", { from: headerSig ? "header" : (body.signature ? "body" : "none") });
       return res.sendStatus(401);
     }
 

@@ -103,6 +103,8 @@ export function BusinessPage() {
       <MetaTags
         title="ARdesign для бизнеса — подключить магазин"
         description="WebAR-каталог для ИП и юр.лиц РБ. 3D-модели из ваших фото, аналитика просмотров, реферальные ссылки. Подключение по инвайту."
+        image="https://ardesign.by/og/business.jpg"
+        url="https://ardesign.by/business"
       />
       <Link to="/" className="biz-back" aria-label="На главную">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

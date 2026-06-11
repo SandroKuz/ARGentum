@@ -890,6 +890,26 @@ async function startServer() {
     }
   });
 
+  // ── Landing share-cards (JPEG) — home / business / try для launch share ──
+  // Расширение того же pipeline'а что и /og/product/:id.jpg — карточки для
+  // главной/B2B/AR-оценщика. Используется в MetaTags как og:image, чтобы
+  // VK/TG/PH RU/Twitter показывали branded preview на share.
+  app.get("/og/:page.jpg", async (req, res) => {
+    const page = req.params.page;
+    if (page !== "home" && page !== "business" && page !== "try") return res.status(404).end();
+    try {
+      const { buildLandingShareCard } = await import("./lib/og-card.js");
+      const path = await import("path");
+      const jpeg = await buildLandingShareCard(page, path.join(process.cwd(), "public"));
+      res.type("image/jpeg")
+        .setHeader("Cache-Control", "public, max-age=3600, stale-while-revalidate=86400")
+        .send(jpeg);
+    } catch (e) {
+      console.error("[og-landing] generation failed:", (e as Error).message);
+      res.status(500).end();
+    }
+  });
+
   // ── SEO: dynamic sitemap.xml from active products ───────────────────────
   app.get("/sitemap.xml", (_req, res) => {
     const APP_URL = process.env.APP_URL || "https://ardesign.by";
