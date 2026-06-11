@@ -302,6 +302,21 @@ export async function captureLead(email: string, source: string): Promise<void> 
   });
 }
 
+export interface BusinessLeadInput {
+  email: string;
+  phone: string;
+  company_name: string;
+  unp: string;     // 9 цифр — формат МНС РБ
+}
+
+/** Заявка от магазина. Сервер вернёт duplicate:true если УНП уже подавался. */
+export async function captureBusinessLead(input: BusinessLeadInput): Promise<{ duplicate: boolean }> {
+  return request<{ ok: true; duplicate: boolean }>("/api/leads", {
+    method: "POST",
+    body: JSON.stringify({ ...input, source: "b2b-seller", consent: true }),
+  }).then(r => ({ duplicate: r.duplicate }));
+}
+
 export async function searchProducts(q: string, limit = 20): Promise<SearchResult[]> {
   if (!q || q.length < 2) return [];
   const params = new URLSearchParams({ q, limit: String(limit) });

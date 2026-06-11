@@ -100,6 +100,55 @@ export async function notifyNewProduct(opts: {
   await sendTg(CHAT_ID, text);
 }
 
+/** Notify admin about new lead capture.
+    «b2b-seller» — полная заявка магазина: email + phone + company + УНП.
+    «ar-evaluator» / «waitlist» — light email-capture, остальные поля undefined.
+    duplicate=true — повторная заявка по тому же УНП / (email,source) — флагируем,
+    чтобы founder видел упорство магазина и мог взять вне очереди. */
+export async function notifyNewLead(opts: {
+  email: string;
+  source: string;
+  phone?: string;
+  company_name?: string;
+  unp?: string;
+  duplicate?: boolean;
+}): Promise<void> {
+  if (!CHAT_ID) return;
+
+  const isB2B = opts.source === "b2b-seller";
+  const baseLabel = isB2B                       ? "🏢 ЗАЯВКА от магазина"
+                  : opts.source === "waitlist"  ? "📋 Waitlist"
+                  : `📨 Lead (${escHtml(opts.source)})`;
+  const dupTag = opts.duplicate ? " · ⚠️ повторная" : "";
+
+  const lines: string[] = [`<b>${baseLabel}${dupTag}</b>`];
+
+  if (isB2B) {
+    lines.push(
+      `🏷 <b>${escHtml(opts.company_name ?? "—")}</b>`,
+      `🆔 УНП: <code>${escHtml(opts.unp ?? "—")}</code>`,
+      `📧 ${escHtml(opts.email)}`,
+      `📞 <code>${escHtml(opts.phone ?? "—")}</code>`,
+    );
+  } else {
+    lines.push(`📧 ${escHtml(opts.email)}`);
+  }
+
+  lines.push(`⏰ ${new Date().toLocaleString("ru-RU", { timeZone: "Europe/Minsk" })}`);
+
+  if (isB2B) {
+    lines.push(
+      ``,
+      `Ответить: <a href="mailto:${encodeURIComponent(opts.email)}">${escHtml(opts.email)}</a>`,
+    );
+    if (opts.unp) {
+      lines.push(`Проверить юр.лицо: <a href="https://grp.gov.by/">grp.gov.by</a> · УНП ${escHtml(opts.unp)}`);
+    }
+  }
+
+  await sendTg(CHAT_ID, lines.join("\n"));
+}
+
 function escHtml(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }

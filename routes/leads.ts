@@ -1,21 +1,21 @@
 /**
- * Lead-magnet email captures (pre-launch waitlist + AR-оценщик landing).
+ * Lead captures — pre-launch waitlist, AR-оценщик landing, B2B заявки от магазинов.
  *
- * POST /api/leads — anonymous, rate-limited, idempotent on (email, source).
- *   Body: { email: string, source: string, consent?: boolean }
- *   - email validated as RFC 5321 lower-bounded
- *   - source bounded ("ar-evaluator" | "waitlist" | "newsletter" — open enum
- *     so growth experiments don't need migration; we filter at query time)
- *   - consent must be true (99-З — explicit opt-in for marketing emails)
+ * POST /api/leads — anonymous, rate-limited.
+ *   - source: "ar-evaluator" | "waitlist" | "newsletter" — light schema (email only)
+ *   - source: "b2b-seller" — расширенная: email + phone + company_name + unp (9 цифр)
+ *     УНП уникален в таблице → один магазин = одна заявка (anti-spam).
  *
- * Returns 200 on success/duplicate (idempotent — duplicate isn't an error).
- * Returns 422 on validation failure, 429 if rate-limited.
+ * Returns 200 on success/duplicate (idempotent). 422 on validation. 429 on rate-limit.
+ * Telegram уведомление шлётся ВСЕГДА — даже на повторную заявку (с пометкой «повтор»),
+ * чтобы founder видел, что магазин настойчиво стучится.
  */
 import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
 import type { RouteDeps } from "./_types.js";
 import { audit, clientIp } from "../lib/audit.js";
+import { notifyNewLead } from "../lib/telegram.js";
 
 const leadLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
@@ -23,35 +23,75 @@ const leadLimiter = rateLimit({
   message: { error: "Слишком много запросов. Попробуйте через час." },
 });
 
-const LeadSchema = z.object({
-  email: z.string().trim().email().max(254).toLowerCase(),
-  source: z.string().trim().min(1).max(40).regex(/^[a-z0-9-]+$/i, "ASCII slug only"),
-  consent: z.literal(true, { error: "Необходимо согласие на обработку e-mail для рассылки (99-З)" }),
+// Базовая схема — email-only lead-magnets (AR-evaluator, waitlist).
+const SimpleLeadSchema = z.object({
+  email:   z.string().trim().email().max(254).toLowerCase(),
+  source:  z.enum(["ar-evaluator", "waitlist", "newsletter"]),
+  consent: z.literal(true, { error: "Необходимо согласие на обработку e-mail (99-З)" }),
 });
+
+// B2B-форма — заявка магазина. Strict validation, чтобы недобросовестные шопы
+// не флудили мусором. УНП = ровно 9 цифр (формат МНС РБ).
+const B2BLeadSchema = z.object({
+  email:        z.string().trim().email().max(254).toLowerCase(),
+  source:       z.literal("b2b-seller"),
+  consent:      z.literal(true, { error: "Необходимо согласие на обработку данных (99-З)" }),
+  phone:        z.string().trim().min(7).max(20).regex(/^[+\d\s()-]+$/, "Только цифры, пробелы и + - ( )"),
+  company_name: z.string().trim().min(2).max(200),
+  unp:          z.string().trim().regex(/^\d{9}$/, "УНП — ровно 9 цифр (формат МНС РБ)"),
+});
+
+const LeadSchema = z.discriminatedUnion("source", [SimpleLeadSchema, B2BLeadSchema]);
 
 export function leadsRouter({ db }: RouteDeps) {
   const router = Router();
 
-  router.post("/", leadLimiter, (req, res) => {
+  router.post("/", leadLimiter, async (req, res) => {
     const parsed = LeadSchema.safeParse(req.body);
     if (!parsed.success) {
       const detail = parsed.error.issues[0]?.message ?? "Validation failed";
       return res.status(422).json({ error: detail });
     }
-    const { email, source } = parsed.data;
+    const data = parsed.data;
     const ip = clientIp(req as Parameters<typeof clientIp>[0]);
+    const isB2B = data.source === "b2b-seller";
 
-    // INSERT OR IGNORE — duplicates are not errors. We log only the first capture
-    // so a/b tests can attribute first-touch correctly.
-    const result = db.prepare(`
-      INSERT OR IGNORE INTO leads (email, source, consent)
-      VALUES (?, ?, 1)
-    `).run(email, source);
+    // Идемпотентность:
+    //  - простой lead — UNIQUE(email, source)
+    //  - B2B — UNIQUE на unp (любой повторный INSERT по тому же УНП → 0 changes)
+    // INSERT OR IGNORE возвращает result.changes = 0 на дубль.
+    const result = isB2B
+      ? db.prepare(`
+          INSERT OR IGNORE INTO leads (email, source, consent, phone, company_name, unp)
+          VALUES (?, ?, 1, ?, ?, ?)
+        `).run(data.email, data.source, data.phone, data.company_name, data.unp)
+      : db.prepare(`
+          INSERT OR IGNORE INTO leads (email, source, consent)
+          VALUES (?, ?, 1)
+        `).run(data.email, data.source);
 
-    if (result.changes > 0) {
-      audit(db, { action: "lead_capture", target: source, ip });
-    }
-    res.status(200).json({ ok: true });
+    const isDuplicate = result.changes === 0;
+    audit(db, {
+      action: isDuplicate ? "lead_duplicate" : "lead_capture",
+      target: data.source,
+      ip,
+    });
+
+    // Telegram уведомление — fire-and-forget. Шлём ДАЖЕ на дубль с пометкой
+    // «повторная попытка», чтобы founder видел упорство магазина и мог
+    // самому связаться вне очереди.
+    notifyNewLead({
+      email:        data.email,
+      source:       data.source,
+      phone:        isB2B ? data.phone        : undefined,
+      company_name: isB2B ? data.company_name : undefined,
+      unp:          isB2B ? data.unp          : undefined,
+      duplicate:    isDuplicate,
+    }).catch(() => {});
+
+    // На дубль возвращаем 200 (idempotent), но с подсказкой в JSON — фронт
+    // может показать «вы уже подавали — мы свяжемся с вами в порядке очереди».
+    res.status(200).json({ ok: true, duplicate: isDuplicate });
   });
 
   return router;

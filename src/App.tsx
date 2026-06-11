@@ -37,6 +37,7 @@ const OfertaPage          = lazy(() => import("./pages/legal/OfertaPage").then(m
 const PrivacyPage         = lazy(() => import("./pages/legal/PrivacyPage").then(m => ({ default: m.PrivacyPage })));
 const SellerAgreementPage = lazy(() => import("./pages/legal/SellerAgreementPage").then(m => ({ default: m.SellerAgreementPage })));
 const RefundPage          = lazy(() => import("./pages/legal/RefundPage").then(m => ({ default: m.RefundPage })));
+const BusinessPage        = lazy(() => import("./pages/BusinessPage").then(m => ({ default: m.BusinessPage })));
 const AdminPage           = lazy(() => import("./pages/AdminPage").then(m => ({ default: m.AdminPage })));
 const ReferralsPage       = lazy(() => import("./pages/ReferralsPage").then(m => ({ default: m.ReferralsPage })));
 const ImportPage          = lazy(() => import("./pages/ImportPage").then(m => ({ default: m.ImportPage })));
@@ -135,6 +136,8 @@ export default function App() {
           <Route path="/legal/refund"            element={<RefundPage />} />
           <Route path="/legal/refund-policy"     element={<RefundPage />} />
           <Route path="/legal/return-policy"     element={<RefundPage />} />
+          <Route path="/business"                element={<BusinessPage />} />
+          <Route path="/dlya-magazinov"          element={<BusinessPage />} />
 
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
