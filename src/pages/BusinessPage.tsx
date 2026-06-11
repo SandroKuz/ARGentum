@@ -64,7 +64,7 @@ export function BusinessPage() {
 
   if (done) {
     return (
-      <div className="page biz-page">
+      <div className="biz-page">
         <MetaTags title="Заявка принята — ARdesign для бизнеса" description="Заявка магазина на подключение к ARdesign принята" />
         <main className="biz-shell">
           <div className="biz-success-card">
@@ -99,7 +99,7 @@ export function BusinessPage() {
   }
 
   return (
-    <div className="page biz-page">
+    <div className="biz-page">
       <MetaTags
         title="ARdesign для бизнеса — подключить магазин"
         description="WebAR-каталог для ИП и юр.лиц РБ. 3D-модели из ваших фото, аналитика просмотров, реферальные ссылки. Подключение по инвайту."

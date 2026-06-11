@@ -1,5 +1,5 @@
-import { lazy, Suspense, useState, useEffect, useCallback } from "react";
-import { Routes, Route, useLocation } from "react-router-dom";
+import { lazy, Suspense, useState, useEffect, useCallback, useLayoutEffect } from "react";
+import { Routes, Route, useLocation, useNavigationType } from "react-router-dom";
 import { metrica, initMetrica } from "./lib/metrica";
 import { getConsent } from "./components/CookieBanner";
 import { SessionContext, useSessionProvider } from "./hooks/useSession";
@@ -38,6 +38,8 @@ const OfertaPage          = lazy(() => import("./pages/legal/OfertaPage").then(m
 const PrivacyPage         = lazy(() => import("./pages/legal/PrivacyPage").then(m => ({ default: m.PrivacyPage })));
 const SellerAgreementPage = lazy(() => import("./pages/legal/SellerAgreementPage").then(m => ({ default: m.SellerAgreementPage })));
 const RefundPage          = lazy(() => import("./pages/legal/RefundPage").then(m => ({ default: m.RefundPage })));
+const CookiesPage         = lazy(() => import("./pages/legal/CookiesPage").then(m => ({ default: m.CookiesPage })));
+const ContactsPage        = lazy(() => import("./pages/legal/ContactsPage").then(m => ({ default: m.ContactsPage })));
 const BusinessPage        = lazy(() => import("./pages/BusinessPage").then(m => ({ default: m.BusinessPage })));
 const AdminPage           = lazy(() => import("./pages/AdminPage").then(m => ({ default: m.AdminPage })));
 const ReferralsPage       = lazy(() => import("./pages/ReferralsPage").then(m => ({ default: m.ReferralsPage })));
@@ -58,6 +60,80 @@ function PageLoader() {
 function MetricaHit() {
   const location = useLocation();
   useEffect(() => { metrica.hit(location.pathname + location.search); }, [location]);
+  return null;
+}
+
+/**
+ * ScrollManager — восстановление позиции прокрутки при back/forward.
+ *
+ * Архитектурная особенность: body { overflow: hidden }, каждая страница
+ * скроллится СВОИМ внутренним контейнером (.home-v3 / .catalog-v3 / .legal-body
+ * — все с overflow-y: auto). Поэтому стандартный window.scrollTo и
+ * <ScrollRestoration> (только для data-router) не подходят.
+ *
+ * Механика:
+ *  - Один scroll-listener в CAPTURE-фазе на window ловит прокрутку ЛЮБОГО
+ *    внутреннего контейнера (scroll не всплывает, но capture его перехватывает).
+ *    Позиция пишется в Map по location.key.
+ *  - При POP (назад/вперёд) — восстанавливаем сохранённое; контент грузится
+ *    лениво (Suspense), поэтому ждём через rAF пока scrollHeight дорастёт.
+ *  - При PUSH/REPLACE (новый переход) — прокрутка в начало.
+ */
+const scrollPositions = new Map<string, number>();
+const SCROLL_CACHE_MAX = 40;
+
+function findScroller(): HTMLElement | null {
+  let best: HTMLElement | null = null;
+  let bestH = 0;
+  // Кандидаты — корневые контейнеры страниц с реальной прокруткой.
+  for (const el of document.querySelectorAll<HTMLElement>("div, main, section")) {
+    const oy = getComputedStyle(el).overflowY;
+    if ((oy === "auto" || oy === "scroll") && el.scrollHeight > el.clientHeight + 40) {
+      if (el.scrollHeight > bestH) { bestH = el.scrollHeight; best = el; }
+    }
+  }
+  return best;
+}
+
+function ScrollManager() {
+  const location = useLocation();
+  const navType = useNavigationType(); // "POP" | "PUSH" | "REPLACE"
+
+  useLayoutEffect(() => {
+    const key = location.key;
+
+    // Сохраняем прокрутку текущей страницы при любом внутреннем скролле.
+    const onScroll = (e: Event) => {
+      const t = e.target as HTMLElement | null;
+      if (t && typeof t.scrollTop === "number" && t.scrollHeight > t.clientHeight) {
+        scrollPositions.set(key, t.scrollTop);
+        if (scrollPositions.size > SCROLL_CACHE_MAX) {
+          scrollPositions.delete(scrollPositions.keys().next().value as string);
+        }
+      }
+    };
+    window.addEventListener("scroll", onScroll, true); // capture — ловит внутренние скроллы
+
+    // Применяем целевую позицию для НОВОЙ страницы (с ретраями — контент ленивый).
+    const target = navType === "POP" ? (scrollPositions.get(key) ?? 0) : 0;
+    let raf = 0; let tries = 0;
+    const apply = () => {
+      const sc = findScroller();
+      if (!sc) { if (tries++ < 40) raf = requestAnimationFrame(apply); return; }
+      // Ждём, пока страница дорастёт до нужной высоты (lazy images / Suspense).
+      if (target > 0 && sc.scrollHeight - sc.clientHeight < target && tries++ < 40) {
+        raf = requestAnimationFrame(apply); return;
+      }
+      sc.scrollTop = target;
+    };
+    raf = requestAnimationFrame(apply);
+
+    return () => {
+      window.removeEventListener("scroll", onScroll, true);
+      cancelAnimationFrame(raf);
+    };
+  }, [location.key, navType]);
+
   return null;
 }
 
@@ -97,6 +173,7 @@ export default function App() {
     <SessionContext.Provider value={session}>
       <ErrorBoundary>
       <MetricaHit />
+      <ScrollManager />
       <Suspense fallback={<PageLoader />}>
         <Routes>
           {/* ── Critical path ── */}
@@ -144,6 +221,8 @@ export default function App() {
           <Route path="/legal/refund"            element={<RefundPage />} />
           <Route path="/legal/refund-policy"     element={<RefundPage />} />
           <Route path="/legal/return-policy"     element={<RefundPage />} />
+          <Route path="/legal/cookies"           element={<CookiesPage />} />
+          <Route path="/legal/contacts"          element={<ContactsPage />} />
           <Route path="/business"                element={<BusinessPage />} />
           <Route path="/dlya-magazinov"          element={<BusinessPage />} />
 

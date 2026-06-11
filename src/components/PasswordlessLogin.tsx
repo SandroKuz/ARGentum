@@ -38,8 +38,15 @@ declare global {
 }
 
 export function PasswordlessLogin({ onSuccess, ref }: Props) {
+  // tgUnavailable — виджет Telegram грузится, но bot domain не сматчен (Bot
+  // domain invalid). Это server-side config на стороне @BotFather, не код.
+  // Чтобы не пугать пользователя tech-ошибкой, скрываем таб и переключаем
+  // на email при детекте ошибки рендера (или таймаута).
+  const [tgUnavailable, setTgUnavailable] = useState(false);
+  const tgEnabled = !!TG_BOT_USERNAME && !tgUnavailable;
+
   // Default tab: Telegram if configured, otherwise email.
-  const [channel, setChannel] = useState<Channel>(TG_BOT_USERNAME ? "telegram" : "email");
+  const [channel, setChannel] = useState<Channel>(tgEnabled ? "telegram" : "email");
   const [step, setStep]   = useState<"id" | "code">("id");
   const [id, setId]       = useState("");    // email OR phone — depends on channel
   const [code, setCode]   = useState("");
@@ -71,9 +78,18 @@ export function PasswordlessLogin({ onSuccess, ref }: Props) {
       s.setAttribute("data-radius", "100");
       s.setAttribute("data-onauth", "onTelegramAuth(user)");
       s.setAttribute("data-request-access", "write");
+      s.onerror = () => { setTgUnavailable(true); setChannel("email"); };
       slot.appendChild(s);
     }
-    return () => { delete window.onTelegramAuth; };
+    // Telegram-виджет пишет «Bot domain invalid» прямо как текст в iframe-родителе
+    // — детектим через MutationObserver и скрываем таб. Через 1 с — fallback таймер.
+    const timer = window.setTimeout(() => {
+      if (slot && slot.textContent && /domain invalid|bot.*invalid/i.test(slot.textContent)) {
+        setTgUnavailable(true);
+        setChannel("email");
+      }
+    }, 1500);
+    return () => { delete window.onTelegramAuth; window.clearTimeout(timer); };
   }, [channel, onSuccess, ref]);
 
   // Reset two-step state when switching tabs.
@@ -112,7 +128,7 @@ export function PasswordlessLogin({ onSuccess, ref }: Props) {
   return (
     <div className="pwl">
       <div className="pwl-tabs" role="tablist" aria-label="Способ входа">
-        {TG_BOT_USERNAME && (
+        {tgEnabled && (
           <button type="button" role="tab" aria-selected={channel === "telegram"}
             className={`pwl-tab ${channel === "telegram" ? "pwl-tab--on" : ""}`}
             onClick={() => switchTab("telegram")} disabled={busy}>
@@ -131,12 +147,9 @@ export function PasswordlessLogin({ onSuccess, ref }: Props) {
         </button>
       </div>
 
-      {channel === "telegram" && (
+      {channel === "telegram" && tgEnabled && (
         <div className="pwl-tg-row">
           <div id="tg-login-slot" />
-          {!TG_BOT_USERNAME && (
-            <p className="pwl-hint">Вход через Telegram временно недоступен. Используй Email или Телефон.</p>
-          )}
         </div>
       )}
 
