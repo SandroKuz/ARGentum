@@ -183,6 +183,15 @@ try { db.exec("ALTER TABLE users ADD COLUMN referral_rewarded INTEGER DEFAULT 0"
 try { db.exec("CREATE INDEX IF NOT EXISTS idx_users_referred_by ON users(referred_by)"); } catch { /* already exists */ }
 try { db.exec("ALTER TABLE products ADD COLUMN forecast_views_next_week INTEGER DEFAULT 0"); } catch { /* already exists */ }
 
+// B2B-leads — расширение таблицы leads под заявки от магазинов.
+// УНП (учётный номер плательщика) — 9 цифр, выдаёт МНС РБ. Уникальность по УНП
+// блокирует повторные заявки с одного юр.лица (anti-spam от недобросовестных
+// магазинов). Для AR-evaluator формы поля остаются NULL — backward-compat.
+try { db.exec("ALTER TABLE leads ADD COLUMN phone TEXT"); } catch { /* already exists */ }
+try { db.exec("ALTER TABLE leads ADD COLUMN company_name TEXT"); } catch { /* already exists */ }
+try { db.exec("ALTER TABLE leads ADD COLUMN unp TEXT"); } catch { /* already exists */ }
+try { db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_leads_unp ON leads(unp) WHERE unp IS NOT NULL"); } catch { /* */ }
+
 // Passwordless auth — Telegram Login Widget + email magic-code.
 // telegram_id: Telegram numeric user id (UNIQUE — one TG account per ARdesign).
 // auth_method: which channel created the user ('password' | 'telegram' | 'email').

@@ -505,7 +505,7 @@ export function HomePage() {
           <Link to="/legal/cookies">Cookie</Link>
           <Link to="/legal/refund">Возврат средств</Link>
           <Link to="/legal/seller-agreement">{t("footer.sellers")}</Link>
-          <Link to="/legal/contacts">Контакты</Link>
+          <Link to="/business">Для магазинов</Link>
           <Link to="/login">{t("footer.login")}</Link>
         </div>
         {/* Прямые контакты в подвал — мастер-промт «инвесторы и клиенты должны
