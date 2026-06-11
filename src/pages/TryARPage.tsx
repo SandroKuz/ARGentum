@@ -217,7 +217,7 @@ export function TryARPage() {
                     <circle cx="8.5" cy="8.5" r="1.5" />
                     <polyline points="21 15 16 10 5 21" />
                   </svg>
-                  <p className="try-ar-dropzone-text">Нажмите или перетащите фото</p>
+                  <p className="try-ar-dropzone-text">Навести камеру или перетащить фото</p>
                   <p className="try-ar-dropzone-hint">JPG, PNG, WEBP · до 5 МБ</p>
                 </div>
               )}
@@ -251,7 +251,7 @@ export function TryARPage() {
                 <path d="M21 17v2a2 2 0 0 1-2 2h-2" /><path d="M7 21H5a2 2 0 0 1-2-2v-2" />
                 <circle cx="12" cy="12" r="3" />
               </svg>
-              Создать 3D модель
+              Получить 3D-модель бесплатно
             </button>
           </>
         )}

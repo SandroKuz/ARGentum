@@ -20,7 +20,8 @@
 // shipped .d.ts from TS module resolution. Types are bundled — just import
 // with a permissive shape (we use a narrow surface: resize/composite/jpeg).
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-expect-error — sharp types unreachable through "exports"
+// @ts-ignore — sharp ships .d.ts behind package.json "exports"; resolution
+// differs between local/CI, so suppress without erroring when types ARE found.
 import sharp from "sharp";
 import { promises as fs } from "fs";
 

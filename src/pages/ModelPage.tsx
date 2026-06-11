@@ -171,6 +171,12 @@ export function ModelPage() {
 
   const { aiState, setAiState, aiRec, handleAiDesigner } = useAiDesigner();
   const { t } = useLocale();
+  // Desktop = нет тач-экрана и не мобильный UA. На десктопе примерка физически
+  // невозможна (нужна камера телефона) → показываем QR вместо «другой телефон».
+  const isDesktop = typeof navigator !== "undefined"
+    && !/android|iphone|ipad|ipod/i.test(navigator.userAgent)
+    && !("ontouchend" in document);
+  const [qrUrl, setQrUrl] = useState<string>("");
   const [modelReady, setModelReady] = useState(false);
   const [modelError, setModelError] = useState(false);
   const [modelErrInfo, setModelErrInfo] = useState("");
@@ -182,6 +188,19 @@ export function ModelPage() {
   // there's no surrounding effect churn so events arrive in time; on the
   // product page they were getting dropped → modelReady stayed false →
   // canActivateAR=false → AR fallback. Polling is bullet-proof against this.
+  // Desktop QR — генерируем картинку для текущего URL, когда показываем оверлей.
+  // qrcode импортируем динамически, чтобы не тащить либу в основной бандл.
+  useEffect(() => {
+    if (!arFailed || !isDesktop || qrUrl) return;
+    let alive = true;
+    import("qrcode").then(QR => {
+      QR.toDataURL(window.location.href, { width: 220, margin: 1, color: { dark: "#0b0e18", light: "#ffffff" } })
+        .then(url => { if (alive) setQrUrl(url); })
+        .catch(() => {});
+    }).catch(() => {});
+    return () => { alive = false; };
+  }, [arFailed, isDesktop, qrUrl]);
+
   useEffect(() => {
     const el = viewerRef.current;
     if (!el) return;
@@ -402,23 +421,46 @@ export function ModelPage() {
         {arFailed && (
           <div className="ar-failed-overlay" role="dialog" aria-modal="true">
             <div className="ar-failed-card">
-              <div className="ar-failed-icon">
-                <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="m3.27 6.96 8.73 5.05 8.73-5.05"/><path d="M12 22.08V12"/>
-                </svg>
-              </div>
-              {/* Buyer-facing copy ONLY — zero tech jargon (master-prompt rule).
-                  The buyer never learns about AR/3D/ARCore/MIUI/GLB. */}
-              <h3 className="ar-failed-title">На этом телефоне примерка не открывается</h3>
-              <p className="ar-failed-sub">
-                Откройте сайт на другом смартфоне — большинство современных
-                Android и iPhone поддерживают примерку у себя дома.
-              </p>
-              <div className="ar-failed-actions">
-                <button className="ar-failed-btn ar-failed-btn--primary" onClick={dismissArFailed}>
-                  Понятно
-                </button>
-              </div>
+              {isDesktop ? (
+                <>
+                  {/* Desktop: примерка нужна на телефоне → даём QR-код. */}
+                  <h3 className="ar-failed-title">Откройте на телефоне</h3>
+                  <p className="ar-failed-sub">
+                    Наведите камеру телефона на QR-код — примерка откроется
+                    у вас дома за пару секунд.
+                  </p>
+                  <div className="ar-qr-box">
+                    {qrUrl
+                      ? <img src={qrUrl} alt="QR-код для открытия на телефоне" className="ar-qr-img" width={200} height={200} />
+                      : <div className="ar-qr-skeleton" aria-hidden="true" />}
+                  </div>
+                  <div className="ar-failed-actions">
+                    <button className="ar-failed-btn ar-failed-btn--primary" onClick={dismissArFailed}>
+                      Понятно
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="ar-failed-icon">
+                    <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="m3.27 6.96 8.73 5.05 8.73-5.05"/><path d="M12 22.08V12"/>
+                    </svg>
+                  </div>
+                  {/* Buyer-facing copy ONLY — zero tech jargon (master-prompt rule).
+                      The buyer never learns about AR/3D/ARCore/MIUI/GLB. */}
+                  <h3 className="ar-failed-title">На этом телефоне примерка не открывается</h3>
+                  <p className="ar-failed-sub">
+                    Откройте сайт на другом смартфоне — большинство современных
+                    Android и iPhone поддерживают примерку у себя дома.
+                  </p>
+                  <div className="ar-failed-actions">
+                    <button className="ar-failed-btn ar-failed-btn--primary" onClick={dismissArFailed}>
+                      Понятно
+                    </button>
+                  </div>
+                </>
+              )}
               {/* Build stamp kept ONLY when ?debug=1 — invisible to real buyers. */}
               {searchParams.get("debug") === "1" && (
                 <p style={{ marginTop: 14, fontSize: 11, lineHeight: 1.4, color: "rgba(245,247,252,.4)", fontFamily: "monospace", wordBreak: "break-word" }}>
