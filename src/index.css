@@ -2204,6 +2204,169 @@ h1, h2, h3, h4, h5 {
 .dash-kpi-delta-neg { color: var(--coral); }
 .dash-kpi-delta-muted { color: var(--text-3); font-weight: 500; }
 
+/* ════════════════════════════════════════════════════════════════════════
+   DASHBOARD V3 — Premium dark-luxe (.dash-page--luxe modifier)
+   Master-prompt: «премиум, Apple/Nike/BMW». Кабинет продавца — это рабочая
+   среда, должна вызывать ощущение профессионального инструмента, не SaaS-
+   шаблона. Используем тот же design language, что /business: charcoal +
+   coral + grid pattern + glass cards.
+   ════════════════════════════════════════════════════════════════════════ */
+.dash-page--luxe {
+  background:
+    radial-gradient(60% 80% at 50% -20%, rgba(255,111,97,.10) 0%, transparent 65%),
+    radial-gradient(40% 50% at 110% 30%, rgba(99,102,241,.06) 0%, transparent 60%),
+    #06080f;
+  color: #e8ecf5;
+  position: relative;
+}
+.dash-page--luxe::before {
+  content: '';
+  position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background-image:
+    linear-gradient(rgba(255,255,255,.018) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.018) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(circle at 50% 0%, #000 0%, transparent 75%);
+}
+.dash-page--luxe > * { position: relative; z-index: 1; }
+
+/* Topbar — glass strip с brand-logo и пиллой профиля */
+.dash-page--luxe .dash-topbar {
+  background: rgba(11, 13, 22, .72);
+  backdrop-filter: blur(20px) saturate(1.4);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  border-bottom: 1px solid rgba(255,255,255,.06);
+  padding: max(16px, env(safe-area-inset-top)) 22px 14px;
+}
+.dash-page--luxe .dash-topbar-brand {
+  text-decoration: none; transition: opacity .15s;
+}
+.dash-page--luxe .dash-topbar-brand:hover { opacity: .85; }
+.dash-topbar-divider {
+  width: 1px; height: 18px; background: rgba(255,255,255,.14); margin: 0 4px;
+}
+.dash-page--luxe .dash-topbar-title {
+  font-family: var(--font-heading);
+  font-size: 13px; font-weight: 600; color: rgba(232,236,245,.72);
+  letter-spacing: .02em;
+}
+.dash-page--luxe .dash-topbar-link {
+  color: rgba(232,236,245,.66); font-weight: 500;
+  border: 1px solid transparent;
+}
+.dash-page--luxe .dash-topbar-link:hover {
+  background: rgba(255,255,255,.06); color: #fff;
+  border-color: rgba(255,255,255,.08);
+}
+.dash-page--luxe .dash-topbar-avatar {
+  background: linear-gradient(135deg, #ff6f61 0%, #e8432f 100%);
+  color: #fff;
+  box-shadow: 0 6px 18px -6px rgba(255,111,97,.55), inset 0 1px 0 rgba(255,255,255,.15);
+}
+
+/* Body — затенённый container на dark grid */
+.dash-page--luxe .dash-body-v2 {
+  background: transparent;
+  padding: 32px 22px max(48px, env(safe-area-inset-bottom));
+  gap: 28px;
+}
+
+/* Hello hero — display-grade */
+.dash-page--luxe .dash-hello { align-items: flex-end; margin-bottom: 8px; }
+.dash-page--luxe .dash-hello-title {
+  font-family: var(--font-display);
+  font-size: clamp(30px, 6vw, 44px);
+  font-weight: 800;
+  letter-spacing: -.035em;
+  line-height: 1.02;
+  color: #fff;
+  text-transform: capitalize;
+}
+.dash-page--luxe .dash-hello-sub { color: rgba(232,236,245,.62); font-size: 14px; }
+.dash-page--luxe .dash-hello-cta {
+  color: #ff8a7e; font-weight: 600;
+  padding: 6px 12px; border-radius: 100px;
+  background: rgba(255,111,97,.12); border: 1px solid rgba(255,111,97,.22);
+  transition: background .18s, border-color .18s, transform .18s;
+}
+.dash-page--luxe .dash-hello-cta:hover {
+  text-decoration: none; background: rgba(255,111,97,.2); border-color: rgba(255,111,97,.4);
+  transform: translateY(-1px);
+}
+
+/* KPI cards — glass dark */
+.dash-page--luxe .dash-kpi {
+  background: linear-gradient(160deg, rgba(255,255,255,.05) 0%, rgba(255,255,255,.018) 100%);
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 16px;
+  padding: 18px 18px 16px;
+  min-height: 108px;
+  position: relative; overflow: hidden;
+  transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease;
+}
+.dash-page--luxe .dash-kpi::before {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(120% 80% at 20% 0%, rgba(255,111,97,.10) 0%, transparent 60%);
+  opacity: 0; transition: opacity .3s ease;
+}
+.dash-page--luxe .dash-kpi:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255,111,97,.28);
+  box-shadow: 0 18px 44px -16px rgba(0,0,0,.5);
+}
+.dash-page--luxe .dash-kpi:hover::before { opacity: 1; }
+.dash-page--luxe .dash-kpi-label {
+  font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .14em;
+  color: rgba(232,236,245,.52);
+}
+.dash-page--luxe .dash-kpi-value {
+  font-family: var(--font-serif);
+  font-feature-settings: "tnum" 1, "lnum" 1, "ss01" 1;
+  font-variant-numeric: tabular-nums;
+  font-size: 36px; font-weight: 700; letter-spacing: -.025em;
+  color: #fff; line-height: 1;
+}
+.dash-page--luxe .dash-kpi-delta { font-size: 12px; font-weight: 600; }
+.dash-page--luxe .dash-kpi-delta-pos { color: #4ade80; }
+.dash-page--luxe .dash-kpi-delta-neg { color: #ff8a7e; }
+.dash-page--luxe .dash-kpi-delta-muted { color: rgba(232,236,245,.45); }
+.dash-page--luxe .dash-kpi-delta-period { color: rgba(232,236,245,.4); margin-left: 2px; }
+
+/* Cards (trending / forecast / activity) */
+.dash-page--luxe .dash-card {
+  background: linear-gradient(160deg, rgba(255,255,255,.04) 0%, rgba(255,255,255,.014) 100%);
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 18px;
+}
+.dash-page--luxe .dash-card-title,
+.dash-page--luxe .dash-card-title-sm { color: #fff; font-family: var(--font-heading); }
+.dash-page--luxe .dash-card-eyebrow {
+  color: rgba(232,236,245,.42); text-transform: uppercase; letter-spacing: .14em;
+  font-size: 11px; font-weight: 600;
+}
+.dash-page--luxe .dash-card-sub { color: rgba(232,236,245,.55); }
+.dash-page--luxe .dash-card-link { color: #ff8a7e; }
+.dash-page--luxe .dash-card-link:hover { color: #fff; }
+
+/* Trending rows + activity rows — dark hover */
+.dash-page--luxe .dash-trending-row,
+.dash-page--luxe .dash-activity-row {
+  border-bottom-color: rgba(255,255,255,.06);
+  color: #e8ecf5;
+}
+.dash-page--luxe .dash-trending-row:hover { background: rgba(255,255,255,.03); }
+.dash-page--luxe .dash-activity-icon { background: rgba(255,255,255,.06); }
+.dash-page--luxe .dash-activity-name { color: #f5f7fc; }
+.dash-page--luxe .dash-activity-action,
+.dash-page--luxe .dash-activity-time { color: rgba(232,236,245,.48); }
+.dash-page--luxe .dash-growth-up   { background: rgba(74,222,128,.14); color: #4ade80; }
+.dash-page--luxe .dash-growth-down { background: rgba(255,138,126,.14); color: #ff8a7e; }
+.dash-page--luxe .dash-growth-flat { background: rgba(255,255,255,.08); color: rgba(232,236,245,.55); }
+
+/* Sparkline более яркая на тёмном */
+.dash-page--luxe .dash-spark { opacity: .85; }
+
+
 /* ── Two-column split ────────────────────────────────────────── */
 .dash-split {
   display: grid; grid-template-columns: 1fr; gap: 12px;

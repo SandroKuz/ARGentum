@@ -4,6 +4,7 @@ import { useAuthGuard } from "../hooks/useAuthGuard";
 import { useState, useEffect, useRef } from "react";
 import { toast } from "../hooks/useToast";
 import { MetaTags } from "../components/MetaTags";
+import { Logo } from "../components/Logo";
 import { emailToSlug } from "../lib/utils";
 import { getProducts, getSellerStats, getMyProducts, getSellerTrending, getSellerForecast } from "../lib/api";
 import type { SellerStats, SellerProduct, SellerTrendingProduct, SellerForecast } from "../lib/api";
@@ -131,14 +132,15 @@ export function DashboardPage() {
   const initials = (user?.email.split("@")[0] ?? "U").slice(0, 2).toUpperCase();
 
   return (
-    <div className="page dash-page">
-      <MetaTags title="Дашборд — ARdesign" description="Управление каталогом и аналитика продавца ARdesign" />
+    <div className="page dash-page dash-page--luxe">
+      <MetaTags title="Кабинет продавца — ARdesign" description="Управление каталогом и аналитика продавца ARdesign" />
 
       <header className="dash-topbar">
-        <div className="dash-topbar-brand">
-          <span className="dash-topbar-logo" aria-hidden="true">AR</span>
+        <Link to="/" className="dash-topbar-brand" aria-label="ARdesign — на главную">
+          <Logo size={26} withText dark layout="horizontal" />
+          <span className="dash-topbar-divider" aria-hidden="true" />
           <span className="dash-topbar-title">Кабинет продавца</span>
-        </div>
+        </Link>
         <div className="dash-topbar-actions">
           <Link to="/settings" className="dash-topbar-link" aria-label="Настройки">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
