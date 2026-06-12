@@ -2366,6 +2366,31 @@ h1, h2, h3, h4, h5 {
 /* Sparkline более яркая на тёмном */
 .dash-page--luxe .dash-spark { opacity: .85; }
 
+/* Разделы list — оверрайды для dark-luxe (баг: label использовал var(--text),
+   тёмный на тёмном фоне → текст невидим). Premium-row с coral chevron-shift. */
+.dash-page--luxe .dash-actionlist-row {
+  padding: 16px 18px;
+  border-top-color: rgba(255,255,255,.06);
+  transition: background .2s ease, padding .2s ease;
+}
+.dash-page--luxe .dash-actionlist-row:hover {
+  background: rgba(255,111,97,.08);
+  padding-left: 22px;
+}
+.dash-page--luxe .dash-actionlist-label {
+  font-family: var(--font-heading);
+  font-size: 15px; font-weight: 600; color: #f5f7fc; letter-spacing: -.01em;
+}
+.dash-page--luxe .dash-actionlist-sub {
+  font-size: 12.5px; color: rgba(232,236,245,.55);
+}
+.dash-page--luxe .dash-actionlist-arrow {
+  color: rgba(232,236,245,.4); transition: transform .2s ease, color .2s ease;
+}
+.dash-page--luxe .dash-actionlist-row:hover .dash-actionlist-arrow {
+  transform: translateX(3px); color: #ff8a7e;
+}
+
 
 /* ── Two-column split ────────────────────────────────────────── */
 .dash-split {
@@ -3941,16 +3966,28 @@ h1, h2, h3, h4, h5 {
 .bottom-nav-icon {
   position: relative; display: flex; align-items: center; justify-content: center;
   width: 46px; height: 30px; border-radius: 100px;
-  transition: transform .32s cubic-bezier(.34,1.56,.64,1);
+  transition: transform .42s cubic-bezier(.34,1.56,.64,1);
 }
-/* Анимированная coral-пилюля за иконкой активного таба */
-.bottom-nav-icon::before {
-  content: ''; position: absolute; inset: 0; border-radius: inherit;
-  background: rgba(255,111,97,.14);
-  transform: scale(.4); opacity: 0;
-  transition: transform .35s cubic-bezier(.34,1.56,.64,1), opacity .25s ease;
+.bottom-nav-icon > * { position: relative; z-index: 2; }
+
+/* Liquid-pill, скользящий за активным табом (iPhone 17 Pro vibe).
+   Сдвиг управляется inline-style translateX из JS (замер через ref).
+   Spring-easing + blur + coral wash = иллюзия «жидкого стекла». */
+.bottom-nav-pill {
+  position: absolute; top: 8px; left: 0;
+  height: 38px; border-radius: 100px;
+  background: radial-gradient(120% 100% at 50% 0%, rgba(255,111,97,.22), rgba(255,111,97,.10) 60%, rgba(255,111,97,0));
+  backdrop-filter: blur(8px) saturate(1.3); -webkit-backdrop-filter: blur(8px) saturate(1.3);
+  border: 1px solid rgba(255,111,97,.18);
+  box-shadow: 0 6px 22px -6px rgba(255,111,97,.35), inset 0 1px 0 rgba(255,255,255,.18);
+  opacity: 0; pointer-events: none;
+  /* spring-кривая Apple для «pop» на смене таба */
+  transition: transform .55s cubic-bezier(.34,1.56,.64,1),
+              width     .35s cubic-bezier(.34,1.56,.64,1),
+              opacity   .25s ease;
 }
-.bottom-nav-icon > * { position: relative; z-index: 1; }
+.bottom-nav-pill.is-visible { opacity: 1; }
+[data-theme="dark"] .bottom-nav-pill { background: radial-gradient(120% 100% at 50% 0%, rgba(255,111,97,.26), rgba(255,111,97,.10) 60%, rgba(255,111,97,0)); }
 .bottom-nav-label {
   font-size: 10.5px; font-weight: 500; letter-spacing: .01em;
   transition: font-weight .2s ease, opacity .2s ease, transform .25s cubic-bezier(.34,1.56,.64,1);
@@ -3960,7 +3997,7 @@ h1, h2, h3, h4, h5 {
 /* Active state — coral, pill fade-in, icon lift */
 .bottom-nav-item-active { color: var(--coral, #ff6f61); }
 .bottom-nav-item-active .bottom-nav-icon { transform: translateY(-2px); }
-.bottom-nav-item-active .bottom-nav-icon::before { transform: scale(1); opacity: 1; }
+/* old pseudo-pill заменён liquid pill в .bottom-nav-pill */
 .bottom-nav-item-active .bottom-nav-label { font-weight: 700; }
 
 .bottom-nav-badge {
@@ -5949,6 +5986,67 @@ h1, h2, h3, h4, h5 {
 
 /* ─── TryAR Page ─────────────────────────────────────────────────────────── */
 .try-ar-page { min-height: 100dvh; background: var(--bg); }
+
+/* Камера-подсказка при первом входе на /try — premium bottom-sheet.
+   Master-prompt: «Разрешите доступ к камере, чтобы магия сработала! Мы не
+   записываем видео». Snap внизу, безопасная зона iOS, не блокирует UI. */
+.cam-hint-backdrop {
+  position: fixed; inset: 0; z-index: 250;
+  background: rgba(6,7,13,.42);
+  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+  display: flex; align-items: flex-end; justify-content: center;
+  padding: 16px;
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+  animation: cam-hint-fade .25s ease;
+}
+@keyframes cam-hint-fade { from { opacity: 0; } to { opacity: 1; } }
+.cam-hint {
+  width: 100%; max-width: 460px;
+  background: linear-gradient(160deg, #11141f 0%, #0b0e18 100%);
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 22px;
+  padding: 24px 22px 22px;
+  box-shadow: 0 24px 60px -20px rgba(0,0,0,.6);
+  text-align: center;
+  animation: cam-hint-pop .35s cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes cam-hint-pop {
+  from { transform: translateY(20px); opacity: 0; }
+  to   { transform: translateY(0); opacity: 1; }
+}
+.cam-hint-icon {
+  width: 54px; height: 54px; margin: 0 auto 14px;
+  border-radius: 16px; display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, #ff6f61, #e8432f);
+  color: #fff;
+  box-shadow: 0 12px 28px -8px rgba(255,111,97,.55), inset 0 1px 0 rgba(255,255,255,.2);
+  animation: cam-hint-pulse 2.4s ease-in-out infinite;
+}
+@keyframes cam-hint-pulse {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.06); }
+}
+.cam-hint-title {
+  font-family: var(--font-heading);
+  font-size: 19px; font-weight: 700; letter-spacing: -.015em;
+  color: #fff; margin: 0 0 8px; line-height: 1.25;
+}
+.cam-hint-sub {
+  font-size: 13.5px; line-height: 1.5;
+  color: rgba(232,236,245,.7); margin: 0 0 18px;
+}
+.cam-hint-sub strong { color: #fff; font-weight: 600; }
+.cam-hint-cta {
+  width: 100%; height: 52px; border: none; border-radius: 14px;
+  background: linear-gradient(135deg, #ff6f61 0%, #e8432f 100%);
+  color: #fff; font-family: var(--font-heading);
+  font-size: 15px; font-weight: 700; letter-spacing: -.005em;
+  cursor: pointer;
+  box-shadow: 0 12px 30px -10px rgba(255,111,97,.5), inset 0 1px 0 rgba(255,255,255,.2);
+  transition: transform .18s, filter .18s;
+}
+.cam-hint-cta:hover { transform: translateY(-1px); filter: brightness(1.05); }
+.cam-hint-cta:active { transform: scale(.98); }
 .try-ar-body { padding: 0 20px 40px; max-width: 480px; margin: 0 auto; }
 
 .try-ar-hero { text-align: center; padding: 28px 0 20px; }

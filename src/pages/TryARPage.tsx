@@ -52,6 +52,21 @@ export function TryARPage() {
   const [leadEmail, setLeadEmail] = useState("");
   const [leadSent, setLeadSent] = useState(false);
 
+  // Подсказка о камере при первом входе (мастер-промт: «Разрешите доступ к
+  // камере, чтобы магия сработала! Мы не записываем видео»). Показывается
+  // только при первом визите на /try — флаг в localStorage.
+  const [cameraHint, setCameraHint] = useState(false);
+  useEffect(() => {
+    if (!localStorage.getItem("ardesign_try_camera_hint_seen")) {
+      const t = window.setTimeout(() => setCameraHint(true), 350);
+      return () => window.clearTimeout(t);
+    }
+  }, []);
+  const dismissCameraHint = () => {
+    setCameraHint(false);
+    localStorage.setItem("ardesign_try_camera_hint_seen", "1");
+  };
+
   useEffect(() => () => { if (pollRef.current) clearInterval(pollRef.current); }, []);
 
   const handleFile = (file: File) => {
@@ -363,6 +378,27 @@ export function TryARPage() {
           </div>
         )}
       </main>
+
+      {/* Камера-подсказка — показывается ОДИН раз при первом визите на /try.
+          Без блокировки UI: пользователь может закрыть и работать как обычно. */}
+      {cameraHint && (
+        <div className="cam-hint-backdrop" role="dialog" aria-modal="false" aria-labelledby="cam-hint-title">
+          <div className="cam-hint">
+            <div className="cam-hint-icon" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4 8h2.5l1.2-2h8.6l1.2 2H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/>
+                <circle cx="12" cy="13" r="3.6"/>
+              </svg>
+            </div>
+            <h3 id="cam-hint-title" className="cam-hint-title">Разрешите доступ к камере, чтобы магия сработала!</h3>
+            <p className="cam-hint-sub">
+              Мы наводим камеру только на ваш предмет — <strong>не записываем видео и не сохраняем кадры</strong>.
+              Доступ нужен один раз, чтобы построить 3D-модель.
+            </p>
+            <button className="cam-hint-cta" onClick={dismissCameraHint}>Понятно, поехали</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

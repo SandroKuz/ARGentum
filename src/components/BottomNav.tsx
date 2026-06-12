@@ -6,7 +6,7 @@ import { Link, useLocation } from "react-router-dom";
 import { Home, Heart, User, LayoutGrid, Plus, BarChart2, Search, House, type LucideIcon } from "lucide-react";
 import { useSession } from "../hooks/useSession";
 import { useWishlist } from "../hooks/useWishlist";
-import type { ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 interface NavTab {
   to: string;
@@ -74,17 +74,58 @@ export function BottomNav({ onSearchOpen }: BottomNavProps = {}) {
 
   const tabs = isSeller ? sellerTabs : buyerTabs;
 
+  // iPhone 17 Pro vibe — liquid-pill индикатор, скользящий за активным табом.
+  // Замеряем позицию активного <Link> относительно nav и анимируем CSS-translate.
+  // Spring-easing + transparent pill — иллюзия «жидкого стекла».
+  const navRef = useRef<HTMLElement | null>(null);
+  const itemRefs = useRef<Array<HTMLElement | null>>([]);
+  const [pill, setPill] = useState<{ x: number; w: number; visible: boolean }>({ x: 0, w: 0, visible: false });
+
+  // Find active tab index (search is separate, not in `tabs`)
+  const activeIdx = tabs.findIndex(t => t.active);
+
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    const el = activeIdx >= 0 ? itemRefs.current[activeIdx] : null;
+    if (!nav || !el) { setPill(p => ({ ...p, visible: false })); return; }
+    const nb = nav.getBoundingClientRect();
+    const eb = el.getBoundingClientRect();
+    setPill({ x: eb.left - nb.left + eb.width / 2, w: 56, visible: true });
+  }, [activeIdx, tabs.length, pathname]);
+
+  // Re-measure on viewport resize (orientation change, foldables).
+  useEffect(() => {
+    const onResize = () => {
+      const nav = navRef.current;
+      const el = activeIdx >= 0 ? itemRefs.current[activeIdx] : null;
+      if (!nav || !el) return;
+      const nb = nav.getBoundingClientRect();
+      const eb = el.getBoundingClientRect();
+      setPill({ x: eb.left - nb.left + eb.width / 2, w: 56, visible: true });
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [activeIdx]);
+
   return (
-    <nav className="bottom-nav" role="navigation" aria-label="Навигация">
-      {tabs.map(tab => (
+    <nav className="bottom-nav" role="navigation" aria-label="Навигация" ref={navRef}>
+      {/* Liquid-glass pill, скользящий за активным табом (iPhone 17 Pro vibe).
+          Centered via translateX(-50%) от середины активного item'а. */}
+      <span
+        className={`bottom-nav-pill ${pill.visible ? "is-visible" : ""}`}
+        style={{ transform: `translateX(${pill.x}px) translateX(-50%)`, width: pill.w }}
+        aria-hidden="true"
+      />
+      {tabs.map((tab, i) => (
         <Link
           key={tab.to}
           to={tab.to}
           viewTransition
+          ref={el => { itemRefs.current[i] = el; }}
           className={`bottom-nav-item ${tab.active ? "bottom-nav-item-active" : ""} ${tab.primary ? "bottom-nav-item-primary" : ""}`}
           aria-current={tab.active ? "page" : undefined}
         >
-          <span className="bottom-nav-icon" style={{ position: "relative" }}>
+          <span className="bottom-nav-icon">
             <NavIcon icon={tab.icon} />
             {(tab.badge ?? 0) > 0 && (
               <span className="bottom-nav-badge">{tab.badge}</span>
@@ -93,7 +134,7 @@ export function BottomNav({ onSearchOpen }: BottomNavProps = {}) {
           <span className="bottom-nav-label">{tab.label}</span>
         </Link>
       ))}
-      {/* Global search trigger */}
+      {/* Global search trigger — separate (overlay, not a route) */}
       <button
         className="bottom-nav-item bottom-nav-search"
         onClick={onSearchOpen}
