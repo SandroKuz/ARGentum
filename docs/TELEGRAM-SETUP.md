@@ -10,11 +10,15 @@
 | Что | Где видно | Пример | Меняется? |
 |---|---|---|---|
 | **@username** | после `t.me/`, в заголовке BotFather «Edit @… info» | `Design_AR_bot` | нет (фиксируется при /newbot) |
-| **Display name** | заголовок чата, поле «Name» | `@AR_design_bot` или «ARdesign» | да, в любой момент |
+| **Display name** | заголовок чата, поле «Name» | должно быть «ARdesign» | да, в любой момент |
 
 > ⚠️ Везде, где нужен «username бота» (env, ссылки, виджет) — берётся
 > **@username** (`Design_AR_bot`), а НЕ display name. Это причина №1 ошибки
 > «Bot domain invalid».
+>
+> ⚠️ Display name НЕ должно быть «@AR_design_bot» — это вводит в заблуждение
+> (выглядит как чужой username). Установи чистое имя «ARdesign»:
+> @BotFather → `/mybots` → Design_AR_bot → Edit Bot → Edit Name → `ARdesign`.
 
 **Как узнать точно:** @BotFather → `/mybots` → выбери бота. Заголовок сообщения
 «**Edit @Design_AR_bot info.**» — то, что между `@` и ` info` = username.

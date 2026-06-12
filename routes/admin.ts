@@ -165,7 +165,7 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
           body: sendBody,
         },
         hint: !tokenLooksValid
-          ? "Токен не похож на правильный формат. Ожидается '<digits>:<30+ symbols>'. Скопируй из @BotFather → /mybots → AR_design_bot → API Token. Без угловых скобок < >."
+          ? "Токен не похож на правильный формат. Ожидается '<digits>:<30+ symbols>'. Скопируй из @BotFather → /mybots → Design_AR_bot → API Token. Без угловых скобок < >."
           : !CHAT_ID.startsWith("-100") && CHAT_ID !== "1004234099163"
             ? "CHAT_ID для канала обычно начинается с '-100…'. Для приватного чата с тобой — положительное число. Получить chat_id своего канала: переслать любое сообщение из канала боту @userinfobot."
             : "Если getMe.ok=true, а sendMessage.ok=false с 'chat not found' — добавь бота в канал как администратора с правом 'публикация сообщений'.",

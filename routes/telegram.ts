@@ -21,17 +21,24 @@
  */
 import { Router } from "express";
 import type { RouteDeps } from "./_types.js";
-import { sendTelegram, founderChatId } from "../lib/telegram.js";
+import { sendTelegram, founderChatId, answerCallback, editMessageText } from "../lib/telegram.js";
 
 const WEBHOOK_SECRET = process.env.TELEGRAM_WEBHOOK_SECRET ?? "";
 const BOT_TOKEN      = process.env.TELEGRAM_BOT_TOKEN ?? "";
 
+interface TgUser { id: number; first_name?: string; last_name?: string; username?: string }
 interface TgUpdate {
   message?: {
     message_id: number;
-    from?: { id: number; first_name?: string; last_name?: string; username?: string };
+    from?: TgUser;
     chat: { id: number; type: string };
     text?: string;
+  };
+  callback_query?: {
+    id: string;
+    from?: TgUser;
+    data?: string;
+    message?: { message_id: number; chat: { id: number }; text?: string };
   };
 }
 
@@ -51,6 +58,26 @@ export function telegramRouter(_deps: RouteDeps) {
     if (got !== WEBHOOK_SECRET) return res.sendStatus(401);
 
     const update = req.body as TgUpdate;
+
+    // ── Нажатие inline-кнопки (callback_query) — напр. «✅ Взял в работу» ──
+    const cb = update?.callback_query;
+    if (cb) {
+      const data = cb.data ?? "";
+      const actor = cb.from?.username ? `@${cb.from.username}`
+                  : [cb.from?.first_name, cb.from?.last_name].filter(Boolean).join(" ").trim() || "founder";
+      if (data.startsWith("lead:taken:") && cb.message) {
+        const time = new Date().toLocaleString("ru-RU", { timeZone: "Europe/Minsk", hour: "2-digit", minute: "2-digit" });
+        // Переписываем шапку сообщения, кнопки убираем (editMessageText без reply_markup).
+        const newText = `✅ <b>Взято в работу</b> · ${esc(actor)} · ${time}\n\n` +
+          esc(cb.message.text ?? "").replace(/^.*?\n/, ""); // отрезаем старую шапку-строку
+        await editMessageText(cb.message.chat.id, cb.message.message_id, newText);
+        await answerCallback(cb.id, "Отмечено: в работе");
+      } else {
+        await answerCallback(cb.id);
+      }
+      return res.sendStatus(200);
+    }
+
     const msg = update?.message;
     if (!msg || !msg.text) return res.sendStatus(200);
 
