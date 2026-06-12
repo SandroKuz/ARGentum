@@ -48,6 +48,17 @@ export function TryARPage() {
   const [modelUrl, setModelUrl] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  // Live-activity таймер (Apple-pattern: пользователь видит сколько прошло
+  // и сколько осталось). Тикает 1 раз в секунду пока step === "processing".
+  const [startedAt, setStartedAt] = useState<number | null>(null);
+  const [elapsedSec, setElapsedSec] = useState(0);
+  useEffect(() => {
+    if (step !== "processing" || !startedAt) return;
+    const id = window.setInterval(() => {
+      setElapsedSec(Math.floor((Date.now() - startedAt) / 1000));
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [step, startedAt]);
   // Lead-magnet: email captured after AR success — soft, optional, post-value.
   const [leadEmail, setLeadEmail] = useState("");
   const [leadSent, setLeadSent] = useState(false);
@@ -95,6 +106,7 @@ export function TryARPage() {
   const handleGenerate = async () => {
     if (!imageDataUrl) return;
     setStep("processing");
+    setStartedAt(Date.now());
     setErrorMsg(null);
     setPipelineStep(0);
 
@@ -277,8 +289,17 @@ export function TryARPage() {
               {preview && <img src={preview} alt="Ваш предмет" />}
               <div className="try-ar-processing-pulse" />
             </div>
-            <p className="try-ar-processing-title">Создаём 3D модель...</p>
-            <p className="try-ar-processing-sub">Обычно занимает 1–2 минуты</p>
+            <p className="try-ar-processing-title">Создаём 3D модель…</p>
+            <p className="try-ar-processing-sub">
+              {PIPELINE[Math.min(pipelineStep + 1, PIPELINE.length - 1)]?.desc ?? "Готово"}
+            </p>
+            {/* Live-activity timer (Apple-pattern). 1:23 / ~2:00 — пользователь
+                видит реальный прогресс, не «ждите неизвестно сколько». */}
+            <div className="try-ar-timer">
+              <span className="try-ar-timer-elapsed">{Math.floor(elapsedSec / 60)}:{String(elapsedSec % 60).padStart(2, "0")}</span>
+              <span className="try-ar-timer-sep">/</span>
+              <span className="try-ar-timer-eta">~2:00</span>
+            </div>
             <div className="try-ar-pipeline">
               {PIPELINE.map((p, i) => (
                 <div key={i} className={`try-ar-pipeline-step ${i <= pipelineStep ? "try-ar-pipeline-step--done" : ""} ${i === pipelineStep + 1 ? "try-ar-pipeline-step--active" : ""}`}>
