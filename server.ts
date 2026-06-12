@@ -30,6 +30,7 @@ import { referralsRouter } from "./routes/referrals.js";
 import { importRouter }    from "./routes/import.js";
 import { pushRouter }      from "./routes/push.js";
 import { telegramRouter }  from "./routes/telegram.js";
+import { setupBotWebhook } from "./lib/telegram.js";
 import { inquiryRouter }   from "./routes/inquiries.js";
 import { arHistoryRouter }  from "./routes/arHistory.js";
 import { roomsRouter }      from "./routes/rooms.js";
@@ -1275,6 +1276,12 @@ document.getElementById("f").addEventListener("submit",async e=>{
     console.log(`ARdesign server running at http://localhost:${PORT} (WebSocket: /ws)`);
     // Start background agents after server is fully up
     startAgents(db);
+    // Telegram webhook авто-регистрация (idempotent): сервер сам ставит webhook
+    // у Telegram'а со СВОИМ значением TELEGRAM_WEBHOOK_SECRET → рассинхрон
+    // между «секретом в URL setWebhook» и «секретом, который проверяет код»
+    // становится физически невозможным. Fire-and-forget — Telegram-API сбой
+    // не должен валить деплой. Лог в journalctl покажет результат.
+    void setupBotWebhook();
   });
 }
 

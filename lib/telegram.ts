@@ -38,6 +38,60 @@ export async function sendTelegram(chatId: string | number, text: string): Promi
   }
 }
 
+/**
+ * Auto-setup webhook at server startup. Устраняет рассинхрон секретов:
+ * приложение регистрирует webhook со СВОИМ ЖЕ значением TELEGRAM_WEBHOOK_SECRET
+ * из process.env — точно тем же, которое будет проверять при входящих POST'ах.
+ * Раньше: вручную curl setWebhook → секрет в URL отличался от env → 401 на каждый
+ * апдейт. Теперь: достаточно задеплоить с правильным .env, остальное автоматом.
+ *
+ * Idempotent: вызов setWebhook на ТОТ ЖЕ URL+secret = no-op у Telegram'а.
+ * Fire-and-forget: ошибки логируются, не валят процесс (Telegram может быть
+ * недоступен временно — деплой не должен из-за этого падать).
+ */
+export async function setupBotWebhook(): Promise<void> {
+  const secret = process.env.TELEGRAM_WEBHOOK_SECRET ?? "";
+  const appUrl = process.env.APP_URL ?? "";
+  if (!BOT_TOKEN) {
+    console.warn("[telegram] auto-setup skipped: TELEGRAM_BOT_TOKEN not set");
+    return;
+  }
+  if (!secret) {
+    console.warn("[telegram] auto-setup skipped: TELEGRAM_WEBHOOK_SECRET not set (webhook accepts any → insecure, fix .env)");
+    return;
+  }
+  if (!appUrl) {
+    console.warn("[telegram] auto-setup skipped: APP_URL not set — нужен публичный URL сервера");
+    return;
+  }
+  const webhookUrl = `${appUrl.replace(/\/$/, "")}/api/telegram/webhook`;
+  const setUrl = `https://api.telegram.org/bot${BOT_TOKEN}/setWebhook`;
+  try {
+    const r = await fetch(setUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        url: webhookUrl,
+        secret_token: secret,
+        // Apple/Stripe-style: ловим только нужные апдейты, не всё подряд.
+        allowed_updates: ["message"],
+        // drop_pending = false: 13/15 накопленных сообщений придут после
+        // первого успешного коннекта (founder увидит «кто писал, пока чинили»).
+        drop_pending_updates: false,
+      }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    const json = await r.json() as { ok: boolean; description?: string; result?: boolean };
+    if (json.ok) {
+      console.log(`[telegram] webhook auto-registered → ${webhookUrl}`);
+    } else {
+      console.warn(`[telegram] auto-setup failed: ${json.description ?? "(no description)"}`);
+    }
+  } catch (e) {
+    console.warn(`[telegram] auto-setup network/timeout: ${(e as Error).message}`);
+  }
+}
+
 async function sendTg(chatId: string, text: string): Promise<void> {
   // Громко логируем причину пропуска отправки — это №1 источник «заявка
   // пришла, а уведомление нет». Раньше silent return → founder в проде
