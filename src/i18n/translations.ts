@@ -59,7 +59,7 @@ const ru = {
     trending_sub: "Смотрят прямо сейчас",
   },
   catalog: {
-    title: "Каталог",
+    title: "Выбрать стиль для дома",
     search: "Поиск по названию или производителю...",
     all_manufacturers: "Все производители",
     sort_popular: "Популярные",
@@ -244,7 +244,7 @@ const en: DeepPartial<Translations> = {
     trending_sub: "Trending right now",
   },
   catalog: {
-    title: "Catalog",
+    title: "Style your home",
     search: "Search by name or manufacturer...",
     all_manufacturers: "All manufacturers",
     sort_popular: "Popular",
