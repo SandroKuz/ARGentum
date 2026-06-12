@@ -120,7 +120,7 @@ export function ImportPage() {
   };
 
   return (
-    <div className="page dash-page">
+    <div className="page dash-page seller-luxe">
       <MetaTags title="Импорт товаров" description="Импортируйте товары из URL или CSV файла" />
 
       <header className="page-header">

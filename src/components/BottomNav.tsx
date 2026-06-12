@@ -45,10 +45,12 @@ export function BottomNav({ onSearchOpen }: BottomNavProps = {}) {
   const { count: wishCount } = useWishlist();
   const { pathname } = useLocation();
 
-  // Hide inside AR viewer (full-screen)
-  if (pathname.startsWith("/model/") || pathname.startsWith("/m/") || pathname.startsWith("/s/")) return null;
-  // Hide on auth / onboarding flows
-  if (["/login", "/register", "/onboarding"].includes(pathname)) return null;
+  // ⚠️ ВСЕ хуки вызываются БЕЗУСЛОВНО до любого return — иначе при переходе на
+  // /model (где nav скрыт) число хуков меняется → React error #310 («fewer
+  // hooks than expected»). Скрытие через флаг `hidden` + return В КОНЦЕ.
+  const hidden =
+    pathname.startsWith("/model/") || pathname.startsWith("/m/") || pathname.startsWith("/s/") ||
+    ["/login", "/register", "/onboarding"].includes(pathname);
 
   const isSeller = user?.role === "seller";
 
@@ -58,11 +60,9 @@ export function BottomNav({ onSearchOpen }: BottomNavProps = {}) {
     { to: "/wishlist", label: "Избранное", active: pathname === "/wishlist", badge: wishCount > 0 ? wishCount : undefined, icon: Heart },
     // "Комнаты" replaces "История AR" — master-prompt rules: zero "AR"
     // jargon in buyer-facing nav, and saved rooms IS the curated history.
-    // The /ar-history route remains accessible via URL for sellers.
     { to: "/rooms", label: "Комнаты", active: pathname === "/rooms" || pathname.startsWith("/rooms/"), icon: House },
     { to: user ? "/settings" : "/login", label: user ? "Профиль" : "Войти", active: pathname === "/settings" || pathname === "/login", icon: User },
   ];
-
 
   const sellerTabs: NavTab[] = [
     { to: "/dashboard", label: "Дашборд", active: pathname === "/dashboard", icon: LayoutGrid },
@@ -75,26 +75,24 @@ export function BottomNav({ onSearchOpen }: BottomNavProps = {}) {
   const tabs = isSeller ? sellerTabs : buyerTabs;
 
   // iPhone 17 Pro vibe — liquid-pill индикатор, скользящий за активным табом.
-  // Замеряем позицию активного <Link> относительно nav и анимируем CSS-translate.
-  // Spring-easing + transparent pill — иллюзия «жидкого стекла».
   const navRef = useRef<HTMLElement | null>(null);
   const itemRefs = useRef<Array<HTMLElement | null>>([]);
   const [pill, setPill] = useState<{ x: number; w: number; visible: boolean }>({ x: 0, w: 0, visible: false });
-
-  // Find active tab index (search is separate, not in `tabs`)
   const activeIdx = tabs.findIndex(t => t.active);
 
   useLayoutEffect(() => {
+    if (hidden) return;
     const nav = navRef.current;
     const el = activeIdx >= 0 ? itemRefs.current[activeIdx] : null;
     if (!nav || !el) { setPill(p => ({ ...p, visible: false })); return; }
     const nb = nav.getBoundingClientRect();
     const eb = el.getBoundingClientRect();
     setPill({ x: eb.left - nb.left + eb.width / 2, w: 56, visible: true });
-  }, [activeIdx, tabs.length, pathname]);
+  }, [activeIdx, tabs.length, pathname, hidden]);
 
   // Re-measure on viewport resize (orientation change, foldables).
   useEffect(() => {
+    if (hidden) return;
     const onResize = () => {
       const nav = navRef.current;
       const el = activeIdx >= 0 ? itemRefs.current[activeIdx] : null;
@@ -105,7 +103,10 @@ export function BottomNav({ onSearchOpen }: BottomNavProps = {}) {
     };
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
-  }, [activeIdx]);
+  }, [activeIdx, hidden]);
+
+  // Early return AFTER all hooks — safe (hook count stable across renders).
+  if (hidden) return null;
 
   return (
     <nav className="bottom-nav" role="navigation" aria-label="Навигация" ref={navRef}>
