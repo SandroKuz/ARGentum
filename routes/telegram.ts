@@ -1,0 +1,92 @@
+/**
+ * Telegram Bot webhook — входящие сообщения боту.
+ *
+ * Зачем: магазин/покупатель пишет напрямую боту @Design_AR_bot (кнопка
+ * «Написать боту» на /business). Раньше эти сообщения уходили в пустоту —
+ * у бота не было обработчика. Теперь Telegram POST'ит каждый апдейт сюда,
+ * и мы:
+ *   1. /start → приветствие + объяснение что это за бот.
+ *   2. Любой текст → пересылаем founder'у (TELEGRAM_CHAT_ID) + автоответ
+ *      отправителю «принято, скоро ответим».
+ *
+ * Безопасность: Telegram не подписывает webhook'и HMAC'ом. Защита —
+ * secret_token в заголовке X-Telegram-Bot-Api-Secret-Token (мы задаём его
+ * при setWebhook и сверяем здесь). Без совпадения — 401, чтобы посторонний
+ * не мог инжектить фейковые апдейты.
+ *
+ * Настройка (один раз, после деплоя):
+ *   curl "https://api.telegram.org/bot<TOKEN>/setWebhook?url=https://ardesign.by/api/telegram/webhook&secret_token=<SECRET>"
+ *   где <SECRET> = значение TELEGRAM_WEBHOOK_SECRET в .env.production.
+ *   Подробности: docs/TELEGRAM-SETUP.md
+ */
+import { Router } from "express";
+import type { RouteDeps } from "./_types.js";
+import { sendTelegram, founderChatId } from "../lib/telegram.js";
+
+const WEBHOOK_SECRET = process.env.TELEGRAM_WEBHOOK_SECRET ?? "";
+
+interface TgUpdate {
+  message?: {
+    message_id: number;
+    from?: { id: number; first_name?: string; last_name?: string; username?: string };
+    chat: { id: number; type: string };
+    text?: string;
+  };
+}
+
+function esc(s: string): string {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+export function telegramRouter(_deps: RouteDeps) {
+  const router = Router();
+
+  // POST /api/telegram/webhook — Telegram шлёт сюда каждый апдейт бота.
+  router.post("/webhook", async (req, res) => {
+    // Verify secret — отсекаем посторонние POST'ы. Если секрет не задан в env,
+    // webhook отключён (возвращаем 200, чтобы Telegram не ретраил бесконечно).
+    if (!WEBHOOK_SECRET) return res.sendStatus(200);
+    const got = req.get("X-Telegram-Bot-Api-Secret-Token");
+    if (got !== WEBHOOK_SECRET) return res.sendStatus(401);
+
+    const update = req.body as TgUpdate;
+    const msg = update?.message;
+    if (!msg || !msg.text) return res.sendStatus(200);
+
+    const fromName = [msg.from?.first_name, msg.from?.last_name].filter(Boolean).join(" ").trim()
+      || msg.from?.username || "пользователь";
+    const handle = msg.from?.username ? `@${msg.from.username}` : `id ${msg.from?.id ?? "?"}`;
+    const senderChatId = msg.chat.id;
+
+    // /start — приветствие, объясняем что это и приглашаем написать.
+    if (msg.text.trim().toLowerCase().startsWith("/start")) {
+      await sendTelegram(senderChatId,
+        "👋 Это бот <b>ARdesign</b> — «Сначала примерь. Потом купи.»\n\n" +
+        "Напишите сюда ваш вопрос или заявку на подключение магазина — " +
+        "мы получим её и ответим в течение рабочего дня.\n\n" +
+        "🌐 ardesign.by",
+      );
+      return res.sendStatus(200);
+    }
+
+    // Любой другой текст — пересылаем founder'у + подтверждаем отправителю.
+    const founder = founderChatId();
+    if (founder) {
+      await sendTelegram(founder,
+        `📩 <b>Сообщение боту</b>\n` +
+        `👤 ${esc(fromName)} (${esc(handle)})\n` +
+        `💬 ${esc(msg.text)}\n\n` +
+        `Ответить: открой диалог с ${esc(handle)} в Telegram.`,
+      );
+    }
+    // Автоответ отправителю — «принято».
+    await sendTelegram(senderChatId,
+      "✅ Спасибо! Ваше сообщение получено. Мы свяжемся с вами в течение рабочего дня.\n\n" +
+      "А пока — примерьте любой предмет у себя дома: ardesign.by",
+    );
+
+    res.sendStatus(200);
+  });
+
+  return router;
+}

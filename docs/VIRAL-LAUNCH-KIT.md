@@ -11,7 +11,7 @@
 **Заголовок:** Брестский стартап ARdesign запустил WebAR-каталог: примерь дверь, мебель или лестницу в своей квартире прямо в браузере
 
 **Дата:** [Дата launch'а]
-**Контакт:** ООО «АйСоур», support@ardesign.by, +375-XX-XXX-XX-XX (после регистрации телефона)
+**Контакт:** ООО «АйСоур», admin@ardesign.by, +375-XX-XXX-XX-XX (после регистрации телефона)
 
 ---
 
@@ -27,7 +27,7 @@
 
 **Tagline:** «Сначала примерь. Потом купи.»
 
-Подробнее: https://ardesign.by · поддержка: support@ardesign.by · пресс-вопросы: admin@ardesign.by
+Подробнее: https://ardesign.by · поддержка: admin@ardesign.by · пресс-вопросы: admin@ardesign.by
 
 ---
 
@@ -128,7 +128,7 @@ P.S. Если вы — разработчик и хотите интегриро
 
 — Александр
 
-P.S. Если вы тоже мастер / магазин — пишите на support@ardesign.by,
+P.S. Если вы тоже мастер / магазин — пишите на admin@ardesign.by,
 обсудим бесплатный pilot для первых 5 партнёров.
 ```
 
@@ -196,7 +196,7 @@ Pro дает безлимитные AR-просмотры + цвет в AR + р�
 3. **Двигайте телефон медленно** — алгоритм трассировки нуждается
    в 2-3 секунды чтобы построить понимание пространства.
 
-Любые вопросы — пишите support@ardesign.by, отвечаем в течение
+Любые вопросы — пишите admin@ardesign.by, отвечаем в течение
 4 рабочих часов.
 
 — Александр / ARdesign
@@ -281,7 +281,7 @@ ardesign.by/billing
    • RAL Classic как пресет ИЛИ свой бренд-цвет (hex)
    • Покупатели увидят их в AR-просмотре
 
-Любые вопросы — пишите support@ardesign.by.
+Любые вопросы — пишите admin@ardesign.by.
 
 — Александр / ARdesign
 ```
@@ -339,7 +339,7 @@ ardesign.by/billing
 Или free план — 3 AR-просмотра в день — можно вернуться когда
 захотите.
 
-Любой вопрос: support@ardesign.by.
+Любой вопрос: admin@ardesign.by.
 
 — Александр
 ```
@@ -488,7 +488,7 @@ Hashtags: #AI #дизайн #интерьер
 С уважением,
 Александр
 ARdesign / ООО «АйСоур», УНП 291943813
-support@ardesign.by
+admin@ardesign.by
 ```
 
 ### Template DM-2 — Магазин дверей / мебели (B2B)
@@ -517,7 +517,7 @@ support@ardesign.by
 
 С уважением,
 Александр Кузнецов
-support@ardesign.by · pay@ardesign.by
+admin@ardesign.by · admin@ardesign.by
 ```
 
 ### Template DM-3 — TG-канал «Ремонт Минск» / «Минск-стройка» (модератор)
@@ -538,7 +538,7 @@ support@ardesign.by · pay@ardesign.by
 Если formats не подходит — open для других вариантов.
 
 Александр
-support@ardesign.by
+admin@ardesign.by
 ```
 
 ### Template DM-4 — YouTube-блогер про ремонт (50k+ subs)
@@ -594,7 +594,7 @@ admin@ardesign.by
 
 С уважением,
 Александр
-support@ardesign.by · +375 [номер]
+admin@ardesign.by · +375 [номер]
 ```
 
 ---

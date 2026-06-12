@@ -85,15 +85,35 @@ VITE_TG_BOT_USERNAME=Design_AR_bot
 
 ---
 
-## 4. Кнопка «Написать боту» на `/business`
+## 4. Кнопка «Написать боту» на `/business` + автопересылка (webhook)
 
-Ссылки на `/business` ведут на `t.me/Design_AR_bot` — это ЛИЧНЫЙ ДИАЛОГ
-с ботом (не публичный канал). Магазин жмёт → открывает чат с ботом → пишет.
+Ссылки на `/business` ведут на `t.me/Design_AR_bot` — личный диалог с ботом.
+Магазин жмёт → пишет боту → **бот пересылает сообщение тебе** (founder) и
+отправляет автоответ «принято». Реализовано в `routes/telegram.ts`.
 
-> Чтобы founder получал эти сообщения, бот должен пересылать входящие в твой
-> `TELEGRAM_CHAT_ID` (bot webhook / getUpdates forward). Пока этого нет —
-> сообщения копятся в диалоге бота; проверяй их вручную, либо настрой
-> forward-логику отдельной задачей.
+### Настройка (один раз после деплоя):
+
+1. Сгенерируй секрет и пропиши в `.env.production`:
+   ```bash
+   TELEGRAM_WEBHOOK_SECRET=$(openssl rand -hex 16)   # напр. a1b2c3...
+   ```
+2. `sudo systemctl restart ardesign`
+3. Зарегистрируй webhook у Telegram (подставь TOKEN и тот же SECRET):
+   ```bash
+   curl "https://api.telegram.org/bot<TOKEN>/setWebhook?url=https://ardesign.by/api/telegram/webhook&secret_token=<SECRET>"
+   ```
+   Ответ должен быть `{"ok":true,"result":true,"description":"Webhook was set"}`.
+4. Проверь: `curl "https://api.telegram.org/bot<TOKEN>/getWebhookInfo"` —
+   поле `url` должно указывать на ardesign.by, `pending_update_count` падать.
+
+### Что произойдёт:
+- Кто-то пишет боту `/start` → приветствие.
+- Кто-то пишет боту любой текст → ты получаешь `📩 Сообщение боту` в свой
+  `TELEGRAM_CHAT_ID`, отправитель получает «✅ принято».
+
+> ⚠️ Если webhook НЕ настроен (`TELEGRAM_WEBHOOK_SECRET` пуст) — сообщения
+> боту уходят в пустоту (бот их не слушает). Это и есть причина «написал
+> боту — ничего не происходит».
 
 ---
 
@@ -104,4 +124,5 @@ VITE_TG_BOT_USERNAME=Design_AR_bot
 TELEGRAM_BOT_TOKEN=8245953053:AAF...     # уведомления о заявках
 TELEGRAM_CHAT_ID=123456789               # твой личный ID (приватно)
 VITE_TG_BOT_USERNAME=Design_AR_bot       # логин-виджет (требует build!)
+TELEGRAM_WEBHOOK_SECRET=a1b2c3d4...      # пересылка сообщений боту (+setWebhook)
 ```

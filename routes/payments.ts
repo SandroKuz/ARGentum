@@ -119,7 +119,7 @@ export function paymentsRouter({ db, authenticate, BEPAID_SHOP_ID, BEPAID_SHOP_K
       return res.json({
         checkout_url: `${returnBase}/billing?demo=1`,
         demo: true,
-        message: `Пакет «${pack.label}» (${pack.views} AR просмотров) скоро будет доступен. Свяжитесь: pay@ardesign.by`,
+        message: `Пакет «${pack.label}» (${pack.views} AR просмотров) скоро будет доступен. Свяжитесь: admin@ardesign.by`,
       });
     }
 
@@ -152,7 +152,7 @@ export function paymentsRouter({ db, authenticate, BEPAID_SHOP_ID, BEPAID_SHOP_K
       return res.json({
         checkout_url: `${returnBase}/billing?demo=1`,
         demo: true,
-        message: "Оплата скоро будет доступна. Свяжитесь: pay@ardesign.by",
+        message: "Оплата скоро будет доступна. Свяжитесь: admin@ardesign.by",
       });
     }
 

@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useSession } from "../hooks/useSession";
 import { useAuthGuard } from "../hooks/useAuthGuard";
-import { useTheme, type Theme } from "../hooks/useTheme";
+import { useTheme } from "../hooks/useTheme";
 import { useLocale } from "../hooks/useLocale";
 import { toast } from "../hooks/useToast";
 import { MetaTags } from "../components/MetaTags";
@@ -42,22 +42,15 @@ async function getCurrentPushSub(): Promise<PushSubscription | null> {
   return reg.pushManager.getSubscription();
 }
 
-const THEME_LABELS: Record<Theme, string> = {
-  light:  "Светлая",
-  dark:   "Тёмная",
-  system: "Системная",
-};
-
 export function SettingsPage() {
   useAuthGuard();
   const { user, logout } = useSession();
-  const { theme, setTheme } = useTheme();
+  // useTheme() вызываем ради side-effect (применяет сохранённую/системную
+  // тему). Переключатель темы убран из UI по запросу — system-default остаётся.
+  useTheme();
   const { t } = useLocale();
   const isTelegramAccount = !!user?.email?.endsWith("@telegram.local");
   const navigate = useNavigate();
-  const [apiKeyVisible, setApiKeyVisible] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const [apiKey, setApiKey] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [becomingSeller, setBecomingSeller] = useState(false);
@@ -67,9 +60,6 @@ export function SettingsPage() {
   const [pushLoading, setPushLoading] = useState(false);
 
   useEffect(() => {
-    apiFetch<{ api_key: string }>("/api/seller/api-key")
-      .then(d => setApiKey(d.api_key))
-      .catch(() => {/* not a seller */});
     // Check current push subscription status
     getCurrentPushSub().then(sub => setPushEnabled(!!sub)).catch(() => {});
   }, []);
@@ -127,14 +117,6 @@ export function SettingsPage() {
       setDeleting(false);
       setConfirmDelete(false);
     }
-  };
-
-  const copyApiKey = async () => {
-    if (!apiKey) return;
-    await navigator.clipboard.writeText(apiKey);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-    toast.success("API ключ скопирован", "🔑");
   };
 
   return (
@@ -260,64 +242,9 @@ export function SettingsPage() {
           </div>
         )}
 
-        {/* API Key */}
-        {user?.role === "seller" && (
-          <div className="settings-section">
-            <p className="settings-section-label">Для разработчиков</p>
-            <div className="settings-card">
-              <div className="settings-api-row">
-                <div className="settings-api-top">
-                  <p className="settings-row-label">API ключ</p>
-                  <div className="settings-api-actions">
-                    <button className="settings-api-btn" onClick={() => setApiKeyVisible(v => !v)}>
-                      {apiKeyVisible ? "Скрыть" : "Показать"}
-                    </button>
-                    <button className="settings-api-btn" onClick={copyApiKey}>
-                      {copied ? "✓ Скопировано" : "Копировать"}
-                    </button>
-                  </div>
-                </div>
-                <div className="settings-api-value">
-                  {apiKeyVisible ? (apiKey ?? "Загрузка...") : "dsar_live_" + "•".repeat(16)}
-                </div>
-                <p className="settings-api-hint">
-                  Используйте этот ключ для интеграции AR просмотра на своём сайте
-                </p>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Appearance — Dark Mode */}
-        <div className="settings-section">
-          <p className="settings-section-label">Внешний вид</p>
-          <div className="settings-card">
-            <div className="settings-row">
-              <div className="settings-row-icon" style={{ background: "rgba(0,113,227,.12)", color: "#0071e3" }}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-                </svg>
-              </div>
-              <div className="settings-row-info">
-                <p className="settings-row-label">Тема оформления</p>
-                <p className="settings-row-value">{THEME_LABELS[theme]}</p>
-              </div>
-            </div>
-            <div className="settings-divider" />
-            <div className="theme-switcher">
-              {(["light", "dark", "system"] as Theme[]).map(t => (
-                <button
-                  key={t}
-                  className={`theme-option ${theme === t ? "active" : ""}`}
-                  onClick={() => { setTheme(t); toast.info(`Тема: ${THEME_LABELS[t]}`, "🎨"); }}
-                >
-                  {t === "light" ? "☀️" : t === "dark" ? "🌙" : "⚙️"}
-                  <span>{THEME_LABELS[t]}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
+        {/* API-ключ убран из UI по решению founder — выдаётся по запросу
+            (admin@ardesign.by) до публичного SDK-релиза. Endpoint
+            /api/seller/api-key остаётся рабочим. */}
 
         {/* Push Notifications */}
         <div className="settings-section">

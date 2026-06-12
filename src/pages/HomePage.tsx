@@ -230,6 +230,78 @@ function HeroStage() {
   );
 }
 
+/* ── TyoPreview — «вставь фото, и оно крутится в 3D». model-viewer монтируется
+   лениво ТОЛЬКО когда секция в зоне видимости (IntersectionObserver), чтобы
+   не конкурировать со стартовым hero за GPU/первый кадр. Показывает реальный
+   GLB с auto-rotate — буквально «как сверху крутится диван/дверь/стул». ──── */
+function TyoPreview() {
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  const [inView, setInView] = useState(false);
+  const [mvLoaded, setMvLoaded] = useState(false);
+  const [ready, setReady] = useState(false);
+  const mvRef = useRef<ModelViewerElement | null>(null);
+
+  // Mount model-viewer only once the card scrolls near the viewport.
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      ([e]) => { if (e.isIntersecting) { setInView(true); io.disconnect(); } },
+      { rootMargin: "200px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!inView) return;
+    let alive = true;
+    import("@google/model-viewer").then(() => { if (alive) setMvLoaded(true); }).catch(() => {});
+    return () => { alive = false; };
+  }, [inView]);
+
+  useEffect(() => {
+    if (!mvLoaded) return;
+    const el = mvRef.current;
+    if (!el) return;
+    const onLoad = () => setReady(true);
+    if (el.loaded) setReady(true);
+    el.addEventListener("load", onLoad);
+    return () => el.removeEventListener("load", onLoad);
+  }, [mvLoaded]);
+
+  return (
+    <div className={`tyo-preview ${ready ? "is-ready" : ""}`} ref={wrapRef} aria-hidden>
+      <div className="tyo-preview-glow" />
+      {/* Photo chip morphing into the spinning model — visual «фото → 3D» */}
+      <div className="tyo-preview-photo">
+        <IconCamera s={26} />
+      </div>
+      {!ready && <div className="tyo-preview-poster"><IconCube s={64} /></div>}
+      {mvLoaded && (
+        <model-viewer
+          ref={mvRef}
+          src="/models/chair.glb"
+          auto-rotate=""
+          auto-rotate-delay="0"
+          rotation-per-second="26deg"
+          interaction-prompt="none"
+          disable-zoom=""
+          disable-tap=""
+          shadow-intensity="1.2"
+          environment-image="neutral"
+          exposure="1.05"
+          tone-mapping="neutral"
+          loading="eager"
+          camera-orbit="25deg 80deg 110%"
+          field-of-view="30deg"
+          style={{ width: "100%", height: "100%", background: "transparent" }}
+        />
+      )}
+    </div>
+  );
+}
+
 // ── Trending this week — grid с фото-карточками ───────────────────────────
 // Founder field-test: список ссылок в строку никто не замечает. Превратили в
 // полноценную сетку (1→2→3 cols), фото-плитка во весь borderbox + overlay-name.
@@ -453,28 +525,20 @@ export function HomePage() {
       <section className="tyo">
         <div className="tyo-card">
           <div className="tyo-body">
-            <p className="tyo-eyebrow">Нет в каталоге?</p>
-            <h2 className="tyo-title">Сфоткай — и примерь своё</h2>
+            <p className="tyo-eyebrow">Вашего предмета нет в каталоге?</p>
+            <h2 className="tyo-title">Сфоткайте — и оно оживёт в 3D</h2>
             <p className="tyo-sub">
-              Загрузи фото любого предмета — дверь, диван, лампу. Через минуту
-              он появится у тебя дома — рассмотришь со всех сторон.
+              Наведите камеру на любую вещь — дверь, диван, лампу. Через минуту
+              она закружится в 3D, как вживую, и вы примерите её у себя дома.
             </p>
             <Link to="/try" className="tyo-cta">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M4 8h2.5l1.2-2h8.6l1.2 2H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z" /><circle cx="12" cy="13" r="3.2" />
               </svg>
-              Загрузить фото
+              Навести камеру
             </Link>
           </div>
-          <div className="tyo-art" aria-hidden>
-            <div className="tyo-art-photo" />
-            <div className="tyo-art-arrow">→</div>
-            <div className="tyo-art-cube">
-              <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 2.5 21 7v10l-9 4.5L3 17V7Z" /><path d="M3 7l9 4.5M21 7l-9 4.5M12 11.5V21.5" />
-              </svg>
-            </div>
-          </div>
+          <TyoPreview />
         </div>
       </section>
 
@@ -511,9 +575,9 @@ export function HomePage() {
             видеть, что за сайтом стоят люди». Телефон-плейсхолдер убран:
             фейк-номер вреднее отсутствия. Когда появится реальный — заменим. */}
         <div className="hx-footer-contacts">
-          <a className="hx-footer-contact" href="mailto:support@ardesign.by">
+          <a className="hx-footer-contact" href="mailto:admin@ardesign.by">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22 6 12 13 2 6"/></svg>
-            support@ardesign.by
+            admin@ardesign.by
           </a>
           <a className="hx-footer-contact" href="https://t.me/ARdesign_by" target="_blank" rel="noopener noreferrer">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0Zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212-.07-.062-.174-.041-.249-.024-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635Z"/></svg>

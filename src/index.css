@@ -2366,6 +2366,31 @@ h1, h2, h3, h4, h5 {
 /* Sparkline более яркая на тёмном */
 .dash-page--luxe .dash-spark { opacity: .85; }
 
+/* Разделы list — оверрайды для dark-luxe (баг: label использовал var(--text),
+   тёмный на тёмном фоне → текст невидим). Premium-row с coral chevron-shift. */
+.dash-page--luxe .dash-actionlist-row {
+  padding: 16px 18px;
+  border-top-color: rgba(255,255,255,.06);
+  transition: background .2s ease, padding .2s ease;
+}
+.dash-page--luxe .dash-actionlist-row:hover {
+  background: rgba(255,111,97,.08);
+  padding-left: 22px;
+}
+.dash-page--luxe .dash-actionlist-label {
+  font-family: var(--font-heading);
+  font-size: 15px; font-weight: 600; color: #f5f7fc; letter-spacing: -.01em;
+}
+.dash-page--luxe .dash-actionlist-sub {
+  font-size: 12.5px; color: rgba(232,236,245,.55);
+}
+.dash-page--luxe .dash-actionlist-arrow {
+  color: rgba(232,236,245,.4); transition: transform .2s ease, color .2s ease;
+}
+.dash-page--luxe .dash-actionlist-row:hover .dash-actionlist-arrow {
+  transform: translateX(3px); color: #ff8a7e;
+}
+
 
 /* ── Two-column split ────────────────────────────────────────── */
 .dash-split {
@@ -3941,16 +3966,28 @@ h1, h2, h3, h4, h5 {
 .bottom-nav-icon {
   position: relative; display: flex; align-items: center; justify-content: center;
   width: 46px; height: 30px; border-radius: 100px;
-  transition: transform .32s cubic-bezier(.34,1.56,.64,1);
+  transition: transform .42s cubic-bezier(.34,1.56,.64,1);
 }
-/* Анимированная coral-пилюля за иконкой активного таба */
-.bottom-nav-icon::before {
-  content: ''; position: absolute; inset: 0; border-radius: inherit;
-  background: rgba(255,111,97,.14);
-  transform: scale(.4); opacity: 0;
-  transition: transform .35s cubic-bezier(.34,1.56,.64,1), opacity .25s ease;
+.bottom-nav-icon > * { position: relative; z-index: 2; }
+
+/* Liquid-pill, скользящий за активным табом (iPhone 17 Pro vibe).
+   Сдвиг управляется inline-style translateX из JS (замер через ref).
+   Spring-easing + blur + coral wash = иллюзия «жидкого стекла». */
+.bottom-nav-pill {
+  position: absolute; top: 8px; left: 0;
+  height: 38px; border-radius: 100px;
+  background: radial-gradient(120% 100% at 50% 0%, rgba(255,111,97,.22), rgba(255,111,97,.10) 60%, rgba(255,111,97,0));
+  backdrop-filter: blur(8px) saturate(1.3); -webkit-backdrop-filter: blur(8px) saturate(1.3);
+  border: 1px solid rgba(255,111,97,.18);
+  box-shadow: 0 6px 22px -6px rgba(255,111,97,.35), inset 0 1px 0 rgba(255,255,255,.18);
+  opacity: 0; pointer-events: none;
+  /* spring-кривая Apple для «pop» на смене таба */
+  transition: transform .55s cubic-bezier(.34,1.56,.64,1),
+              width     .35s cubic-bezier(.34,1.56,.64,1),
+              opacity   .25s ease;
 }
-.bottom-nav-icon > * { position: relative; z-index: 1; }
+.bottom-nav-pill.is-visible { opacity: 1; }
+[data-theme="dark"] .bottom-nav-pill { background: radial-gradient(120% 100% at 50% 0%, rgba(255,111,97,.26), rgba(255,111,97,.10) 60%, rgba(255,111,97,0)); }
 .bottom-nav-label {
   font-size: 10.5px; font-weight: 500; letter-spacing: .01em;
   transition: font-weight .2s ease, opacity .2s ease, transform .25s cubic-bezier(.34,1.56,.64,1);
@@ -3960,7 +3997,7 @@ h1, h2, h3, h4, h5 {
 /* Active state — coral, pill fade-in, icon lift */
 .bottom-nav-item-active { color: var(--coral, #ff6f61); }
 .bottom-nav-item-active .bottom-nav-icon { transform: translateY(-2px); }
-.bottom-nav-item-active .bottom-nav-icon::before { transform: scale(1); opacity: 1; }
+/* old pseudo-pill заменён liquid pill в .bottom-nav-pill */
 .bottom-nav-item-active .bottom-nav-label { font-weight: 700; }
 
 .bottom-nav-badge {
@@ -5949,6 +5986,67 @@ h1, h2, h3, h4, h5 {
 
 /* ─── TryAR Page ─────────────────────────────────────────────────────────── */
 .try-ar-page { min-height: 100dvh; background: var(--bg); }
+
+/* Камера-подсказка при первом входе на /try — premium bottom-sheet.
+   Master-prompt: «Разрешите доступ к камере, чтобы магия сработала! Мы не
+   записываем видео». Snap внизу, безопасная зона iOS, не блокирует UI. */
+.cam-hint-backdrop {
+  position: fixed; inset: 0; z-index: 250;
+  background: rgba(6,7,13,.42);
+  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+  display: flex; align-items: flex-end; justify-content: center;
+  padding: 16px;
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+  animation: cam-hint-fade .25s ease;
+}
+@keyframes cam-hint-fade { from { opacity: 0; } to { opacity: 1; } }
+.cam-hint {
+  width: 100%; max-width: 460px;
+  background: linear-gradient(160deg, #11141f 0%, #0b0e18 100%);
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 22px;
+  padding: 24px 22px 22px;
+  box-shadow: 0 24px 60px -20px rgba(0,0,0,.6);
+  text-align: center;
+  animation: cam-hint-pop .35s cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes cam-hint-pop {
+  from { transform: translateY(20px); opacity: 0; }
+  to   { transform: translateY(0); opacity: 1; }
+}
+.cam-hint-icon {
+  width: 54px; height: 54px; margin: 0 auto 14px;
+  border-radius: 16px; display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, #ff6f61, #e8432f);
+  color: #fff;
+  box-shadow: 0 12px 28px -8px rgba(255,111,97,.55), inset 0 1px 0 rgba(255,255,255,.2);
+  animation: cam-hint-pulse 2.4s ease-in-out infinite;
+}
+@keyframes cam-hint-pulse {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.06); }
+}
+.cam-hint-title {
+  font-family: var(--font-heading);
+  font-size: 19px; font-weight: 700; letter-spacing: -.015em;
+  color: #fff; margin: 0 0 8px; line-height: 1.25;
+}
+.cam-hint-sub {
+  font-size: 13.5px; line-height: 1.5;
+  color: rgba(232,236,245,.7); margin: 0 0 18px;
+}
+.cam-hint-sub strong { color: #fff; font-weight: 600; }
+.cam-hint-cta {
+  width: 100%; height: 52px; border: none; border-radius: 14px;
+  background: linear-gradient(135deg, #ff6f61 0%, #e8432f 100%);
+  color: #fff; font-family: var(--font-heading);
+  font-size: 15px; font-weight: 700; letter-spacing: -.005em;
+  cursor: pointer;
+  box-shadow: 0 12px 30px -10px rgba(255,111,97,.5), inset 0 1px 0 rgba(255,255,255,.2);
+  transition: transform .18s, filter .18s;
+}
+.cam-hint-cta:hover { transform: translateY(-1px); filter: brightness(1.05); }
+.cam-hint-cta:active { transform: scale(.98); }
 .try-ar-body { padding: 0 20px 40px; max-width: 480px; margin: 0 auto; }
 
 .try-ar-hero { text-align: center; padding: 28px 0 20px; }
@@ -7095,30 +7193,47 @@ h1, h2, h3, h4, h5 {
 .tyo-cta:hover { transform: translateY(-2px); box-shadow: 0 20px 48px -10px rgba(255,111,97,.7); }
 .tyo-cta:active { transform: scale(.98); }
 
-.tyo-art {
-  display: flex; align-items: center; justify-content: center; gap: 16px;
-  min-height: 140px;
-}
-.tyo-art-photo {
-  width: 90px; height: 110px; border-radius: 14px; flex-shrink: 0;
-  background:
-    radial-gradient(80% 60% at 50% 30%, rgba(255,255,255,.10), transparent 70%),
-    linear-gradient(160deg, #2a2f44, #11151f);
-  border: 1px solid rgba(255,255,255,.12);
+/* TYO preview — реальная вращающаяся 3D-модель (model-viewer) вместо
+   статичных иконок. «вставь фото — и оно крутится в 3D». */
+.tyo-preview {
   position: relative;
-}
-.tyo-art-photo::after {
-  content: ''; position: absolute; left: 14px; bottom: 14px; right: 14px; height: 34px;
-  border-radius: 8px; background: rgba(255,111,97,.4);
-}
-.tyo-art-arrow { font-size: 28px; color: #ff8a7e; font-weight: 700; }
-.tyo-art-cube {
-  width: 96px; height: 110px; border-radius: 14px; flex-shrink: 0;
+  min-height: 240px; aspect-ratio: 1 / 1; max-width: 320px;
+  width: 100%; margin: 0 auto;
   display: flex; align-items: center; justify-content: center;
-  color: #ff8a7e;
-  background: linear-gradient(160deg, rgba(255,111,97,.16), rgba(255,111,97,.04));
-  border: 1px solid rgba(255,111,97,.3);
+  border-radius: 24px;
+  background:
+    radial-gradient(90% 70% at 50% 30%, rgba(255,111,97,.10), transparent 70%),
+    linear-gradient(160deg, rgba(255,255,255,.04), rgba(255,255,255,.012));
+  border: 1px solid rgba(255,255,255,.08);
+  overflow: hidden;
 }
+.tyo-preview-glow {
+  position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(60% 50% at 50% 110%, rgba(255,111,97,.22), transparent 70%);
+}
+.tyo-preview model-viewer { position: relative; z-index: 1; }
+/* Photo-chip в углу — символизирует «ваше фото», из которого родилась модель */
+.tyo-preview-photo {
+  position: absolute; top: 16px; left: 16px; z-index: 3;
+  width: 46px; height: 46px; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  color: #fff;
+  background: linear-gradient(135deg, #ff6f61, #e8432f);
+  border: 2px solid rgba(255,255,255,.25);
+  box-shadow: 0 8px 22px -6px rgba(255,111,97,.6);
+  animation: tyo-photo-float 3.5s ease-in-out infinite;
+}
+@keyframes tyo-photo-float {
+  0%, 100% { transform: translateY(0) rotate(-4deg); }
+  50%      { transform: translateY(-6px) rotate(2deg); }
+}
+.tyo-preview-poster {
+  position: absolute; inset: 0; z-index: 2;
+  display: flex; align-items: center; justify-content: center;
+  color: rgba(255,138,126,.5);
+  transition: opacity .4s ease;
+}
+.tyo-preview.is-ready .tyo-preview-poster { opacity: 0; pointer-events: none; }
 
 /* ════════════════════ TRY YOUR OWN (legacy) ════════════════════ */
 .hx-own { background: var(--hx-bg); }
@@ -9475,15 +9590,20 @@ img.cx-compare-thumb { background: #eef0f4; }
   display: grid; grid-template-columns: 1fr; gap: 28px;
   padding: clamp(24px, 4vw, 40px);
   border-radius: 26px;
+  /* Золотой premium-luxe вместо синего (запрос founder): «подключите магазин
+     сделай не белый, а золотой». Тёплый charcoal + gold accent = статусный
+     B2B-блок, отстраивается от coral-buyer-flow. */
   background:
-    radial-gradient(120% 90% at 0% 0%, rgba(37,99,235,.16), transparent 60%),
-    linear-gradient(135deg, #161b2b 0%, #0b0e18 100%);
-  border: 1px solid rgba(37,99,235,.28);
+    radial-gradient(120% 90% at 0% 0%, rgba(212,175,55,.16), transparent 60%),
+    linear-gradient(135deg, #1c1810 0%, #0c0a06 100%);
+  border: 1px solid rgba(212,175,55,.32);
+  box-shadow: 0 30px 80px -30px rgba(212,175,55,.25);
 }
 @media (min-width: 760px) { .hbiz-card { grid-template-columns: 1.4fr 1fr; gap: 36px; align-items: center; } }
 .hbiz-eyebrow {
   margin: 0 0 10px; font-family: 'Anton', var(--font-heading);
-  font-size: 11px; letter-spacing: .26em; text-transform: uppercase; color: #5b8cff;
+  font-size: 11px; letter-spacing: .26em; text-transform: uppercase;
+  color: #d4af37;
 }
 .hbiz-title {
   margin: 0 0 14px; font-family: var(--font-heading);
@@ -9501,7 +9621,7 @@ img.cx-compare-thumb { background: #eef0f4; }
 .hbiz-list li::before {
   content: ''; position: absolute; left: 0; top: 12px;
   width: 16px; height: 8px;
-  border-left: 2px solid #5b8cff; border-bottom: 2px solid #5b8cff;
+  border-left: 2px solid #d4af37; border-bottom: 2px solid #d4af37;
   transform: rotate(-45deg);
 }
 .hbiz-aside {
@@ -9517,13 +9637,13 @@ img.cx-compare-thumb { background: #eef0f4; }
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   width: 100%; min-height: 48px; padding: 0 22px;
   border: none; border-radius: 12px;
-  background: linear-gradient(135deg, #5b8cff 0%, #2563eb 100%);
-  color: #fff; font-size: 15px; font-weight: 800; cursor: pointer;
+  background: linear-gradient(135deg, #f0d574 0%, #d4af37 50%, #b8901f 100%);
+  color: #2a2008; font-size: 15px; font-weight: 800; cursor: pointer;
   text-decoration: none;
-  box-shadow: 0 12px 30px -8px rgba(37,99,235,.55), inset 0 1px 0 rgba(255,255,255,.16);
-  transition: transform .18s, box-shadow .18s;
+  box-shadow: 0 12px 30px -8px rgba(212,175,55,.55), inset 0 1px 0 rgba(255,255,255,.4);
+  transition: transform .18s, box-shadow .18s, filter .18s;
 }
-.hbiz-cta:hover { transform: translateY(-2px); box-shadow: 0 16px 38px -8px rgba(37,99,235,.65), inset 0 1px 0 rgba(255,255,255,.16); }
+.hbiz-cta:hover { transform: translateY(-2px); filter: brightness(1.06); box-shadow: 0 18px 42px -8px rgba(212,175,55,.7), inset 0 1px 0 rgba(255,255,255,.5); }
 .hbiz-cta:active { transform: scale(.98); }
 .hbiz-hint { margin: 12px 0 0; font-size: 12px; color: rgba(245,247,252,.55); text-align: center; }
-.hbiz-hint a { color: #8aaaff; }
+.hbiz-hint a { color: #e6c860; }

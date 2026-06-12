@@ -150,7 +150,7 @@ Anthropic API + Claude Code SDK поддерживают `run_in_background: tru
 
 При получении BePaid live keys:
 - ✅ **Real payments path** — payment_orders + HMAC + amount-validate + audit_log — всё готово.
-- ✅ **Refund process** — `/legal/refund` page + email pay@ardesign.by + audit_log хранение 24 мес.
+- ✅ **Refund process** — `/legal/refund` page + email admin@ardesign.by + audit_log хранение 24 мес.
 
 ---
 

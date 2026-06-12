@@ -96,7 +96,7 @@ export function MetaTags({ title, description, image, url, jsonLd }: Props) {
         name: "ARdesign",
         url: APP_URL,
         logo: `${APP_URL}/logo.svg`,
-        contactPoint: { "@type": "ContactPoint", email: "support@ardesign.by", contactType: "customer support" },
+        contactPoint: { "@type": "ContactPoint", email: "admin@ardesign.by", contactType: "customer support" },
         sameAs: [`${APP_URL}`],
       });
     }
