@@ -19,14 +19,24 @@ export function founderChatId(): string { return CHAT_ID; }
 export function botConfigured(): boolean { return !!BOT_TOKEN; }
 
 /** Публичная отправка произвольного текста в произвольный chat (для webhook'а:
- *  forward DM магазина founder'у + автоответ магазину). */
-export async function sendTelegram(chatId: string | number, text: string): Promise<boolean> {
+ *  forward DM магазина founder'у + автоответ магазину). Опционально —
+ *  inline-клавиатура (кнопки под сообщением, как WhatsApp Business / CRM). */
+export interface InlineButton { text: string; callback_data?: string; url?: string }
+export async function sendTelegram(
+  chatId: string | number,
+  text: string,
+  buttons?: InlineButton[][],
+): Promise<boolean> {
   if (!BOT_TOKEN || !chatId) return false;
   try {
+    const body: Record<string, unknown> = {
+      chat_id: chatId, text, parse_mode: "HTML", disable_web_page_preview: true,
+    };
+    if (buttons?.length) body.reply_markup = { inline_keyboard: buttons };
     const r = await fetch(API_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ chat_id: chatId, text, parse_mode: "HTML", disable_web_page_preview: true }),
+      body: JSON.stringify(body),
       signal: AbortSignal.timeout(5000),
     });
     const json = await r.json() as TgResult & { description?: string; error_code?: number };
@@ -36,6 +46,34 @@ export async function sendTelegram(chatId: string | number, text: string): Promi
     console.warn("[telegram] sendTelegram network/timeout:", (e as Error).message);
     return false;
   }
+}
+
+/** Ответ на нажатие inline-кнопки — убирает «часики» на кнопке + опциональный
+ *  тост сверху чата у founder'а. Обязателен по Telegram API после callback. */
+export async function answerCallback(callbackId: string, text?: string): Promise<void> {
+  if (!BOT_TOKEN || !callbackId) return;
+  try {
+    await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/answerCallbackQuery`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ callback_query_id: callbackId, text: text ?? "", show_alert: false }),
+      signal: AbortSignal.timeout(5000),
+    });
+  } catch { /* non-blocking */ }
+}
+
+/** Перезаписать текст уже отправленного сообщения (после нажатия кнопки:
+ *  «🏢 ЗАЯВКА» → «✅ Взято в работу · 15:46»). Убирает кнопки. */
+export async function editMessageText(chatId: string | number, messageId: number, text: string): Promise<void> {
+  if (!BOT_TOKEN || !chatId || !messageId) return;
+  try {
+    await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/editMessageText`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: chatId, message_id: messageId, text, parse_mode: "HTML", disable_web_page_preview: true }),
+      signal: AbortSignal.timeout(5000),
+    });
+  } catch { /* non-blocking */ }
 }
 
 /**
@@ -73,8 +111,9 @@ export async function setupBotWebhook(): Promise<void> {
       body: JSON.stringify({
         url: webhookUrl,
         secret_token: secret,
-        // Apple/Stripe-style: ловим только нужные апдейты, не всё подряд.
-        allowed_updates: ["message"],
+        // Apple/Stripe-style: ловим нужные апдейты — сообщения + нажатия
+        // inline-кнопок (callback_query для «✅ Взял в работу» на заявках).
+        allowed_updates: ["message", "callback_query"],
         // drop_pending = false: 13/15 накопленных сообщений придут после
         // первого успешного коннекта (founder увидит «кто писал, пока чинили»).
         drop_pending_updates: false,
@@ -226,14 +265,19 @@ export async function notifyNewLead(opts: {
 
   lines.push(`⏰ ${new Date().toLocaleString("ru-RU", { timeZone: "Europe/Minsk" })}`);
 
+  // Inline-кнопки для B2B-заявок (WhatsApp Business / CRM-паттерн): founder
+  // обрабатывает заявку прямо в Telegram, не переключаясь в почту/CRM.
+  // callback «lead:taken:<email>» обрабатывается в routes/telegram.ts →
+  // editMessageText переписывает шапку в «✅ Взято в работу · HH:MM».
   if (isB2B) {
-    lines.push(
-      ``,
-      `Ответить: <a href="mailto:${encodeURIComponent(opts.email)}">${escHtml(opts.email)}</a>`,
-    );
-    if (opts.unp) {
-      lines.push(`Проверить юр.лицо: <a href="https://grp.gov.by/">grp.gov.by</a> · УНП ${escHtml(opts.unp)}`);
-    }
+    const buttons: InlineButton[][] = [
+      [{ text: "✅ Взял в работу", callback_data: `lead:taken:${opts.email}`.slice(0, 64) }],
+    ];
+    const row2: InlineButton[] = [{ text: "✉️ Написать", url: `mailto:${encodeURIComponent(opts.email)}` }];
+    if (opts.unp) row2.push({ text: "🔎 Проверить УНП", url: "https://grp.gov.by/" });
+    buttons.push(row2);
+    await sendTelegram(CHAT_ID, lines.join("\n"), buttons);
+    return;
   }
 
   await sendTg(CHAT_ID, lines.join("\n"));
