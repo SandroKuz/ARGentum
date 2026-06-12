@@ -41,13 +41,13 @@ export function PrivacyPage() {
             {" "}(ООО «АйСоур», бренд ARdesign), УНП 291943813.<br />
             Зарегистрировано Администрацией Ленинского района г. Бреста 7 мая 2026 г.<br />
             Юридический адрес: Республика Беларусь, г. Брест.<br />
-            Email: <a href="mailto:privacy@ardesign.by">privacy@ardesign.by</a>
+            Email: <a href="mailto:admin@ardesign.by">admin@ardesign.by</a>
           </p>
           <p>
             <strong>Ответственное лицо за обработку персональных данных:</strong>{" "}
             директор ООО «АйСоур» (ст. 8 Закона № 99-З).
             Все запросы субъектов персональных данных направляются на{" "}
-            <a href="mailto:privacy@ardesign.by">privacy@ardesign.by</a>.
+            <a href="mailto:admin@ardesign.by">admin@ardesign.by</a>.
           </p>
         </section>
 
@@ -151,7 +151,7 @@ export function PrivacyPage() {
             <li>
               <strong>Получить сведения</strong> о том, какие данные обрабатываются
               и в каких целях — направьте запрос на{" "}
-              <a href="mailto:privacy@ardesign.by">privacy@ardesign.by</a> с указанием
+              <a href="mailto:admin@ardesign.by">admin@ardesign.by</a> с указанием
               email/телефона/Telegram-id аккаунта. Срок ответа — 5 рабочих дней (ст. 17).
             </li>
             <li>
@@ -164,14 +164,14 @@ export function PrivacyPage() {
             <li>
               <strong>Требовать исправления</strong> неточных или неполных данных —
               напишите на{" "}
-              <a href="mailto:privacy@ardesign.by">privacy@ardesign.by</a>.
+              <a href="mailto:admin@ardesign.by">admin@ardesign.by</a>.
               Срок выполнения — 15 календарных дней (ст. 17).
             </li>
             <li>
               <strong>Требовать удаления</strong> и/или прекращения обработки —
               воспользуйтесь функцией «Удалить аккаунт» в{" "}
               <Link to="/settings">Настройках</Link> или направьте запрос на{" "}
-              <a href="mailto:privacy@ardesign.by">privacy@ardesign.by</a>.
+              <a href="mailto:admin@ardesign.by">admin@ardesign.by</a>.
               Срок выполнения — 15 календарных дней (ст. 17). Анонимизация
               производится в соответствии со ст. 9.
             </li>
@@ -229,7 +229,7 @@ export function PrivacyPage() {
             О существенных изменениях настоящей Политики мы уведомим вас по
             email/Telegram за 14 календарных дней до их вступления в силу.
             Архив редакций доступен по запросу на{" "}
-            <a href="mailto:privacy@ardesign.by">privacy@ardesign.by</a>.
+            <a href="mailto:admin@ardesign.by">admin@ardesign.by</a>.
           </p>
         </section>
       </main>

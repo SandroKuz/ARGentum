@@ -217,7 +217,7 @@ export function TryARPage() {
                     <circle cx="8.5" cy="8.5" r="1.5" />
                     <polyline points="21 15 16 10 5 21" />
                   </svg>
-                  <p className="try-ar-dropzone-text">Навести камеру или перетащить фото</p>
+                  <p className="try-ar-dropzone-text">Навести камеру или загрузить фото</p>
                   <p className="try-ar-dropzone-hint">JPG, PNG, WEBP · до 5 МБ</p>
                 </div>
               )}
@@ -251,7 +251,7 @@ export function TryARPage() {
                 <path d="M21 17v2a2 2 0 0 1-2 2h-2" /><path d="M7 21H5a2 2 0 0 1-2-2v-2" />
                 <circle cx="12" cy="12" r="3" />
               </svg>
-              Примерить у себя бесплатно
+              Получить 3D-модель бесплатно
             </button>
           </>
         )}
@@ -357,7 +357,8 @@ export function TryARPage() {
             <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#ff4444" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
               <circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" />
             </svg>
-            <p className="try-ar-error-title">{errorMsg || "Что-то пошло не так"}</p>
+            <p className="try-ar-error-title">Упс! Проверьте интернет и попробуйте снова.</p>
+            <p className="try-ar-error-sub">Мы уже почти всё показали — ещё одна попытка, и всё получится.</p>
             <button className="submit-btn" onClick={reset}>Попробовать снова</button>
           </div>
         )}

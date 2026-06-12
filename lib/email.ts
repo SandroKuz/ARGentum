@@ -149,7 +149,7 @@ export async function sendPlanUpgrade(to: string, planEndsAt: string): Promise<v
           </a>
         </p>
         <p style="color:#666;font-size:13px">
-          Если у вас есть вопросы, напишите нам: support@ardesign.by
+          Если у вас есть вопросы, напишите нам: admin@ardesign.by
         </p>
       </div>`,
   });

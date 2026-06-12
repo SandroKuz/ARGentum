@@ -109,15 +109,9 @@ export function DashboardPage() {
       series: [],
     },
     {
-      label: "Конверсия в заявку",
+      label: "Заявки от клиентов",
       value: "—",
       deltaText: "появится после первых заявок",
-      series: [],
-    },
-    {
-      label: "Продаж, BYN",
-      value: "—",
-      deltaText: "появится после оплат",
       series: [],
     },
   ];

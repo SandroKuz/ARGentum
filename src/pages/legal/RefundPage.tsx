@@ -38,7 +38,7 @@ export function RefundPage() {
             <li><strong>Подписка PRO</strong> — возврат пропорционально неиспользованному периоду в течение 14 календарных дней с даты оплаты.</li>
             <li><strong>Пакет «15 примерок»</strong> — полный возврат в течение 14 календарных дней при условии, что ни одна примерка не была использована. При частичном использовании — пропорциональный возврат за неиспользованные примерки.</li>
             <li><strong>Срок зачисления возврата</strong> — до <strong>14 банковских дней</strong> на счёт исходного платежа (зависит от банка-эмитента и платёжной системы).</li>
-            <li><strong>Способ обращения</strong> — email <a href="mailto:pay@ardesign.by">pay@ardesign.by</a> с указанием email/телефона аккаунта и даты оплаты.</li>
+            <li><strong>Способ обращения</strong> — email <a href="mailto:admin@ardesign.by">admin@ardesign.by</a> с указанием email/телефона аккаунта и даты оплаты.</li>
           </ul>
         </section>
 
@@ -68,7 +68,7 @@ export function RefundPage() {
           <h2>3. Порядок возврата</h2>
           <ol>
             <li>
-              Отправьте письмо на <a href="mailto:pay@ardesign.by">pay@ardesign.by</a>{" "}
+              Отправьте письмо на <a href="mailto:admin@ardesign.by">admin@ardesign.by</a>{" "}
               с темой «Возврат средств» и укажите:
               <ul>
                 <li>email/телефон/Telegram аккаунта;</li>
@@ -104,7 +104,7 @@ export function RefundPage() {
           <p>
             Перед инициированием спора по платежу (chargeback) через банк{" "}
             <strong>обратитесь напрямую к нам</strong> по адресу{" "}
-            <a href="mailto:pay@ardesign.by">pay@ardesign.by</a>. В большинстве
+            <a href="mailto:admin@ardesign.by">admin@ardesign.by</a>. В большинстве
             случаев вопрос решается быстрее (1–3 рабочих дня против 30–90 дней
             банковского спора).
           </p>
@@ -131,7 +131,7 @@ export function RefundPage() {
             никаких действий для её отмены предпринимать не нужно. По окончании
             оплаченного периода аккаунт переходит на бесплатный план. Для
             досрочной деактивации оплаченного периода — направьте письмо на{" "}
-            <a href="mailto:pay@ardesign.by">pay@ardesign.by</a> с указанием
+            <a href="mailto:admin@ardesign.by">admin@ardesign.by</a> с указанием
             аккаунта; деактивация вступит в силу немедленно (без возврата
             оставшихся дней).
           </p>
@@ -163,7 +163,7 @@ export function RefundPage() {
           </ul>
           <p>
             Споры разрешаются в досудебном порядке через переписку с{" "}
-            <a href="mailto:pay@ardesign.by">pay@ardesign.by</a>. При недостижении
+            <a href="mailto:admin@ardesign.by">admin@ardesign.by</a>. При недостижении
             соглашения потребитель вправе обратиться:
           </p>
           <ul>
@@ -180,8 +180,8 @@ export function RefundPage() {
             УНП: 291943813<br />
             Зарегистрировано Администрацией Ленинского района г. Бреста 7 мая 2026 г.<br />
             Юридический адрес: Республика Беларусь, г. Брест<br />
-            Email возвратов: <a href="mailto:pay@ardesign.by">pay@ardesign.by</a><br />
-            Поддержка: <a href="mailto:support@ardesign.by">support@ardesign.by</a><br />
+            Email возвратов: <a href="mailto:admin@ardesign.by">admin@ardesign.by</a><br />
+            Поддержка: <a href="mailto:admin@ardesign.by">admin@ardesign.by</a><br />
             Полные реквизиты — <Link to="/legal/contacts">страница «Контакты»</Link>.
           </p>
         </section>

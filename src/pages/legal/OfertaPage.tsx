@@ -32,7 +32,7 @@ export function OfertaPage() {
           <p>
             <strong>Исполнитель:</strong> ООО «АйСоур» (бренд ARdesign),
             УНП 291943813, г. Брест, Республика Беларусь, email:&nbsp;
-            <a href="mailto:support@ardesign.by">support@ardesign.by</a>.
+            <a href="mailto:admin@ardesign.by">admin@ardesign.by</a>.
           </p>
           <p>
             <strong>Пользователь (Заказчик):</strong> любое дееспособное физическое
@@ -208,7 +208,7 @@ export function OfertaPage() {
           </ul>
           <p>
             Споры разрешаются путём досудебных переговоров (письменное
-            обращение на <a href="mailto:support@ardesign.by">support@ardesign.by</a>{" "}
+            обращение на <a href="mailto:admin@ardesign.by">admin@ardesign.by</a>{" "}
             с обязательным ответом в течение 30 календарных дней). При недостижении
             соглашения — в суде по месту нахождения Исполнителя (г. Брест).
           </p>
@@ -221,9 +221,9 @@ export function OfertaPage() {
             УНП: 291943813<br />
             Зарегистрировано Администрацией Ленинского района г. Бреста 7 мая 2026 г.<br />
             Юридический адрес: Республика Беларусь, г. Брест<br />
-            Email общий: <a href="mailto:support@ardesign.by">support@ardesign.by</a><br />
-            Email по оплате/возвратам: <a href="mailto:pay@ardesign.by">pay@ardesign.by</a><br />
-            Email по обработке ПД: <a href="mailto:privacy@ardesign.by">privacy@ardesign.by</a><br />
+            Email общий: <a href="mailto:admin@ardesign.by">admin@ardesign.by</a><br />
+            Email по оплате/возвратам: <a href="mailto:admin@ardesign.by">admin@ardesign.by</a><br />
+            Email по обработке ПД: <a href="mailto:admin@ardesign.by">admin@ardesign.by</a><br />
             Email для администрации: <a href="mailto:admin@ardesign.by">admin@ardesign.by</a><br />
             Полные реквизиты и контактная информация — <Link to="/legal/contacts">страница «Контакты»</Link>.
           </p>

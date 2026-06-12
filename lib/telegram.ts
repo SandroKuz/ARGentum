@@ -14,6 +14,30 @@ const API_URL   = `https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`;
 
 interface TgResult { ok: boolean }
 
+/** Founder chat id — куда падают все уведомления (заявки, оплаты, DM боту). */
+export function founderChatId(): string { return CHAT_ID; }
+export function botConfigured(): boolean { return !!BOT_TOKEN; }
+
+/** Публичная отправка произвольного текста в произвольный chat (для webhook'а:
+ *  forward DM магазина founder'у + автоответ магазину). */
+export async function sendTelegram(chatId: string | number, text: string): Promise<boolean> {
+  if (!BOT_TOKEN || !chatId) return false;
+  try {
+    const r = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: chatId, text, parse_mode: "HTML", disable_web_page_preview: true }),
+      signal: AbortSignal.timeout(5000),
+    });
+    const json = await r.json() as TgResult & { description?: string; error_code?: number };
+    if (!json.ok) console.warn("[telegram] sendTelegram failed:", json.error_code ?? "?", json.description ?? "");
+    return !!json.ok;
+  } catch (e) {
+    console.warn("[telegram] sendTelegram network/timeout:", (e as Error).message);
+    return false;
+  }
+}
+
 async function sendTg(chatId: string, text: string): Promise<void> {
   // Громко логируем причину пропуска отправки — это №1 источник «заявка
   // пришла, а уведомление нет». Раньше silent return → founder в проде

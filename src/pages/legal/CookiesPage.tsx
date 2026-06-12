@@ -103,7 +103,7 @@ export function CookiesPage() {
           <ul>
             <li>через меню <Link to="/settings">«Настройки → Конфиденциальность»</Link>;</li>
             <li>очисткой локального хранилища браузера на ardesign.by;</li>
-            <li>письмом на <a href="mailto:privacy@ardesign.by">privacy@ardesign.by</a>.</li>
+            <li>письмом на <a href="mailto:admin@ardesign.by">admin@ardesign.by</a>.</li>
           </ul>
           <p>
             Большинство современных браузеров позволяют пользователю
@@ -136,7 +136,7 @@ export function CookiesPage() {
           <h2>6. Связаться с нами</h2>
           <p>
             По всем вопросам обработки cookie и персональных данных:{" "}
-            <a href="mailto:privacy@ardesign.by">privacy@ardesign.by</a>.<br />
+            <a href="mailto:admin@ardesign.by">admin@ardesign.by</a>.<br />
             Полные реквизиты — <Link to="/legal/contacts">страница «Контакты»</Link>.
           </p>
         </section>

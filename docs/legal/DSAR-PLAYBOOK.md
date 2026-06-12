@@ -3,7 +3,7 @@
 > **Source**: framework cherry-picked from
 > `anthropics/claude-for-legal` → `privacy-legal/skills/dsar-response`
 > (Apache 2.0). Adapted to Belarus PD law 99-З (not GDPR/CCPA).
-> **Owner**: privacy@ardesign.by → escalate to юрист в Бресте for any request.
+> **Owner**: admin@ardesign.by → escalate to юрист в Бресте for any request.
 
 ## Why this exists
 
@@ -90,7 +90,7 @@ Subject: Получили ваш запрос на персональные да
 Чтобы выполнить запрос, пожалуйста, ответьте с почты, привязанной к аккаунту.
 
 [Контакт для вопросов:]
-privacy@ardesign.by
+admin@ardesign.by
 
 С уважением, ARdesign
 ООО «АйСоур», УНП 291943813, г. Брест

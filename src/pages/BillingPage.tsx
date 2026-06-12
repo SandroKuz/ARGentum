@@ -96,7 +96,7 @@ export function BillingPage() {
         )}
         {payDemo && (
           <div className="billing-banner billing-banner--info">
-            <span>Тестовый режим. Свяжитесь: <a href="mailto:pay@ardesign.by">pay@ardesign.by</a></span>
+            <span>Тестовый режим. Свяжитесь: <a href="mailto:admin@ardesign.by">admin@ardesign.by</a></span>
           </div>
         )}
 
@@ -202,20 +202,8 @@ export function BillingPage() {
           </div>
         </section>
 
-        {/* Scale info */}
-        <section className="billing-section">
-          <div className="billing-scale-card">
-            <p className="billing-scale-title">🌍 Масштабирование</p>
-            <p className="billing-scale-body">
-              ARdesign работает с мебелью, дверями, светильниками, декором, кухнями, ванными и другими предметами интерьера и экстерьера. Запуск в Беларуси — масштабирование на СНГ и Европу.
-            </p>
-            <div className="billing-scale-regions">
-              {["🇧🇾 Беларусь", "🇷🇺 Россия", "🇺🇦 Украина", "🇵🇱 Польша", "🇩🇪 Германия"].map(r => (
-                <span key={r} className="billing-scale-region">{r}</span>
-              ))}
-            </div>
-          </div>
-        </section>
+        {/* Блок «Масштабирование» + флаги стран убран по запросу founder —
+            пре-лонч в РБ, страны-планы выглядели как обещание без покрытия. */}
 
         {/* FAQ */}
         <div className="billing-faq">
@@ -224,7 +212,7 @@ export function BillingPage() {
             { q: "Сгорают ли купленные просмотры?", a: "Нет. Купленные AR-просмотры не имеют срока действия — используйте когда удобно." },
             { q: "Чем отличается от Pro?", a: "Пакеты просмотров — разовая покупка. Pro даёт безлимит на 30 дней + инструменты продавца." },
             { q: "Какие способы оплаты?", a: "Visa, Mastercard, ЕРИП, Apple Pay, Google Pay через BePaid." },
-            { q: "Поддерживается B2B?", a: "Да. Свяжитесь с нами для корпоративного доступа: pay@ardesign.by" },
+            { q: "Поддерживается B2B?", a: "Да. Свяжитесь с нами для корпоративного доступа: admin@ardesign.by" },
           ].map((item, i) => (
             <div key={i} className="billing-faq-item">
               <p className="billing-faq-q">{item.q}</p>

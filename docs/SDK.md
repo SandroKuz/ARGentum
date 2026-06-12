@@ -1,7 +1,7 @@
 # ARdesign SDK — B2B integration spec
 
 > **Юр.:** ООО «АйСоур», УНП 291943813, г. Брест, Республика Беларусь
-> **Контакт для интеграции:** support@ardesign.by · pay@ardesign.by
+> **Контакт для интеграции:** admin@ardesign.by · admin@ardesign.by
 > **Статус:** draft · Phase 4 (T+90 после launch'а), готов к pilot integrations
 
 ---

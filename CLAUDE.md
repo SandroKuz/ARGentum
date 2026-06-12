@@ -7,7 +7,7 @@
 **Local dir:** `/home/user/ARGentum` · **Tagline:** «Сначала примерь. Потом купи.»
 **Scope:** WebAR-каталог любых объектов интерьера/экстерьера. Категории — единый
 источник в `src/lib/categories.ts` (импортируется клиентом и сервером).
-**Emails:** admin@ / privacy@ / support@ / pay@ardesign.by
+**Email:** admin@ardesign.by — единый адрес для ВСЕХ вопросов (support/privacy/pay/admin)
 
 ## Brand rules (NEVER violate)
 - UI text → **ARdesign** (никогда не «ARGentum» / «DesignAR» в user-facing)

@@ -53,7 +53,7 @@ export function ContactsPage() {
           <p className="legal-note">
             Полные банковские реквизиты для безналичных расчётов (расчётный счёт,
             наименование банка, BIC) предоставляются по запросу на{" "}
-            <a href="mailto:pay@ardesign.by">pay@ardesign.by</a> либо отображаются
+            <a href="mailto:admin@ardesign.by">admin@ardesign.by</a> либо отображаются
             в личном кабинете продавца после верификации.
           </p>
         </section>
@@ -62,9 +62,9 @@ export function ContactsPage() {
           <h2>2. Связь с командой</h2>
           <table className="legal-table">
             <tbody>
-              <tr><th>Поддержка пользователей</th><td><a href="mailto:support@ardesign.by">support@ardesign.by</a></td></tr>
-              <tr><th>Оплата и возвраты</th><td><a href="mailto:pay@ardesign.by">pay@ardesign.by</a></td></tr>
-              <tr><th>Защита персональных данных</th><td><a href="mailto:privacy@ardesign.by">privacy@ardesign.by</a></td></tr>
+              <tr><th>Поддержка пользователей</th><td><a href="mailto:admin@ardesign.by">admin@ardesign.by</a></td></tr>
+              <tr><th>Оплата и возвраты</th><td><a href="mailto:admin@ardesign.by">admin@ardesign.by</a></td></tr>
+              <tr><th>Защита персональных данных</th><td><a href="mailto:admin@ardesign.by">admin@ardesign.by</a></td></tr>
               <tr><th>Подключение продавцов / администрация</th><td><a href="mailto:admin@ardesign.by">admin@ardesign.by</a></td></tr>
             </tbody>
           </table>

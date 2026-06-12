@@ -29,6 +29,7 @@ import { storageRouter }   from "./routes/storage.js";
 import { referralsRouter } from "./routes/referrals.js";
 import { importRouter }    from "./routes/import.js";
 import { pushRouter }      from "./routes/push.js";
+import { telegramRouter }  from "./routes/telegram.js";
 import { inquiryRouter }   from "./routes/inquiries.js";
 import { arHistoryRouter }  from "./routes/arHistory.js";
 import { roomsRouter }      from "./routes/rooms.js";
@@ -771,6 +772,7 @@ async function startServer() {
   app.use("/api/referrals", referralsRouter(deps));
   app.use("/api/import",    importRouter(deps));
   app.use("/api/push",      pushRouter(deps));
+  app.use("/api/telegram",  telegramRouter(deps));
   app.use("/api/inquiries",   inquiryRouter(deps));
   app.use("/api/ar-history",  arHistoryRouter(deps));
   app.use("/api/rooms",       roomsRouter(deps));
