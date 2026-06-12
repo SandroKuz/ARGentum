@@ -91,7 +91,7 @@ export function MyProductsPage() {
   const hidden = products.filter(p => !p.is_active);
 
   return (
-    <div className="page my-products-page">
+    <div className="page my-products-page my-products-page--luxe">
       <MetaTags title="Мои товары — ARdesign" description="Управление вашими AR-товарами" />
       <header className="page-header">
         <Link to="/dashboard" className="back-btn" aria-label="Назад">

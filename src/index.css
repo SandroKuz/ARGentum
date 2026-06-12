@@ -9647,3 +9647,55 @@ img.cx-compare-thumb { background: #eef0f4; }
 .hbiz-cta:active { transform: scale(.98); }
 .hbiz-hint { margin: 12px 0 0; font-size: 12px; color: rgba(245,247,252,.55); text-align: center; }
 .hbiz-hint a { color: #e6c860; }
+
+
+/* ════════════════════════════════════════════════════════════════════════
+   SELLER PAGES V2 — premium dark-luxe для MyProducts + Analytics
+   Master-prompt: единый язык кабинета продавца (dashboard уже luxe).
+   Применяется через .my-products-page--luxe / .analytics-page--luxe
+   ════════════════════════════════════════════════════════════════════════ */
+.my-products-page--luxe, .analytics-page--luxe {
+  background:
+    radial-gradient(60% 70% at 50% -15%, rgba(255,111,97,.10) 0%, transparent 62%),
+    #06080f;
+  color: #e8ecf5;
+}
+.my-products-page--luxe .page-header,
+.analytics-page--luxe .page-header {
+  background: rgba(11,13,22,.72);
+  backdrop-filter: blur(20px) saturate(1.4); -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  border-bottom: 1px solid rgba(255,255,255,.06);
+}
+.my-products-page--luxe .page-title,
+.analytics-page--luxe .page-title { color: #fff; font-family: var(--font-heading); }
+.my-products-page--luxe .back-btn,
+.analytics-page--luxe .back-btn {
+  background: rgba(255,255,255,.06); color: #e8ecf5; border: 1px solid rgba(255,255,255,.08);
+}
+.my-products-page--luxe .back-btn:hover,
+.analytics-page--luxe .back-btn:hover { background: rgba(255,255,255,.12); }
+
+/* MyProducts — карточки товаров в dark-luxe */
+.my-products-page--luxe .my-products-section-title { color: rgba(232,236,245,.55); }
+.my-products-page--luxe .my-product-card {
+  background: linear-gradient(160deg, rgba(255,255,255,.04) 0%, rgba(255,255,255,.014) 100%);
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 16px;
+  transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease;
+}
+.my-products-page--luxe .my-product-card:hover {
+  transform: translateY(-1px);
+  border-color: rgba(255,111,97,.28);
+  box-shadow: 0 14px 40px -16px rgba(0,0,0,.5);
+}
+
+/* Analytics — graphs / cards в dark-luxe */
+.analytics-page--luxe .period-tabs {
+  background: rgba(255,255,255,.05);
+  border: 1px solid rgba(255,255,255,.08);
+}
+.analytics-page--luxe .period-tab { color: rgba(232,236,245,.55); }
+.analytics-page--luxe .period-tab.active {
+  background: rgba(255,111,97,.14); color: #ff8a7e;
+}
+

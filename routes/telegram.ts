@@ -72,6 +72,14 @@ export function telegramRouter(_deps: RouteDeps) {
           esc(cb.message.text ?? "").replace(/^.*?\n/, ""); // отрезаем старую шапку-строку
         await editMessageText(cb.message.chat.id, cb.message.message_id, newText);
         await answerCallback(cb.id, "Отмечено: в работе");
+      } else if (data === "menu:ask" && cb.message) {
+        // Пользователь нажал «💬 Написать вопрос» в стартовом меню.
+        // Подсказываем как написать + убираем кнопки чтобы не клик-спамил.
+        await sendTelegram(cb.message.chat.id,
+          "✍️ Просто напишите сюда ваш вопрос обычным сообщением.\n\n" +
+          "Я перешлю его команде, и вам ответят в течение рабочего дня.",
+        );
+        await answerCallback(cb.id);
       } else {
         await answerCallback(cb.id);
       }
@@ -86,13 +94,20 @@ export function telegramRouter(_deps: RouteDeps) {
     const handle = msg.from?.username ? `@${msg.from.username}` : `id ${msg.from?.id ?? "?"}`;
     const senderChatId = msg.chat.id;
 
-    // /start — приветствие, объясняем что это и приглашаем написать.
+    // /start — приветствие + меню с кнопками (как Wallet/Shopify-боты у гигантов).
+    // Покупатель сразу видит «куда идти», без необходимости печатать.
+    // URL-кнопки = глубокие ссылки → SPA откроется на нужной странице.
     if (msg.text.trim().toLowerCase().startsWith("/start")) {
       await sendTelegram(senderChatId,
-        "👋 Это бот <b>ARdesign</b> — «Сначала примерь. Потом купи.»\n\n" +
-        "Напишите сюда ваш вопрос или заявку на подключение магазина — " +
-        "мы получим её и ответим в течение рабочего дня.\n\n" +
-        "🌐 ardesign.by",
+        `👋 Привет, <b>${esc(msg.from?.first_name ?? "друг")}</b>!\n\n` +
+        "Это бот <b>ARdesign</b> — <i>«Сначала примерь. Потом купи.»</i>\n\n" +
+        "Что вас интересует?",
+        [
+          [{ text: "🏠 Открыть каталог",       url: "https://ardesign.by/" }],
+          [{ text: "📸 Сфотать свою вещь",     url: "https://ardesign.by/try" }],
+          [{ text: "🏪 Я магазин, хочу подключиться", url: "https://ardesign.by/business" }],
+          [{ text: "💬 Написать вопрос",       callback_data: "menu:ask" }],
+        ],
       );
       return res.sendStatus(200);
     }
