@@ -6124,7 +6124,27 @@ h1, h2, h3, h4, h5 {
   animation: processing-pulse 1.5s ease-in-out infinite;
 }
 .try-ar-processing-title { font-size: 18px; font-weight: 700; color: var(--text); }
-.try-ar-processing-sub { font-size: 14px; color: var(--text-2); }
+.try-ar-processing-sub { font-size: 14px; color: var(--text-2); transition: opacity .3s ease; }
+
+/* Live-activity timer (Apple Dynamic Island / Vision Pro vibe). Coral elapsed +
+   slate ETA с tabular-nums чтобы цифры не «прыгали» при тикании. */
+.try-ar-timer {
+  display: inline-flex; align-items: baseline; gap: 6px;
+  margin: 14px 0 8px;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+  font-variant-numeric: tabular-nums;
+}
+.try-ar-timer-elapsed {
+  font-family: var(--font-display); font-size: 28px; font-weight: 800;
+  letter-spacing: -.04em; color: var(--coral, #ff6f61); line-height: 1;
+}
+.try-ar-timer-sep { font-size: 18px; color: rgba(0,0,0,.25); }
+.try-ar-timer-eta {
+  font-family: var(--font-body); font-size: 14px; font-weight: 500;
+  color: rgba(0,0,0,.45);
+}
+[data-theme="dark"] .try-ar-timer-sep { color: rgba(255,255,255,.3); }
+[data-theme="dark"] .try-ar-timer-eta { color: rgba(255,255,255,.5); }
 
 .try-ar-pipeline {
   display: flex;
