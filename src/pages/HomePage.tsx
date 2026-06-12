@@ -230,6 +230,78 @@ function HeroStage() {
   );
 }
 
+/* ── TyoPreview — «вставь фото, и оно крутится в 3D». model-viewer монтируется
+   лениво ТОЛЬКО когда секция в зоне видимости (IntersectionObserver), чтобы
+   не конкурировать со стартовым hero за GPU/первый кадр. Показывает реальный
+   GLB с auto-rotate — буквально «как сверху крутится диван/дверь/стул». ──── */
+function TyoPreview() {
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  const [inView, setInView] = useState(false);
+  const [mvLoaded, setMvLoaded] = useState(false);
+  const [ready, setReady] = useState(false);
+  const mvRef = useRef<ModelViewerElement | null>(null);
+
+  // Mount model-viewer only once the card scrolls near the viewport.
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      ([e]) => { if (e.isIntersecting) { setInView(true); io.disconnect(); } },
+      { rootMargin: "200px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!inView) return;
+    let alive = true;
+    import("@google/model-viewer").then(() => { if (alive) setMvLoaded(true); }).catch(() => {});
+    return () => { alive = false; };
+  }, [inView]);
+
+  useEffect(() => {
+    if (!mvLoaded) return;
+    const el = mvRef.current;
+    if (!el) return;
+    const onLoad = () => setReady(true);
+    if (el.loaded) setReady(true);
+    el.addEventListener("load", onLoad);
+    return () => el.removeEventListener("load", onLoad);
+  }, [mvLoaded]);
+
+  return (
+    <div className={`tyo-preview ${ready ? "is-ready" : ""}`} ref={wrapRef} aria-hidden>
+      <div className="tyo-preview-glow" />
+      {/* Photo chip morphing into the spinning model — visual «фото → 3D» */}
+      <div className="tyo-preview-photo">
+        <IconCamera s={26} />
+      </div>
+      {!ready && <div className="tyo-preview-poster"><IconCube s={64} /></div>}
+      {mvLoaded && (
+        <model-viewer
+          ref={mvRef}
+          src="/models/chair.glb"
+          auto-rotate=""
+          auto-rotate-delay="0"
+          rotation-per-second="26deg"
+          interaction-prompt="none"
+          disable-zoom=""
+          disable-tap=""
+          shadow-intensity="1.2"
+          environment-image="neutral"
+          exposure="1.05"
+          tone-mapping="neutral"
+          loading="eager"
+          camera-orbit="25deg 80deg 110%"
+          field-of-view="30deg"
+          style={{ width: "100%", height: "100%", background: "transparent" }}
+        />
+      )}
+    </div>
+  );
+}
+
 // ── Trending this week — grid с фото-карточками ───────────────────────────
 // Founder field-test: список ссылок в строку никто не замечает. Превратили в
 // полноценную сетку (1→2→3 cols), фото-плитка во весь borderbox + overlay-name.
@@ -453,28 +525,20 @@ export function HomePage() {
       <section className="tyo">
         <div className="tyo-card">
           <div className="tyo-body">
-            <p className="tyo-eyebrow">Нет в каталоге?</p>
-            <h2 className="tyo-title">Сфоткай — и примерь своё</h2>
+            <p className="tyo-eyebrow">Вашего предмета нет в каталоге?</p>
+            <h2 className="tyo-title">Сфоткайте — и оно оживёт в 3D</h2>
             <p className="tyo-sub">
-              Загрузи фото любого предмета — дверь, диван, лампу. Через минуту
-              он появится у тебя дома — рассмотришь со всех сторон.
+              Наведите камеру на любую вещь — дверь, диван, лампу. Через минуту
+              она закружится в 3D, как вживую, и вы примерите её у себя дома.
             </p>
             <Link to="/try" className="tyo-cta">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M4 8h2.5l1.2-2h8.6l1.2 2H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z" /><circle cx="12" cy="13" r="3.2" />
               </svg>
-              Загрузить фото
+              Навести камеру
             </Link>
           </div>
-          <div className="tyo-art" aria-hidden>
-            <div className="tyo-art-photo" />
-            <div className="tyo-art-arrow">→</div>
-            <div className="tyo-art-cube">
-              <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 2.5 21 7v10l-9 4.5L3 17V7Z" /><path d="M3 7l9 4.5M21 7l-9 4.5M12 11.5V21.5" />
-              </svg>
-            </div>
-          </div>
+          <TyoPreview />
         </div>
       </section>
 

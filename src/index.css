@@ -7095,30 +7095,47 @@ h1, h2, h3, h4, h5 {
 .tyo-cta:hover { transform: translateY(-2px); box-shadow: 0 20px 48px -10px rgba(255,111,97,.7); }
 .tyo-cta:active { transform: scale(.98); }
 
-.tyo-art {
-  display: flex; align-items: center; justify-content: center; gap: 16px;
-  min-height: 140px;
-}
-.tyo-art-photo {
-  width: 90px; height: 110px; border-radius: 14px; flex-shrink: 0;
-  background:
-    radial-gradient(80% 60% at 50% 30%, rgba(255,255,255,.10), transparent 70%),
-    linear-gradient(160deg, #2a2f44, #11151f);
-  border: 1px solid rgba(255,255,255,.12);
+/* TYO preview — реальная вращающаяся 3D-модель (model-viewer) вместо
+   статичных иконок. «вставь фото — и оно крутится в 3D». */
+.tyo-preview {
   position: relative;
-}
-.tyo-art-photo::after {
-  content: ''; position: absolute; left: 14px; bottom: 14px; right: 14px; height: 34px;
-  border-radius: 8px; background: rgba(255,111,97,.4);
-}
-.tyo-art-arrow { font-size: 28px; color: #ff8a7e; font-weight: 700; }
-.tyo-art-cube {
-  width: 96px; height: 110px; border-radius: 14px; flex-shrink: 0;
+  min-height: 240px; aspect-ratio: 1 / 1; max-width: 320px;
+  width: 100%; margin: 0 auto;
   display: flex; align-items: center; justify-content: center;
-  color: #ff8a7e;
-  background: linear-gradient(160deg, rgba(255,111,97,.16), rgba(255,111,97,.04));
-  border: 1px solid rgba(255,111,97,.3);
+  border-radius: 24px;
+  background:
+    radial-gradient(90% 70% at 50% 30%, rgba(255,111,97,.10), transparent 70%),
+    linear-gradient(160deg, rgba(255,255,255,.04), rgba(255,255,255,.012));
+  border: 1px solid rgba(255,255,255,.08);
+  overflow: hidden;
 }
+.tyo-preview-glow {
+  position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(60% 50% at 50% 110%, rgba(255,111,97,.22), transparent 70%);
+}
+.tyo-preview model-viewer { position: relative; z-index: 1; }
+/* Photo-chip в углу — символизирует «ваше фото», из которого родилась модель */
+.tyo-preview-photo {
+  position: absolute; top: 16px; left: 16px; z-index: 3;
+  width: 46px; height: 46px; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  color: #fff;
+  background: linear-gradient(135deg, #ff6f61, #e8432f);
+  border: 2px solid rgba(255,255,255,.25);
+  box-shadow: 0 8px 22px -6px rgba(255,111,97,.6);
+  animation: tyo-photo-float 3.5s ease-in-out infinite;
+}
+@keyframes tyo-photo-float {
+  0%, 100% { transform: translateY(0) rotate(-4deg); }
+  50%      { transform: translateY(-6px) rotate(2deg); }
+}
+.tyo-preview-poster {
+  position: absolute; inset: 0; z-index: 2;
+  display: flex; align-items: center; justify-content: center;
+  color: rgba(255,138,126,.5);
+  transition: opacity .4s ease;
+}
+.tyo-preview.is-ready .tyo-preview-poster { opacity: 0; pointer-events: none; }
 
 /* ════════════════════ TRY YOUR OWN (legacy) ════════════════════ */
 .hx-own { background: var(--hx-bg); }
