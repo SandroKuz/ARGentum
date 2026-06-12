@@ -24,6 +24,7 @@ import type { RouteDeps } from "./_types.js";
 import { sendTelegram, founderChatId } from "../lib/telegram.js";
 
 const WEBHOOK_SECRET = process.env.TELEGRAM_WEBHOOK_SECRET ?? "";
+const BOT_TOKEN      = process.env.TELEGRAM_BOT_TOKEN ?? "";
 
 interface TgUpdate {
   message?: {
@@ -86,6 +87,33 @@ export function telegramRouter(_deps: RouteDeps) {
     );
 
     res.sendStatus(200);
+  });
+
+  // GET /api/telegram/diag — диагностика без раскрытия секретов. Дёргает
+  // getWebhookInfo у Telegram'а от имени нашего бота и возвращает состояние
+  // + наши env-флаги (длины секретов, не значения). Можно открыть в браузере.
+  router.get("/diag", async (_req, res) => {
+    const out: Record<string, unknown> = {
+      env: {
+        bot_token_set:    !!BOT_TOKEN,
+        bot_token_length: BOT_TOKEN.length || 0,
+        webhook_secret_set:    !!WEBHOOK_SECRET,
+        webhook_secret_length: WEBHOOK_SECRET.length || 0,
+        founder_chat_id_set:   !!founderChatId(),
+        app_url:               process.env.APP_URL ?? "(not set)",
+      },
+    };
+    if (!BOT_TOKEN) { res.json(out); return; }
+    try {
+      const r = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/getWebhookInfo`, {
+        signal: AbortSignal.timeout(8000),
+      });
+      const json = await r.json() as { ok: boolean; result?: Record<string, unknown>; description?: string };
+      out.telegram = json.ok ? json.result : { error: json.description };
+    } catch (e) {
+      out.telegram = { error: (e as Error).message };
+    }
+    res.json(out);
   });
 
   return router;

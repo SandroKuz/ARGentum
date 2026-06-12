@@ -93,27 +93,43 @@ VITE_TG_BOT_USERNAME=Design_AR_bot
 
 ### Настройка (один раз после деплоя):
 
+**Полная автоматизация — никаких curl'ов.** Сервер сам зарегистрирует webhook
+у Telegram при старте, используя свой же `TELEGRAM_WEBHOOK_SECRET` (см.
+`lib/telegram.ts` → `setupBotWebhook()`). Рассинхрон между «секретом в URL»
+и «секретом в коде» физически невозможен.
+
 1. Сгенерируй секрет и пропиши в `.env.production`:
    ```bash
-   TELEGRAM_WEBHOOK_SECRET=$(openssl rand -hex 16)   # напр. a1b2c3...
+   echo "TELEGRAM_WEBHOOK_SECRET=$(openssl rand -hex 16)" | sudo tee -a /var/www/ardesign/.env.production
    ```
-2. `sudo systemctl restart ardesign`
-3. Зарегистрируй webhook у Telegram (подставь TOKEN и тот же SECRET):
+2. Проверь, что в `.env.production` также есть:
    ```bash
-   curl "https://api.telegram.org/bot<TOKEN>/setWebhook?url=https://ardesign.by/api/telegram/webhook&secret_token=<SECRET>"
+   TELEGRAM_BOT_TOKEN=...        # токен от @BotFather
+   TELEGRAM_CHAT_ID=...          # твой личный ID от @userinfobot
+   APP_URL=https://ardesign.by   # обязательно для auto-setup
    ```
-   Ответ должен быть `{"ok":true,"result":true,"description":"Webhook was set"}`.
-4. Проверь: `curl "https://api.telegram.org/bot<TOKEN>/getWebhookInfo"` —
-   поле `url` должно указывать на ardesign.by, `pending_update_count` падать.
+3. `sudo systemctl restart ardesign`
+4. В логах должна появиться строка:
+   ```
+   [telegram] webhook auto-registered → https://ardesign.by/api/telegram/webhook
+   ```
+   Проверить: `sudo journalctl -u ardesign -n 30 | grep telegram`
 
-### Что произойдёт:
+### Если ничего не работает — diag-endpoint:
+
+Открой в браузере: **https://ardesign.by/api/telegram/diag**
+
+Покажет JSON со статусом env-флагов (без раскрытия секретов) + актуальный
+ответ от Telegram (URL webhook, pending_update_count, last_error_message).
+Это безопасно отправить в чат для диагностики.
+
+### Что произойдёт после старта:
 - Кто-то пишет боту `/start` → приветствие.
 - Кто-то пишет боту любой текст → ты получаешь `📩 Сообщение боту` в свой
   `TELEGRAM_CHAT_ID`, отправитель получает «✅ принято».
 
-> ⚠️ Если webhook НЕ настроен (`TELEGRAM_WEBHOOK_SECRET` пуст) — сообщения
-> боту уходят в пустоту (бот их не слушает). Это и есть причина «написал
-> боту — ничего не происходит».
+> ⚠️ Если `TELEGRAM_WEBHOOK_SECRET` пуст — `setupBotWebhook()` запишет warn
+> в журнал и НЕ зарегистрирует webhook (insecure без секрета). Заполни env.
 
 ---
 
