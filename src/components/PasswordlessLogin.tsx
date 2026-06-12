@@ -45,8 +45,12 @@ export function PasswordlessLogin({ onSuccess, ref }: Props) {
   const [tgUnavailable, setTgUnavailable] = useState(false);
   const tgEnabled = !!TG_BOT_USERNAME && !tgUnavailable;
 
-  // Default tab: Telegram if configured, otherwise email.
-  const [channel, setChannel] = useState<Channel>(tgEnabled ? "telegram" : "email");
+  // Default tab — ВСЕГДА email. Telegram-виджет рендерит «Bot domain invalid»
+  // прямо в свой cross-origin iframe (текст оттуда мы прочитать не можем),
+  // поэтому если domain в @BotFather не совпадает — ошибку видел бы КАЖДЫЙ
+  // посетитель на дефолтном табе. Email-first = ноль риска: Telegram-виджет
+  // монтируется только когда пользователь сам кликнет таб (blast radius ↓).
+  const [channel, setChannel] = useState<Channel>("email");
   const [step, setStep]   = useState<"id" | "code">("id");
   const [id, setId]       = useState("");    // email OR phone — depends on channel
   const [code, setCode]   = useState("");
@@ -78,18 +82,16 @@ export function PasswordlessLogin({ onSuccess, ref }: Props) {
       s.setAttribute("data-radius", "100");
       s.setAttribute("data-onauth", "onTelegramAuth(user)");
       s.setAttribute("data-request-access", "write");
+      // onerror ловит только СЕТЕВОЙ сбой загрузки скрипта. «Bot domain invalid»
+      // рендерится Telegram'ом внутри cross-origin iframe — прочитать/детектить
+      // его из родителя нельзя (same-origin policy). Поэтому единственная
+      // надёжная защита — email-first дефолт (выше): виджет монтируется лишь
+      // по явному клику на таб. Полное устранение ошибки = настройка domain
+      // в @BotFather (см. docs/TELEGRAM-SETUP.md).
       s.onerror = () => { setTgUnavailable(true); setChannel("email"); };
       slot.appendChild(s);
     }
-    // Telegram-виджет пишет «Bot domain invalid» прямо как текст в iframe-родителе
-    // — детектим через MutationObserver и скрываем таб. Через 1 с — fallback таймер.
-    const timer = window.setTimeout(() => {
-      if (slot && slot.textContent && /domain invalid|bot.*invalid/i.test(slot.textContent)) {
-        setTgUnavailable(true);
-        setChannel("email");
-      }
-    }, 1500);
-    return () => { delete window.onTelegramAuth; window.clearTimeout(timer); };
+    return () => { delete window.onTelegramAuth; };
   }, [channel, onSuccess, ref]);
 
   // Reset two-step state when switching tabs.
@@ -150,6 +152,15 @@ export function PasswordlessLogin({ onSuccess, ref }: Props) {
       {channel === "telegram" && tgEnabled && (
         <div className="pwl-tg-row">
           <div id="tg-login-slot" />
+          {error && (
+            <div className="pwl-tg-error" role="alert">
+              <strong>Вход через Telegram не удался.</strong>
+              <span>{error}</span>
+              <span className="pwl-tg-hint">
+                Попробуй вход по Email — кнопка справа.
+              </span>
+            </div>
+          )}
         </div>
       )}
 

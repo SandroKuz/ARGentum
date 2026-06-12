@@ -15,9 +15,14 @@ const API_URL   = `https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`;
 interface TgResult { ok: boolean }
 
 async function sendTg(chatId: string, text: string): Promise<void> {
-  if (!BOT_TOKEN || !chatId) return;
+  // Громко логируем причину пропуска отправки — это №1 источник «заявка
+  // пришла, а уведомление нет». Раньше silent return → founder в проде
+  // часами не понимал, что TELEGRAM_BOT_TOKEN не выставлен. journalctl -u
+  // ardesign теперь сразу покажет причину.
+  if (!BOT_TOKEN)  { console.warn("[telegram] skip: TELEGRAM_BOT_TOKEN not set in env"); return; }
+  if (!chatId)     { console.warn("[telegram] skip: chat_id empty — set TELEGRAM_CHAT_ID"); return; }
   try {
-    await fetch(API_URL, {
+    const r = await fetch(API_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -27,9 +32,16 @@ async function sendTg(chatId: string, text: string): Promise<void> {
         disable_web_page_preview: true,
       }),
       signal: AbortSignal.timeout(5000),
-    }).then(r => r.json() as Promise<TgResult>);
-  } catch {
-    // Non-blocking — never fail the main request
+    });
+    const json = await r.json() as TgResult & { description?: string; error_code?: number };
+    if (!json.ok) {
+      // Типичные причины: bot не имеет прав писать пользователю (тот не нажал
+      // /start), chat_id неверный, токен от другого бота. Сообщение Telegram
+      // обычно человекочитаемое — логируем его как есть.
+      console.warn("[telegram] sendMessage failed:", json.error_code ?? "?", json.description ?? "(no description)");
+    }
+  } catch (e) {
+    console.warn("[telegram] network/timeout:", (e as Error).message);
   }
 }
 

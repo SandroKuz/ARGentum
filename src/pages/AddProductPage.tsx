@@ -119,7 +119,7 @@ export function AddProductPage() {
   };
 
   return (
-    <div className="page add-page">
+    <div className="page add-page add-page--luxe">
       <MetaTags title="Добавить товар — ARdesign" description="Загрузите фото и получите готовую AR-модель за несколько минут" />
       <header className="page-header">
         <Link to="/dashboard" className="back-btn" aria-label="Назад">
@@ -127,7 +127,7 @@ export function AddProductPage() {
             <path d="M15 18l-6-6 6-6" />
           </svg>
         </Link>
-        <h1 className="page-title">Новый продукт</h1>
+        <h1 className="page-title">Новый товар</h1>
         <div style={{ width: 44 }} />
       </header>
 
@@ -166,32 +166,50 @@ export function AddProductPage() {
               </button>
             )}
 
-            {/* Product info */}
+            {/* Product info — labeled premium fields */}
             <div className="add-fields">
-              <input
-                className="input"
-                type="text"
-                placeholder="Название продукта"
-                value={productName}
-                onChange={e => setProductName(e.target.value)}
-              />
-              <input
-                className="input"
-                type="number"
-                placeholder="Цена, BYN"
-                value={price}
-                onChange={e => setPrice(e.target.value)}
-                inputMode="decimal"
-              />
-              <div className="add-category-row">
-                {ALL_CATEGORIES.map(c => (
-                  <button key={c.slug}
-                    className={`add-category-btn ${category === c.slug ? "active" : ""}`}
-                    onClick={() => setCategory(c.slug as Category)}
-                    title={c.ru}
-                  >{c.emoji ? `${c.emoji} ` : ""}{c.short}</button>
-                ))}
-              </div>
+              <label className="add-field">
+                <span className="add-field-label">Название товара</span>
+                <input
+                  className="add-field-input"
+                  type="text"
+                  placeholder="Напр. «Дверь Лофт Графит»"
+                  value={productName}
+                  onChange={e => setProductName(e.target.value)}
+                />
+              </label>
+
+              <label className="add-field">
+                <span className="add-field-label">Цена, BYN</span>
+                <input
+                  className="add-field-input"
+                  type="number"
+                  placeholder="0"
+                  value={price}
+                  onChange={e => setPrice(e.target.value)}
+                  inputMode="decimal"
+                />
+              </label>
+
+              <label className="add-field">
+                <span className="add-field-label">Категория товара</span>
+                <div className="add-select-wrap">
+                  <select
+                    className="add-field-select"
+                    value={category}
+                    onChange={e => setCategory(e.target.value as Category)}
+                  >
+                    {ALL_CATEGORIES.map(c => (
+                      <option key={c.slug} value={c.slug}>
+                        {c.emoji ? `${c.emoji}  ` : ""}{c.ru}
+                      </option>
+                    ))}
+                  </select>
+                  <svg className="add-select-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M6 9l6 6 6-6" />
+                  </svg>
+                </div>
+              </label>
             </div>
 
             {error && <p className="add-error">{error}</p>}
@@ -204,20 +222,8 @@ export function AddProductPage() {
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
               </svg>
-              Создать 3D модель с AI
+              Создать AR-модель
             </button>
-
-            {/* Architecture hint */}
-            <div className="add-arch-hint">
-              <p className="add-arch-label">Как это работает</p>
-              <div className="add-arch-flow">
-                {PIPELINE.map((s, i) => (
-                  <span key={s.key} className="add-arch-step">
-                    {s.label}{i < PIPELINE.length - 1 && <span className="add-arch-arrow">→</span>}
-                  </span>
-                ))}
-              </div>
-            </div>
           </div>
         )}
 
