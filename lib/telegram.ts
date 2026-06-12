@@ -28,11 +28,25 @@ export async function sendTelegram(
   buttons?: InlineButton[][],
 ): Promise<boolean> {
   if (!BOT_TOKEN || !chatId) return false;
+  // Defensive: фильтруем кнопки с URL, которые Telegram не примет.
+  // Поддерживаются ТОЛЬКО https://, http://, tg://. Любые mailto: / tel: и
+  // прочие приводят к 400 → НЕДОСТАВЛЕННАЯ ЗАЯВКА (founder узнаёт через
+  // часы по логам). Лучше отправить без проблемной кнопки, чем потерять
+  // уведомление целиком.
+  const safeButtons = buttons?.map(row =>
+    row.filter(b => {
+      if (b.callback_data) return true;
+      if (!b.url) return false;
+      if (/^(https?|tg):/i.test(b.url)) return true;
+      console.warn(`[telegram] inline-button URL отброшен (unsupported scheme): ${b.url}`);
+      return false;
+    }),
+  ).filter(row => row.length > 0);
   try {
     const body: Record<string, unknown> = {
       chat_id: chatId, text, parse_mode: "HTML", disable_web_page_preview: true,
     };
-    if (buttons?.length) body.reply_markup = { inline_keyboard: buttons };
+    if (safeButtons?.length) body.reply_markup = { inline_keyboard: safeButtons };
     const r = await fetch(API_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -267,15 +281,18 @@ export async function notifyNewLead(opts: {
 
   // Inline-кнопки для B2B-заявок (WhatsApp Business / CRM-паттерн): founder
   // обрабатывает заявку прямо в Telegram, не переключаясь в почту/CRM.
-  // callback «lead:taken:<email>» обрабатывается в routes/telegram.ts →
-  // editMessageText переписывает шапку в «✅ Взято в работу · HH:MM».
+  // ⚠️ Telegram inline_keyboard URL поддерживает ТОЛЬКО https://, http://, tg://
+  //    (НЕ mailto: — Telegram парсит как http и видит «:tld» как порт → 400).
+  //    Email рендерим в тексте сообщения (Telegram сам делает его кликабельным),
+  //    а в кнопках держим только callback + https-ссылки.
   if (isB2B) {
+    lines.push(``, `Ответить: ${escHtml(opts.email)} (клик по email → копирование/диалог в TG)`);
     const buttons: InlineButton[][] = [
       [{ text: "✅ Взял в работу", callback_data: `lead:taken:${opts.email}`.slice(0, 64) }],
     ];
-    const row2: InlineButton[] = [{ text: "✉️ Написать", url: `mailto:${encodeURIComponent(opts.email)}` }];
-    if (opts.unp) row2.push({ text: "🔎 Проверить УНП", url: "https://grp.gov.by/" });
-    buttons.push(row2);
+    if (opts.unp) {
+      buttons.push([{ text: "🔎 Проверить УНП на grp.gov.by", url: "https://grp.gov.by/" }]);
+    }
     await sendTelegram(CHAT_ID, lines.join("\n"), buttons);
     return;
   }
