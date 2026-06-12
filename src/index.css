@@ -5991,12 +5991,13 @@ h1, h2, h3, h4, h5 {
    Master-prompt: «Разрешите доступ к камере, чтобы магия сработала! Мы не
    записываем видео». Snap внизу, безопасная зона iOS, не блокирует UI. */
 .cam-hint-backdrop {
-  position: fixed; inset: 0; z-index: 250;
-  background: rgba(6,7,13,.42);
-  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
-  display: flex; align-items: flex-end; justify-content: center;
-  padding: 16px;
-  padding-bottom: max(16px, env(safe-area-inset-bottom));
+  position: fixed; inset: 0; z-index: 1000;
+  background: rgba(6,7,13,.55);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px;
+  /* z-index 1000 — выше bottom-nav (100) и hero-overlay. Центрируем (не
+     bottom-sheet) — иначе кнопка «Понятно, поехали» прячется за навигацией. */
   animation: cam-hint-fade .25s ease;
 }
 @keyframes cam-hint-fade { from { opacity: 0; } to { opacity: 1; } }
