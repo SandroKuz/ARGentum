@@ -60,40 +60,11 @@ export function SocialProofWall() {
 
   const visible = STORIES.filter(s => live[s.slug]);
 
-  if (visible.length === 0) {
-    // Master-prompt: NO template reviews. So when there's nothing real, we
-    // show an invitation to be first — honest, on-brand, drives UGC.
-    return (
-      <section className="spw spw--empty" aria-label="Социальное доказательство">
-        <header className="spw-head">
-          <p className="spw-eyebrow">Реальные истории</p>
-          <h2 className="spw-title">Будь первым</h2>
-          <p className="spw-sub">
-            Примерь дома, поделись скриншотом —<br />
-            появишься тут под своим именем.
-          </p>
-        </header>
-        <div className="spw-empty-card">
-          <div className="spw-empty-mark" aria-hidden>
-            <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
-              <circle cx="12" cy="13" r="4" />
-            </svg>
-          </div>
-          <p className="spw-empty-line">
-            Примерил дверь, диван или светильник? Сделай скриншот в AR
-            и пришли — поставим в эту стену.
-          </p>
-          <Link to="/doors/entrance" className="spw-empty-cta">
-            Открыть каталог
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M5 12h14M12 5l7 7-7 7" />
-            </svg>
-          </Link>
-        </div>
-      </section>
-    );
-  }
+  // Master-prompt: NO template reviews. Если живых stories нет — рендерим
+  // null (раньше показывали empty-state «Будь первым» с invitation, но без
+  // механизма «куда прислать фото» = UX-confusion. Появится первая реальная
+  // история — секция автоматически вернётся, без правок кода).
+  if (visible.length === 0) return null;
 
   return (
     <section className="spw" aria-label="Социальное доказательство">

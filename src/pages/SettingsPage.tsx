@@ -138,7 +138,7 @@ export function SettingsPage() {
   };
 
   return (
-    <div className="page settings-page">
+    <div className="page settings-page settings-page--luxe">
       <MetaTags title="Настройки — ARdesign" description="Управляйте профилем, темой и параметрами аккаунта" />
       <header className="page-header">
         <Link to="/dashboard" className="back-btn" aria-label="Назад">
@@ -180,21 +180,27 @@ export function SettingsPage() {
               </div>
             </div>
 
-            <div className="settings-divider" />
-
-            <div className="settings-row settings-row-action">
-              <div className="settings-row-icon" style={{ background: "rgba(52,199,89,.12)", color: "#34c759" }}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                </svg>
-              </div>
-              <div className="settings-row-info">
-                <p className="settings-row-label">Сменить пароль</p>
-              </div>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ color: "#aeaeb2" }}>
-                <path d="M9 18l6-6-6-6" />
-              </svg>
-            </div>
+            {/* «Сменить пароль» — только для accounts с паролем. У Telegram-
+                логина пароля нет (PASSWORDLESS_HASH sentinel), показывать
+                этот пункт = вводить в заблуждение. */}
+            {!isTelegramAccount && (
+              <>
+                <div className="settings-divider" />
+                <div className="settings-row settings-row-action">
+                  <div className="settings-row-icon" style={{ background: "rgba(52,199,89,.12)", color: "#34c759" }}>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                    </svg>
+                  </div>
+                  <div className="settings-row-info">
+                    <p className="settings-row-label">Сменить пароль</p>
+                  </div>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ color: "#aeaeb2" }}>
+                    <path d="M9 18l6-6-6-6" />
+                  </svg>
+                </div>
+              </>
+            )}
 
             <div className="settings-divider" />
 
