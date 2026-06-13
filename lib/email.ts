@@ -154,3 +154,54 @@ export async function sendPlanUpgrade(to: string, planEndsAt: string): Promise<v
       </div>`,
   });
 }
+
+/** Weekly digest продавцу — retention-механика. Прогресс за неделю + воронка
+ *  + совет по конверсии (та же anti-churn логика, что виджет на дашборде). */
+export async function sendSellerDigest(to: string, d: {
+  sellerName: string;
+  views: number;
+  viewsDelta: number;
+  inquiries: number;
+  products: number;
+  tip: string;
+}): Promise<void> {
+  const arrow = d.viewsDelta >= 0 ? "↗" : "↘";
+  const deltaColor = d.viewsDelta >= 0 ? "#16a34a" : "#dc2626";
+  await send({
+    to,
+    subject: `ARdesign · ваша неделя: ${d.views} просмотров, ${d.inquiries} заявок`,
+    html: `
+      <div style="font-family:-apple-system,sans-serif;max-width:540px;margin:0 auto;padding:32px;background:#fff">
+        <p style="font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#ff6f61;margin:0 0 8px">Отчёт за неделю</p>
+        <h2 style="color:#1d1d1f;font-size:24px;margin:0 0 6px">Привет, ${escapeHtmlDigest(d.sellerName)}!</h2>
+        <p style="color:#6e6e73;margin:0 0 24px">Вот что произошло в вашем кабинете ARdesign за 7 дней.</p>
+        <table style="width:100%;border-collapse:separate;border-spacing:8px 0;margin-bottom:24px">
+          <tr>
+            <td style="background:#f5f7fa;border-radius:14px;padding:18px;text-align:center;width:33%">
+              <div style="font-size:30px;font-weight:800;color:#1d1d1f">${d.views}</div>
+              <div style="font-size:12px;color:#8e8e93;margin-top:4px">просмотров</div>
+              <div style="font-size:12px;color:${deltaColor};font-weight:600;margin-top:2px">${arrow} ${d.viewsDelta >= 0 ? "+" : ""}${d.viewsDelta}%</div>
+            </td>
+            <td style="background:#f5f7fa;border-radius:14px;padding:18px;text-align:center;width:33%">
+              <div style="font-size:30px;font-weight:800;color:#ff6f61">${d.inquiries}</div>
+              <div style="font-size:12px;color:#8e8e93;margin-top:4px">заявок</div>
+            </td>
+            <td style="background:#f5f7fa;border-radius:14px;padding:18px;text-align:center;width:33%">
+              <div style="font-size:30px;font-weight:800;color:#1d1d1f">${d.products}</div>
+              <div style="font-size:12px;color:#8e8e93;margin-top:4px">товаров</div>
+            </td>
+          </tr>
+        </table>
+        <div style="background:#fff7f5;border:1px solid rgba(255,111,97,.2);border-radius:14px;padding:16px;margin-bottom:24px">
+          <p style="font-weight:700;color:#1d1d1f;margin:0 0 6px;font-size:14px">Совет недели</p>
+          <p style="color:#515154;margin:0;font-size:13.5px;line-height:1.5">${escapeHtmlDigest(d.tip)}</p>
+        </div>
+        <a href="${APP_URL}/dashboard" style="display:inline-block;background:linear-gradient(135deg,#ff6f61,#e8432f);color:#fff;padding:13px 26px;border-radius:12px;text-decoration:none;font-weight:700">Открыть кабинет</a>
+        <p style="color:#aeaeb2;font-size:12px;margin-top:24px">Вопросы — admin@ardesign.by</p>
+      </div>`,
+  });
+}
+
+function escapeHtmlDigest(s: string): string {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
