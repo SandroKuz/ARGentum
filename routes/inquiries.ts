@@ -30,12 +30,20 @@ export function inquiryRouter({ db, parseId }: RouteDeps) {
     if (!name || !contact) return res.status(400).json({ error: "name and contact required" });
 
     const product = db.prepare(`
-      SELECT p.name, p.id, p.category, u.email as seller_email
+      SELECT p.name, p.id, p.category, p.seller_id, u.email as seller_email
       FROM products p JOIN users u ON u.id = p.seller_id
       WHERE p.id = ? AND p.is_active = 1
-    `).get(productId) as { name: string; id: number; category: string; seller_email: string } | undefined;
+    `).get(productId) as { name: string; id: number; category: string; seller_id: number; seller_email: string } | undefined;
 
     if (!product) return res.status(404).json({ error: "Product not found" });
+
+    // Персистим заявку — нужна для воронки конверсии в кабинете продавца
+    // (AR-просмотр → заявка → продажа). Не блокирует ответ при сбое.
+    try {
+      db.prepare(
+        "INSERT INTO inquiries (product_id, seller_id, buyer_name, buyer_contact) VALUES (?, ?, ?, ?)"
+      ).run(product.id, product.seller_id, name, contact);
+    } catch { /* воронка не критична для отправки заявки */ }
 
     const inquiryData = {
       productName: product.name,

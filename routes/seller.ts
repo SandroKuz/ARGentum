@@ -59,12 +59,24 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
       ? Math.round(((arViewsWeek - arViewsPrevWeek) / arViewsPrevWeek) * 100)
       : arViewsWeek > 0 ? 100 : 0;
 
+    // Воронка конверсии: AR-просмотр → заявка («Купить») → продажа.
+    // inquiries_total — клики «Купить»/контакт; converted — отмеченные
+    // продавцом как закрытая сделка (покупка офлайн, авто-трекинг невозможен).
+    const inquiriesTotal = (db.prepare(
+      "SELECT count(*) as c FROM inquiries WHERE seller_id = ?"
+    ).get(sellerId) as { c: number }).c;
+    const converted = (db.prepare(
+      "SELECT count(*) as c FROM inquiries WHERE seller_id = ? AND converted = 1"
+    ).get(sellerId) as { c: number }).c;
+
     res.json({
       total_products: totalProducts,
       products_with_model: productsWithModel,
       ar_views_total: arViewsTotal,
       ar_views_week: arViewsWeek,
       ar_views_week_change: weekChange,
+      inquiries_total: inquiriesTotal,
+      converted_total: converted,
     });
   });
 

@@ -9785,3 +9785,48 @@ img.cx-compare-thumb { background: #eef0f4; }
   border-radius: 18px;
   box-shadow: 0 1px 3px rgba(0,0,0,.04), 0 8px 24px -12px rgba(0,0,0,.06);
 }
+
+/* ════════════════════════════════════════════════════════════════════════
+   CONVERSION FUNNEL — воронка AR→Заявка→Покупка + диагностика (dash-luxe)
+   Защита от оттока: при низкой конверсии явно показываем «AR работает,
+   дело в цене/описании/доставке». Контраст под dark-luxe фон проверен.
+   ════════════════════════════════════════════════════════════════════════ */
+.dash-funnel {
+  background: linear-gradient(160deg, rgba(255,255,255,.04) 0%, rgba(255,255,255,.014) 100%);
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 18px; padding: 20px;
+}
+.dash-funnel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.dash-page--luxe .dash-funnel-head .dash-card-title-sm { color: #fff; font-family: var(--font-heading); }
+.dash-funnel-sub { font-size: 11.5px; color: rgba(232,236,245,.45); white-space: nowrap; }
+.dash-funnel-bars { display: flex; flex-direction: column; gap: 12px; margin-bottom: 18px; }
+.dash-funnel-row { display: flex; flex-direction: column; gap: 5px; }
+.dash-funnel-bar-track {
+  height: 10px; border-radius: 100px; overflow: hidden;
+  background: rgba(255,255,255,.06);
+}
+.dash-funnel-bar {
+  height: 100%; border-radius: 100px;
+  transition: width .8s cubic-bezier(.34,1.2,.64,1);
+  box-shadow: 0 0 14px -2px currentColor;
+}
+.dash-funnel-meta { display: flex; align-items: baseline; gap: 8px; }
+.dash-funnel-value {
+  font-family: var(--font-serif); font-variant-numeric: tabular-nums;
+  font-size: 18px; font-weight: 700; color: #fff; letter-spacing: -.01em;
+}
+.dash-funnel-label { font-size: 12.5px; color: rgba(232,236,245,.6); }
+
+/* Диагностический блок — главная ценность (удержание продавца) */
+.dash-funnel-diag {
+  border-radius: 14px; padding: 14px 16px;
+  border: 1px solid transparent;
+}
+.dash-funnel-diag-title { font-family: var(--font-heading); font-weight: 700; font-size: 14px; margin: 0 0 5px; line-height: 1.3; }
+.dash-funnel-diag-body { font-size: 13px; line-height: 1.5; margin: 0; color: rgba(232,236,245,.72); }
+.dash-funnel-diag--info { background: rgba(59,130,246,.10); border-color: rgba(59,130,246,.25); }
+.dash-funnel-diag--info .dash-funnel-diag-title { color: #93c5fd; }
+.dash-funnel-diag--good { background: rgba(74,222,128,.10); border-color: rgba(74,222,128,.25); }
+.dash-funnel-diag--good .dash-funnel-diag-title { color: #86efac; }
+.dash-funnel-diag--warn { background: rgba(255,111,97,.10); border-color: rgba(255,111,97,.28); }
+.dash-funnel-diag--warn .dash-funnel-diag-title { color: #ff8a7e; }
