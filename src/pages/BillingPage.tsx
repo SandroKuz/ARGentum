@@ -62,7 +62,7 @@ export function BillingPage() {
   };
 
   return (
-    <div className="page billing-page seller-luxe">
+    <div className="page billing-page seller-bright">
       <MetaTags title="Доступ к сервису — ARdesign" description="Купите AR-просмотры или подключите безлимит для неограниченной AR-примерки мебели" />
       <header className="page-header">
         <Link to="/dashboard" className="back-btn" aria-label="Назад">

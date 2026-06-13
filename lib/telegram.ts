@@ -291,7 +291,7 @@ export async function notifyNewLead(opts: {
       [{ text: "✅ Взял в работу", callback_data: `lead:taken:${opts.email}`.slice(0, 64) }],
     ];
     if (opts.unp) {
-      buttons.push([{ text: "🔎 Проверить УНП на grp.gov.by", url: "https://grp.gov.by/" }]);
+      buttons.push([{ text: "🔎 Проверить УНП на egr.gov.by", url: "https://egr.gov.by/" }]);
     }
     await sendTelegram(CHAT_ID, lines.join("\n"), buttons);
     return;

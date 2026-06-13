@@ -9746,45 +9746,42 @@ img.cx-compare-thumb { background: #eef0f4; }
 
 
 /* ════════════════════════════════════════════════════════════════════════
-   SELLER-LUXE — единый dark-luxe shell для Referrals / Billing / Import
-   (страницы с .page-header + .page-body). Master-prompt: премиум кабинет.
+   SELLER-BRIGHT — light premium shell для Referrals / Billing / Import
+   (Stripe Settings / Apple System Gray 6 vibe). Прошлый dark-luxe ломал
+   читаемость: тёмный текст внутри карточек оставался невидим на тёмном
+   фоне. Light-premium = гарантированная читаемость + apple-styled visual.
    ════════════════════════════════════════════════════════════════════════ */
-.seller-luxe {
-  background:
-    radial-gradient(60% 70% at 50% -15%, rgba(255,111,97,.10) 0%, transparent 62%),
-    #06080f !important;
-  color: #e8ecf5;
+.seller-bright {
+  background: #f5f7fa !important;     /* Apple System Gray 6 */
+  color: #1d1d1f;
 }
-.seller-luxe .page-header {
-  background: rgba(11,13,22,.72);
-  backdrop-filter: blur(20px) saturate(1.4); -webkit-backdrop-filter: blur(20px) saturate(1.4);
-  border-bottom: 1px solid rgba(255,255,255,.06);
+.seller-bright .page-header {
+  background: rgba(255,255,255,.78);
+  backdrop-filter: blur(20px) saturate(1.6); -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  border-bottom: 1px solid rgba(0,0,0,.05);
 }
-.seller-luxe .page-title { color: #fff; font-family: var(--font-heading); }
-.seller-luxe .back-btn {
-  background: rgba(255,255,255,.06); color: #e8ecf5; border: 1px solid rgba(255,255,255,.08);
+.seller-bright .page-title {
+  color: #1d1d1f; font-family: var(--font-heading); letter-spacing: -.01em;
 }
-.seller-luxe .back-btn:hover { background: rgba(255,255,255,.12); }
-.seller-luxe .page-body { color: #e8ecf5; }
+.seller-bright .back-btn {
+  background: #fff; color: #1d1d1f; border: 1px solid rgba(0,0,0,.08);
+  box-shadow: 0 2px 6px -2px rgba(0,0,0,.05);
+}
+.seller-bright .back-btn:hover { background: #fafafa; border-color: rgba(0,0,0,.14); }
 
-/* Заголовки секций + подписи в светлых тонах → читаемые на тёмном */
-.seller-luxe h1, .seller-luxe h2, .seller-luxe h3 { color: #fff; }
-.seller-luxe p { color: rgba(232,236,245,.7); }
-
-/* Любые «белые карточки» внутри (Referrals/Billing/Import) → glass dark */
-.seller-luxe .ref-card, .seller-luxe .ref-empty,
-.seller-luxe .billing-card, .seller-luxe .billing-pack, .seller-luxe .billing-pro,
-.seller-luxe .billing-quota, .seller-luxe .billing-faq-item,
-.seller-luxe .import-card, .seller-luxe .import-section,
-.seller-luxe [class*="-card"] {
-  background: linear-gradient(160deg, rgba(255,255,255,.05) 0%, rgba(255,255,255,.014) 100%) !important;
-  border: 1px solid rgba(255,255,255,.08) !important;
-  color: #e8ecf5;
+/* Тонкие тени + radius — premium «soft cards» (Apple/Stripe). */
+.seller-bright .billing-card,
+.seller-bright .billing-quota,
+.seller-bright .billing-pack,
+.seller-bright .billing-pro,
+.seller-bright .billing-faq,
+.seller-bright .billing-faq-item,
+.seller-bright .ref-card,
+.seller-bright .ref-empty,
+.seller-bright .import-card,
+.seller-bright .import-section {
+  background: #ffffff;
+  border: 1px solid rgba(0,0,0,.06);
+  border-radius: 18px;
+  box-shadow: 0 1px 3px rgba(0,0,0,.04), 0 8px 24px -12px rgba(0,0,0,.06);
 }
-/* Селекты/инпуты внутри seller-luxe → dark */
-.seller-luxe select, .seller-luxe input, .seller-luxe textarea {
-  background: rgba(255,255,255,.05); color: #fff;
-  border: 1px solid rgba(255,255,255,.1);
-}
-.seller-luxe select option { color: #1a1a2e; }
-.seller-luxe input::placeholder, .seller-luxe textarea::placeholder { color: rgba(232,236,245,.4); }

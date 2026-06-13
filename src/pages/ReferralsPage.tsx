@@ -68,7 +68,7 @@ export function ReferralsPage() {
   };
 
   return (
-    <div className="page dash-page seller-luxe">
+    <div className="page dash-page seller-bright">
       <MetaTags title="Реферальные ссылки" description="Управляйте реферальными ссылками на ваши товары" />
 
       <header className="page-header">
