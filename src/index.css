@@ -9830,3 +9830,42 @@ img.cx-compare-thumb { background: #eef0f4; }
 .dash-funnel-diag--good .dash-funnel-diag-title { color: #86efac; }
 .dash-funnel-diag--warn { background: rgba(255,111,97,.10); border-color: rgba(255,111,97,.28); }
 .dash-funnel-diag--warn .dash-funnel-diag-title { color: #ff8a7e; }
+
+/* ════════════════════════════════════════════════════════════════════════
+   INQUIRIES — страница заявок продавца (CRM-lite, light premium).
+   ════════════════════════════════════════════════════════════════════════ */
+.inq-body { padding: 16px clamp(16px, 5vw, 28px) max(32px, env(safe-area-inset-bottom)); max-width: 760px; margin: 0 auto; }
+.inq-summary { font-size: 13px; color: #6e6e73; margin: 0 0 14px; }
+.inq-summary strong { color: #1d1d1f; }
+.inq-list { display: flex; flex-direction: column; gap: 10px; }
+.inq-card {
+  display: flex; align-items: center; gap: 12px; justify-content: space-between;
+  background: #fff; border: 1px solid rgba(0,0,0,.06); border-radius: 16px;
+  padding: 14px 16px;
+  box-shadow: 0 1px 3px rgba(0,0,0,.04), 0 8px 24px -14px rgba(0,0,0,.08);
+  transition: border-color .18s, background .18s;
+}
+.inq-card--sold { background: #f1faf4; border-color: rgba(52,199,89,.3); }
+.inq-card--skeleton { height: 78px; background: #eef0f3; border: none; animation: inq-pulse 1.4s ease-in-out infinite; }
+@keyframes inq-pulse { 0%,100% { opacity: .55; } 50% { opacity: .9; } }
+.inq-card-main { min-width: 0; flex: 1; }
+.inq-card-buyer { font-size: 15px; font-weight: 700; color: #1d1d1f; margin: 0 0 2px; }
+.inq-card-contact { font-size: 13.5px; color: #0071e3; text-decoration: none; word-break: break-all; }
+.inq-card-meta { font-size: 12px; color: #8e8e93; margin: 4px 0 0; }
+.inq-sold-btn {
+  flex-shrink: 0; height: 38px; padding: 0 14px; border-radius: 10px;
+  font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap;
+  background: #fff; color: #1d1d1f; border: 1px solid rgba(0,0,0,.14);
+  transition: background .15s, color .15s, border-color .15s, transform .12s;
+}
+.inq-sold-btn:hover { background: #f6f6f8; }
+.inq-sold-btn:active { transform: scale(.96); }
+.inq-sold-btn.is-sold { background: #34c759; color: #fff; border-color: transparent; box-shadow: 0 6px 16px -6px rgba(52,199,89,.6); }
+.inq-sold-btn:disabled { opacity: .5; pointer-events: none; }
+
+.inq-empty { text-align: center; padding: 56px 24px; color: #8e8e93; }
+.inq-empty svg { color: #c7c7cc; margin-bottom: 14px; }
+.inq-empty-title { font-family: var(--font-heading); font-size: 19px; font-weight: 700; color: #1d1d1f; margin: 0 0 8px; }
+.inq-empty-sub { font-size: 13.5px; line-height: 1.55; max-width: 340px; margin: 0 auto 18px; }
+.inq-empty-cta { display: inline-block; color: #ff6f61; font-weight: 700; font-size: 14px; text-decoration: none; }
+.inq-empty-cta:hover { text-decoration: underline; }

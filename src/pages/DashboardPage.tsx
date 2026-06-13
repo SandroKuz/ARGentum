@@ -192,6 +192,7 @@ export function DashboardPage() {
   ];
 
   const secondaryActions = [
+    { to: "/inquiries", label: "Заявки", sub: "Входящие от покупателей · отметка «Продано»" },
     { to: "/my-products", label: "Мои товары", sub: "Редактировать каталог" },
     { to: "/analytics", label: "Аналитика", sub: "Просмотры, конверсия" },
     { to: "/billing", label: "Тариф", sub: quota?.plan === "pro" ? "Pro активен" : "Free" },

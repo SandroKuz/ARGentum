@@ -43,6 +43,7 @@ const ContactsPage        = lazy(() => import("./pages/legal/ContactsPage").then
 const BusinessPage        = lazy(() => import("./pages/BusinessPage").then(m => ({ default: m.BusinessPage })));
 const AdminPage           = lazy(() => import("./pages/AdminPage").then(m => ({ default: m.AdminPage })));
 const ReferralsPage       = lazy(() => import("./pages/ReferralsPage").then(m => ({ default: m.ReferralsPage })));
+const InquiriesPage       = lazy(() => import("./pages/InquiriesPage").then(m => ({ default: m.InquiriesPage })));
 const ImportPage          = lazy(() => import("./pages/ImportPage").then(m => ({ default: m.ImportPage })));
 const RoomsPage           = lazy(() => import("./pages/RoomsPage").then(m => ({ default: m.RoomsPage })));
 const RoomDetailPage      = lazy(() => import("./pages/RoomDetailPage").then(m => ({ default: m.RoomDetailPage })));
@@ -208,6 +209,7 @@ export default function App() {
           <Route path="/rooms/:id"               element={<RoomDetailPage />} />
           <Route path="/ar-history"              element={<ArHistoryPage />} />
           <Route path="/referrals"               element={<ReferralsPage />} />
+          <Route path="/inquiries"               element={<InquiriesPage />} />
           <Route path="/import"                  element={<ImportPage />} />
           <Route path="/admin"                   element={<AdminPage />} />
           {/* Internal — logo variant chooser; remove after default is locked in */}
