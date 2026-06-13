@@ -1,7 +1,9 @@
 /**
- * ImportPage — two-in-one:
- *  1. URL Import: paste any product page URL → Gemini Vision extracts data → pre-fill form → create product
- *  2. Bulk CSV: upload CSV file → batch create up to 50 products with auto-Meshy queue
+ * ImportPage v2 — premium import wizard (Apple Genius Bar + Stripe Atlas vibe).
+ *
+ * Дизайн: editorial-grade. Hero-eyebrow + display-heading (Outfit Black) +
+ * 2 равнозначных «mode tiles» вместо тонкого tab-toggle. Каждый mode —
+ * полный сегментированный flow с явным CTA. Generous space, coral accents.
  */
 import { useState, useRef, type DragEvent } from "react";
 import { Link } from "react-router-dom";
@@ -9,7 +11,7 @@ import { useAuthGuard } from "../hooks/useAuthGuard";
 import { MetaTags } from "../components/MetaTags";
 import { apiFetch } from "../lib/api";
 import { toast } from "../hooks/useToast";
-import { CATEGORY_LABELS } from "../lib/categories";
+import { ALL_CATEGORIES } from "../lib/categories";
 
 type Mode = "url" | "csv";
 
@@ -32,7 +34,7 @@ export function ImportPage() {
   useAuthGuard();
   const [mode, setMode] = useState<Mode>("url");
 
-  // ── URL Import state ──────────────────────────────────────────────────
+  // URL flow
   const [urlInput, setUrlInput] = useState("");
   const [extracting, setExtracting] = useState(false);
   const [extracted, setExtracted] = useState<UrlExtracted | null>(null);
@@ -43,23 +45,16 @@ export function ImportPage() {
 
   const handleExtract = async () => {
     if (!urlInput.startsWith("http")) return;
-    setExtracting(true);
-    setExtracted(null);
+    setExtracting(true); setExtracted(null);
     try {
       const data = await apiFetch<UrlExtracted>("/api/import/url", {
-        method: "POST",
-        body: JSON.stringify({ url: urlInput }),
+        method: "POST", body: JSON.stringify({ url: urlInput }),
       });
-      setExtracted(data);
-      setEditName(data.name);
-      setEditPrice(String(data.price || ""));
+      setExtracted(data); setEditName(data.name); setEditPrice(String(data.price || ""));
       setEditCategory(data.category || "interior");
       toast.success("Данные о товаре получены");
-    } catch (e) {
-      toast.error((e as Error).message || "Не удалось извлечь данные");
-    } finally {
-      setExtracting(false);
-    }
+    } catch (e) { toast.error((e as Error).message || "Не удалось извлечь данные"); }
+    finally { setExtracting(false); }
   };
 
   const handleCreateFromUrl = async () => {
@@ -69,26 +64,19 @@ export function ImportPage() {
       const result = await apiFetch<{ id: number }>("/api/seller/products", {
         method: "POST",
         body: JSON.stringify({
-          name: editName,
-          price: Number(editPrice),
-          category: editCategory,
+          name: editName, price: Number(editPrice), category: editCategory,
           model_url: extracted.image_url || "/models/placeholder.glb",
           thumbnail_url: extracted.image_url || null,
-          width_mm: extracted.width_mm,
-          height_mm: extracted.height_mm,
+          width_mm: extracted.width_mm, height_mm: extracted.height_mm,
         }),
       });
-      toast.success(`Товар #${result.id} создан. 3D-модель будет сгенерирована.`);
-      setExtracted(null);
-      setUrlInput("");
-    } catch (e) {
-      toast.error((e as Error).message || "Ошибка создания товара");
-    } finally {
-      setCreating(false);
-    }
+      toast.success(`Товар #${result.id} создан. 3D-модель готовится.`);
+      setExtracted(null); setUrlInput("");
+    } catch (e) { toast.error((e as Error).message || "Ошибка создания товара"); }
+    finally { setCreating(false); }
   };
 
-  // ── CSV Import state ──────────────────────────────────────────────────
+  // CSV flow
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [csvFile, setCsvFile] = useState<File | null>(null);
   const [csvCategory, setCsvCategory] = useState("interior");
@@ -103,25 +91,20 @@ export function ImportPage() {
 
   const handleCsvUpload = async () => {
     if (!csvFile) return;
-    setUploading(true);
-    setCsvResult(null);
+    setUploading(true); setCsvResult(null);
     try {
       const form = new FormData();
-      form.append("file", csvFile);
-      form.append("category", csvCategory);
+      form.append("file", csvFile); form.append("category", csvCategory);
       const res = await apiFetch<CsvResult>("/api/import/csv", { method: "POST", body: form });
       setCsvResult(res);
-      toast.success(`Импорт: ${res.queued} в очереди 3D, ${res.total} строк обработано`);
-    } catch (e) {
-      toast.error((e as Error).message || "Ошибка импорта CSV");
-    } finally {
-      setUploading(false);
-    }
+      toast.success(`Импорт: ${res.queued} в очереди 3D, ${res.total} строк`);
+    } catch (e) { toast.error((e as Error).message || "Ошибка импорта CSV"); }
+    finally { setUploading(false); }
   };
 
   return (
     <div className="page dash-page seller-bright">
-      <MetaTags title="Импорт товаров" description="Импортируйте товары из URL или CSV файла" />
+      <MetaTags title="Импорт каталога — ARdesign" description="Импортируйте товары из URL или CSV файла" />
 
       <header className="page-header">
         <Link to="/dashboard" className="back-btn" aria-label="Назад">
@@ -129,151 +112,212 @@ export function ImportPage() {
             <path d="M15 18l-6-6 6-6" />
           </svg>
         </Link>
-        <h1 className="page-title">Импорт</h1>
+        <h1 className="page-title">Импорт каталога</h1>
+        <div style={{ width: 44 }} />
       </header>
 
-      {/* Mode toggle */}
-      <div className="import-tabs">
-        <button className={`import-tab ${mode === "url" ? "active" : ""}`} onClick={() => setMode("url")}>
-          🔗 По ссылке
-        </button>
-        <button className={`import-tab ${mode === "csv" ? "active" : ""}`} onClick={() => setMode("csv")}>
-          📋 CSV файл
-        </button>
-      </div>
+      <div className="page-body imp-body">
+        {/* Editorial hero — eyebrow + display heading + lead */}
+        <section className="imp-hero">
+          <p className="imp-eyebrow">Импорт · Один товар или весь каталог</p>
+          <h2 className="imp-display">Перенесите ваш каталог в&nbsp;ARdesign за&nbsp;минуту.</h2>
+          <p className="imp-lead">
+            Дайте ссылку — Gemini AI извлечёт название, цену и фото. Или загрузите CSV — обработаем до&nbsp;50&nbsp;товаров разом.
+          </p>
+        </section>
 
-      <div className="page-body" style={{ padding: "16px" }}>
+        {/* Two equal-weight mode tiles (visual hierarchy, not tab-strip) */}
+        <div className="imp-modes">
+          <button
+            className={`imp-mode ${mode === "url" ? "imp-mode--active" : ""}`}
+            onClick={() => setMode("url")}
+            aria-pressed={mode === "url"}
+          >
+            <span className="imp-mode-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.72" />
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.72-1.72" />
+              </svg>
+            </span>
+            <span className="imp-mode-body">
+              <span className="imp-mode-title">По ссылке</span>
+              <span className="imp-mode-sub">AI-извлечение из любой страницы товара</span>
+            </span>
+          </button>
 
-        {/* ── URL Import ─────────────────────────────────────────────── */}
-        {mode === "url" && (
-          <div>
-            <p className="import-hint">
-              Вставьте ссылку на любую страницу товара — Gemini AI извлечёт название, цену и фото автоматически.
-            </p>
-            <div className="import-url-row">
-              <input
-                className="input"
-                type="url"
-                placeholder="https://porta-prima.ru/product/..."
-                value={urlInput}
-                onChange={e => setUrlInput(e.target.value)}
-                style={{ flex: 1 }}
-              />
-              <button
-                className="btn-primary"
-                disabled={!urlInput.startsWith("http") || extracting}
-                onClick={handleExtract}
-                style={{ flexShrink: 0 }}
-              >
-                {extracting ? "Анализ..." : "Извлечь"}
-              </button>
-            </div>
+          <button
+            className={`imp-mode ${mode === "csv" ? "imp-mode--active" : ""}`}
+            onClick={() => setMode("csv")}
+            aria-pressed={mode === "csv"}
+          >
+            <span className="imp-mode-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="9" y1="14" x2="15" y2="14" />
+                <line x1="9" y1="18" x2="13" y2="18" />
+              </svg>
+            </span>
+            <span className="imp-mode-body">
+              <span className="imp-mode-title">CSV файл</span>
+              <span className="imp-mode-sub">До&nbsp;50 товаров массово</span>
+            </span>
+          </button>
+        </div>
 
-            {extracted && (
-              <div className="import-extracted-card">
-                <p className="import-extracted-title">Данные извлечены — проверьте и сохраните</p>
-                {extracted.image_url && (
-                  <img src={extracted.image_url} alt="preview" className="import-extracted-thumb" />
-                )}
-                <div className="add-fields" style={{ marginTop: 12 }}>
-                  <input className="input" value={editName} onChange={e => setEditName(e.target.value)} placeholder="Название" />
-                  <input className="input" type="number" value={editPrice} onChange={e => setEditPrice(e.target.value)} placeholder="Цена, BYN" />
-                  <div className="add-category-row">
-                    {Object.entries(CATEGORY_LABELS).map(([key, label]) => (
-                      <button key={key}
-                        className={`add-category-btn ${editCategory === key ? "active" : ""}`}
-                        onClick={() => setEditCategory(key)}
-                      >{label}</button>
-                    ))}
-                  </div>
+        {/* Active mode panel */}
+        <section className="imp-panel">
+          {mode === "url" && (
+            <>
+              <label className="imp-field">
+                <span className="imp-field-label">Ссылка на товар</span>
+                <div className="imp-url-row">
+                  <input
+                    className="imp-input imp-input--url"
+                    type="url"
+                    placeholder="https://porta-prima.ru/product/..."
+                    value={urlInput}
+                    onChange={e => setUrlInput(e.target.value)}
+                  />
+                  <button
+                    className="imp-cta"
+                    disabled={!urlInput.startsWith("http") || extracting}
+                    onClick={handleExtract}
+                  >
+                    {extracting ? "Анализирую…" : "Извлечь данные"}
+                  </button>
                 </div>
-                <button
-                  className="btn-primary"
-                  style={{ width: "100%", marginTop: 12 }}
-                  disabled={!editName || !editPrice || creating}
-                  onClick={handleCreateFromUrl}
-                >
-                  {creating ? "Создаём..." : "Создать товар и запустить 3D"}
-                </button>
-              </div>
-            )}
-          </div>
-        )}
+                <span className="imp-field-hint">Любой сайт-каталог — AI разберёт страницу за&nbsp;несколько секунд.</span>
+              </label>
 
-        {/* ── CSV Import ──────────────────────────────────────────────── */}
-        {mode === "csv" && (
-          <div>
-            <p className="import-hint">
-              Загрузите CSV с колонками: <code>name, price, image_url, category</code>. До 50 строк.
-              Для каждой строки с image_url автоматически запустится генерация 3D модели.
-            </p>
-
-            <a
-              href="data:text/csv;charset=utf-8,name%2Cprice%2Cimage_url%2Ccategory%0AПорта%20Стальная%201%2C15000%2Chttps%3A%2F%2Fexample.com%2Fdoor.jpg%2Centrance"
-              download="import-template.csv"
-              className="import-template-link"
-            >
-              ↓ Скачать шаблон CSV
-            </a>
-
-            <div
-              className="add-dropzone"
-              style={{ cursor: "pointer", marginTop: 12 }}
-              onClick={() => fileInputRef.current?.click()}
-              onDrop={handleDrop}
-              onDragOver={e => e.preventDefault()}
-            >
-              {csvFile ? (
-                <p style={{ fontSize: 15, fontWeight: 600, color: "#1a1a2e" }}>{csvFile.name}</p>
-              ) : (
-                <p className="add-dropzone-label">Перетащите CSV или нажмите</p>
-              )}
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".csv,text/csv"
-                style={{ display: "none" }}
-                onChange={e => { const f = e.target.files?.[0]; if (f) setCsvFile(f); }}
-              />
-            </div>
-
-            <div className="add-category-row" style={{ marginTop: 10 }}>
-              <span style={{ fontSize: 13, color: "#8e8e93", marginRight: 4 }}>Категория по умолчанию:</span>
-              {Object.entries(CATEGORY_LABELS).map(([key, label]) => (
-                <button key={key}
-                  className={`add-category-btn ${csvCategory === key ? "active" : ""}`}
-                  onClick={() => setCsvCategory(key)}
-                >{label}</button>
-              ))}
-            </div>
-
-            <button
-              className="btn-primary"
-              style={{ width: "100%", marginTop: 14 }}
-              disabled={!csvFile || uploading}
-              onClick={handleCsvUpload}
-            >
-              {uploading ? "Импорт..." : "Импортировать"}
-            </button>
-
-            {csvResult && (
-              <div className="import-csv-result">
-                <p className="import-result-summary">
-                  ✓ {csvResult.total} строк — <strong>{csvResult.queued}</strong> в очереди 3D-генерации
-                </p>
-                <div className="import-csv-jobs">
-                  {csvResult.jobs.map((j, i) => (
-                    <div key={i} className={`import-csv-job import-csv-job-${j.status.startsWith("skip") ? "skip" : j.status.startsWith("queue") ? "queued" : "done"}`}>
-                      <span className="import-csv-row">#{j.row}</span>
-                      <span className="import-csv-name">{j.name}</span>
-                      <span className="import-csv-status">{j.status}</span>
+              {extracted && (
+                <div className="imp-extracted">
+                  <div className="imp-extracted-head">
+                    <span className="imp-extracted-mark" aria-hidden>✓</span>
+                    <div>
+                      <p className="imp-extracted-title">Данные готовы — проверьте</p>
+                      <p className="imp-extracted-sub">Отредактируйте при необходимости и сохраните.</p>
                     </div>
-                  ))}
+                  </div>
+                  {extracted.image_url && (
+                    <img src={extracted.image_url} alt="" className="imp-extracted-thumb" />
+                  )}
+                  <div className="imp-extracted-grid">
+                    <label className="imp-field">
+                      <span className="imp-field-label">Название</span>
+                      <input className="imp-input" value={editName} onChange={e => setEditName(e.target.value)} />
+                    </label>
+                    <label className="imp-field">
+                      <span className="imp-field-label">Цена, BYN</span>
+                      <input className="imp-input" type="number" value={editPrice} onChange={e => setEditPrice(e.target.value)} />
+                    </label>
+                    <label className="imp-field imp-field--full">
+                      <span className="imp-field-label">Категория</span>
+                      <div className="imp-select-wrap">
+                        <select className="imp-input" value={editCategory} onChange={e => setEditCategory(e.target.value)}>
+                          {ALL_CATEGORIES.map(c => (
+                            <option key={c.slug} value={c.slug}>{c.emoji ? `${c.emoji}  ` : ""}{c.ru}</option>
+                          ))}
+                        </select>
+                        <svg className="imp-select-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                          <path d="M6 9l6 6 6-6" />
+                        </svg>
+                      </div>
+                    </label>
+                  </div>
+                  <button
+                    className="imp-cta imp-cta--full"
+                    disabled={!editName || !editPrice || creating}
+                    onClick={handleCreateFromUrl}
+                  >
+                    {creating ? "Создаём товар…" : "Создать товар и запустить 3D"}
+                  </button>
                 </div>
+              )}
+            </>
+          )}
+
+          {mode === "csv" && (
+            <>
+              <a
+                href="data:text/csv;charset=utf-8,name%2Cprice%2Cimage_url%2Ccategory%0AПорта%20Стальная%201%2C15000%2Chttps%3A%2F%2Fexample.com%2Fdoor.jpg%2Centrance"
+                download="ardesign-import-template.csv"
+                className="imp-tpl"
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                Скачать шаблон CSV
+              </a>
+
+              <div
+                className={`imp-dropzone ${csvFile ? "imp-dropzone--ready" : ""}`}
+                onClick={() => fileInputRef.current?.click()}
+                onDrop={handleDrop}
+                onDragOver={e => e.preventDefault()}
+                role="button" tabIndex={0}
+              >
+                {csvFile ? (
+                  <>
+                    <div className="imp-dropzone-mark" aria-hidden>📄</div>
+                    <p className="imp-dropzone-title">{csvFile.name}</p>
+                    <p className="imp-dropzone-sub">{(csvFile.size / 1024).toFixed(1)} КБ · нажмите для замены</p>
+                  </>
+                ) : (
+                  <>
+                    <div className="imp-dropzone-mark" aria-hidden>
+                      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                        <polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" />
+                      </svg>
+                    </div>
+                    <p className="imp-dropzone-title">Перетащите CSV или нажмите</p>
+                    <p className="imp-dropzone-sub">Колонки: name, price, image_url, category · до&nbsp;50&nbsp;строк</p>
+                  </>
+                )}
+                <input ref={fileInputRef} type="file" accept=".csv,text/csv" style={{ display: "none" }}
+                  onChange={e => { const f = e.target.files?.[0]; if (f) setCsvFile(f); }} />
               </div>
-            )}
-          </div>
-        )}
+
+              <label className="imp-field">
+                <span className="imp-field-label">Категория по умолчанию</span>
+                <div className="imp-select-wrap">
+                  <select className="imp-input" value={csvCategory} onChange={e => setCsvCategory(e.target.value)}>
+                    {ALL_CATEGORIES.map(c => (
+                      <option key={c.slug} value={c.slug}>{c.emoji ? `${c.emoji}  ` : ""}{c.ru}</option>
+                    ))}
+                  </select>
+                  <svg className="imp-select-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <path d="M6 9l6 6 6-6" />
+                  </svg>
+                </div>
+              </label>
+
+              <button className="imp-cta imp-cta--full" disabled={!csvFile || uploading} onClick={handleCsvUpload}>
+                {uploading ? "Импортируем…" : "Импортировать"}
+              </button>
+
+              {csvResult && (
+                <div className="imp-result">
+                  <p className="imp-result-summary">
+                    <span className="imp-result-mark" aria-hidden>✓</span>
+                    Обработано {csvResult.total} строк · <strong>{csvResult.queued}</strong> в очереди генерации 3D
+                  </p>
+                  <ul className="imp-result-list">
+                    {csvResult.jobs.map((j, i) => (
+                      <li key={i} className={`imp-result-row imp-result-row--${j.status.startsWith("skip") ? "skip" : j.status.startsWith("queue") ? "queued" : "done"}`}>
+                        <span className="imp-result-rank">#{j.row}</span>
+                        <span className="imp-result-name">{j.name}</span>
+                        <span className="imp-result-status">{j.status}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </>
+          )}
+        </section>
       </div>
     </div>
   );
