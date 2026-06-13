@@ -64,3 +64,11 @@ else
   echo "⚠ Сервис не ответил. Логи: journalctl -u $SERVICE -n 50 --no-pager"
   exit 1
 fi
+
+# Полный post-deploy smoke — парсит subsystems, показывает что включено
+# и что молча off (типичный источник тихих сбоев: TELEGRAM_WEBHOOK_SECRET
+# пропал → бот не пересылает заявки, но всё компилируется без ошибок).
+if [ -x "$APP_DIR/scripts/post-deploy-smoke.sh" ]; then
+  BASE_URL=http://127.0.0.1:3000 bash "$APP_DIR/scripts/post-deploy-smoke.sh" || \
+    echo "⚠ Smoke check заметил проблемы (см. выше). Деплой не прерван."
+fi

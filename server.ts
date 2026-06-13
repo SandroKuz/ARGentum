@@ -794,19 +794,46 @@ async function startServer() {
 
   // ── Health endpoint ──────────────────────────────────────────────────────
   // Contract (matches tests/e2e/api.spec.ts): { ok: boolean, uptime: number, ... }
-  app.get("/api/health", (_req, res) => {
+  // Расширенная диагностика — после 2 тихих сбоев (mailto в inline-кнопке,
+  // рассинхрон TELEGRAM_WEBHOOK_SECRET) каждый критичный subsystem явно
+  // выводит статус, чтобы их видно было одним curl'ом, а не журналами.
+  app.get("/api/health", async (_req, res) => {
     try {
       const dbOk = (db.prepare("SELECT 1 as ok").get() as { ok: number }).ok === 1;
       const productCount = (db.prepare("SELECT COUNT(*) as c FROM products WHERE is_active=1").get() as { c: number }).c;
+      const userCount    = (db.prepare("SELECT COUNT(*) as c FROM users").get() as { c: number }).c;
+      const inquiries    = (db.prepare("SELECT COUNT(*) as c FROM inquiries").get() as { c: number }).c;
       const mem = process.memoryUsage();
-      res.json({
-        ok: dbOk,
-        status: dbOk ? "ok" : "degraded",
+
+      // Subsystems — true если СКОНФИГУРИРОВАНО. False = «выключено» (не ошибка).
+      const subs = {
+        db:               { configured: true,                                     status: dbOk ? "ok" : "error" },
+        telegram_bot:     { configured: !!process.env.TELEGRAM_BOT_TOKEN,         status: process.env.TELEGRAM_BOT_TOKEN ? "ok" : "off" },
+        telegram_chat:    { configured: !!process.env.TELEGRAM_CHAT_ID,           status: process.env.TELEGRAM_CHAT_ID ? "ok" : "off" },
+        telegram_webhook: { configured: !!process.env.TELEGRAM_WEBHOOK_SECRET,    status: process.env.TELEGRAM_WEBHOOK_SECRET ? "ok" : "off" },
+        bepaid:           { configured: !!(process.env.BEPAID_SHOP_ID && process.env.BEPAID_SHOP_KEY), status: (process.env.BEPAID_SHOP_ID && process.env.BEPAID_SHOP_KEY) ? "ok" : "demo" },
+        r2:               { configured: !!process.env.R2_BUCKET,                  status: process.env.R2_BUCKET ? "ok" : "off" },
+        smtp:             { configured: !!process.env.SMTP_HOST,                  status: process.env.SMTP_HOST ? "ok" : "off" },
+        jwt:              { configured: !!process.env.JWT_SECRET,                 status: process.env.JWT_SECRET ? "ok" : (isProd ? "error" : "dev") },
+        app_url:          { configured: !!process.env.APP_URL,                    status: process.env.APP_URL ? "ok" : (isProd ? "error" : "dev") },
+      };
+      // ok=false если хоть один subsystem в error (но не off — это нормально:
+      // например R2 опционален). Прод-проверки JWT/APP_URL — error если нет.
+      const hasError = Object.values(subs).some(s => s.status === "error");
+      const status = !dbOk || hasError ? "error" : "ok";
+
+      res.status(status === "error" ? 503 : 200).json({
+        ok: status === "ok",
+        status,
         uptime: Math.floor(process.uptime()),
         db: dbOk ? "ok" : "error",
         products: productCount,
+        users: userCount,
+        inquiries,
         mem_mb: Math.round(mem.rss / 1024 / 1024),
         env: isProd ? "production" : "development",
+        node: process.version,
+        subsystems: subs,
         ts: new Date().toISOString(),
       });
     } catch (e) {
