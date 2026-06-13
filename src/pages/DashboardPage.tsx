@@ -44,6 +44,81 @@ function seriesFromChange(value: number, changePct: number): number[] {
   return out;
 }
 
+/**
+ * ConversionFunnel — воронка «AR-просмотр → Заявка → Продажа» + smart-диагностика.
+ *
+ * Ключевая задача (защита от оттока): если конверсия низкая, продавец часто
+ * винит AR и уходит. Виджет ЯВНО показывает, что AR работает (просмотры есть),
+ * а узкое место — в цене / описании / доставке. Это удерживает продавца:
+ * проблема становится решаемой, а не «ваш инструмент не продаёт».
+ */
+function ConversionFunnel({ stats }: { stats: SellerStats | null }) {
+  const views = stats?.ar_views_total ?? 0;
+  const inquiries = stats?.inquiries_total ?? 0;
+  const sold = stats?.converted_total ?? 0;
+  const arToInquiry = views > 0 ? Math.round((inquiries / views) * 100) : 0;
+
+  // Диагностика — главная ценность. Подбираем сообщение под «узкое место».
+  let diag: { tone: "info" | "good" | "warn"; title: string; body: string };
+  if (views === 0) {
+    diag = {
+      tone: "info",
+      title: "Пока никто не открывал примерку",
+      body: "Это нормально на старте. Поделитесь реферальными ссылками на товары, добавьте QR-код в магазине или в карточках на сайте — и просмотры пойдут.",
+    };
+  } else if (inquiries === 0) {
+    diag = {
+      tone: "warn",
+      title: `${views} ${decline(views, ["человек открыл", "человека открыли", "человек открыли"])} примерку, но заявок пока нет`,
+      body: "Важно: примерка работает — люди смотрят товар в AR. Раз смотрят, но не пишут — дело обычно НЕ в показе, а в цене, описании или условиях доставки. Проверьте их в карточках товара.",
+    };
+  } else if (arToInquiry < 5) {
+    diag = {
+      tone: "warn",
+      title: `Низкая конверсия в заявку: ${arToInquiry}%`,
+      body: "Примерка отрабатывает — товар активно смотрят в AR. Узкое место не в AR, а дальше по воронке: проверьте ЦЕНУ (сравните с конкурентами), полноту ОПИСАНИЯ и понятность УСЛОВИЙ ДОСТАВКИ. Часто +1 фото и честная цена удваивают заявки.",
+    };
+  } else {
+    diag = {
+      tone: "good",
+      title: `Отличная конверсия: ${arToInquiry}% открывших AR оставляют заявку`,
+      body: "AR-просмотры исправно превращаются в обращения. Чтобы расти — добавляйте больше товаров и шире распространяйте реферальные ссылки.",
+    };
+  }
+
+  const stages = [
+    { label: "Открыли примерку (AR)", value: views, pct: 100, color: "#3b82f6" },
+    { label: "Оставили заявку «Купить»", value: inquiries, pct: arToInquiry, color: "#ff8a7e" },
+    { label: "Купили (отмечается вручную)", value: sold, pct: inquiries > 0 ? Math.round((sold / inquiries) * 100) : 0, color: "#4ade80" },
+  ];
+
+  return (
+    <section className="dash-funnel">
+      <div className="dash-funnel-head">
+        <h3 className="dash-card-title-sm">Воронка продаж</h3>
+        <span className="dash-funnel-sub">Открыли AR → Заявка → Покупка</span>
+      </div>
+      <div className="dash-funnel-bars">
+        {stages.map((s, i) => (
+          <div key={i} className="dash-funnel-row">
+            <div className="dash-funnel-bar-track">
+              <div className="dash-funnel-bar" style={{ width: `${Math.max(s.pct, s.value > 0 ? 8 : 2)}%`, background: s.color }} />
+            </div>
+            <div className="dash-funnel-meta">
+              <span className="dash-funnel-value">{s.value.toLocaleString("ru-RU")}</span>
+              <span className="dash-funnel-label">{s.label}{i > 0 && s.pct > 0 ? ` · ${s.pct}%` : ""}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className={`dash-funnel-diag dash-funnel-diag--${diag.tone}`} role="status">
+        <p className="dash-funnel-diag-title">{diag.title}</p>
+        <p className="dash-funnel-diag-body">{diag.body}</p>
+      </div>
+    </section>
+  );
+}
+
 export function DashboardPage() {
   useAuthGuard();
   const { user, logout, quota } = useSession();
@@ -186,6 +261,8 @@ export function DashboardPage() {
             </div>
           ))}
         </section>
+
+        <ConversionFunnel stats={sellerStats} />
 
         <div className="dash-split">
           <section className="dash-card dash-card-primary">

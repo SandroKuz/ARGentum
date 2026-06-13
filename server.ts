@@ -104,6 +104,20 @@ db.exec(`
     model_id   INTEGER REFERENCES products(id),
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
   );
+  -- Заявки покупателей («Купить» → контакт продавцу). Раньше были
+  -- fire-and-forget (email+TG) — теперь персистим для воронки конверсии:
+  -- AR-просмотр → заявка → (offline) продажа. converted=1 продавец ставит
+  -- вручную, когда сделка закрыта (покупка офлайн авто-трекингу не поддаётся).
+  CREATE TABLE IF NOT EXISTS inquiries (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    product_id  INTEGER REFERENCES products(id),
+    seller_id   INTEGER REFERENCES users(id),
+    buyer_name  TEXT,
+    buyer_contact TEXT,
+    converted   INTEGER DEFAULT 0,
+    created_at  DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE INDEX IF NOT EXISTS idx_inquiries_seller ON inquiries(seller_id);
   CREATE TABLE IF NOT EXISTS referral_links (
     id               INTEGER PRIMARY KEY AUTOINCREMENT,
     seller_id        INTEGER REFERENCES users(id),

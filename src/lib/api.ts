@@ -193,6 +193,8 @@ export interface SellerStats {
   ar_views_total: number;
   ar_views_week: number;
   ar_views_week_change: number;
+  inquiries_total?: number;
+  converted_total?: number;
 }
 
 export async function getSellerStats(): Promise<SellerStats> {
