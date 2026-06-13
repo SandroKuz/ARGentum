@@ -201,6 +201,25 @@ export async function getSellerStats(): Promise<SellerStats> {
   return request("/api/seller/stats");
 }
 
+export interface SellerInquiry {
+  id: number;
+  buyer_name: string;
+  buyer_contact: string;
+  converted: number;
+  created_at: string;
+  product_name: string | null;
+  product_id: number | null;
+}
+export async function getSellerInquiries(): Promise<SellerInquiry[]> {
+  return request("/api/seller/inquiries");
+}
+export async function convertInquiry(id: number, converted: boolean): Promise<{ ok: boolean; converted: boolean }> {
+  return request(`/api/seller/inquiries/${id}/convert`, {
+    method: "POST",
+    body: JSON.stringify({ converted }),
+  });
+}
+
 export interface SellerTrendingProduct {
   id: number; name: string; thumbnail_url: string | null;
   views_this_week: number; views_prev_week: number; growth: number;

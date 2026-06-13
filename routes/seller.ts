@@ -450,6 +450,34 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
     res.json({ ok: true });
   });
 
+  // GET /api/seller/inquiries — входящие заявки этого продавца (CRM-lite).
+  // Нужно для управления лидами + заполнения 3-й стадии воронки («Продано»).
+  router.get("/inquiries", authenticate, requireSeller, (req: AuthRequest, res) => {
+    const rows = db.prepare(`
+      SELECT i.id, i.buyer_name, i.buyer_contact, i.converted, i.created_at,
+             p.name AS product_name, p.id AS product_id
+      FROM inquiries i
+      LEFT JOIN products p ON p.id = i.product_id
+      WHERE i.seller_id = ?
+      ORDER BY i.created_at DESC
+      LIMIT 200
+    `).all(req.user!.id);
+    res.json(rows);
+  });
+
+  // POST /api/seller/inquiries/:id/convert — продавец отмечает сделку закрытой
+  // (покупка офлайн — авто-трекинг невозможен). Тоггл converted 0↔1.
+  router.post("/inquiries/:id/convert", authenticate, requireSeller, (req: AuthRequest, res) => {
+    const id = parseId(req.params.id);
+    if (!id) return res.status(400).json({ error: "Invalid id" });
+    const sold = req.body?.converted ? 1 : 0;
+    const r = db.prepare(
+      "UPDATE inquiries SET converted = ? WHERE id = ? AND seller_id = ?"
+    ).run(sold, id, req.user!.id);
+    if (r.changes === 0) return res.status(404).json({ error: "Inquiry not found" });
+    res.json({ ok: true, converted: !!sold });
+  });
+
   return router;
 }
 
