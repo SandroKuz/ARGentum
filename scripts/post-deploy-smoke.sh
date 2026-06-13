@@ -31,8 +31,10 @@ echo "  $URL"
 echo "═══════════════════════════════════════════════════════════"
 echo ""
 
-# Fetch с timeout. -w пишет HTTP code в stderr-канал отдельно.
-HTTP_CODE=$(curl -s -o /tmp/ardesign-health.json -w "%{http_code}" --max-time 10 "$URL" 2>/dev/null || echo "000")
+# Fetch с timeout. curl сам пишет "000" в %{http_code} при сбое соединения —
+# НЕ добавляем `|| echo 000` (иначе "000000"). Пустой → нормализуем в 000.
+HTTP_CODE=$(curl -s -o /tmp/ardesign-health.json -w "%{http_code}" --max-time 10 "$URL" 2>/dev/null)
+HTTP_CODE="${HTTP_CODE:-000}"
 
 if [ "$HTTP_CODE" = "000" ]; then
   red "Endpoint недоступен — сервер не отвечает (timeout / DNS)."
@@ -58,12 +60,15 @@ if ! command -v python3 >/dev/null 2>&1; then
   exit 2
 fi
 
-# Summary line
-SUMMARY=$(python3 -c '
-import json, sys
+# Summary line. Heredoc вместо `python3 -c` с f-string: backslash в {} f-string
+# выражении запрещён в Python <3.12 → SyntaxError → пустой вывод (был баг).
+SUMMARY=$(python3 <<'PY'
+import json
 d = json.load(open("/tmp/ardesign-health.json"))
-print(f"{d.get(\"status\",\"?\")}|{d.get(\"uptime\",0)}|{d.get(\"products\",0)}|{d.get(\"users\",0)}|{d.get(\"inquiries\",0)}|{d.get(\"mem_mb\",0)}|{d.get(\"env\",\"?\")}|{d.get(\"node\",\"?\")}")
-' 2>/dev/null)
+fields = ["status", "uptime", "products", "users", "inquiries", "mem_mb", "env", "node"]
+print("|".join(str(d.get(f, "")) for f in fields))
+PY
+)
 IFS='|' read -r STATUS UPTIME PRODUCTS USERS INQUIRIES MEM_MB ENV NODE <<< "$SUMMARY"
 
 case "$STATUS" in

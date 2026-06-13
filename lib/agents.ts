@@ -145,12 +145,79 @@ function makeCacheWarmupAgent(db: Db) {
   });
 }
 
+/** Weekly digest продавцам — retention. Раз в неделю шлёт каждому активному
+ *  продавцу email с метриками за 7 дней + anti-churn совет. Дедуп через
+ *  audit_log (action=seller_digest) — не шлём чаще раза в 6 дней одному. */
+function makeSellerDigestAgent(db: Db) {
+  // Активные продавцы с реальным email (не tg-…@telegram.local синтетика).
+  const stmtSellers = db.prepare(`
+    SELECT id, email, display_name FROM users
+    WHERE role = 'seller' AND email NOT LIKE '%@telegram.local'
+  `);
+  const stmtViews = db.prepare(`
+    SELECT count(*) as c FROM ar_views av JOIN products p ON p.id = av.model_id
+    WHERE p.seller_id = ? AND av.created_at >= datetime('now','-7 days')
+  `);
+  const stmtViewsPrev = db.prepare(`
+    SELECT count(*) as c FROM ar_views av JOIN products p ON p.id = av.model_id
+    WHERE p.seller_id = ? AND av.created_at >= datetime('now','-14 days') AND av.created_at < datetime('now','-7 days')
+  `);
+  const stmtInq = db.prepare(`
+    SELECT count(*) as c FROM inquiries WHERE seller_id = ? AND created_at >= datetime('now','-7 days')
+  `);
+  const stmtProducts = db.prepare(`SELECT count(*) as c FROM products WHERE seller_id = ? AND is_active = 1`);
+  const stmtAlreadySent = db.prepare(`
+    SELECT 1 FROM audit_log WHERE action = 'seller_digest' AND target = ?
+      AND created_at >= datetime('now','-6 days')
+  `);
+  const stmtMarkSent = db.prepare(`INSERT INTO audit_log (action, target) VALUES ('seller_digest', ?)`);
+
+  return new Agent({
+    db, name: "seller-digest", intervalMs: 6 * 60 * 60 * 1000, // каждые 6ч проверяем, кому пора
+    run() {
+      if (!process.env.SMTP_HOST) return; // нет email-инфры — нечего слать
+      const sellers = stmtSellers.all() as { id: number; email: string; display_name: string | null }[];
+      for (const s of sellers) {
+        if (stmtAlreadySent.get(String(s.id))) continue; // уже слали на этой неделе
+        const views = (stmtViews.get(s.id) as { c: number }).c;
+        const viewsPrev = (stmtViewsPrev.get(s.id) as { c: number }).c;
+        const inquiries = (stmtInq.get(s.id) as { c: number }).c;
+        const products = (stmtProducts.get(s.id) as { c: number }).c;
+        // Не спамим тех, у кого ВООБЩЕ нет активности и нет товаров.
+        if (products === 0 && views === 0) continue;
+        const delta = viewsPrev > 0 ? Math.round(((views - viewsPrev) / viewsPrev) * 100) : (views > 0 ? 100 : 0);
+        const name = s.display_name || s.email.split("@")[0];
+        // Импорт динамический — email опционален, не тянем в hot-path.
+        import("./email.js").then(({ sendSellerDigest }) => {
+          sendSellerDigest(s.email, {
+            sellerName: name, views, viewsDelta: delta, inquiries, products,
+            tip: digestTip(views, inquiries, products),
+          }).catch(() => {});
+        }).catch(() => {});
+        stmtMarkSent.run(String(s.id));
+      }
+    },
+  });
+}
+
+/** Anti-churn совет — та же логика, что воронка на дашборде: реатрибуция
+ *  низкой конверсии с AR на цену/описание/доставку. */
+function digestTip(views: number, inquiries: number, products: number): string {
+  if (products === 0) return "Добавьте первый товар — загрузите фото, и AI соберёт 3D-модель за минуту. Без товаров покупатели не увидят вас в каталоге.";
+  if (views === 0) return "Товары есть, но их пока не смотрят. Поделитесь реферальными ссылками в соцсетях или добавьте QR-код в магазине — просмотры пойдут.";
+  if (inquiries === 0) return "Хорошо: люди смотрят товар в AR. Но заявок нет — дело обычно НЕ в показе, а в цене, описании или условиях доставки. Проверьте их в карточках.";
+  const rate = Math.round((inquiries / views) * 100);
+  if (rate < 5) return `Конверсия в заявку ${rate}%. AR отрабатывает — товар активно смотрят. Узкое место дальше по воронке: сравните цену с конкурентами и дополните описание.`;
+  return `Отличная конверсия ${rate}%! AR-просмотры превращаются в заявки. Чтобы расти — добавляйте больше товаров и шире распространяйте ссылки.`;
+}
+
 export function startAgents(db: Db): () => void {
   const cleanups = [
     makeSecurityScanAgent(db).start(),
     makeTrendCalcAgent(db).start(),
     makeCacheWarmupAgent(db).start(),
+    makeSellerDigestAgent(db).start(),
   ];
-  console.log("✓ Background agents started: security-scan, trend-calc, cache-warmup");
+  console.log("✓ Background agents started: security-scan, trend-calc, cache-warmup, seller-digest");
   return () => cleanups.forEach(c => c());
 }
