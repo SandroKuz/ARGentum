@@ -10328,3 +10328,102 @@ img.cx-compare-thumb { background: #eef0f4; }
 .bil-faq-icon { color: #8e8e93; transition: transform .2s ease, color .2s ease; }
 .bil-faq-item[open] .bil-faq-icon { transform: rotate(180deg); color: var(--coral, #ff6f61); }
 .bil-faq-a { font-size: 13.5px; line-height: 1.55; color: #515154; margin: 10px 0 0; }
+
+/* ════════════════════════════════════════════════════════════════════════
+   ONBOARDING V2 — premium (coral + Outfit display + line-icons)
+   Заменяет emoji-слоп. Light premium (Apple onboarding vibe).
+   ════════════════════════════════════════════════════════════════════════ */
+.onboard-page--v2 { background: linear-gradient(180deg, #fff 0%, #f7f8fa 100%); }
+.onboard-page--v2 .onboard-dot.active { background: var(--coral, #ff6f61); }
+.onboard-page--v2 .onboard-dot.done { background: var(--coral, #ff6f61); }
+.onboard-page--v2 .onboard-body { padding: 28px 24px 20px; max-width: 480px; margin: 0 auto; width: 100%; }
+
+.onboard-eyebrow {
+  font-family: var(--font-body); font-size: 11.5px; font-weight: 700;
+  letter-spacing: .18em; text-transform: uppercase; color: var(--coral, #ff6f61);
+  margin: 0;
+}
+.onboard-page--v2 .onboard-title {
+  font-family: var(--font-display); font-weight: 900;
+  font-size: clamp(30px, 8.5vw, 42px); letter-spacing: -.04em; line-height: 1.02;
+  color: #1d1d1f; white-space: pre-line; margin: 4px 0 0;
+}
+.onboard-page--v2 .onboard-sub { font-size: 15px; color: #515154; line-height: 1.55; max-width: 360px; }
+
+/* Role cards — premium soft, coral selected, icon-chip + check */
+.onboard-page--v2 .onboard-role-cards { gap: 12px; margin-top: 18px; }
+.onboard-page--v2 .onboard-role-card {
+  position: relative;
+  display: flex; align-items: center; gap: 16px; flex-direction: row;
+  background: #fff; border: 1.5px solid rgba(0,0,0,.07); border-radius: 18px;
+  padding: 18px; text-align: left;
+  box-shadow: 0 1px 3px rgba(0,0,0,.03);
+  transition: transform .18s, border-color .18s, box-shadow .25s;
+}
+.onboard-page--v2 .onboard-role-card:hover { transform: translateY(-2px); box-shadow: 0 14px 30px -16px rgba(0,0,0,.12); }
+.onboard-page--v2 .onboard-role-card.selected {
+  border-color: var(--coral, #ff6f61);
+  background: linear-gradient(160deg, #fff7f5 0%, #fff 100%);
+  box-shadow: 0 0 0 4px rgba(255,111,97,.08), 0 14px 30px -16px rgba(255,111,97,.25);
+}
+.onboard-page--v2 .onboard-role-icon {
+  flex-shrink: 0; width: 52px; height: 52px; border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(0,0,0,.04); color: #1d1d1f;
+  transition: background .18s, color .18s;
+}
+.onboard-page--v2 .onboard-role-card.selected .onboard-role-icon {
+  background: linear-gradient(135deg, #ff6f61, #e8432f); color: #fff;
+  box-shadow: 0 6px 18px -6px rgba(255,111,97,.5);
+}
+.onboard-role-body { flex: 1; min-width: 0; }
+.onboard-page--v2 .onboard-role-title { font-family: var(--font-heading); font-size: 17px; font-weight: 700; color: #1d1d1f; margin: 0 0 2px; }
+.onboard-page--v2 .onboard-role-desc { font-size: 13px; color: #6e6e73; line-height: 1.4; margin: 0; }
+.onboard-role-check {
+  flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%;
+  background: var(--coral, #ff6f61); color: #fff; font-weight: 800; font-size: 13px;
+  display: flex; align-items: center; justify-content: center;
+}
+
+/* Action cards — line icons */
+.onboard-page--v2 .onboard-action-cards { margin-top: 18px; gap: 12px; }
+.onboard-page--v2 .onboard-action-card {
+  background: #fff; border: 1px solid rgba(0,0,0,.06); border-radius: 18px;
+  padding: 20px 14px; box-shadow: 0 1px 3px rgba(0,0,0,.03);
+}
+.onboard-page--v2 .onboard-action-icon {
+  display: inline-flex; width: 48px; height: 48px; border-radius: 13px; margin: 0 auto 10px;
+  align-items: center; justify-content: center;
+  background: rgba(255,111,97,.1); color: var(--coral, #ff6f61);
+}
+.onboard-page--v2 .onboard-action-title { font-family: var(--font-heading); font-size: 14.5px; font-weight: 700; color: #1d1d1f; }
+.onboard-page--v2 .onboard-action-desc { font-size: 11.5px; color: #6e6e73; margin-top: 3px; line-height: 1.3; }
+
+/* Pipeline — vertical timeline с line-icons */
+.onboard-pipeline { display: flex; flex-direction: column; gap: 0; margin-top: 18px; }
+.onboard-pipe-step { position: relative; display: flex; align-items: center; gap: 14px; padding-bottom: 18px; }
+.onboard-pipe-step:last-child { padding-bottom: 0; }
+.onboard-pipe-icon {
+  flex-shrink: 0; width: 46px; height: 46px; border-radius: 13px; z-index: 1;
+  display: flex; align-items: center; justify-content: center;
+  background: #fff; border: 1.5px solid rgba(255,111,97,.3); color: var(--coral, #ff6f61);
+  box-shadow: 0 4px 14px -6px rgba(255,111,97,.3);
+}
+.onboard-pipe-label { font-family: var(--font-heading); font-weight: 600; font-size: 15px; color: #1d1d1f; }
+.onboard-pipe-line {
+  position: absolute; left: 23px; top: 46px; bottom: 0; width: 2px;
+  background: linear-gradient(180deg, rgba(255,111,97,.4), rgba(255,111,97,.1));
+}
+
+/* Done + checklist — coral */
+.onboard-page--v2 .onboard-done-icon { background: rgba(52,199,89,.14); color: #34c759; }
+.onboard-page--v2 .onboard-check-num { background: linear-gradient(135deg, #ff6f61, #e8432f); }
+.onboard-page--v2 .onboard-check-text { color: #1d1d1f; }
+
+/* Footer CTA — coral gradient */
+.onboard-page--v2 .onboard-next-btn {
+  background: linear-gradient(135deg, #ff6f61, #e8432f);
+  border-radius: 16px; font-family: var(--font-heading); font-weight: 700;
+  box-shadow: 0 12px 30px -10px rgba(255,111,97,.5), inset 0 1px 0 rgba(255,255,255,.18);
+}
+.onboard-page--v2 .onboard-next-btn:active { transform: scale(.98); filter: brightness(1.05); }
