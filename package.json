@@ -28,7 +28,7 @@
     "seo:indexnow": "tsx scripts/seo-indexnow.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.88.0",
+    "@anthropic-ai/sdk": "^0.104.1",
     "@gltf-transform/core": "^4.3.0",
     "@gltf-transform/extensions": "^4.3.0",
     "@gltf-transform/functions": "^4.3.0",
@@ -89,7 +89,7 @@
     "playwright": "^1.59.1",
     "tailwindcss": "^4.1.14",
     "three": "^0.182.0",
-    "tsx": "^4.21.0",
+    "tsx": "^4.22.4",
     "typescript": "~5.8.2",
     "vite": "^6.2.0"
   }
