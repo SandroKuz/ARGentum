@@ -122,7 +122,7 @@ export function ImportPage() {
           <p className="imp-eyebrow">Импорт · Один товар или весь каталог</p>
           <h2 className="imp-display">Перенесите ваш каталог в&nbsp;ARdesign за&nbsp;минуту.</h2>
           <p className="imp-lead">
-            Дайте ссылку — Gemini AI извлечёт название, цену и фото. Или загрузите CSV — обработаем до&nbsp;50&nbsp;товаров разом.
+            Дайте ссылку — наша система извлечёт название, цену и фото автоматически. Или загрузите CSV — обработаем до&nbsp;50&nbsp;товаров разом.
           </p>
         </section>
 
@@ -141,7 +141,7 @@ export function ImportPage() {
             </span>
             <span className="imp-mode-body">
               <span className="imp-mode-title">По ссылке</span>
-              <span className="imp-mode-sub">AI-извлечение из любой страницы товара</span>
+              <span className="imp-mode-sub">Автоизвлечение из любой страницы товара</span>
             </span>
           </button>
 
@@ -187,7 +187,7 @@ export function ImportPage() {
                     {extracting ? "Анализирую…" : "Извлечь данные"}
                   </button>
                 </div>
-                <span className="imp-field-hint">Любой сайт-каталог — AI разберёт страницу за&nbsp;несколько секунд.</span>
+                <span className="imp-field-hint">Любой сайт-каталог — мы разберём страницу за&nbsp;несколько секунд.</span>
               </label>
 
               {extracted && (

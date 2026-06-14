@@ -143,6 +143,36 @@ export async function setupBotWebhook(): Promise<void> {
   } catch (e) {
     console.warn(`[telegram] auto-setup network/timeout: ${(e as Error).message}`);
   }
+
+  // Persistent command menu — кнопка «Menu» в чате с ботом + автодополнение по
+  // «/». Так у пользователя ВСЕГДА есть навигация, не только после /start.
+  try {
+    await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/setMyCommands`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        commands: [
+          { command: "start",   description: "🏠 Главное меню" },
+          { command: "catalog", description: "🛋 Открыть каталог" },
+          { command: "try",     description: "📸 Примерить свою вещь" },
+          { command: "shop",    description: "🏪 Подключить магазин" },
+        ],
+      }),
+      signal: AbortSignal.timeout(8000),
+    });
+    // Кнопка «Menu» слева от поля ввода открывает Web App (каталог).
+    await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/setChatMenuButton`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        menu_button: { type: "web_app", text: "Каталог", web_app: { url: `${appUrl.replace(/\/$/, "")}/` } },
+      }),
+      signal: AbortSignal.timeout(8000),
+    });
+    console.log("[telegram] commands + menu button set");
+  } catch (e) {
+    console.warn(`[telegram] setMyCommands/menu failed: ${(e as Error).message}`);
+  }
 }
 
 async function sendTg(chatId: string, text: string): Promise<void> {

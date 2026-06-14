@@ -97,18 +97,32 @@ export function telegramRouter(_deps: RouteDeps) {
     // /start — приветствие + меню с кнопками (как Wallet/Shopify-боты у гигантов).
     // Покупатель сразу видит «куда идти», без необходимости печатать.
     // URL-кнопки = глубокие ссылки → SPA откроется на нужной странице.
-    if (msg.text.trim().toLowerCase().startsWith("/start")) {
+    const cmd = msg.text.trim().toLowerCase();
+    if (cmd.startsWith("/start")) {
       await sendTelegram(senderChatId,
         `👋 Привет, <b>${esc(msg.from?.first_name ?? "друг")}</b>!\n\n` +
         "Это бот <b>ARdesign</b> — <i>«Сначала примерь. Потом купи.»</i>\n\n" +
         "Что вас интересует?",
         [
-          [{ text: "🏠 Открыть каталог",       url: "https://ardesign.by/" }],
+          [{ text: "🛋 Открыть каталог",       url: "https://ardesign.by/" }],
           [{ text: "📸 Сфотать свою вещь",     url: "https://ardesign.by/try" }],
           [{ text: "🏪 Я магазин, хочу подключиться", url: "https://ardesign.by/business" }],
           [{ text: "💬 Написать вопрос",       callback_data: "menu:ask" }],
         ],
       );
+      return res.sendStatus(200);
+    }
+    // Команды из persistent-меню (кнопка Menu / автодополнение по «/»).
+    if (cmd.startsWith("/catalog")) {
+      await sendTelegram(senderChatId, "🛋 Каталог ARdesign — примерьте любой предмет дома:", [[{ text: "Открыть каталог", url: "https://ardesign.by/" }]]);
+      return res.sendStatus(200);
+    }
+    if (cmd.startsWith("/try")) {
+      await sendTelegram(senderChatId, "📸 Сфотайте свою вещь — и примерьте её в комнате:", [[{ text: "Примерить свою вещь", url: "https://ardesign.by/try" }]]);
+      return res.sendStatus(200);
+    }
+    if (cmd.startsWith("/shop")) {
+      await sendTelegram(senderChatId, "🏪 Подключите магазин к ARdesign — покупатели примеряют ваши товары в AR:", [[{ text: "Подключить магазин", url: "https://ardesign.by/business" }]]);
       return res.sendStatus(200);
     }
 

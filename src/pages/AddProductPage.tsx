@@ -11,7 +11,7 @@ type Category = CategorySlug;
 
 const PIPELINE = [
   { key: "upload",   label: "Фото",       icon: "📸", desc: "Загрузка изображения" },
-  { key: "ai",       label: "AI (Meshy)", icon: "✦",  desc: "Генерация 3D" },
+  { key: "ai",       label: "AI-обработка", icon: "✦",  desc: "Генерация 3D" },
   { key: "raw",      label: "Raw модель", icon: "◻",  desc: "Исходная геометрия" },
   { key: "optimize", label: "Оптимизация",icon: "⚡", desc: "Полигоны / UV" },
   { key: "compress", label: "Сжатие",     icon: "📦", desc: "DRACO / KTX2" },
@@ -34,7 +34,7 @@ export function AddProductPage() {
   const [imageDataUrl, setImageDataUrl] = useState<string | null>(null);
   const [pipelineStep, setPipelineStep] = useState(-1);
   const [productName, setProductName] = useState("");
-  const [price, setPrice] = useState("");
+  
   const [category, setCategory] = useState<Category>("interior");
   const [newProductId, setNewProductId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -87,7 +87,7 @@ export function AddProductPage() {
               // Create product in DB
               const { id } = await createSellerProduct({
                 name: productName.trim(),
-                price: Number(price) || 0,
+                price: 0,
                 category,
                 model_url: result.model_url,
                 thumbnail_url: imageDataUrl,
@@ -176,18 +176,6 @@ export function AddProductPage() {
                   placeholder="Напр. «Дверь Лофт Графит»"
                   value={productName}
                   onChange={e => setProductName(e.target.value)}
-                />
-              </label>
-
-              <label className="add-field">
-                <span className="add-field-label">Цена, BYN</span>
-                <input
-                  className="add-field-input"
-                  type="number"
-                  placeholder="0"
-                  value={price}
-                  onChange={e => setPrice(e.target.value)}
-                  inputMode="decimal"
                 />
               </label>
 
@@ -282,7 +270,6 @@ export function AddProductPage() {
               {preview && <img src={preview} className="add-done-thumb" alt={productName} />}
               <div className="add-done-info">
                 <p className="add-done-name">{productName}</p>
-                {price && <p className="add-done-price">{Number(price).toLocaleString("ru-RU")} BYN</p>}
                 <span className="add-done-badge">✦ 3D готов</span>
               </div>
             </div>
@@ -302,7 +289,6 @@ export function AddProductPage() {
                 setPreview(null);
                 setImageDataUrl(null);
                 setProductName("");
-                setPrice("");
                 setPipelineStep(-1);
                 setNewProductId(null);
                 setError(null);

@@ -135,7 +135,7 @@ export function AnalyticsPage() {
                   <p className="an-card-title">AR просмотры</p>
                   <p className="an-card-sub">За {data.days} дней</p>
                 </div>
-                <Sparkline values={data.daily.map(d => d.views)} color="#0071e3" />
+                <Sparkline values={data.daily.map(d => d.views)} color="#ff8a7e" />
               </div>
               {barData.length > 0
                 ? <BarChart data={barData} />

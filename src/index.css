@@ -3994,11 +3994,27 @@ h1, h2, h3, h4, h5 {
 }
 .bottom-nav-item:active .bottom-nav-icon { transform: scale(.86); }
 
-/* Active state — coral, pill fade-in, icon lift */
+/* Active state — coral + «парение в воздухе»: активная иконка мягко
+   левитирует (бесконечный float) + при появлении делает pop-rotate.
+   iPhone-grade: тонко, не gimmick. */
 .bottom-nav-item-active { color: var(--coral, #ff6f61); }
-.bottom-nav-item-active .bottom-nav-icon { transform: translateY(-2px); }
+.bottom-nav-item-active .bottom-nav-icon {
+  animation: nav-levitate 2.8s ease-in-out infinite;
+}
+@keyframes nav-levitate {
+  0%, 100% { transform: translateY(-2px); }
+  50%      { transform: translateY(-5px); }
+}
+/* Tap по любому табу — иконка делает быстрый «pop» с микро-поворотом */
+.bottom-nav-item:active .bottom-nav-icon {
+  animation: none;
+  transform: scale(.84) rotate(-8deg);
+}
 /* old pseudo-pill заменён liquid pill в .bottom-nav-pill */
 .bottom-nav-item-active .bottom-nav-label { font-weight: 700; }
+@media (prefers-reduced-motion: reduce) {
+  .bottom-nav-item-active .bottom-nav-icon { animation: none; transform: translateY(-2px); }
+}
 
 .bottom-nav-badge {
   position: absolute; top: -3px; right: 2px;
@@ -9744,6 +9760,63 @@ img.cx-compare-thumb { background: #eef0f4; }
   background: rgba(255,111,97,.14); color: #ff8a7e;
 }
 
+/* ── Analytics V2 — полный dark-luxe (карточки были белые на тёмном) ────── */
+.analytics-page--luxe .analytics-body {
+  padding: 22px clamp(16px,5vw,28px) max(40px,env(safe-area-inset-bottom));
+  max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px;
+}
+/* Hero — две метрики, Fraunces-числа, coral акцент */
+.analytics-page--luxe .an-hero-stats {
+  background: linear-gradient(160deg, rgba(255,255,255,.05) 0%, rgba(255,255,255,.015) 100%);
+  border: 1px solid rgba(255,255,255,.08); border-radius: 20px;
+  display: flex; align-items: stretch; padding: 22px 18px;
+}
+.analytics-page--luxe .an-hero-stat { flex: 1; text-align: center; }
+.analytics-page--luxe .an-hero-divider { width: 1px; background: rgba(255,255,255,.1); margin: 4px 12px; }
+.analytics-page--luxe .an-hero-value {
+  font-family: var(--font-serif); font-variant-numeric: tabular-nums;
+  font-size: 40px; font-weight: 700; letter-spacing: -.03em; color: #fff; line-height: 1;
+}
+.analytics-page--luxe .an-hero-label { font-size: 12.5px; color: rgba(232,236,245,.55); margin: 8px 0 6px; }
+.analytics-page--luxe .an-trend {
+  display: inline-block; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 100px;
+}
+.analytics-page--luxe .an-trend.positive { background: rgba(74,222,128,.14); color: #4ade80; }
+.analytics-page--luxe .an-trend.negative { background: rgba(255,138,126,.14); color: #ff8a7e; }
+/* Cards → dark glass */
+.analytics-page--luxe .an-card {
+  background: linear-gradient(160deg, rgba(255,255,255,.04) 0%, rgba(255,255,255,.012) 100%);
+  border: 1px solid rgba(255,255,255,.08); border-radius: 20px; padding: 20px;
+}
+.analytics-page--luxe .an-card-title { color: #fff; font-family: var(--font-heading); font-size: 16px; font-weight: 700; }
+.analytics-page--luxe .an-card-sub { color: rgba(232,236,245,.45); }
+/* Bars → coral gradient на тёмном */
+.analytics-page--luxe .bar-track { background: rgba(255,255,255,.05); }
+.analytics-page--luxe .bar-fill {
+  background: linear-gradient(180deg, #ff8a7e, #e8432f); box-shadow: 0 0 12px -2px rgba(255,111,97,.5);
+}
+.analytics-page--luxe .bar-label { color: rgba(232,236,245,.45); }
+/* Empty-states → premium с иконкой вместо бледного текста */
+.analytics-page--luxe .an-empty {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 28px 16px; text-align: center;
+  color: rgba(232,236,245,.5); font-size: 13.5px;
+}
+.analytics-page--luxe .an-empty::before {
+  content: ''; width: 40px; height: 40px; border-radius: 12px;
+  background: rgba(255,111,97,.1);
+  -webkit-mask: center/22px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ff6f61' stroke-width='1.6'%3E%3Cpath d='M3 3v18h18'/%3E%3Cpath d='M18 9l-5 5-3-3-4 4'/%3E%3C/svg%3E");
+  mask: center/22px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ff6f61' stroke-width='1.6'%3E%3Cpath d='M3 3v18h18'/%3E%3Cpath d='M18 9l-5 5-3-3-4 4'/%3E%3C/svg%3E");
+  background-color: #ff8a7e;
+}
+/* Top-product rows → dark */
+.analytics-page--luxe .an-product-row { border-bottom-color: rgba(255,255,255,.06); }
+.analytics-page--luxe .an-product-rank { background: rgba(255,111,97,.14); color: #ff8a7e; }
+.analytics-page--luxe .an-product-name { color: #f5f7fc; }
+.analytics-page--luxe .an-product-sub { color: rgba(232,236,245,.5); }
+.analytics-page--luxe .an-product-thumb { background: rgba(255,255,255,.06); }
+.analytics-page--luxe .an-product-link { color: rgba(232,236,245,.5); }
+.analytics-page--luxe .an-product-link:hover { color: #ff8a7e; }
 
 /* ════════════════════════════════════════════════════════════════════════
    SELLER-BRIGHT — light premium shell для Referrals / Billing / Import
@@ -10427,3 +10500,88 @@ img.cx-compare-thumb { background: #eef0f4; }
   box-shadow: 0 12px 30px -10px rgba(255,111,97,.5), inset 0 1px 0 rgba(255,255,255,.18);
 }
 .onboard-page--v2 .onboard-next-btn:active { transform: scale(.98); filter: brightness(1.05); }
+
+/* try-ar: два явных действия (камера / галерея) вместо одной dropzone */
+.try-ar-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: -4px; }
+.try-ar-action {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  height: 50px; border-radius: 14px; cursor: pointer;
+  font-family: var(--font-heading); font-weight: 700; font-size: 14px;
+  transition: transform .15s, filter .15s, background .15s;
+}
+.try-ar-action--camera {
+  background: linear-gradient(135deg, #ff6f61, #e8432f); color: #fff; border: none;
+  box-shadow: 0 8px 22px -8px rgba(255,111,97,.5), inset 0 1px 0 rgba(255,255,255,.18);
+}
+.try-ar-action--camera:active { transform: scale(.97); filter: brightness(1.05); }
+.try-ar-action--gallery {
+  background: var(--bg-2, #f5f5f7); color: var(--text, #1d1d1f);
+  border: 1px solid var(--border, rgba(0,0,0,.08));
+}
+.try-ar-action--gallery:active { transform: scale(.97); }
+[data-theme="dark"] .try-ar-action--gallery { background: rgba(255,255,255,.06); color: #f5f7fc; border-color: rgba(255,255,255,.1); }
+
+/* ════════════════════════════════════════════════════════════════════════
+   TRENDING RAIL — горизонтальный свайп-каталог (iPhone App Store vibe).
+   scroll-snap-x mandatory + momentum + peek следующей карточки + scale на
+   активной. Заменяет grid (запрос: «листать влево-вправо, эффекты у iPhone»).
+   ════════════════════════════════════════════════════════════════════════ */
+.hx-trending-rail {
+  display: flex; gap: 14px;
+  overflow-x: auto; overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding: 6px clamp(20px, 6vw, 40px) 14px;
+  scroll-padding-left: clamp(20px, 6vw, 40px);
+}
+.hx-trending-rail::-webkit-scrollbar { display: none; }
+.hx-trending-rail .hx-trending-card {
+  flex: 0 0 72%; max-width: 280px;
+  scroll-snap-align: start;
+  position: relative; border-radius: 22px; overflow: hidden;
+  background: #11151f; border: 1px solid rgba(255,255,255,.07);
+  text-decoration: none; color: inherit;
+  box-shadow: 0 18px 40px -24px rgba(0,0,0,.7);
+  transition: transform .35s cubic-bezier(.2,.7,.2,1), border-color .25s, box-shadow .3s;
+}
+@media (min-width: 560px) { .hx-trending-rail .hx-trending-card { flex-basis: 300px; } }
+.hx-trending-rail .hx-trending-card:active { transform: scale(.97); }
+.hx-trending-rail .hx-trending-media { aspect-ratio: 4 / 5; }
+.hx-trending-rail .hx-trending-thumb {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; aspect-ratio: auto;
+  transition: transform 4s ease;
+}
+/* Slow Ken-Burns drift на тач-устройствах — «живые» карточки */
+.hx-trending-rail .hx-trending-card:hover .hx-trending-thumb { transform: scale(1.06); }
+.hx-trending-rail .hx-trending-thumb--ph {
+  background: radial-gradient(120% 90% at 50% 20%, rgba(255,111,97,.18), transparent 60%), linear-gradient(160deg, #161b2b, #0b0e18);
+}
+.hx-trending-rail .hx-trending-name {
+  position: absolute; left: 16px; right: 60px; bottom: 16px; z-index: 2;
+  font-family: var(--font-heading); font-weight: 700; color: #fff; font-size: 16px; line-height: 1.25;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  text-shadow: 0 1px 6px rgba(0,0,0,.5);
+}
+.hx-trending-rail .hx-trending-cta {
+  position: absolute; right: 14px; bottom: 14px; z-index: 3;
+  width: 38px; height: 38px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, #ff6f61, #e8432f); color: #fff;
+  box-shadow: 0 8px 20px -6px rgba(255,111,97,.6);
+  transition: transform .2s;
+}
+.hx-trending-rail .hx-trending-card:active .hx-trending-cta { transform: scale(.88); }
+/* Подсказка «листай» — стрелка-пульс справа от заголовка */
+.hx-trending-head::after {
+  content: '→'; margin-left: auto; color: var(--coral, #ff6f61); font-size: 18px; font-weight: 700;
+  animation: trend-swipe-hint 1.8s ease-in-out infinite;
+}
+@keyframes trend-swipe-hint {
+  0%, 100% { transform: translateX(0); opacity: .5; }
+  50%      { transform: translateX(5px); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hx-trending-head::after { animation: none; }
+  .hx-trending-rail .hx-trending-thumb { transition: none; }
+}
