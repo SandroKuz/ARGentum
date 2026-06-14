@@ -318,7 +318,7 @@ function TrendingRow() {
         <h2 className="hx-trending-title">{t("home.trending_title")}</h2>
         <span className="hx-trending-sub">{t("home.trending_sub")}</span>
       </div>
-      <div className="hx-trending-grid">
+      <div className="hx-trending-rail">
         {items.map(p => (
           <Link key={p.id} to={`/model/${p.id}`} className="hx-trending-card">
             <div className="hx-trending-media">

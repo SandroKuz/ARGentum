@@ -6,7 +6,6 @@ import { EmptyState } from "../components/EmptyState";
 import { SellerColorManager } from "../components/SellerColorManager";
 import { getMyProducts, updateMyProduct, deleteMyProduct } from "../lib/api";
 import { toast } from "../hooks/useToast";
-import { formatPrice } from "../lib/utils";
 import { CATEGORY_SHORT_LABELS as CATEGORY_LABELS } from "../lib/categories";
 import type { SellerProduct } from "../lib/api";
 
@@ -17,7 +16,6 @@ export function MyProductsPage() {
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editName, setEditName] = useState("");
-  const [editPrice, setEditPrice] = useState("");
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
 
@@ -49,14 +47,13 @@ export function MyProductsPage() {
   const startEdit = (p: SellerProduct) => {
     setEditingId(p.id);
     setEditName(p.name);
-    setEditPrice(String(p.price));
   };
 
   const saveEdit = async (id: number) => {
     setSaving(true);
     try {
-      await updateMyProduct(id, { name: editName.trim(), price: Number(editPrice) });
-      setProducts(ps => ps.map(p => p.id === id ? { ...p, name: editName.trim(), price: Number(editPrice) } : p));
+      await updateMyProduct(id, { name: editName.trim() });
+      setProducts(ps => ps.map(p => p.id === id ? { ...p, name: editName.trim() } : p));
       setEditingId(null);
       toast.success("Сохранено");
     } catch {
@@ -129,10 +126,8 @@ export function MyProductsPage() {
                   product={p}
                   isEditing={editingId === p.id}
                   editName={editName}
-                  editPrice={editPrice}
                   saving={saving}
                   onEditName={setEditName}
-                  onEditPrice={setEditPrice}
                   onStartEdit={() => startEdit(p)}
                   onSave={() => saveEdit(p.id)}
                   onCancel={() => setEditingId(null)}
@@ -158,10 +153,8 @@ export function MyProductsPage() {
                   product={p}
                   isEditing={editingId === p.id}
                   editName={editName}
-                  editPrice={editPrice}
                   saving={saving}
                   onEditName={setEditName}
-                  onEditPrice={setEditPrice}
                   onStartEdit={() => startEdit(p)}
                   onSave={() => saveEdit(p.id)}
                   onCancel={() => setEditingId(null)}
@@ -183,15 +176,15 @@ export function MyProductsPage() {
 
 interface CardProps {
   product: SellerProduct;
-  isEditing: boolean; editName: string; editPrice: string; saving: boolean;
-  onEditName: (v: string) => void; onEditPrice: (v: string) => void;
+  isEditing: boolean; editName: string; saving: boolean;
+  onEditName: (v: string) => void;
   onStartEdit: () => void; onSave: () => void; onCancel: () => void;
   onToggle: () => void; onDelete: () => void; onView: () => void;
   confirmingDelete: boolean; onConfirmDelete: () => void; onCancelDelete: () => void;
 }
 
-function ProductCard({ product: p, isEditing, editName, editPrice, saving,
-  onEditName, onEditPrice, onStartEdit, onSave, onCancel,
+function ProductCard({ product: p, isEditing, editName, saving,
+  onEditName, onStartEdit, onSave, onCancel,
   onToggle, onDelete, onView,
   confirmingDelete, onConfirmDelete, onCancelDelete,
 }: CardProps) {
@@ -221,8 +214,6 @@ function ProductCard({ product: p, isEditing, editName, editPrice, saving,
           <div className="my-product-edit-form">
             <input className="input" value={editName} onChange={e => onEditName(e.target.value)}
               placeholder="Название" autoFocus />
-            <input className="input" type="number" value={editPrice} onChange={e => onEditPrice(e.target.value)}
-              placeholder="Цена, BYN" inputMode="decimal" />
             <div className="my-product-edit-actions">
               <button className="btn-primary my-product-save-btn" onClick={onSave} disabled={saving}>
                 {saving ? "..." : "Сохранить"}
@@ -234,7 +225,6 @@ function ProductCard({ product: p, isEditing, editName, editPrice, saving,
           <>
             <p className="my-product-name">{p.name}</p>
             <div className="my-product-meta">
-              <span className="my-product-price">{formatPrice(p.price)}</span>
               <span className="my-product-views">{p.ar_views} AR</span>
               <span className={`my-product-cat my-product-cat--${p.category}`}>
                 {CATEGORY_LABELS[p.category] ?? p.category}
