@@ -62,6 +62,27 @@ export function ReferralsPage() {
     } catch { toast.error("Ошибка"); }
   };
 
+  const downloadQR = async (link: ReferralLink) => {
+    const url = `${window.location.origin}/model/${link.product_id}?ref=${link.slug}`;
+    try {
+      const QR = await import("qrcode");
+      // High-resolution PNG (800×800) с белыми полями + coral foreground.
+      // Размер достаточный для печати ценника А5 / витрины.
+      const dataUrl = await QR.toDataURL(url, {
+        width: 800, margin: 2,
+        color: { dark: "#06080F", light: "#FFFFFF" },
+        errorCorrectionLevel: "H", // выдерживает износ при печати
+      });
+      const a = document.createElement("a");
+      a.href = dataUrl;
+      a.download = `ardesign-qr-${(link.product_name ?? "product").replace(/[^a-z0-9а-я]+/gi, "-").slice(0, 40)}.png`;
+      a.click();
+      toast.success("QR-код скачан — печатайте на витрине");
+    } catch {
+      toast.error("Не удалось сгенерировать QR");
+    }
+  };
+
   const copyLink = (link: ReferralLink) => {
     const url = `${window.location.origin}/model/${link.product_id}?ref=${link.slug}`;
     navigator.clipboard.writeText(url).then(() => {
@@ -199,6 +220,17 @@ export function ReferralsPage() {
                   </div>
                 </div>
                 <div className="ref-row-actions">
+                  <button
+                    className="ref-act"
+                    onClick={() => downloadQR(link)}
+                    aria-label="Скачать QR-код"
+                    title="QR для печати (витрина, ценник)"
+                  >
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" />
+                      <path d="M14 14h3v3M21 14v3M14 21h3M21 21v-3"/>
+                    </svg>
+                  </button>
                   <button
                     className={`ref-act ${copiedId === link.id ? "ref-act--ok" : ""}`}
                     onClick={() => copyLink(link)}

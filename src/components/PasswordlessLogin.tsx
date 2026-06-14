@@ -8,6 +8,7 @@ import {
   isApiError,
   type TelegramAuthPayload,
 } from "../lib/api";
+import type { User } from "../types";
 
 /**
  * PasswordlessLogin — Telegram one-tap + email magic-code + SMS-OTP.
@@ -20,8 +21,10 @@ import {
  * same two-step UI (identifier → 6-digit code).
  */
 interface Props {
-  /** Called once we have a session (token saved). Parent should reload /me / route. */
-  onSuccess: () => void;
+  /** Called once we have a session (token saved). Parent should reload /me / route.
+   *  user передаётся — родитель должен ВЫЗВАТЬ setUser(user) сам, иначе race:
+   *  navigate уйдёт раньше, чем SessionContext подхватит auth → редирект назад. */
+  onSuccess: (user?: User) => void;
   /** Optional referral code (?ref=...) propagated to first-time create. */
   ref?: string;
 }
@@ -66,8 +69,8 @@ export function PasswordlessLogin({ onSuccess, ref }: Props) {
     window.onTelegramAuth = async (user) => {
       setBusy(true); setError(""); setInfo("");
       try {
-        await loginWithTelegram(user, ref);
-        onSuccess();
+        const me = await loginWithTelegram(user, ref);
+        onSuccess(me);
       } catch (err) {
         setError(isApiError(err) ? err.message : "Ошибка входа через Telegram");
       } finally { setBusy(false); }
@@ -119,9 +122,10 @@ export function PasswordlessLogin({ onSuccess, ref }: Props) {
     if (code.length !== 6) return;
     setBusy(true); setError("");
     try {
-      if (channel === "email") await verifyEmailMagic(id, code);
-      else                     await verifyPhoneSms(id, code);
-      onSuccess();
+      const me = channel === "email"
+        ? await verifyEmailMagic(id, code)
+        : await verifyPhoneSms(id, code);
+      onSuccess(me);
     } catch (err) {
       setError(isApiError(err) ? err.message : "Неверный код");
     } finally { setBusy(false); }

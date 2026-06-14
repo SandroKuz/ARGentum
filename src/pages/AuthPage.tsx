@@ -95,7 +95,16 @@ export function AuthPage() {
             (their accounts use invite-code flow with passwords). */}
         {!isRegister && (
           <>
-            <PasswordlessLogin onSuccess={() => navigate(searchParams.get("from") || "/", { replace: true })} ref={refCode} />
+            <PasswordlessLogin
+              onSuccess={(me) => {
+                // ВАЖНО: setUser до navigate — иначе таргет-страница увидит
+                // user=null (SessionContext не успел обновиться), сработает
+                // useAuthGuard → редирект назад на /login.
+                if (me) setUser(me);
+                navigate(searchParams.get("from") || (me?.role === "seller" ? "/dashboard" : "/"), { replace: true });
+              }}
+              ref={refCode}
+            />
             <div className="auth-v2-divider"><span>или почта + пароль</span></div>
           </>
         )}
