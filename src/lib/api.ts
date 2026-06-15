@@ -425,6 +425,87 @@ export async function unsubscribePush(endpoint: string): Promise<void> {
   await request("/api/push/subscribe", { method: "DELETE", body: JSON.stringify({ endpoint }) });
 }
 
+// ─── Admin: overview dashboard ─────────────────────────────────
+export interface AdminOverview {
+  total_users:       number;
+  sellers:           number;
+  total_products:    number;
+  active_products:   number;
+  inquiries_total:   number;
+  ar_views_total:    number;
+  ar_views_7d:       number;
+  inquiries_7d:      number;
+  revenue_byn_7d:    number;
+  paid_orders_total: number;
+}
+
+export interface AdminTimelineRow {
+  day:          string;
+  new_users:    number;
+  new_products: number;
+  ar_views:     number;
+  inquiries:    number;
+}
+
+export interface AdminTopSeller {
+  id:             number;
+  email:          string;
+  display_name:   string;
+  products:       number;
+  views_7d:       number;
+  inquiries_7d:   number;
+  converted_7d:   number;
+  conversion_pct: number;
+}
+
+export interface AdminRecentUser {
+  id:           number;
+  email:        string;
+  display_name: string;
+  role:         string;
+  created_at:   string;
+}
+
+export interface AdminRecentInquiry {
+  id:            number;
+  buyer_name:    string | null;
+  buyer_contact: string | null;
+  created_at:    string;
+  product_name:  string | null;
+  seller_email:  string | null;
+}
+
+export interface AdminRecentPayment {
+  id:         string;
+  kind:       string;
+  amount:     number;
+  currency:   string;
+  paid_at:    string;
+  user_email: string;
+}
+
+export interface AdminRecent {
+  users:     AdminRecentUser[];
+  inquiries: AdminRecentInquiry[];
+  payments:  AdminRecentPayment[];
+}
+
+export async function getAdminOverview(): Promise<AdminOverview> {
+  return request("/api/admin/stats/overview");
+}
+
+export async function getAdminTimeline(days = 30): Promise<AdminTimelineRow[]> {
+  return request(`/api/admin/stats/timeline?days=${days}`);
+}
+
+export async function getAdminTopSellers(limit = 10): Promise<AdminTopSeller[]> {
+  return request(`/api/admin/stats/top-sellers?limit=${limit}`);
+}
+
+export async function getAdminRecent(limit = 20): Promise<AdminRecent> {
+  return request(`/api/admin/stats/recent?limit=${limit}`);
+}
+
 // ── Saved rooms (server sync) ─────────────────────────────────────────────
 import type { SavedRoom } from "./rooms";
 

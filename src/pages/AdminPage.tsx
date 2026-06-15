@@ -1,6 +1,11 @@
 /**
- * AdminPage — product moderation + platform stats for admin role.
- * Route: /admin (auth-guarded, admin role only)
+ * AdminPage — панель администратора ARdesign.
+ * Маршрут: /admin (только для роли admin).
+ *
+ * Структура:
+ *  - Топ-бар в стиле dash-page--luxe (charcoal + coral)
+ *  - Таб «Обзор»: KPI-сетка, график активности, топ-продавцы, лента событий
+ *  - Все прочие вкладки (Товары, Лог, Кэш, Безопасность, AR Scout, Health, Боли) сохранены
  */
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -9,9 +14,22 @@ import { Logo } from "../components/Logo";
 import { toast } from "../hooks/useToast";
 import { MetaTags } from "../components/MetaTags";
 import { apiFetch } from "../lib/api";
+import {
+  getAdminOverview,
+  getAdminTimeline,
+  getAdminTopSellers,
+  getAdminRecent,
+} from "../lib/api";
+import type {
+  AdminOverview,
+  AdminTimelineRow,
+  AdminTopSeller,
+  AdminRecent,
+} from "../lib/api";
 import { CATEGORY_LABELS } from "../lib/categories";
 import { AdminProductEditor, type AdminEditableProduct } from "../components/AdminProductEditor";
 
+/* ─── Типы для внутренних вкладок ─────────────────────────────────────── */
 interface AdminProduct {
   id: number;
   name: string;
@@ -23,15 +41,6 @@ interface AdminProduct {
   is_active: number;
   model_url: string;
   created_at: string;
-}
-
-interface AdminStats {
-  total_products: number;
-  active_products: number;
-  total_users: number;
-  sellers: number;
-  ar_views_today: number;
-  reviews_total: number;
 }
 
 interface AuditEntry {
@@ -49,9 +58,9 @@ interface CacheStats {
 }
 
 interface SecurityData {
-  blocked_ips: { ip: string; block_count: number; last_seen: string }[];
-  fail_clusters: { ip: string; fail_count: number; last_seen: string }[];
-  total_fails_24h: number;
+  blocked_ips:      { ip: string; block_count: number; last_seen: string }[];
+  fail_clusters:    { ip: string; fail_count: number; last_seen: string }[];
+  total_fails_24h:  number;
   total_blocks_24h: number;
 }
 
@@ -60,97 +69,181 @@ interface ArInsight {
   priority: "high" | "medium" | "low"; source_app: string | null; created_at: string;
 }
 
-interface HealthCheck {
-  name: string; ok: boolean; detail: string;
-}
-
-interface HealthDeep {
-  status: "healthy" | "degraded"; checks: HealthCheck[]; ts: string;
-}
+interface HealthCheck  { name: string; ok: boolean; detail: string; }
+interface HealthDeep   { status: "healthy" | "degraded"; checks: HealthCheck[]; ts: string; }
 
 interface PainAnalysis {
   conversion_gap: { id: number; name: string; category: string; thumbnail_url: string | null; ar_views: number; review_count: number; avg_rating: number | null }[];
-  low_rated: { id: number; name: string; avg_rating: number; review_count: number }[];
-  pain_summary: string;
+  low_rated:      { id: number; name: string; avg_rating: number; review_count: number }[];
+  pain_summary:   string;
   one_star_count: number;
 }
 
-function StatCard({ label, value, sub, color = "var(--accent,#0071e3)" }: {
-  label: string; value: string | number; sub?: string; color?: string;
+/* ─── Вспомогательные компоненты ──────────────────────────────────────── */
+
+/** Карточка KPI в стиле dark-luxe (reuses .dash-kpi) */
+function KpiCard({
+  label, value, sub, accent = false,
+}: {
+  label: string; value: string | number; sub?: string; accent?: boolean;
 }) {
   return (
-    <div className="admin-stat-card">
-      <p className="admin-stat-val" style={{ color }}>{value}</p>
-      <p className="admin-stat-label">{label}</p>
-      {sub && <p className="admin-stat-sub">{sub}</p>}
+    <div className="dash-kpi">
+      <p className="dash-kpi-label">{label}</p>
+      <div className="dash-kpi-row">
+        <p
+          className="dash-kpi-value"
+          style={accent ? { color: "var(--coral, #ff6f61)" } : undefined}
+        >
+          {value}
+        </p>
+      </div>
+      {sub && <p className="dash-kpi-delta dash-kpi-delta-muted">{sub}</p>}
     </div>
   );
 }
 
+/** График ежедневной активности — вертикальные SVG-бары, одна серия (просмотры) */
+function ActivityBarChart({ rows, days }: { rows: AdminTimelineRow[]; days: number }) {
+  if (!rows.length) return null;
+
+  // Для длинных периодов прореживаем до ~20 точек
+  const step = days >= 60 ? Math.ceil(rows.length / 20) : days >= 30 ? Math.ceil(rows.length / 15) : 1;
+  const sampled = rows.filter((_, i) => i % step === 0);
+  const maxViews = Math.max(...sampled.map(r => r.ar_views), 1);
+
+  const fmtDay = (dateStr: string) => {
+    const d = new Date(dateStr);
+    if (days <= 7) return d.toLocaleDateString("ru-RU", { weekday: "short" }).slice(0, 2);
+    if (days <= 30) return `${d.getDate()}`;
+    return d.toLocaleDateString("ru-RU", { month: "short" });
+  };
+
+  return (
+    <div className="adm-bar-chart">
+      {sampled.map((r, i) => (
+        <div key={i} className="adm-bar-col" title={`${r.day}: ${r.ar_views} просмотров`}>
+          <div className="adm-bar-track">
+            <div
+              className="adm-bar-fill"
+              style={{ height: `${Math.max((r.ar_views / maxViews) * 100, r.ar_views > 0 ? 6 : 0)}%` }}
+            />
+          </div>
+          {sampled.length <= 14 && (
+            <p className="adm-bar-label">{fmtDay(r.day)}</p>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Значок категории товара */
 function CategoryBadge({ cat }: { cat: string }) {
-  const labels = CATEGORY_LABELS;
   return (
     <span className={`admin-cat-badge admin-cat-${cat}`}>
-      {labels[cat] ?? cat}
+      {CATEGORY_LABELS[cat] ?? cat}
     </span>
   );
 }
 
+/** Hit-rate кэша с цветовой индикацией */
 function HitRate({ hits, misses }: { hits: number; misses: number }) {
   const total = hits + misses;
-  const rate = total ? Math.round((hits / total) * 100) : 0;
+  const rate  = total ? Math.round((hits / total) * 100) : 0;
   return (
-    <span style={{ color: rate > 70 ? "#34c759" : rate > 40 ? "#ff9500" : "#ff3b30", fontWeight: 600 }}>
+    <span style={{ color: rate > 70 ? "#4ade80" : rate > 40 ? "#ff9500" : "#ff8a7e", fontWeight: 600 }}>
       {rate}%
     </span>
   );
 }
 
+/* ─── Главный компонент ────────────────────────────────────────────────── */
+
+type Tab =
+  | "overview"
+  | "products"
+  | "audit"
+  | "cache"
+  | "security"
+  | "scout"
+  | "health"
+  | "pain";
+
 export function AdminPage() {
   const { user, loading } = useSession();
-  const navigate = useNavigate();
+  const navigate          = useNavigate();
+
+  /* ── Состояние вкладок ── */
+  const [tab, setTab] = useState<Tab>("overview");
+
+  /* ── Overview ── */
+  const [overview,   setOverview]   = useState<AdminOverview | null>(null);
+  const [timeline,   setTimeline]   = useState<AdminTimelineRow[]>([]);
+  const [topSellers, setTopSellers] = useState<AdminTopSeller[]>([]);
+  const [recent,     setRecent]     = useState<AdminRecent | null>(null);
+  const [timelineDays, setTimelineDays] = useState<7 | 14 | 30>(14);
+
+  /* ── Товары ── */
   const [products, setProducts] = useState<AdminProduct[]>([]);
-  const [stats, setStats]   = useState<AdminStats | null>(null);
-  const [audit, setAudit]   = useState<AuditEntry[]>([]);
-  const [cache, setCache]   = useState<CacheStats | null>(null);
-  const [security, setSecurity] = useState<SecurityData | null>(null);
-  const [arInsights, setArInsights] = useState<ArInsight[] | null>(null);
-  const [scoutRunning, setScoutRunning] = useState(false);
-  const [health, setHealth] = useState<HealthDeep | null>(null);
-  const [pain, setPain] = useState<PainAnalysis | null>(null);
-  const [tab, setTab] = useState<"products" | "stats" | "audit" | "cache" | "security" | "scout" | "health" | "pain">("products");
-  const [filter, setFilter] = useState<"all" | "active" | "hidden">("all");
-  const [editing, setEditing] = useState<AdminEditableProduct | null>(null);
-  const [editorOpen, setEditorOpen] = useState(false);
-  const [search, setSearch] = useState("");
+  const [filter,   setFilter]   = useState<"all" | "active" | "hidden">("all");
+  const [search,   setSearch]   = useState("");
+  const [editing,     setEditing]     = useState<AdminEditableProduct | null>(null);
+  const [editorOpen,  setEditorOpen]  = useState(false);
+
+  /* ── Прочие вкладки ── */
+  const [audit,       setAudit]       = useState<AuditEntry[]>([]);
   const [auditAction, setAuditAction] = useState("");
+  const [cache,       setCache]       = useState<CacheStats | null>(null);
+  const [security,    setSecurity]    = useState<SecurityData | null>(null);
+  const [arInsights,  setArInsights]  = useState<ArInsight[] | null>(null);
+  const [scoutRunning, setScoutRunning] = useState(false);
+  const [health,      setHealth]      = useState<HealthDeep | null>(null);
+  const [pain,        setPain]        = useState<PainAnalysis | null>(null);
+
+  /* ── Общий лоадинг ── */
   const [fetching, setFetching] = useState(true);
 
+  /* ── Гард: только admin ── */
   useEffect(() => {
     if (!loading && (!user || user.role !== "admin")) {
       navigate("/", { replace: true });
     }
   }, [user, loading, navigate]);
 
-  const reloadProducts = () => {
-    apiFetch<{ products: AdminProduct[] }>("/api/admin/products")
-      .then(r => setProducts(r.products || []))
-      .catch(() => {});
-  };
-
+  /* ── Первичная загрузка: товары + обзор ── */
   useEffect(() => {
     if (!user || user.role !== "admin") return;
     Promise.all([
       apiFetch<{ products: AdminProduct[] }>("/api/admin/products"),
-      apiFetch<AdminStats>("/api/admin/stats"),
-    ]).then(([prods, st]) => {
+      getAdminOverview(),
+    ]).then(([prods, ov]) => {
       setProducts(prods.products || []);
-      setStats(st);
+      setOverview(ov);
       setFetching(false);
     }).catch(() => setFetching(false));
   }, [user]);
 
-  // Lazy-load audit log when tab is opened
+  /* ── Timeline: перезагрузка при смене периода ── */
+  useEffect(() => {
+    if (!user || user.role !== "admin") return;
+    getAdminTimeline(timelineDays)
+      .then(rows => setTimeline(rows))
+      .catch(() => {});
+  }, [user, timelineDays]);
+
+  /* ── Top-sellers + recent: один раз при монтировании ── */
+  useEffect(() => {
+    if (!user || user.role !== "admin") return;
+    getAdminTopSellers(10)
+      .then(rows => setTopSellers(rows))
+      .catch(() => {});
+    getAdminRecent(20)
+      .then(data => setRecent(data))
+      .catch(() => {});
+  }, [user]);
+
+  /* ── Ленивые вкладки ── */
   useEffect(() => {
     if (tab !== "audit" || audit.length) return;
     const qs = auditAction ? `?action=${encodeURIComponent(auditAction)}&limit=200` : "?limit=200";
@@ -159,7 +252,6 @@ export function AdminPage() {
       .catch(() => toast.error("Ошибка загрузки лога", "❌"));
   }, [tab, auditAction]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Lazy-load cache stats when tab is opened
   useEffect(() => {
     if (tab !== "cache") return;
     apiFetch<CacheStats>("/api/admin/cache-stats")
@@ -167,20 +259,18 @@ export function AdminPage() {
       .catch(() => toast.error("Ошибка загрузки кэша", "❌"));
   }, [tab]);
 
-  // Lazy-load security data when tab is opened
   useEffect(() => {
     if (tab !== "security") return;
     apiFetch<SecurityData>("/api/admin/security")
       .then(data => setSecurity(data))
-      .catch(() => toast.error("Ошибка загрузки данных безопасности", "❌"));
+      .catch(() => toast.error("Ошибка безопасности", "❌"));
   }, [tab]);
 
-  // Lazy-load AR Scout insights
   useEffect(() => {
     if (tab !== "scout") return;
     apiFetch<ArInsight[]>("/api/admin/ar-scout")
       .then(data => setArInsights(data))
-      .catch(() => toast.error("Ошибка загрузки AR Scout", "❌"));
+      .catch(() => toast.error("Ошибка AR Scout", "❌"));
   }, [tab]);
 
   useEffect(() => {
@@ -197,18 +287,11 @@ export function AdminPage() {
       .catch(() => toast.error("Ошибка анализа болей", "❌"));
   }, [tab]);
 
-  const runArScout = async () => {
-    setScoutRunning(true);
-    try {
-      await apiFetch("/api/admin/ar-scout/run", { method: "POST" });
-      const data = await apiFetch<ArInsight[]>("/api/admin/ar-scout");
-      setArInsights(data);
-      toast.success("AR Scout обновлён", "🔍");
-    } catch {
-      toast.error("Ошибка AR Scout", "❌");
-    } finally {
-      setScoutRunning(false);
-    }
+  /* ── Действия ── */
+  const reloadProducts = () => {
+    apiFetch<{ products: AdminProduct[] }>("/api/admin/products")
+      .then(r => setProducts(r.products || []))
+      .catch(() => {});
   };
 
   const toggleActive = async (id: number, current: number) => {
@@ -224,80 +307,271 @@ export function AdminPage() {
     }
   };
 
+  const refreshAudit = () => {
+    setAudit([]);
+    const qs = auditAction ? `?action=${encodeURIComponent(auditAction)}&limit=200` : "?limit=200";
+    apiFetch<AuditEntry[]>(`/api/admin/audit${qs}`)
+      .then(rows => setAudit(rows))
+      .catch(() => {});
+  };
+
+  const runArScout = async () => {
+    setScoutRunning(true);
+    try {
+      await apiFetch("/api/admin/ar-scout/run", { method: "POST" });
+      const data = await apiFetch<ArInsight[]>("/api/admin/ar-scout");
+      setArInsights(data);
+      toast.success("AR Scout обновлён", "🔍");
+    } catch {
+      toast.error("Ошибка AR Scout", "❌");
+    } finally {
+      setScoutRunning(false);
+    }
+  };
+
   const filtered = products
     .filter(p => filter === "all" ? true : filter === "active" ? p.is_active : !p.is_active)
     .filter(p => search ? p.name.toLowerCase().includes(search.toLowerCase()) : true);
 
-  const refreshAudit = () => {
-    setAudit([]);
-    // trigger re-fetch by resetting state; useEffect picks it up
-    setTimeout(() => {
-      const qs = auditAction ? `?action=${encodeURIComponent(auditAction)}&limit=200` : "?limit=200";
-      apiFetch<AuditEntry[]>(`/api/admin/audit${qs}`)
-        .then(rows => setAudit(rows))
-        .catch(() => {});
-    }, 0);
-  };
-
+  /* ── Рендер: спиннер при начальной загрузке ── */
   if (loading || fetching) {
     return (
-      <div className="page admin-page admin-loading">
+      <div className="page admin-page admin-loading dash-page--luxe">
         <div className="loading-spinner" />
       </div>
     );
   }
 
+  const TABS: { key: Tab; label: string }[] = [
+    { key: "overview",  label: "Обзор"         },
+    { key: "products",  label: `Товары (${products.length})` },
+    { key: "audit",     label: "Лог"            },
+    { key: "cache",     label: "Кэш"            },
+    { key: "security",  label: "Безопасность"   },
+    { key: "scout",     label: "AR Scout"       },
+    { key: "health",    label: "Health"         },
+    { key: "pain",      label: "Боли"           },
+  ];
+
   return (
-    <div className="page admin-page">
-      <MetaTags title="Администрирование — ARdesign" description="Панель модерации товаров и статистики платформы" />
-      {/* Header */}
-      <header className="admin-header">
-        <Link to="/" className="admin-logo"><Logo size={24} withText={true} dark={true} layout="horizontal" /></Link>
-        <span className="admin-badge">Admin</span>
-        <Link to="/dashboard" className="admin-header-link">Дашборд →</Link>
+    <div className="page admin-page dash-page--luxe">
+      <MetaTags
+        title="Панель администратора — ARdesign"
+        description="Сводная статистика и модерация платформы ARdesign"
+      />
+
+      {/* ── Шапка (glass topbar в стиле dark-luxe) ── */}
+      <header className="dash-topbar">
+        <Link to="/" className="dash-topbar-brand" aria-label="ARdesign — на главную">
+          <Logo size={26} withText dark layout="horizontal" />
+          <span className="dash-topbar-divider" aria-hidden="true" />
+          <span className="dash-topbar-title">Администратор</span>
+        </Link>
+        <div className="dash-topbar-actions">
+          <Link to="/dashboard" className="dash-topbar-link">
+            <span>Кабинет</span>
+          </Link>
+          <span className="dash-topbar-avatar adm-admin-avatar" aria-hidden="true">A</span>
+        </div>
       </header>
 
-      {/* Tabs */}
-      <div className="admin-tabs">
-        <button className={`admin-tab ${tab === "products" ? "admin-tab--active" : ""}`} onClick={() => setTab("products")}>
-          Товары ({products.length})
-        </button>
-        <button className={`admin-tab ${tab === "stats" ? "admin-tab--active" : ""}`} onClick={() => setTab("stats")}>
-          Статистика
-        </button>
-        <button className={`admin-tab ${tab === "audit" ? "admin-tab--active" : ""}`} onClick={() => setTab("audit")}>
-          Лог действий
-        </button>
-        <button className={`admin-tab ${tab === "cache" ? "admin-tab--active" : ""}`} onClick={() => setTab("cache")}>
-          Кэш
-        </button>
-        <button className={`admin-tab ${tab === "security" ? "admin-tab--active" : ""}`} onClick={() => setTab("security")}>
-          🛡 Безопасность
-        </button>
-        <button className={`admin-tab ${tab === "scout" ? "admin-tab--active" : ""}`} onClick={() => setTab("scout")}>
-          🔍 AR Scout
-        </button>
-        <button className={`admin-tab ${tab === "health" ? "admin-tab--active" : ""}`} onClick={() => setTab("health")}>
-          💊 Health
-        </button>
-        <button className={`admin-tab ${tab === "pain" ? "admin-tab--active" : ""}`} onClick={() => setTab("pain")}>
-          😣 Боли
-        </button>
+      {/* ── Вкладки ── */}
+      <div className="adm-tabs">
+        {TABS.map(t => (
+          <button
+            key={t.key}
+            className={`adm-tab ${tab === t.key ? "adm-tab--active" : ""}`}
+            onClick={() => setTab(t.key)}
+          >
+            {t.label}
+          </button>
+        ))}
       </div>
 
-      {/* ── Stats tab ─────────────────────────────────────────────────────── */}
-      {tab === "stats" && stats && (
-        <div className="admin-stats-grid">
-          <StatCard label="Всего товаров"        value={stats.total_products}  color="var(--accent,#0071e3)" />
-          <StatCard label="Активных"              value={stats.active_products} color="#34c759" />
-          <StatCard label="Пользователей"         value={stats.total_users}     color="var(--text,#1d1d1f)" />
-          <StatCard label="Продавцов"             value={stats.sellers}         color="#af52de" />
-          <StatCard label="AR просмотров сегодня" value={stats.ar_views_today}  color="#ff9500" sub="сессий" />
-          <StatCard label="Отзывов"               value={stats.reviews_total}   color="#ff3b30" />
+      {/* ════════════════════════════════════════════════════════
+          ОБЗОР — главный экран администратора
+          ════════════════════════════════════════════════════════ */}
+      {tab === "overview" && (
+        <div className="adm-overview">
+
+          {/* ── Hero KPI сетка: 6 карточек ── */}
+          <section className="dash-kpi-grid adm-kpi-grid">
+            <KpiCard
+              label="Пользователи"
+              value={overview?.total_users ?? "—"}
+              sub={`из них продавцов: ${overview?.sellers ?? 0}`}
+            />
+            <KpiCard
+              label="Продавцы"
+              value={overview?.sellers ?? "—"}
+              sub="зарегистрировано"
+            />
+            <KpiCard
+              label="Товары (активных)"
+              value={overview ? `${overview.active_products} / ${overview.total_products}` : "—"}
+              sub="активные / всего"
+            />
+            <KpiCard
+              label="Просмотры в AR за 7 дн."
+              value={overview?.ar_views_7d ?? "—"}
+              sub={`всего: ${(overview?.ar_views_total ?? 0).toLocaleString("ru-RU")}`}
+              accent
+            />
+            <KpiCard
+              label="Заявки за 7 дн."
+              value={overview?.inquiries_7d ?? "—"}
+              sub={`всего заявок: ${overview?.inquiries_total ?? 0}`}
+              accent
+            />
+            <KpiCard
+              label="Выручка за 7 дн., BYN"
+              value={overview ? overview.revenue_byn_7d.toLocaleString("ru-RU", { minimumFractionDigits: 2 }) : "—"}
+              sub={`оплаченных заказов: ${overview?.paid_orders_total ?? 0}`}
+              accent
+            />
+          </section>
+
+          {/* ── График ежедневной активности ── */}
+          <section className="dash-card adm-chart-card">
+            <div className="dash-card-head">
+              <h3 className="dash-card-title-sm">Активность платформы</h3>
+              <div className="adm-period-tabs">
+                {([7, 14, 30] as const).map(d => (
+                  <button
+                    key={d}
+                    className={`adm-period-tab ${timelineDays === d ? "adm-period-tab--active" : ""}`}
+                    onClick={() => setTimelineDays(d)}
+                  >
+                    {d} дн.
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="adm-chart-body">
+              {timeline.length === 0
+                ? <div className="loading-spinner" style={{ margin: "24px auto" }} />
+                : <ActivityBarChart rows={timeline} days={timelineDays} />
+              }
+              <div className="adm-chart-legend">
+                <span className="adm-legend-dot" style={{ background: "#ff8a7e" }} />
+                <span className="adm-legend-label">AR просмотры (за каждый день)</span>
+              </div>
+            </div>
+          </section>
+
+          {/* ── Топ продавцов по просмотрам ── */}
+          <section className="dash-card adm-sellers-card">
+            <div className="dash-card-head">
+              <h3 className="dash-card-title-sm">Топ продавцов за 7 дней</h3>
+              <span className="dash-card-link dash-card-link-muted">по AR просмотрам</span>
+            </div>
+            {topSellers.length === 0
+              ? (
+                <div className="adm-empty-row">
+                  <p>Пока нет данных</p>
+                </div>
+              )
+              : (
+                <div className="adm-sellers-table">
+                  {/* Шапка таблицы */}
+                  <div className="adm-sellers-head">
+                    <span>#</span>
+                    <span>Продавец</span>
+                    <span className="adm-col-num">Товары</span>
+                    <span className="adm-col-num">Просм.</span>
+                    <span className="adm-col-num">Заявки</span>
+                    <span className="adm-col-num">Конверсия</span>
+                  </div>
+                  {topSellers.map((s, i) => (
+                    <div key={s.id} className="adm-sellers-row">
+                      <span className="adm-sellers-rank">{String(i + 1).padStart(2, "0")}</span>
+                      <div className="adm-sellers-info">
+                        <p className="adm-sellers-name">{s.display_name}</p>
+                        <p className="adm-sellers-email">{s.email}</p>
+                      </div>
+                      <span className="adm-col-num">{s.products}</span>
+                      <span className="adm-col-num adm-col-accent">{s.views_7d}</span>
+                      <span className="adm-col-num">{s.inquiries_7d}</span>
+                      <span className={`adm-col-num adm-conversion ${s.conversion_pct >= 20 ? "adm-conv-good" : s.conversion_pct > 0 ? "adm-conv-mid" : "adm-conv-zero"}`}>
+                        {s.conversion_pct}%
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )
+            }
+          </section>
+
+          {/* ── Лента последних событий ── */}
+          {recent && (
+            <section className="dash-card adm-recent-card">
+              <div className="dash-card-head">
+                <h3 className="dash-card-title-sm">Последние события</h3>
+              </div>
+
+              {/* Новые пользователи */}
+              {recent.users.length > 0 && (
+                <div className="adm-recent-section">
+                  <p className="adm-recent-section-title">Регистрации</p>
+                  {recent.users.slice(0, 8).map(u => (
+                    <div key={u.id} className="adm-recent-row">
+                      <span className="adm-recent-icon adm-icon-user">U</span>
+                      <div className="adm-recent-text">
+                        <p className="adm-recent-name">{u.display_name}</p>
+                        <p className="adm-recent-meta">{u.role} · {fmtTime(u.created_at)}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Последние заявки */}
+              {recent.inquiries.length > 0 && (
+                <div className="adm-recent-section">
+                  <p className="adm-recent-section-title">Заявки от покупателей</p>
+                  {recent.inquiries.slice(0, 8).map(inq => (
+                    <div key={inq.id} className="adm-recent-row">
+                      <span className="adm-recent-icon adm-icon-inquiry">З</span>
+                      <div className="adm-recent-text">
+                        <p className="adm-recent-name">
+                          {inq.buyer_name ?? "Аноним"} → {inq.product_name ?? "Товар #" + inq.id}
+                        </p>
+                        <p className="adm-recent-meta">{inq.seller_email ?? "—"} · {fmtTime(inq.created_at)}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Последние оплаты */}
+              {recent.payments.length > 0 && (
+                <div className="adm-recent-section">
+                  <p className="adm-recent-section-title">Оплаченные заказы</p>
+                  {recent.payments.slice(0, 5).map(pay => (
+                    <div key={pay.id} className="adm-recent-row">
+                      <span className="adm-recent-icon adm-icon-payment">$</span>
+                      <div className="adm-recent-text">
+                        <p className="adm-recent-name">
+                          {pay.user_email} — {(pay.amount / 100).toFixed(2)} {pay.currency}
+                        </p>
+                        <p className="adm-recent-meta">{pay.kind} · {fmtTime(pay.paid_at)}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {!recent.users.length && !recent.inquiries.length && !recent.payments.length && (
+                <div className="adm-empty-row"><p>Нет данных</p></div>
+              )}
+            </section>
+          )}
         </div>
       )}
 
-      {/* ── Products tab ───────────────────────────────────────────────────── */}
+      {/* ════════════════════════════════════════════════════════
+          ТОВАРЫ
+          ════════════════════════════════════════════════════════ */}
       {tab === "products" && (
         <div className="admin-products">
           <div className="admin-controls">
@@ -356,11 +630,15 @@ export function AdminPage() {
                     </button>
                     <button
                       className="admin-toggle-btn"
-                      onClick={() => { setEditing({
-                        id: p.id, name: p.name, description: p.description,
-                        price: p.price, category: p.category,
-                        model_url: p.model_url, thumbnail_url: (p as unknown as { thumbnail_url?: string }).thumbnail_url ?? "",
-                      }); setEditorOpen(true); }}
+                      onClick={() => {
+                        setEditing({
+                          id: p.id, name: p.name, description: p.description,
+                          price: p.price, category: p.category,
+                          model_url: p.model_url,
+                          thumbnail_url: (p as unknown as { thumbnail_url?: string }).thumbnail_url ?? "",
+                        });
+                        setEditorOpen(true);
+                      }}
                     >
                       Изменить
                     </button>
@@ -369,7 +647,6 @@ export function AdminPage() {
                 <p className="admin-row-desc">{p.description}</p>
               </div>
             ))}
-
             {filtered.length === 0 && (
               <div className="admin-empty">
                 <span style={{ fontSize: 32 }}>🔍</span>
@@ -380,7 +657,9 @@ export function AdminPage() {
         </div>
       )}
 
-      {/* ── Audit log tab ─────────────────────────────────────────────────── */}
+      {/* ════════════════════════════════════════════════════════
+          ЛОГ ДЕЙСТВИЙ
+          ════════════════════════════════════════════════════════ */}
       {tab === "audit" && (
         <div className="admin-audit">
           <div className="admin-audit-controls">
@@ -430,7 +709,9 @@ export function AdminPage() {
         </div>
       )}
 
-      {/* ── Security tab ─────────────────────────────────────────────────── */}
+      {/* ════════════════════════════════════════════════════════
+          БЕЗОПАСНОСТЬ
+          ════════════════════════════════════════════════════════ */}
       {tab === "security" && (
         <div className="admin-security">
           {!security ? (
@@ -439,13 +720,13 @@ export function AdminPage() {
             <>
               <div className="admin-security-summary">
                 <div className="admin-security-stat">
-                  <p className="admin-security-val" style={{ color: security.total_blocks_24h > 0 ? "#ff3b30" : "#34c759" }}>
+                  <p className="admin-security-val" style={{ color: security.total_blocks_24h > 0 ? "#ff8a7e" : "#4ade80" }}>
                     {security.total_blocks_24h}
                   </p>
                   <p className="admin-security-label">Блокировок за 24ч</p>
                 </div>
                 <div className="admin-security-stat">
-                  <p className="admin-security-val" style={{ color: security.total_fails_24h > 10 ? "#ff9500" : "#34c759" }}>
+                  <p className="admin-security-val" style={{ color: security.total_fails_24h > 10 ? "#ff9500" : "#4ade80" }}>
                     {security.total_fails_24h}
                   </p>
                   <p className="admin-security-label">Неудач. входов за 24ч</p>
@@ -454,15 +735,15 @@ export function AdminPage() {
 
               {security.fail_clusters.length > 0 && (
                 <div className="admin-security-section">
-                  <h3 className="admin-security-title">⚠️ Подозрительные IP (≥3 неудачи за 1ч)</h3>
+                  <h3 className="admin-security-title">Подозрительные IP (≥3 неудачи за 1ч)</h3>
                   <div className="admin-audit-table">
                     <div className="admin-audit-head">
-                      <span>IP</span><span>Неудачи</span><span>Последняя активность</span>
+                      <span>IP</span><span>Неудачи</span><span>Последний раз</span>
                     </div>
                     {security.fail_clusters.map(c => (
                       <div key={c.ip} className="admin-audit-row admin-audit-row--login-fail">
                         <span className="admin-audit-ip" style={{ fontWeight: 600 }}>{c.ip}</span>
-                        <span className="admin-audit-action" style={{ color: "#ff3b30" }}>{c.fail_count}×</span>
+                        <span className="admin-audit-action" style={{ color: "#ff8a7e" }}>{c.fail_count}×</span>
                         <span className="admin-audit-time">
                           {new Date(c.last_seen).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
                         </span>
@@ -474,7 +755,7 @@ export function AdminPage() {
 
               {security.blocked_ips.length > 0 && (
                 <div className="admin-security-section">
-                  <h3 className="admin-security-title">🚫 Заблокированные IP (за 24ч)</h3>
+                  <h3 className="admin-security-title">Заблокированные IP (за 24ч)</h3>
                   <div className="admin-audit-table">
                     <div className="admin-audit-head">
                       <span>IP</span><span>Блокировок</span><span>Последний раз</span>
@@ -503,16 +784,18 @@ export function AdminPage() {
         </div>
       )}
 
-      {/* ── AR Scout tab ──────────────────────────────────────────────────── */}
+      {/* ════════════════════════════════════════════════════════
+          AR SCOUT
+          ════════════════════════════════════════════════════════ */}
       {tab === "scout" && (
         <div className="admin-scout">
           <div className="admin-scout-header">
             <div>
-              <p className="admin-scout-title">Мировой AR рынок — аналитика</p>
-              <p className="admin-scout-sub">Gemini анализирует лучшие AR приложения и предлагает улучшения</p>
+              <p className="admin-scout-title">Мировой рынок пространственного дизайна — аналитика</p>
+              <p className="admin-scout-sub">Gemini анализирует лучшие приложения и предлагает улучшения</p>
             </div>
             <button className="admin-scout-run-btn" onClick={runArScout} disabled={scoutRunning}>
-              {scoutRunning ? "Анализ..." : "🔄 Обновить"}
+              {scoutRunning ? "Анализ..." : "Обновить"}
             </button>
           </div>
           {arInsights === null ? (
@@ -528,10 +811,10 @@ export function AdminPage() {
                 <div key={ins.id} className={`admin-scout-card admin-scout-card--${ins.priority}`}>
                   <div className="admin-scout-card-header">
                     <span className={`admin-scout-badge admin-scout-badge--${ins.priority}`}>
-                      {ins.priority === "high" ? "🔴 Высокий" : ins.priority === "medium" ? "🟡 Средний" : "🟢 Низкий"}
+                      {ins.priority === "high" ? "Высокий" : ins.priority === "medium" ? "Средний" : "Низкий"}
                     </span>
                     <span className="admin-scout-type">
-                      {ins.insight_type === "improvement" ? "💡 Улучшение" : ins.insight_type === "trend" ? "📈 Тренд" : "⚠️ Предупреждение"}
+                      {ins.insight_type === "improvement" ? "Улучшение" : ins.insight_type === "trend" ? "Тренд" : "Предупреждение"}
                     </span>
                   </div>
                   <p className="admin-scout-card-title">{ins.title}</p>
@@ -546,7 +829,9 @@ export function AdminPage() {
         </div>
       )}
 
-      {/* ── Cache tab ─────────────────────────────────────────────────────── */}
+      {/* ════════════════════════════════════════════════════════
+          КЭШ
+          ════════════════════════════════════════════════════════ */}
       {tab === "cache" && (
         <div className="admin-cache">
           {!cache ? (
@@ -559,22 +844,10 @@ export function AdminPage() {
                   <div key={key} className="admin-cache-card">
                     <h3 className="admin-cache-title">{key === "catalog" ? "Catalog LRU" : "Feed LRU"}</h3>
                     <div className="admin-cache-rows">
-                      <div className="admin-cache-row">
-                        <span>Заполнение</span>
-                        <strong>{s.size} / {s.capacity}</strong>
-                      </div>
-                      <div className="admin-cache-row">
-                        <span>Hit rate</span>
-                        <HitRate hits={s.hits} misses={s.misses} />
-                      </div>
-                      <div className="admin-cache-row">
-                        <span>Hits</span>
-                        <strong>{s.hits.toLocaleString("ru-RU")}</strong>
-                      </div>
-                      <div className="admin-cache-row">
-                        <span>Misses</span>
-                        <strong>{s.misses.toLocaleString("ru-RU")}</strong>
-                      </div>
+                      <div className="admin-cache-row"><span>Заполнение</span><strong>{s.size} / {s.capacity}</strong></div>
+                      <div className="admin-cache-row"><span>Hit rate</span><HitRate hits={s.hits} misses={s.misses} /></div>
+                      <div className="admin-cache-row"><span>Hits</span><strong>{s.hits.toLocaleString("ru-RU")}</strong></div>
+                      <div className="admin-cache-row"><span>Misses</span><strong>{s.misses.toLocaleString("ru-RU")}</strong></div>
                     </div>
                     <div className="admin-cache-bar">
                       <div
@@ -590,7 +863,9 @@ export function AdminPage() {
         </div>
       )}
 
-      {/* ── Health tab ─────────────────────────────────────────────────────── */}
+      {/* ════════════════════════════════════════════════════════
+          HEALTH
+          ════════════════════════════════════════════════════════ */}
       {tab === "health" && (
         <div className="admin-health">
           {!health ? (
@@ -615,7 +890,9 @@ export function AdminPage() {
         </div>
       )}
 
-      {/* ── Pain analysis tab ─────────────────────────────────────────────── */}
+      {/* ════════════════════════════════════════════════════════
+          БОЛИ (Pain analysis)
+          ════════════════════════════════════════════════════════ */}
       {tab === "pain" && (
         <div className="admin-pain">
           {!pain ? (
@@ -624,21 +901,21 @@ export function AdminPage() {
             <>
               {pain.pain_summary && pain.pain_summary !== "Нет отзывов с оценкой 1 звезда" && (
                 <div className="admin-pain-summary">
-                  <p className="admin-pain-summary-label">🤖 AI Анализ болей (Gemini)</p>
+                  <p className="admin-pain-summary-label">Анализ болей (Gemini)</p>
                   <p className="admin-pain-summary-text">{pain.pain_summary}</p>
                 </div>
               )}
 
               <div className="admin-pain-section">
-                <h3 className="admin-pain-title">📉 Конверсионный разрыв</h3>
-                <p className="admin-pain-sub">Высокий интерес в AR — но нет отзывов</p>
+                <h3 className="admin-pain-title">Конверсионный разрыв</h3>
+                <p className="admin-pain-sub">Высокий интерес к примерке — но нет отзывов</p>
                 {pain.conversion_gap.length === 0 ? (
-                  <p style={{ color: "#6e6e73", fontSize: 13 }}>Нет данных</p>
+                  <p style={{ color: "rgba(232,236,245,.45)", fontSize: 13 }}>Нет данных</p>
                 ) : pain.conversion_gap.map(p => (
                   <div key={p.id} className="admin-pain-row">
                     <div className="admin-pain-row-info">
                       <p className="admin-pain-row-name">{p.name}</p>
-                      <p className="admin-pain-row-meta">{p.category} · {p.ar_views} AR · {p.review_count} отзывов</p>
+                      <p className="admin-pain-row-meta">{p.category} · {p.ar_views} примерок · {p.review_count} отзывов</p>
                     </div>
                     <span className={`admin-pain-tag ${p.review_count === 0 ? "admin-pain-tag--red" : "admin-pain-tag--orange"}`}>
                       {p.review_count === 0 ? "0 отзывов" : `★ ${(p.avg_rating ?? 0).toFixed(1)}`}
@@ -649,7 +926,7 @@ export function AdminPage() {
 
               {pain.low_rated.length > 0 && (
                 <div className="admin-pain-section">
-                  <h3 className="admin-pain-title">⭐ Низкий рейтинг</h3>
+                  <h3 className="admin-pain-title">Низкий рейтинг</h3>
                   {pain.low_rated.map(p => (
                     <div key={p.id} className="admin-pain-row">
                       <p className="admin-pain-row-name">{p.name}</p>
@@ -673,4 +950,12 @@ export function AdminPage() {
       />
     </div>
   );
+}
+
+/** Форматирует дату в «короткое время для ленты» */
+function fmtTime(iso: string): string {
+  return new Date(iso).toLocaleString("ru-RU", {
+    day: "2-digit", month: "2-digit",
+    hour: "2-digit", minute: "2-digit",
+  });
 }
