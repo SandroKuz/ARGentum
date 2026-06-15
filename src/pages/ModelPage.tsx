@@ -62,8 +62,8 @@ function sellerName(slug: string) {
    <model-viewer> stays in DOM (hidden) so the 43-build AR saga (mounted-since-
    load + bypass intent) is preserved. */
 function PhotoHero({
-  product, backUrl, onTryAR,
-}: { product: Product; backUrl: string; onTryAR: () => void }) {
+  product, backUrl, onTryAR, similar,
+}: { product: Product; backUrl: string; onTryAR: () => void; similar: Product[] }) {
   const photo = product.thumbnail_url || artForCategory(product.category).hero;
   const [shared, setShared] = useState(false);
   const onShare = async () => {
@@ -127,6 +127,32 @@ function PhotoHero({
           <SaveToRoomBtn productId={product.id} productName={product.name} />
         </div>
       </div>
+
+      {/* AR-rail — soda-experience.com vibe: горизонтальная полка соседних
+          моделей внизу фото. Тап → переход на ту модель + автостарт AR
+          (?ar=1), как «подмена в сцене» у Coca-Cola Soda. На /m/:id тоже
+          работает (используется тот же hero). max 8 первых похожих. */}
+      {similar.length > 0 && (
+        <div className="ph-rail" role="region" aria-label="Похожие модели — выберите чтобы примерить">
+          <span className="ph-rail-hint" aria-hidden>Выберите следующую модель</span>
+          <div className="ph-rail-track">
+            {similar.slice(0, 8).map(s => {
+              const sphoto = s.thumbnail_url || artForCategory(s.category).hero;
+              return (
+                <Link
+                  key={s.id}
+                  to={`/model/${s.id}?ar=1`}
+                  className="ph-rail-chip"
+                  aria-label={`Примерить «${s.name}»`}
+                  title={s.name}
+                >
+                  <img src={sphoto} alt="" className="ph-rail-thumb" />
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -350,7 +376,7 @@ export function ModelPage() {
           MOUNTED OFFSCREEN — that's what kept the AR saga alive for 45 builds
           (mounted-since-load means model-viewer's isSceneViewerBlocked never
           latches, and bypass intent reads el.src directly). */}
-      {!inAr && <PhotoHero product={product} backUrl={backUrl} onTryAR={handleArStart} />}
+      {!inAr && <PhotoHero product={product} backUrl={backUrl} onTryAR={handleArStart} similar={similarProducts} />}
 
       {/* Offscreen viewer host — invisible but in DOM. */}
       <div className="model-viewer-fill" style={{ position: "absolute", left: "-99999px", width: "1px", height: "1px", overflow: "hidden", pointerEvents: "none" }} aria-hidden>

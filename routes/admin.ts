@@ -186,6 +186,170 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
     });
   });
 
+  // GET /api/admin/stats/overview — агрегированная сводка для главного экрана дашборда
+  router.get("/stats/overview", requireAdmin, (_req, res) => {
+    const totalUsers     = dbCount("SELECT count(*) as c FROM users");
+    const sellers        = dbCount("SELECT count(*) as c FROM users WHERE role='seller'");
+    const totalProducts  = dbCount("SELECT count(*) as c FROM products");
+    const activeProducts = dbCount("SELECT count(*) as c FROM products WHERE is_active=1");
+    const inquiriesTotal = dbCount("SELECT count(*) as c FROM inquiries");
+
+    // AR просмотры за все время
+    const arViewsTotal = dbCount("SELECT count(*) as c FROM ar_views");
+
+    // AR просмотры за последние 7 дней
+    const arViews7d = dbCount(
+      "SELECT count(*) as c FROM ar_views WHERE created_at >= datetime('now', '-7 days')"
+    );
+
+    // Заявки за последние 7 дней
+    const inquiries7d = dbCount(
+      "SELECT count(*) as c FROM inquiries WHERE created_at >= datetime('now', '-7 days')"
+    );
+
+    // Выручка за последние 7 дней (сумма оплаченных заказов в копейках → BYN)
+    const revenueRow = db.prepare(
+      "SELECT coalesce(sum(amount), 0) as s FROM payment_orders WHERE status='paid' AND paid_at >= datetime('now', '-7 days')"
+    ).get() as { s: number };
+    // amount хранится в копейках: делим на 100 для BYN
+    const revenueByn7d = Number((revenueRow.s / 100).toFixed(2));
+
+    // Общая сумма оплаченных заказов
+    const paidOrdersTotal = dbCount("SELECT count(*) as c FROM payment_orders WHERE status='paid'");
+
+    res.json({
+      total_users:      totalUsers,
+      sellers,
+      total_products:   totalProducts,
+      active_products:  activeProducts,
+      inquiries_total:  inquiriesTotal,
+      ar_views_total:   arViewsTotal,
+      ar_views_7d:      arViews7d,
+      inquiries_7d:     inquiries7d,
+      revenue_byn_7d:   revenueByn7d,
+      paid_orders_total: paidOrdersTotal,
+    });
+  });
+
+  // GET /api/admin/stats/timeline?days=30 — ежедневные серии для графика активности
+  router.get("/stats/timeline", requireAdmin, (req, res) => {
+    const days = Math.min(90, Math.max(7, Number(req.query.days) || 30));
+
+    // Готовим даты за последние N дней как опорную сетку через CTE
+    // (SQLite не имеет встроенного generate_series — используем рекурсивный CTE)
+    const rows = db.prepare(`
+      WITH RECURSIVE dates(day) AS (
+        SELECT date('now', ? || ' days')
+        UNION ALL
+        SELECT date(day, '+1 day') FROM dates WHERE day < date('now')
+      )
+      SELECT
+        dates.day,
+        count(DISTINCT u.id)   AS new_users,
+        count(DISTINCT p.id)   AS new_products,
+        count(DISTINCT av.id)  AS ar_views,
+        count(DISTINCT inq.id) AS inquiries
+      FROM dates
+      LEFT JOIN users    u   ON date(u.created_at)  = dates.day
+      LEFT JOIN products p   ON date(p.created_at)  = dates.day
+      LEFT JOIN ar_views av  ON date(av.created_at) = dates.day
+      LEFT JOIN inquiries inq ON date(inq.created_at) = dates.day
+      GROUP BY dates.day
+      ORDER BY dates.day ASC
+    `).all(`-${days - 1}`) as { day: string; new_users: number; new_products: number; ar_views: number; inquiries: number }[];
+
+    res.json(rows);
+  });
+
+  // GET /api/admin/stats/top-sellers?limit=10 — топ продавцов по AR просмотрам
+  router.get("/stats/top-sellers", requireAdmin, (req, res) => {
+    const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 10));
+
+    const rows = db.prepare(`
+      SELECT
+        u.id,
+        u.email,
+        coalesce(u.display_name, u.email) AS display_name,
+        count(DISTINCT p.id) AS products,
+        count(DISTINCT av.id) AS views_7d,
+        count(DISTINCT inq.id) AS inquiries_7d,
+        count(DISTINCT CASE WHEN inq.converted = 1 THEN inq.id END) AS converted_7d
+      FROM users u
+      INNER JOIN products p ON p.seller_id = u.id AND p.is_active = 1
+      LEFT JOIN ar_views av
+        ON av.model_id = p.id
+        AND av.created_at >= datetime('now', '-7 days')
+      LEFT JOIN inquiries inq
+        ON inq.seller_id = u.id
+        AND inq.created_at >= datetime('now', '-7 days')
+      WHERE u.role = 'seller'
+      GROUP BY u.id
+      ORDER BY views_7d DESC
+      LIMIT ?
+    `).all(limit) as {
+      id: number; email: string; display_name: string;
+      products: number; views_7d: number; inquiries_7d: number; converted_7d: number;
+    }[];
+
+    // Вычисляем процент конверсии на сервере (inquiries_7d→converted_7d)
+    const result = rows.map(r => ({
+      ...r,
+      conversion_pct: r.inquiries_7d > 0
+        ? Math.round((r.converted_7d / r.inquiries_7d) * 100)
+        : 0,
+    }));
+
+    res.json(result);
+  });
+
+  // GET /api/admin/stats/recent?limit=20 — последние события: регистрации, заявки, платежи
+  router.get("/stats/recent", requireAdmin, (req, res) => {
+    const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 20));
+
+    // Последние пользователи
+    const recentUsers = db.prepare(`
+      SELECT id, email, coalesce(display_name, email) AS display_name,
+             role, created_at
+      FROM users
+      ORDER BY created_at DESC
+      LIMIT ?
+    `).all(limit) as { id: number; email: string; display_name: string; role: string; created_at: string }[];
+
+    // Последние заявки с именем продукта
+    const recentInquiries = db.prepare(`
+      SELECT inq.id, inq.buyer_name, inq.buyer_contact, inq.created_at,
+             p.name AS product_name, u.email AS seller_email
+      FROM inquiries inq
+      LEFT JOIN products p ON p.id = inq.product_id
+      LEFT JOIN users u ON u.id = inq.seller_id
+      ORDER BY inq.created_at DESC
+      LIMIT ?
+    `).all(limit) as {
+      id: number; buyer_name: string | null; buyer_contact: string | null;
+      created_at: string; product_name: string | null; seller_email: string | null;
+    }[];
+
+    // Последние оплаченные заказы
+    const recentPayments = db.prepare(`
+      SELECT po.id, po.kind, po.amount, po.currency, po.paid_at,
+             u.email AS user_email
+      FROM payment_orders po
+      INNER JOIN users u ON u.id = po.user_id
+      WHERE po.status = 'paid'
+      ORDER BY po.paid_at DESC
+      LIMIT ?
+    `).all(limit) as {
+      id: string; kind: string; amount: number; currency: string;
+      paid_at: string; user_email: string;
+    }[];
+
+    res.json({
+      users:     recentUsers,
+      inquiries: recentInquiries,
+      payments:  recentPayments,
+    });
+  });
+
   router.get("/audit", requireAdmin, (req, res) => {
     const action = typeof req.query.action === "string" ? req.query.action : null;
     const limit  = Math.min(500, Number(req.query.limit) || 100);
