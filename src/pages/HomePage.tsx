@@ -466,12 +466,25 @@ export function HomePage() {
               {/* ONE primary CTA. ▶ icon per master-prompt 2 — reads as
                   "Launch" not "Submit". Buyer lands on the 6-tile category
                   hub via #catalog anchor → no detours. */}
-              <a href="#catalog" className="hx-cta-primary">
+              <button
+                type="button"
+                className="hx-cta-primary"
+                onClick={(e) => {
+                  e.preventDefault();
+                  // JS-scroll вместо #catalog anchor — нативный hash-jump
+                  // требовал 2 тапа на мобайле (первый снимал фокус с input,
+                  // второй скроллил). activeElement.blur() — фикс.
+                  (document.activeElement as HTMLElement | null)?.blur?.();
+                  const el = document.getElementById("catalog");
+                  if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+                  else window.location.href = "/doors/entrance";
+                }}
+              >
                 <svg className="hx-cta-icon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
                   <path d="M8 5v14l11-7z" />
                 </svg>
                 Попробовать сейчас
-              </a>
+              </button>
             </div>
             <p className="hx-hint">Бесплатно. Без приложений.</p>
           </div>

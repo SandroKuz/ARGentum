@@ -126,33 +126,32 @@ function PhotoHero({
         <div className="ph-actions">
           <SaveToRoomBtn productId={product.id} productName={product.name} />
         </div>
-      </div>
 
-      {/* AR-rail — soda-experience.com vibe: горизонтальная полка соседних
-          моделей внизу фото. Тап → переход на ту модель + автостарт AR
-          (?ar=1), как «подмена в сцене» у Coca-Cola Soda. На /m/:id тоже
-          работает (используется тот же hero). max 8 первых похожих. */}
-      {similar.length > 0 && (
-        <div className="ph-rail" role="region" aria-label="Похожие модели — выберите чтобы примерить">
-          <span className="ph-rail-hint" aria-hidden>Выберите следующую модель</span>
-          <div className="ph-rail-track">
-            {similar.slice(0, 8).map(s => {
-              const sphoto = s.thumbnail_url || artForCategory(s.category).hero;
-              return (
-                <Link
-                  key={s.id}
-                  to={`/model/${s.id}?ar=1`}
-                  className="ph-rail-chip"
-                  aria-label={`Примерить «${s.name}»`}
-                  title={s.name}
-                >
-                  <img src={sphoto} alt="" className="ph-rail-thumb" />
-                </Link>
-              );
-            })}
+        {/* AR-rail — ПОД кнопкой «Примерить у себя» (раньше absolute снизу
+            перекрывал CTA). Inline glass-карточка с похожими. Тап → переход
+            на ту модель + автостарт AR. */}
+        {similar.length > 0 && (
+          <div className="ph-rail" role="region" aria-label="Похожие модели — выберите чтобы примерить">
+            <span className="ph-rail-hint" aria-hidden>Похожие — выберите следующую</span>
+            <div className="ph-rail-track">
+              {similar.slice(0, 8).map(s => {
+                const sphoto = s.thumbnail_url || artForCategory(s.category).hero;
+                return (
+                  <Link
+                    key={s.id}
+                    to={`/model/${s.id}?ar=1`}
+                    className="ph-rail-chip"
+                    aria-label={`Примерить «${s.name}»`}
+                    title={s.name}
+                  >
+                    <img src={sphoto} alt="" className="ph-rail-thumb" />
+                  </Link>
+                );
+              })}
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

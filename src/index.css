@@ -7615,12 +7615,17 @@ h1, h2, h3, h4, h5 {
 /* AR-rail — Coca-Cola Soda Experience pattern. Liquid-glass полка снизу
    с круглыми миниатюрами соседних моделей. Тап = подмена модели в сцене
    (next page autotriggers AR через ?ar=1). Snap-scroll + glass-bg. */
+/* AR-rail — Coca-Cola Soda Experience pattern. Полка соседних моделей
+   ПОСЛЕ кнопки «Примерить у себя» (раньше absolute снизу — перекрывал
+   primary CTA). Теперь inline в потоке: glass-карточка под действиями.
+   Тап = подмена модели в сцене (next page autotriggers AR через ?ar=1). */
 .ph-rail {
-  position: absolute; left: 0; right: 0; bottom: 0; z-index: 4;
-  padding: 12px 16px calc(14px + env(safe-area-inset-bottom));
-  background: linear-gradient(to top, rgba(6,7,13,.78) 0%, rgba(6,7,13,.4) 60%, transparent 100%);
+  position: relative; z-index: 4;
+  margin: 14px 0 0; padding: 12px 14px;
+  border-radius: 18px;
+  background: linear-gradient(160deg, rgba(255,255,255,.05) 0%, rgba(255,255,255,.014) 100%);
+  border: 1px solid rgba(255,255,255,.08);
   backdrop-filter: blur(20px) saturate(1.4); -webkit-backdrop-filter: blur(20px) saturate(1.4);
-  pointer-events: auto;
 }
 .ph-rail-hint {
   display: block; text-align: center;
@@ -7658,9 +7663,8 @@ h1, h2, h3, h4, h5 {
   transition: transform .35s ease;
 }
 .ph-rail-chip:hover .ph-rail-thumb { transform: scale(1.1); }
-/* Desktop — больше воздуха, не absolute (на side-by-side hero) */
+/* Desktop — больше chip-размер */
 @media (min-width: 640px) {
-  .ph-rail { position: relative; background: none; backdrop-filter: none; padding: 16px 24px; border-top: 1px solid rgba(255,255,255,.06); }
   .ph-rail-chip { width: 64px; height: 64px; }
 }
 @media (min-width: 640px) {
@@ -10619,10 +10623,17 @@ img.cx-compare-thumb { background: #eef0f4; }
    на иконке (камера «дышит», призывая нажать). Apple Camera-app vibe. */
 .try-ar-action--camera {
   position: relative; overflow: hidden;
-  background: linear-gradient(135deg, #ff8a7e 0%, #ff6f61 45%, #e8432f 100%);
-  color: #fff; border: none;
-  box-shadow: 0 14px 34px -10px rgba(255,111,97,.6), inset 0 1px 0 rgba(255,255,255,.28);
-  letter-spacing: -.01em;
+  height: 64px; border-radius: 22px;
+  background:
+    radial-gradient(140% 100% at 0% 0%, rgba(255,255,255,.22), transparent 55%),
+    linear-gradient(135deg, #ff8a7e 0%, #ff6f61 40%, #e8432f 100%);
+  color: #fff; border: 1px solid rgba(255,255,255,.2);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.42),
+    inset 0 -2px 10px rgba(0,0,0,.2),
+    0 18px 40px -12px rgba(255,111,97,.65),
+    0 32px 60px -30px rgba(232,67,47,.55);
+  letter-spacing: -.01em; font-size: 17px;
 }
 /* Бегущий блик (sheen) — премиум-сигнал «живая кнопка» */
 .try-ar-action--camera::before {
@@ -11023,3 +11034,38 @@ img.cx-compare-thumb { background: #eef0f4; }
   .hx-trending-head::after { animation: none; }
   .hx-trending-rail .hx-trending-thumb { transition: none; }
 }
+
+/* Analytics premium empty-state (запрос: «пустая страница» баг) */
+.analytics-page--luxe .an-empty-hero {
+  margin: 32px auto 0; max-width: 460px; padding: 36px 24px;
+  text-align: center;
+  background: linear-gradient(160deg, rgba(255,255,255,.05) 0%, rgba(255,255,255,.015) 100%);
+  border: 1px solid rgba(255,255,255,.08); border-radius: 22px;
+}
+.analytics-page--luxe .an-empty-icon {
+  width: 80px; height: 80px; border-radius: 22px; margin: 0 auto 18px;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(255,111,97,.12); color: #ff8a7e;
+  animation: an-empty-float 3.4s ease-in-out infinite;
+}
+@keyframes an-empty-float {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-6px); }
+}
+.analytics-page--luxe .an-empty-h {
+  font-family: var(--font-heading); font-weight: 800; font-size: 22px;
+  color: #fff; margin: 0 0 10px; letter-spacing: -.02em;
+}
+.analytics-page--luxe .an-empty-p {
+  color: rgba(232,236,245,.65); font-size: 14px; line-height: 1.55; margin: 0 0 22px;
+}
+.analytics-page--luxe .an-empty-cta {
+  display: inline-block; padding: 12px 22px; border-radius: 100px;
+  background: linear-gradient(135deg, #ff6f61, #e8432f); color: #fff;
+  font-family: var(--font-heading); font-weight: 700; font-size: 14px;
+  text-decoration: none;
+  box-shadow: 0 12px 30px -10px rgba(255,111,97,.5);
+  transition: transform .18s, filter .18s;
+}
+.analytics-page--luxe .an-empty-cta:hover { transform: translateY(-1px); filter: brightness(1.05); }
+@media (prefers-reduced-motion: reduce) { .analytics-page--luxe .an-empty-icon { animation: none; } }

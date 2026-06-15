@@ -111,7 +111,25 @@ export function AnalyticsPage() {
 
         {loading && <div className="loading-spinner" style={{ margin: "40px auto" }} />}
 
-        {!loading && data && (
+        {/* Premium empty-state — admin или новый продавец без AR-просмотров.
+            Раньше была чёрная пустая страница (юзер: «пустая страница»). */}
+        {!loading && (!data || data.total === 0) && (
+          <div className="an-empty-hero">
+            <div className="an-empty-icon" aria-hidden>
+              <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M3 3v18h18" /><path d="M18 9l-5 5-3-3-4 4" />
+              </svg>
+            </div>
+            <h2 className="an-empty-h">Данных пока нет</h2>
+            <p className="an-empty-p">
+              Здесь появятся графики AR-просмотров, конверсия в заявки и топ-товары.
+              Поделитесь рефералкой или QR-кодом — покупатели начнут заходить, и аналитика оживёт.
+            </p>
+            <Link to="/referrals" className="an-empty-cta">Создать реферальную ссылку →</Link>
+          </div>
+        )}
+
+        {!loading && data && data.total > 0 && (
           <>
             {/* Hero stats */}
             <div className="an-hero-stats">
