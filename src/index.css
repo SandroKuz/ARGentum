@@ -10608,6 +10608,306 @@ img.cx-compare-thumb { background: #eef0f4; }
 [data-theme="dark"] .try-ar-action--gallery { background: rgba(255,255,255,.06); color: #f5f7fc; border-color: rgba(255,255,255,.1); }
 
 /* ════════════════════════════════════════════════════════════════════════
+   ADMIN OVERVIEW — вкладка «Обзор» на тёмном luxe-фоне (.dash-page--luxe)
+   adm-* префикс чтобы не конфликтовать с admin-* (продуктовые вкладки)
+   ════════════════════════════════════════════════════════════════════════ */
+
+/* Общий контейнер вкладки Обзор */
+.adm-overview {
+  display: flex; flex-direction: column; gap: 24px;
+  padding: 24px 20px max(48px, env(safe-area-inset-bottom));
+}
+
+/* Аватар ADMIN в топ-баре */
+.adm-admin-avatar {
+  background: linear-gradient(135deg, #ff6f61 0%, #b91c1c 100%) !important;
+  font-weight: 800 !important; font-size: 12px !important;
+}
+
+/* Переключатель вкладок дашборда — поверх dark grid */
+.adm-tabs {
+  display: flex; gap: 0;
+  border-bottom: 1px solid rgba(255,255,255,.08);
+  background: rgba(11,13,22,.6);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  padding: 0 20px;
+  overflow-x: auto; scrollbar-width: none;
+  position: sticky; top: 54px; z-index: 8;
+}
+.adm-tabs::-webkit-scrollbar { display: none; }
+
+.adm-tab {
+  padding: 14px 18px; font-size: 13px; font-weight: 600;
+  color: rgba(232,236,245,.52);
+  border: none; background: transparent; cursor: pointer;
+  border-bottom: 2px solid transparent; margin-bottom: -1px;
+  white-space: nowrap;
+  transition: color .15s, border-color .15s;
+  flex-shrink: 0;
+}
+.adm-tab:hover { color: rgba(232,236,245,.85); }
+.adm-tab--active {
+  color: #ff8a7e;
+  border-bottom-color: #ff8a7e;
+}
+
+/* KPI-сетка: 2 кол. → 3 → 6 */
+.adm-kpi-grid {
+  grid-template-columns: repeat(2, 1fr);
+}
+@media (min-width: 600px)  { .adm-kpi-grid { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 960px)  { .adm-kpi-grid { grid-template-columns: repeat(6, 1fr); } }
+
+/* ── График активности ──────────────────────────────────────────── */
+.adm-chart-card .dash-card-head {
+  padding: 14px 18px;
+  border-bottom: 1px solid rgba(255,255,255,.07);
+}
+.adm-chart-body {
+  padding: 16px 18px 20px;
+  display: flex; flex-direction: column; gap: 12px;
+}
+
+/* Бар-чарт — контейнер */
+.adm-bar-chart {
+  display: flex; align-items: flex-end; gap: 3px;
+  height: 80px;
+}
+.adm-bar-col {
+  display: flex; flex-direction: column; align-items: center;
+  flex: 1; gap: 4px; min-width: 0;
+}
+.adm-bar-track {
+  width: 100%; flex: 1;
+  display: flex; align-items: flex-end;
+  background: rgba(255,255,255,.04); border-radius: 3px;
+}
+.adm-bar-fill {
+  width: 100%; border-radius: 3px;
+  background: linear-gradient(0deg, #e8432f 0%, #ff8a7e 100%);
+  min-height: 2px;
+  transition: height .3s ease;
+}
+.adm-bar-label {
+  font-size: 9px; color: rgba(232,236,245,.35);
+  letter-spacing: .02em;
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  max-width: 100%; text-align: center;
+}
+
+.adm-chart-legend {
+  display: flex; align-items: center; gap: 8px;
+}
+.adm-legend-dot {
+  width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+}
+.adm-legend-label {
+  font-size: 11px; color: rgba(232,236,245,.4); letter-spacing: .02em;
+}
+
+/* ── Переключатель периода ──────────────────────────────────────── */
+.adm-period-tabs {
+  display: flex; gap: 4px;
+}
+.adm-period-tab {
+  height: 28px; padding: 0 10px;
+  font-size: 12px; font-weight: 600;
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 20px; background: transparent;
+  color: rgba(232,236,245,.52); cursor: pointer;
+  transition: all .15s;
+}
+.adm-period-tab:hover { color: #e8ecf5; border-color: rgba(255,255,255,.2); }
+.adm-period-tab--active {
+  background: rgba(255,111,97,.18);
+  border-color: rgba(255,111,97,.4);
+  color: #ff8a7e;
+}
+
+/* ── Топ продавцов ──────────────────────────────────────────────── */
+.adm-sellers-table {
+  display: flex; flex-direction: column;
+}
+.adm-sellers-head {
+  display: grid;
+  grid-template-columns: 32px 1fr 52px 52px 52px 72px;
+  gap: 8px; align-items: center;
+  padding: 10px 18px;
+  font-size: 10px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .08em;
+  color: rgba(232,236,245,.35);
+  border-bottom: 1px solid rgba(255,255,255,.06);
+}
+.adm-sellers-row {
+  display: grid;
+  grid-template-columns: 32px 1fr 52px 52px 52px 72px;
+  gap: 8px; align-items: center;
+  padding: 12px 18px;
+  border-bottom: 1px solid rgba(255,255,255,.04);
+  transition: background .15s;
+}
+.adm-sellers-row:last-child { border-bottom: none; }
+.adm-sellers-row:hover { background: rgba(255,255,255,.025); }
+
+.adm-sellers-rank {
+  font-family: var(--font-heading);
+  font-size: 11px; font-weight: 700;
+  color: rgba(232,236,245,.3);
+  font-variant-numeric: tabular-nums;
+}
+.adm-sellers-info { min-width: 0; }
+.adm-sellers-name {
+  font-size: 13px; font-weight: 600; color: #e8ecf5;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.adm-sellers-email {
+  font-size: 11px; color: rgba(232,236,245,.4);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* Числовые ячейки */
+.adm-col-num {
+  font-family: var(--font-heading);
+  font-size: 13px; font-weight: 600;
+  color: rgba(232,236,245,.65);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.adm-col-accent { color: #ff8a7e; }
+
+/* Цвет конверсии */
+.adm-conversion { font-size: 12px; font-weight: 700; }
+.adm-conv-good  { color: #4ade80; }
+.adm-conv-mid   { color: #facc15; }
+.adm-conv-zero  { color: rgba(232,236,245,.3); }
+
+/* ── Лента событий ──────────────────────────────────────────────── */
+.adm-recent-section {
+  padding: 12px 18px;
+  border-bottom: 1px solid rgba(255,255,255,.05);
+}
+.adm-recent-section:last-child { border-bottom: none; }
+.adm-recent-section-title {
+  font-size: 10px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .1em;
+  color: rgba(232,236,245,.35);
+  margin-bottom: 10px;
+}
+.adm-recent-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(255,255,255,.03);
+}
+.adm-recent-row:last-child { border-bottom: none; }
+
+.adm-recent-icon {
+  display: flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; border-radius: 8px;
+  font-size: 11px; font-weight: 800; flex-shrink: 0;
+}
+.adm-icon-user    { background: rgba(99,102,241,.2); color: #818cf8; }
+.adm-icon-inquiry { background: rgba(255,111,97,.15); color: #ff8a7e; }
+.adm-icon-payment { background: rgba(74,222,128,.15); color: #4ade80; }
+
+.adm-recent-text { flex: 1; min-width: 0; }
+.adm-recent-name {
+  font-size: 13px; font-weight: 500; color: #e8ecf5;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.adm-recent-meta { font-size: 11px; color: rgba(232,236,245,.4); margin-top: 1px; }
+
+/* Пустое состояние в тёмном дизайне */
+.adm-empty-row {
+  padding: 24px 18px;
+  text-align: center;
+  font-size: 13px; color: rgba(232,236,245,.3);
+}
+
+/* Оверрайд: existing admin-* компоненты на тёмном фоне */
+.dash-page--luxe .admin-products,
+.dash-page--luxe .admin-audit,
+.dash-page--luxe .admin-security,
+.dash-page--luxe .admin-scout,
+.dash-page--luxe .admin-cache,
+.dash-page--luxe .admin-health,
+.dash-page--luxe .admin-pain {
+  padding: 20px;
+}
+.dash-page--luxe .admin-row {
+  background: rgba(255,255,255,.03);
+  border-color: rgba(255,255,255,.07);
+}
+.dash-page--luxe .admin-row-name { color: #e8ecf5; }
+.dash-page--luxe .admin-row-price,
+.dash-page--luxe .admin-row-seller { color: rgba(232,236,245,.5); }
+.dash-page--luxe .admin-search {
+  background: rgba(255,255,255,.05);
+  border-color: rgba(255,255,255,.1);
+  color: #e8ecf5;
+}
+.dash-page--luxe .admin-search::placeholder { color: rgba(232,236,245,.35); }
+.dash-page--luxe .admin-search:focus { border-color: rgba(255,111,97,.5); }
+.dash-page--luxe .admin-filter-tab {
+  border-color: rgba(255,255,255,.1); color: rgba(232,236,245,.52);
+}
+.dash-page--luxe .admin-filter-tab--active {
+  background: rgba(255,111,97,.2); border-color: rgba(255,111,97,.4); color: #ff8a7e;
+}
+.dash-page--luxe .admin-count { color: rgba(232,236,245,.35); }
+.dash-page--luxe .admin-audit-table { border-color: rgba(255,255,255,.06); }
+.dash-page--luxe .admin-audit-head  { background: rgba(255,255,255,.03); color: rgba(232,236,245,.45); }
+.dash-page--luxe .admin-audit-row   { border-bottom-color: rgba(255,255,255,.04); color: #e8ecf5; }
+.dash-page--luxe .admin-audit-time,
+.dash-page--luxe .admin-audit-uid,
+.dash-page--luxe .admin-audit-ip    { color: rgba(232,236,245,.45); }
+.dash-page--luxe .admin-security-summary { background: rgba(255,255,255,.03); border-color: rgba(255,255,255,.07); }
+.dash-page--luxe .admin-security-label { color: rgba(232,236,245,.5); }
+.dash-page--luxe .admin-security-title { color: #e8ecf5; }
+.dash-page--luxe .admin-scout-title { color: #e8ecf5; }
+.dash-page--luxe .admin-scout-sub   { color: rgba(232,236,245,.5); }
+.dash-page--luxe .admin-scout-card  { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.07); }
+.dash-page--luxe .admin-scout-card-title { color: #f5f7fc; }
+.dash-page--luxe .admin-scout-card-desc  { color: rgba(232,236,245,.6); }
+.dash-page--luxe .admin-scout-source     { color: rgba(232,236,245,.35); }
+.dash-page--luxe .admin-cache-card  { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.07); }
+.dash-page--luxe .admin-cache-title { color: #e8ecf5; }
+.dash-page--luxe .admin-cache-row span { color: rgba(232,236,245,.55); }
+.dash-page--luxe .admin-cache-row strong { color: #e8ecf5; }
+.dash-page--luxe .admin-health-name { color: #e8ecf5; }
+.dash-page--luxe .admin-health-detail { color: rgba(232,236,245,.5); }
+.dash-page--luxe .admin-health-ts   { color: rgba(232,236,245,.3); }
+.dash-page--luxe .admin-pain-title  { color: #e8ecf5; }
+.dash-page--luxe .admin-pain-sub    { color: rgba(232,236,245,.5); }
+.dash-page--luxe .admin-pain-row-name { color: #e8ecf5; }
+.dash-page--luxe .admin-pain-row-meta { color: rgba(232,236,245,.5); }
+.dash-page--luxe .admin-empty p     { color: rgba(232,236,245,.45); }
+.dash-page--luxe .admin-row-desc    { color: rgba(232,236,245,.5); }
+.dash-page--luxe .admin-toggle-btn  {
+  background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); color: #e8ecf5;
+}
+.dash-page--luxe .admin-toggle-btn:hover { background: rgba(255,255,255,.1); }
+.dash-page--luxe .admin-toggle-btn--hide { border-color: rgba(255,59,48,.3); color: #ff8a7e; }
+.dash-page--luxe .admin-toggle-btn--show { border-color: rgba(74,222,128,.3); color: #4ade80; }
+.dash-page--luxe .admin-add-btn {
+  background: linear-gradient(135deg, #ff6f61, #e8432f);
+  color: #fff; border: none;
+}
+.dash-page--luxe .admin-add-btn:hover { opacity: .88; }
+.dash-page--luxe .admin-audit-filter,
+.dash-page--luxe .admin-audit-refresh {
+  background: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.1);
+  color: #e8ecf5; border-radius: 8px;
+}
+.dash-page--luxe .admin-scout-run-btn {
+  background: rgba(255,111,97,.18);
+  border: 1px solid rgba(255,111,97,.35);
+  color: #ff8a7e;
+}
+.dash-page--luxe .admin-scout-run-btn:hover { background: rgba(255,111,97,.28); }
+
+/* ════════════════════════════════════════════════════════════════════════
    TRENDING RAIL — горизонтальный свайп-каталог (iPhone App Store vibe).
    scroll-snap-x mandatory + momentum + peek следующей карточки + scale на
    активной. Заменяет grid (запрос: «листать влево-вправо, эффекты у iPhone»).
