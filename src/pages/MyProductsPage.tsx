@@ -4,7 +4,7 @@ import { useAuthGuard } from "../hooks/useAuthGuard";
 import { MetaTags } from "../components/MetaTags";
 import { EmptyState } from "../components/EmptyState";
 import { SellerColorManager } from "../components/SellerColorManager";
-import { getMyProducts, updateMyProduct, deleteMyProduct } from "../lib/api";
+import { getMyProducts, updateMyProduct, deleteMyProduct, isApiError } from "../lib/api";
 import { toast } from "../hooks/useToast";
 import { CATEGORY_SHORT_LABELS as CATEGORY_LABELS } from "../lib/categories";
 import type { SellerProduct } from "../lib/api";
@@ -24,7 +24,12 @@ export function MyProductsPage() {
   const load = () =>
     getMyProducts()
       .then(ps => { setProducts(ps); setLoading(false); })
-      .catch(() => { toast.error("Не удалось загрузить товары"); setLoading(false); });
+      .catch((e: unknown) => {
+        // 401 (не авторизован) и 403 (admin без role=seller) — нормальный empty-state, не error-toast.
+        // 5xx / network — реальная ошибка.
+        setProducts([]); setLoading(false);
+        if (isApiError(e) && e.status >= 500) toast.error("Не удалось загрузить товары");
+      });
 
   useEffect(() => {
     void load();

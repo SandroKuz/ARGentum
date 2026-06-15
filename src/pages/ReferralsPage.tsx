@@ -23,9 +23,17 @@ export function ReferralsPage() {
   const [copiedId, setCopiedId] = useState<number | null>(null);
 
   useEffect(() => {
-    Promise.all([getReferralLinks(), getMyProducts()])
-      .then(([ls, ps]) => { setLinks(ls); setProducts(ps.filter(p => p.is_active)); })
-      .catch(() => toast.error("Ошибка загрузки"))
+    // Грузим параллельно, но НЕ всё-или-ничего: одна неудача (напр. admin
+    // без my-products) не должна крашить страницу — каждый источник
+    // самостоятельно отдаёт пустой массив на 4xx.
+    Promise.allSettled([getReferralLinks(), getMyProducts()])
+      .then(([linksRes, prodRes]) => {
+        if (linksRes.status === "fulfilled") setLinks(linksRes.value);
+        if (prodRes.status === "fulfilled") setProducts(prodRes.value.filter(p => p.is_active));
+        // Toast только на сетевой/5xx сбой ОБОИХ источников.
+        const bothFailed = linksRes.status === "rejected" && prodRes.status === "rejected";
+        if (bothFailed) toast.error("Не удалось загрузить данные. Проверьте интернет.");
+      })
       .finally(() => setLoading(false));
   }, []);
 
