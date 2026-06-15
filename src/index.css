@@ -4852,6 +4852,10 @@ h1, h2, h3, h4, h5 {
     radial-gradient(40% 50% at 110% 30%, rgba(99,102,241,.06) 0%, transparent 60%),
     #06080f;
   color: #e8ecf5;
+  /* .page = height:100dvh + overflow:hidden (app-shell). Контент админки
+     длиннее экрана → нужен внутренний скролл, иначе обрезается (баг: «не
+     листается»). overflow-y auto на самой странице решает. */
+  overflow-y: auto; -webkit-overflow-scrolling: touch;
 }
 .admin-loading {
   display: flex; align-items: center; justify-content: center;
