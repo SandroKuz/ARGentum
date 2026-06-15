@@ -201,6 +201,24 @@ export async function getSellerStats(): Promise<SellerStats> {
   return request("/api/seller/stats");
 }
 
+/** Загрузка готового GLB продавцом (альтернатива AI-генерации). */
+export async function uploadOwnGlb(file: File, name: string, category: string): Promise<{ id: number; model_url: string }> {
+  const fd = new FormData();
+  fd.append("file", file);
+  fd.append("name", name);
+  fd.append("category", category);
+  return request("/api/seller/upload-glb", { method: "POST", body: fd });
+}
+
+/** Админ загружает GLB ОТ ИМЕНИ продавца. */
+export async function adminUploadGlbFor(sellerId: number, file: File, name: string, category: string): Promise<{ id: number; model_url: string; seller_email: string }> {
+  const fd = new FormData();
+  fd.append("file", file);
+  fd.append("name", name);
+  fd.append("category", category);
+  return request(`/api/admin/upload-glb-for/${sellerId}`, { method: "POST", body: fd });
+}
+
 export interface SellerInquiry {
   id: number;
   buyer_name: string;

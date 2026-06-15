@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, type DragEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 import { MetaTags } from "../components/MetaTags";
-import { generate3d, poll3d, createSellerProduct, isApiError } from "../lib/api";
+import { generate3d, poll3d, createSellerProduct, uploadOwnGlb, isApiError } from "../lib/api";
 import { toast } from "../hooks/useToast";
 import { ALL_CATEGORIES, type CategorySlug } from "../lib/categories";
 
@@ -28,7 +28,12 @@ export function AddProductPage() {
   useAuthGuard();
   const navigate = useNavigate();
   const inputRef = useRef<HTMLInputElement>(null);
+  const glbInputRef = useRef<HTMLInputElement>(null);
   const pollRef = useRef<number | null>(null);
+  // mode: "photo" = фото → AI генерирует 3D, "glb" = у меня уже есть .glb
+  const [mode, setMode] = useState<"photo" | "glb">("photo");
+  const [glbFile, setGlbFile] = useState<File | null>(null);
+  const [uploadingGlb, setUploadingGlb] = useState(false);
   const [step, setStep] = useState<Step>("upload");
   const [preview, setPreview] = useState<string | null>(null);
   const [imageDataUrl, setImageDataUrl] = useState<string | null>(null);
@@ -54,6 +59,19 @@ export function AddProductPage() {
     e.preventDefault();
     const file = e.dataTransfer.files[0];
     if (file?.type.startsWith("image/")) handleFile(file);
+  };
+
+  const handleUploadGlb = async () => {
+    if (!glbFile || !productName) return;
+    setUploadingGlb(true); setError(null);
+    try {
+      const result = await uploadOwnGlb(glbFile, productName.trim(), category);
+      toast.success(`Товар «${productName}» загружен`, "✓");
+      setNewProductId(result.id); setStep("done");
+    } catch (e) {
+      const msg = isApiError(e) ? (e.body?.error as string) || e.message : (e as Error).message;
+      setError(msg); toast.error(msg, "⚠");
+    } finally { setUploadingGlb(false); }
   };
 
   const handleProcess = async () => {
@@ -133,6 +151,81 @@ export function AddProductPage() {
 
       <main className="add-body">
         {step === "upload" && (
+          <div className="add-upload-step">
+            {/* Mode toggle: фото → AI или сразу готовый GLB.
+                Фабрики с собственными 3D-моделями (мебель/двери) — режим GLB. */}
+            <div className="add-mode-tabs" role="tablist">
+              <button role="tab" aria-selected={mode === "photo"} className={`add-mode-tab ${mode === "photo" ? "add-mode-tab--on" : ""}`} onClick={() => setMode("photo")}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M4 8h2.5l1.2-2h8.6l1.2 2H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z" /><circle cx="12" cy="13" r="3.2" />
+                </svg>
+                <span>Фото → AI</span>
+              </button>
+              <button role="tab" aria-selected={mode === "glb"} className={`add-mode-tab ${mode === "glb" ? "add-mode-tab--on" : ""}`} onClick={() => setMode("glb")}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 2.5 21 7v10l-9 4.5L3 17V7Z" /><path d="M3 7l9 4.5M21 7l-9 4.5M12 11.5V21.5" />
+                </svg>
+                <span>У меня свой 3D</span>
+              </button>
+            </div>
+          </div>
+        )}
+        {step === "upload" && mode === "glb" && (
+          <div className="add-upload-step">
+            <div className="add-dropzone" onClick={() => glbInputRef.current?.click()}>
+              {glbFile ? (
+                <>
+                  <div className="add-dropzone-icon">
+                    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M12 2.5 21 7v10l-9 4.5L3 17V7Z" /><path d="M3 7l9 4.5M21 7l-9 4.5M12 11.5V21.5" />
+                    </svg>
+                  </div>
+                  <p className="add-dropzone-label">{glbFile.name}</p>
+                  <p className="add-dropzone-sub">{(glbFile.size / 1024 / 1024).toFixed(2)} МБ · нажмите чтобы заменить</p>
+                </>
+              ) : (
+                <>
+                  <div className="add-dropzone-icon">
+                    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                      <polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" />
+                    </svg>
+                  </div>
+                  <p className="add-dropzone-label">Загрузите .glb или .gltf</p>
+                  <p className="add-dropzone-sub">До 32 МБ. Готовая 3D-модель от вашего дизайнера.</p>
+                </>
+              )}
+              <input ref={glbInputRef} type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json" style={{ display: "none" }}
+                onChange={e => { const f = e.target.files?.[0]; if (f) setGlbFile(f); }} />
+            </div>
+
+            <div className="add-fields">
+              <label className="add-field">
+                <span className="add-field-label">Название товара</span>
+                <input className="add-field-input" type="text" placeholder="Напр. «Диван Осло»"
+                  value={productName} onChange={e => setProductName(e.target.value)} />
+              </label>
+              <label className="add-field">
+                <span className="add-field-label">Категория товара</span>
+                <div className="add-select-wrap">
+                  <select className="add-field-select" value={category} onChange={e => setCategory(e.target.value as Category)}>
+                    {ALL_CATEGORIES.map(c => (
+                      <option key={c.slug} value={c.slug}>{c.emoji ? `${c.emoji}  ` : ""}{c.ru}</option>
+                    ))}
+                  </select>
+                  <svg className="add-select-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <path d="M6 9l6 6 6-6" />
+                  </svg>
+                </div>
+              </label>
+            </div>
+            {error && <p className="add-error">{error}</p>}
+            <button className="add-process-btn" onClick={handleUploadGlb} disabled={!glbFile || !productName || uploadingGlb}>
+              {uploadingGlb ? "Загружаем…" : "Опубликовать в каталоге"}
+            </button>
+          </div>
+        )}
+        {step === "upload" && mode === "photo" && (
           <div className="add-upload-step">
             {/* Drop zone */}
             <div

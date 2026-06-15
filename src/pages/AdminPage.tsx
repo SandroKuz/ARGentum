@@ -459,7 +459,7 @@ export function AdminPage() {
             </div>
           </section>
 
-          {/* ── Топ продавцов по просмотрам ── */}
+          {/* ── Топ продавцов по просмотрам — premium row-list ── */}
           <section className="dash-card adm-sellers-card">
             <div className="dash-card-head">
               <h3 className="dash-card-title-sm">Топ продавцов за 7 дней</h3>
@@ -472,31 +472,48 @@ export function AdminPage() {
                 </div>
               )
               : (
-                <div className="adm-sellers-table">
-                  {/* Шапка таблицы */}
-                  <div className="adm-sellers-head">
-                    <span>#</span>
-                    <span>Продавец</span>
-                    <span className="adm-col-num">Товары</span>
-                    <span className="adm-col-num">Просм.</span>
-                    <span className="adm-col-num">Заявки</span>
-                    <span className="adm-col-num">Конверсия</span>
-                  </div>
-                  {topSellers.map((s, i) => (
-                    <div key={s.id} className="adm-sellers-row">
-                      <span className="adm-sellers-rank">{String(i + 1).padStart(2, "0")}</span>
-                      <div className="adm-sellers-info">
-                        <p className="adm-sellers-name">{s.display_name}</p>
-                        <p className="adm-sellers-email">{s.email}</p>
+                <div className="adm-sellers-v2">
+                  {topSellers.map((s, i) => {
+                    // Цветовое кодирование конверсии: ≥10% зелёный, 5-10% оранжевый, <5% серый
+                    const convClass =
+                      s.conversion_pct >= 10 ? "adm-conv-v2-good"
+                      : s.conversion_pct >= 5  ? "adm-conv-v2-mid"
+                      : "adm-conv-v2-low";
+                    return (
+                      <div key={s.id} className="adm-sellers-v2-row">
+                        {/* Ранг — крупный coral серифный номер */}
+                        <span className="adm-sellers-v2-rank">{i + 1}</span>
+
+                        {/* Имя и email */}
+                        <div className="adm-sellers-v2-info">
+                          <p className="adm-sellers-v2-name">{s.display_name}</p>
+                          <p className="adm-sellers-v2-email">{s.email}</p>
+                          {/* 3 mini-KPI в одну линию */}
+                          <div className="adm-sellers-v2-kpis">
+                            <span className="adm-sellers-v2-kpi">
+                              <span className="adm-sellers-v2-kpi-val">{s.products}</span>
+                              <span className="adm-sellers-v2-kpi-lbl">Товары</span>
+                            </span>
+                            <span className="adm-sellers-v2-kpi-sep" aria-hidden>·</span>
+                            <span className="adm-sellers-v2-kpi">
+                              <span className="adm-sellers-v2-kpi-val adm-sellers-v2-kpi-accent">{s.views_7d}</span>
+                              <span className="adm-sellers-v2-kpi-lbl">Просм.</span>
+                            </span>
+                            <span className="adm-sellers-v2-kpi-sep" aria-hidden>·</span>
+                            <span className="adm-sellers-v2-kpi">
+                              <span className="adm-sellers-v2-kpi-val">{s.inquiries_7d}</span>
+                              <span className="adm-sellers-v2-kpi-lbl">Заявки</span>
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Конверсия — крупный coral badge справа */}
+                        <span className={`adm-sellers-v2-conv ${convClass}`}>
+                          {s.conversion_pct}%
+                        </span>
                       </div>
-                      <span className="adm-col-num">{s.products}</span>
-                      <span className="adm-col-num adm-col-accent">{s.views_7d}</span>
-                      <span className="adm-col-num">{s.inquiries_7d}</span>
-                      <span className={`adm-col-num adm-conversion ${s.conversion_pct >= 20 ? "adm-conv-good" : s.conversion_pct > 0 ? "adm-conv-mid" : "adm-conv-zero"}`}>
-                        {s.conversion_pct}%
-                      </span>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )
             }

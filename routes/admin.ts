@@ -1,9 +1,22 @@
 import { Router } from "express";
-import { randomBytes } from "crypto";
+import { randomBytes, randomUUID } from "crypto";
+import { writeFile, mkdir } from "fs/promises";
+import { existsSync } from "fs";
+import path from "path";
+import multer from "multer";
 import type { RouteDeps, AuthRequest } from "./_types.js";
 import { askClaude } from "../lib/claude.js";
 import { catalogCache, feedCache } from "../lib/cache.js";
 import { invalidateShareCard } from "../lib/og-card.js";
+import { VALID_CATEGORIES } from "../src/lib/categories.js";
+
+const adminGlbUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 32 * 1024 * 1024 },
+});
+function adminIsValidGlb(buf: Buffer): boolean {
+  return buf.length >= 12 && buf[0] === 0x67 && buf[1] === 0x6C && buf[2] === 0x54 && buf[3] === 0x46;
+}
 
 const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent";
 
@@ -668,6 +681,46 @@ ${reviewText}
       LIMIT 100
     `).all();
     res.json(rows);
+  });
+
+  // POST /api/admin/upload-glb-for/:sellerId — админ загружает GLB ОТ ИМЕНИ
+  // продавца. Используется когда фабрика прислала свою модель в чат — админ
+  // быстро добавляет в каталог нужного продавца, не давая ему доступ к API.
+  router.post("/upload-glb-for/:sellerId", adminGlbUpload.single("file"), async (req: AuthRequest, res) => {
+    const sellerId = parseId(req.params.sellerId);
+    if (!sellerId) return res.status(400).json({ error: "Invalid seller id" });
+    const seller = db.prepare("SELECT id, email, role FROM users WHERE id = ?").get(sellerId) as { id: number; email: string; role: string } | undefined;
+    if (!seller) return res.status(404).json({ error: "Продавец не найден" });
+    if (seller.role !== "seller" && seller.role !== "admin") {
+      return res.status(400).json({ error: "Этот пользователь не продавец" });
+    }
+    const file = req.file;
+    if (!file) return res.status(400).json({ error: "Файл не передан (поле 'file')" });
+
+    const name = String((req.body?.name ?? "")).trim().slice(0, 200);
+    const category = String((req.body?.category ?? "")).trim();
+    if (!name) return res.status(400).json({ error: "Укажите название товара" });
+    if (!VALID_CATEGORIES.has(category)) return res.status(400).json({ error: "Неверная категория" });
+
+    if (file.originalname.toLowerCase().endsWith(".glb") && !adminIsValidGlb(file.buffer)) {
+      return res.status(400).json({ error: "Файл не является валидным .glb" });
+    }
+
+    const slug = name.toLowerCase().replace(/[^a-z0-9а-я]+/gi, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "model";
+    const suffix = randomUUID().split("-")[0];
+    const filename = `${slug}-${suffix}.glb`;
+    const modelsDir = path.join(process.cwd(), "public", "models");
+    if (!existsSync(modelsDir)) await mkdir(modelsDir, { recursive: true });
+    await writeFile(path.join(modelsDir, filename), file.buffer);
+    const modelUrl = `/models/${filename}`;
+
+    const result = db.prepare(`
+      INSERT INTO products (name, description, price, category, model_url, thumbnail_url, width_mm, height_mm, depth_mm, seller_id, is_active)
+      VALUES (?, '', 0, ?, ?, '', 900, 2050, 40, ?, 1)
+    `).run(name, category, modelUrl, sellerId);
+
+    catalogCache.clear();
+    res.json({ ok: true, id: result.lastInsertRowid, model_url: modelUrl, seller_email: seller.email });
   });
 
   return router;
