@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback, useMemo } from "react";
 import { useParams, Link, useNavigate, useSearchParams } from "react-router-dom";
-import { getProducts } from "../lib/api";
+import { getProducts, getManufacturers } from "../lib/api";
+import type { Manufacturer } from "../types";
 import { useWishlist } from "../hooks/useWishlist";
 import { useLiveCatalog } from "../hooks/useLiveCatalog";
 import { useLocale } from "../hooks/useLocale";
@@ -27,7 +28,7 @@ function SkeletonCard() {
 }
 
 export function CatalogPage() {
-  const { category, city: citySlug } = useParams<{ category: string; city?: string }>();
+  const { category, city: citySlug, manufacturer: manufacturerSlug } = useParams<{ category: string; city?: string; manufacturer?: string }>();
   const city = citySlug ? CITY_BY_SLUG[citySlug] : undefined;
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -37,6 +38,9 @@ export function CatalogPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
+
+  // Производители для текущей категории
+  const [manufacturers, setManufacturers] = useState<Manufacturer[]>([]);
 
   useEffect(() => {
     if (category && !VALID_CATEGORIES.has(category)) navigate("/", { replace: true });
@@ -48,16 +52,24 @@ export function CatalogPage() {
 
   const reloadProducts = useCallback(async () => {
     if (!category) return;
-    try { setProducts(await getProducts(category)); }
+    try { setProducts(await getProducts(category, manufacturerSlug)); }
     catch { setProducts([]); }
     finally { setLoading(false); }
-  }, [category]);
+  }, [category, manufacturerSlug]);
 
   useEffect(() => {
     if (!category) return;
     setLoading(true);
     void reloadProducts();
-  }, [category]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [category, manufacturerSlug]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Загружаем производителей при смене категории
+  useEffect(() => {
+    if (!category) return;
+    getManufacturers(category)
+      .then(list => setManufacturers(list))
+      .catch(() => setManufacturers([]));
+  }, [category]);
 
   useLiveCatalog((event) => {
     if (event.type === "catalog_update" || event.type === "product_optimized") reloadProducts();
@@ -165,6 +177,29 @@ export function CatalogPage() {
         ))}
       </nav>
 
+      {/* Производители — второй ряд горизонтальных чипов под категориями.
+          Показывается только если есть хотя бы один производитель для категории. */}
+      {manufacturers.length > 0 && (
+        <nav className="cx-cats cx-mfr-rail" aria-label="Производители">
+          {/* «Все» — сброс фильтра по производителю */}
+          <Link
+            to={`/doors/${category ?? ""}`}
+            className={`cx-cat cx-mfr-chip ${!manufacturerSlug ? "cx-cat--active" : ""}`}
+          >
+            Все
+          </Link>
+          {manufacturers.map(m => (
+            <Link
+              key={m.id}
+              to={`/doors/${category ?? ""}/${m.slug}`}
+              className={`cx-cat cx-mfr-chip ${m.slug === manufacturerSlug ? "cx-cat--active" : ""}`}
+            >
+              {m.name}
+            </Link>
+          ))}
+        </nav>
+      )}
+
       {/* Search only */}
       <div className="cx-controls">
         <div className="cx-search">
@@ -194,10 +229,14 @@ export function CatalogPage() {
         </div>
       )}
 
-      {/* Product grid */}
+      {/* Товары — горизонтальный свайп-рейл на мобайле (≤559px),
+          обычная сетка на планшете и десктопе. */}
       <main className="cx-body">
         {loading ? (
-          <div className="cx-grid">{Array.from({ length: 8 }).map((_, i) => <SkeletonCard key={i} />)}</div>
+          /* Скелетон: используем cx-rail на мобайле через класс cx-products-wrap */
+          <div className="cx-products-wrap">
+            {Array.from({ length: 8 }).map((_, i) => <SkeletonCard key={i} />)}
+          </div>
         ) : filtered.length === 0 ? (
           <div className="cx-empty">
             {search ? (
@@ -209,7 +248,8 @@ export function CatalogPage() {
             ) : <p>{t("catalog.no_models")}</p>}
           </div>
         ) : (
-          <div className="cx-grid">
+          /* cx-products-wrap: горизонтальный рейл на мобайле, grid на ≥560px */
+          <div className="cx-products-wrap">
             {filtered.map((p) => (
               <article key={p.id} className="cx-card">
                 <Link to={`/model/${p.id}`} className="cx-card-media">

@@ -11084,3 +11084,293 @@ img.cx-compare-thumb { background: #eef0f4; }
 }
 .analytics-page--luxe .an-empty-cta:hover { transform: translateY(-1px); filter: brightness(1.05); }
 @media (prefers-reduced-motion: reduce) { .analytics-page--luxe .an-empty-icon { animation: none; } }
+
+/* ════════════════════════════════════════════════════════════════════════
+   ЗАДАЧА 1: Топ продавцов — premium row-list (редизайн .adm-sellers-*)
+   Используется в AdminPage.tsx вместо старой sql-table-style таблицы.
+   ════════════════════════════════════════════════════════════════════════ */
+
+/* Обёртка списка продавцов */
+.adm-sellers-v2 {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+/* Одна строка-карточка продавца */
+.adm-sellers-v2-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px 20px;
+  border-bottom: 1px solid rgba(255,255,255,.05);
+  transition: background .18s;
+}
+.adm-sellers-v2-row:last-child { border-bottom: none; }
+.adm-sellers-v2-row:hover { background: rgba(255,255,255,.03); }
+
+/* Ранг — крупный coral серифный номер (tabular-nums, Fraunces/--font-serif) */
+.adm-sellers-v2-rank {
+  font-family: var(--font-serif, var(--font-display, Georgia, serif));
+  font-size: 32px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--coral, #ff6f61);
+  line-height: 1;
+  min-width: 36px;
+  text-align: center;
+  /* Чуть смягчаем насыщенность для низких позиций через opacity */
+  opacity: 1;
+  flex-shrink: 0;
+  padding-top: 2px;
+}
+/* 2-е и 3-е место чуть приглушены, чтобы 1-е выделялось */
+.adm-sellers-v2-row:nth-child(2) .adm-sellers-v2-rank { opacity: .72; }
+.adm-sellers-v2-row:nth-child(3) .adm-sellers-v2-rank { opacity: .5; }
+.adm-sellers-v2-row:nth-child(n+4) .adm-sellers-v2-rank {
+  font-size: 22px;
+  opacity: .35;
+  color: rgba(232,236,245,.6);
+}
+
+/* Блок имя + email + mini-KPI */
+.adm-sellers-v2-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.adm-sellers-v2-name {
+  font-family: var(--font-heading, system-ui, sans-serif);
+  font-size: 15px;
+  font-weight: 700;
+  color: #e8ecf5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  letter-spacing: -.01em;
+}
+
+.adm-sellers-v2-email {
+  font-size: 11.5px;
+  color: rgba(232,236,245,.4);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 8px;
+}
+
+/* Горизонтальная линия mini-KPI: Товары · Просм · Заявки */
+.adm-sellers-v2-kpis {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+
+.adm-sellers-v2-kpi {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+
+.adm-sellers-v2-kpi-val {
+  font-family: var(--font-heading, system-ui, sans-serif);
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+  font-weight: 700;
+  color: rgba(232,236,245,.85);
+  line-height: 1.1;
+}
+/* Просмотры — coral-акцент */
+.adm-sellers-v2-kpi-accent { color: #ff8a7e; }
+
+.adm-sellers-v2-kpi-lbl {
+  font-size: 9.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .07em;
+  color: rgba(232,236,245,.3);
+  white-space: nowrap;
+}
+
+/* Разделитель · между KPI */
+.adm-sellers-v2-kpi-sep {
+  color: rgba(232,236,245,.2);
+  font-size: 16px;
+  line-height: 1;
+  margin-bottom: 6px;
+  flex-shrink: 0;
+}
+
+/* Конверсия — крупный badge справа с color-coding */
+.adm-sellers-v2-conv {
+  font-family: var(--font-heading, system-ui, sans-serif);
+  font-size: 18px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.02em;
+  line-height: 1;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 58px;
+  height: 42px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  padding: 0 10px;
+  align-self: center;
+}
+
+/* ≥10% — зелёный */
+.adm-conv-v2-good {
+  background: rgba(74,222,128,.12);
+  border-color: rgba(74,222,128,.25);
+  color: #4ade80;
+}
+/* 5–10% — оранжевый */
+.adm-conv-v2-mid {
+  background: rgba(249,115,22,.12);
+  border-color: rgba(249,115,22,.25);
+  color: #fb923c;
+}
+/* <5% — приглушённо-серый */
+.adm-conv-v2-low {
+  background: rgba(232,236,245,.05);
+  border-color: rgba(232,236,245,.1);
+  color: rgba(232,236,245,.35);
+}
+
+/* Мобайл 360px: чуть уменьшаем шрифты, убираем лишние отступы */
+@media (max-width: 479px) {
+  .adm-sellers-v2-row { padding: 13px 14px; gap: 10px; }
+  .adm-sellers-v2-rank { font-size: 26px; min-width: 28px; }
+  .adm-sellers-v2-row:nth-child(n+4) .adm-sellers-v2-rank { font-size: 18px; }
+  .adm-sellers-v2-name { font-size: 13.5px; }
+  .adm-sellers-v2-kpi-val { font-size: 12.5px; }
+  .adm-sellers-v2-conv { font-size: 15px; min-width: 50px; height: 36px; border-radius: 11px; }
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   ЗАДАЧА 2а: Фильтр производителей — второй чип-рейл в каталоге
+   cx-mfr-rail: второй ряд cx-cats под категориями.
+   cx-mfr-chip: стиль отличается от cx-cat немного меньшим padding.
+   ════════════════════════════════════════════════════════════════════════ */
+
+/* Отступ сверху уменьшен — второй ряд идёт сразу под первым */
+.cx-mfr-rail {
+  padding-top: 4px;
+  padding-bottom: 8px;
+}
+
+/* Производительский чип — чуть компактнее категорийного */
+.cx-mfr-chip {
+  padding: 7px 14px;
+  font-size: 12.5px;
+  background: rgba(255,255,255,.04);
+  border-color: rgba(255,255,255,.07);
+}
+.cx-mfr-chip:hover {
+  background: rgba(255,255,255,.09);
+}
+/* Активный производитель — тот же coral gradient что cx-cat--active */
+/* (cx-cat--active уже задан глобально, повторять не нужно) */
+
+/* ════════════════════════════════════════════════════════════════════════
+   ЗАДАЧА 2б: cx-products-wrap — горизонтальный свайп-рейл (≤559px),
+   обычный grid (≥560px). Заменяет cx-grid в CatalogPage.
+   ════════════════════════════════════════════════════════════════════════ */
+
+/* Мобайл: горизонтальный scroll-snap рейл с peek (видна следующая карточка) */
+.cx-products-wrap {
+  display: flex;
+  flex-direction: row;
+  gap: 12px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  /* Peek: крайний padding-right чуть меньше — следующая карточка выглядывает */
+  padding: 0 clamp(16px, 5vw, 28px) 16px;
+  /* Убираем стандартный ограничитель ширины на мобайле */
+}
+.cx-products-wrap::-webkit-scrollbar { display: none; }
+
+/* Каждая карточка в rail: фиксированная ширина + snap */
+.cx-products-wrap .cx-card {
+  flex: 0 0 calc(82vw - 16px);
+  max-width: 340px;
+  scroll-snap-align: start;
+  /* Лёгкий scale при scroll-snap для depth */
+}
+
+/* Планшет и десктоп (≥560px): переключаемся на grid */
+@media (min-width: 560px) {
+  .cx-products-wrap {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+    overflow-x: unset;
+    scroll-snap-type: none;
+    padding: 0;
+    max-width: unset;
+  }
+  .cx-products-wrap .cx-card {
+    flex: unset;
+    max-width: unset;
+    scroll-snap-align: unset;
+  }
+}
+@media (min-width: 960px) {
+  .cx-products-wrap { grid-template-columns: repeat(3, 1fr); gap: 18px; }
+}
+@media (min-width: 1280px) {
+  .cx-products-wrap { grid-template-columns: repeat(4, 1fr); gap: 20px; }
+}
+
+/* На мобайле — чуть другой aspect-ratio для горизонтального рейла
+   (карточки чуть шире относительно высоты, как у hx-trending-rail) */
+@media (max-width: 559px) {
+  .cx-products-wrap .cx-card { border-radius: 26px; }
+  .cx-products-wrap .cx-card .cx-card-media { aspect-ratio: 3 / 2.4; }
+  .cx-products-wrap .cx-card .cx-card-name-overlay { font-size: 16px; left: 16px; right: 56px; bottom: 14px; }
+}
+
+/* Анимация появления карточек в rail (stagger via nth-child) */
+@media (max-width: 559px) {
+  .cx-products-wrap .cx-card:nth-child(1) { animation-delay: 0ms; }
+  .cx-products-wrap .cx-card:nth-child(2) { animation-delay: 60ms; }
+  .cx-products-wrap .cx-card:nth-child(3) { animation-delay: 120ms; }
+  .cx-products-wrap .cx-card:nth-child(4) { animation-delay: 180ms; }
+}
+
+/* Add-product: mode tabs (фото→AI / готовый GLB). Премиум pill-toggle. */
+.add-mode-tabs {
+  display: inline-flex; gap: 4px; padding: 4px;
+  border-radius: 14px; background: rgba(255,255,255,.04);
+  border: 1px solid rgba(255,255,255,.08);
+  margin: 0 auto 6px;
+  align-self: center;
+}
+.add-mode-tab {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 9px 16px; border-radius: 10px;
+  background: transparent; border: none; cursor: pointer;
+  color: rgba(232,236,245,.62); font-family: var(--font-heading);
+  font-weight: 600; font-size: 13.5px; letter-spacing: -.005em;
+  transition: background .18s, color .18s;
+}
+.add-mode-tab:hover { color: #fff; }
+.add-mode-tab--on {
+  background: linear-gradient(135deg, #ff6f61, #e8432f); color: #fff;
+  box-shadow: 0 8px 20px -8px rgba(255,111,97,.5), inset 0 1px 0 rgba(255,255,255,.2);
+}
+/* Light-theme override (если когда-то add-page вне dark-luxe shell) */
+.add-page:not(.add-page--luxe) .add-mode-tabs { background: rgba(0,0,0,.04); border-color: rgba(0,0,0,.08); }
+.add-page:not(.add-page--luxe) .add-mode-tab { color: rgba(0,0,0,.55); }
+.add-page:not(.add-page--luxe) .add-mode-tab:hover { color: #1d1d1f; }

@@ -12,6 +12,37 @@ import { VALID_CATEGORIES } from "../src/lib/categories.js";
 import { sendSellerNewProduct } from "../lib/email.js";
 import { pushToUser, type PushPayload } from "./push.js";
 import { notifyNewProduct } from "../lib/telegram.js";
+import multer from "multer";
+
+// ── Upload готового GLB файла (фабрики с собственными 3D-моделями) ─────
+// Хранение в памяти (multer memoryStorage) — после валидации magic-bytes
+// записываем в public/models/<slug>.glb. Лимит 30 MB покрывает 99%
+// мебельных GLB (текстуры baseColor/normal/roughness × 2K = ~15-25 MB).
+const glbUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 32 * 1024 * 1024 }, // 32 MB
+  fileFilter: (_req, file, cb) => {
+    const ok = file.originalname.toLowerCase().endsWith(".glb")
+            || file.originalname.toLowerCase().endsWith(".gltf");
+    if (!ok) return cb(new Error("Принимаются только .glb и .gltf файлы"));
+    cb(null, true);
+  },
+});
+
+/** Проверка magic-bytes для binary glTF (.glb): первые 4 байта = 'glTF'.
+ *  Защита от подделки расширения (злоумышленник переименовал .exe в .glb). */
+function isValidGlb(buf: Buffer): boolean {
+  if (buf.length < 12) return false;
+  return buf[0] === 0x67 && buf[1] === 0x6C && buf[2] === 0x54 && buf[3] === 0x46;
+}
+/** .gltf — текстовый JSON. Минимальная валидация — парсится как JSON и
+ *  содержит обязательное поле `asset.version`. */
+function isValidGltf(buf: Buffer): boolean {
+  try {
+    const j = JSON.parse(buf.toString("utf8"));
+    return j && typeof j === "object" && j.asset && typeof j.asset.version === "string";
+  } catch { return false; }
+}
 
 const RL_DISABLED = process.env.DISABLE_RATE_LIMIT === "1";
 const noopLimiter: import("express").RequestHandler = (_req, _res, next) => next();
@@ -476,6 +507,46 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
     ).run(sold, id, req.user!.id);
     if (r.changes === 0) return res.status(404).json({ error: "Inquiry not found" });
     res.json({ ok: true, converted: !!sold });
+  });
+
+  // POST /api/seller/upload-glb — продавец загружает свой готовый GLB.
+  // Альтернатива AI-генерации (Meshy) для фабрик с собственными 3D-моделями.
+  // multipart/form-data: file (GLB до 32MB) + name + category.
+  router.post("/upload-glb", authenticate, requireSeller, glbUpload.single("file"), async (req: AuthRequest, res) => {
+    const file = req.file;
+    if (!file) return res.status(400).json({ error: "Файл не передан (поле 'file')" });
+
+    const name = String((req.body?.name ?? "")).trim().slice(0, 200);
+    const category = String((req.body?.category ?? "")).trim();
+    if (!name) return res.status(400).json({ error: "Укажите название товара" });
+    if (!VALID_CATEGORIES.has(category)) return res.status(400).json({ error: "Неверная категория" });
+
+    // Magic-bytes валидация — защита от поддельного расширения
+    const isGlb  = file.originalname.toLowerCase().endsWith(".glb");
+    const isGltf = file.originalname.toLowerCase().endsWith(".gltf");
+    if (isGlb && !isValidGlb(file.buffer))  return res.status(400).json({ error: "Файл не является валидным .glb (неверный заголовок)" });
+    if (isGltf && !isValidGltf(file.buffer)) return res.status(400).json({ error: "Файл не является валидным .gltf (JSON ошибка)" });
+
+    // Slug имени + случайный суффикс — избегаем коллизий
+    const slug = name.toLowerCase().replace(/[^a-z0-9а-я]+/gi, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "model";
+    const suffix = randomUUID().split("-")[0];
+    const ext = isGlb ? "glb" : "gltf";
+    const filename = `${slug}-${suffix}.${ext}`;
+    const modelsDir = path.join(process.cwd(), "public", "models");
+    if (!existsSync(modelsDir)) await mkdir(modelsDir, { recursive: true });
+    await writeFile(path.join(modelsDir, filename), file.buffer);
+    const modelUrl = `/models/${filename}`;
+
+    // Создаём товар. price=0 (модель ARdesign — цена договорная)
+    const result = db.prepare(`
+      INSERT INTO products (name, description, price, category, model_url, thumbnail_url, width_mm, height_mm, depth_mm, seller_id, is_active)
+      VALUES (?, '', 0, ?, ?, '', 900, 2050, 40, ?, 1)
+    `).run(name, category, modelUrl, req.user!.id);
+
+    const productId = result.lastInsertRowid as number;
+    catalogCache.clear();
+    notifyNewProduct({ productName: name, productId, sellerEmail: req.user!.email }).catch(() => {});
+    res.json({ ok: true, id: productId, model_url: modelUrl });
   });
 
   return router;
