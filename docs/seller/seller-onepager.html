@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<title>ARdesign — кнопка «Примерить в AR» за 1 строку</title>
+<style>
+@page {
+  size: A4;
+  margin: 0;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  font-family: -apple-system, "Segoe UI", "Helvetica Neue", Arial, "Liberation Sans", sans-serif;
+  color: #f5f7fc;
+  background: #06070d;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.page {
+  width: 210mm; min-height: 297mm;
+  padding: 18mm 16mm 14mm;
+  background:
+    radial-gradient(70% 50% at 80% 0%, rgba(255,111,97,.18) 0%, transparent 60%),
+    radial-gradient(60% 50% at 0% 100%, rgba(96,148,255,.14) 0%, transparent 60%),
+    linear-gradient(180deg, #0a0c14 0%, #06070d 100%);
+}
+
+/* ── Header ────────────────────────────────────────────────────── */
+.hdr {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  padding-bottom: 10mm; border-bottom: 1px solid rgba(255,255,255,.08);
+}
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand-mark {
+  width: 38px; height: 38px; border-radius: 11px;
+  background: linear-gradient(135deg, #ff6f61 0%, #e8432f 100%);
+  display: inline-flex; align-items: center; justify-content: center;
+  font-weight: 800; color: #fff; font-size: 18px; letter-spacing: -.5px;
+  box-shadow: 0 8px 18px -6px rgba(255,111,97,.55);
+}
+.brand-text { line-height: 1; }
+.brand-name {
+  font-family: "Georgia", "Times New Roman", serif;
+  font-size: 21px; font-weight: 700; letter-spacing: -.5px; color: #fff;
+}
+.brand-tag {
+  font-size: 10px; font-weight: 600;
+  color: rgba(255,255,255,.45); letter-spacing: .2em;
+  text-transform: uppercase; margin-top: 4px;
+}
+.hdr-right {
+  text-align: right; font-size: 10.5px; line-height: 1.5;
+  color: rgba(245,247,252,.55);
+}
+.hdr-right strong { color: #fff; font-weight: 700; }
+
+/* ── Hero ──────────────────────────────────────────────────────── */
+.hero { padding: 12mm 0 8mm; }
+.eyebrow {
+  display: inline-block;
+  font-size: 10px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase;
+  color: #ff8a7e; padding: 6px 12px;
+  border-radius: 100px; background: rgba(255,111,97,.1);
+  border: 1px solid rgba(255,111,97,.3);
+}
+.hero h1 {
+  margin-top: 10px;
+  font-family: "Georgia", "Times New Roman", serif;
+  font-size: 32px; font-weight: 700; line-height: 1.1; letter-spacing: -.7px; color: #fff;
+}
+.hero h1 .accent {
+  color: #ff8a7e;
+  background: none;
+}
+.hero p.lede {
+  margin-top: 10px;
+  font-size: 13px; line-height: 1.55; color: rgba(232,236,245,.7); max-width: 165mm;
+}
+
+/* ── Snippet ──────────────────────────────────────────────────── */
+.snippet {
+  margin-top: 4mm; padding: 16px 18px;
+  border-radius: 12px;
+  background: #06080f;
+  border: 1px solid rgba(255,255,255,.1);
+  font-family: ui-monospace, "SF Mono", "Menlo", "Consolas", monospace;
+  font-size: 11px; line-height: 1.55; color: #cfe3ff;
+  overflow: hidden; white-space: pre;
+}
+.snippet .tag { color: #ff8a7e; }
+.snippet .attr { color: #b9aaff; }
+.snippet .val { color: #95e0a8; }
+
+.snippet-cap {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-top: 8px; padding: 0 4px;
+  font-size: 10.5px; color: rgba(232,236,245,.45);
+}
+.snippet-cap strong { color: #ffd9d2; }
+
+/* ── 4 шага ─────────────────────────────────────────────────── */
+.steps {
+  margin-top: 8mm; display: grid;
+  grid-template-columns: 1fr 1fr; gap: 4mm 5mm;
+}
+.step {
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: linear-gradient(160deg, rgba(255,255,255,.04) 0%, rgba(255,255,255,.014) 100%);
+  border: 1px solid rgba(255,255,255,.07);
+}
+.step-num {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 22px; height: 22px; border-radius: 50%;
+  background: linear-gradient(135deg, #ff6f61, #e8432f); color: #fff;
+  font-weight: 800; font-size: 11px;
+}
+.step-title {
+  display: flex; align-items: center; gap: 9px;
+  font-size: 13px; font-weight: 700; color: #fff; letter-spacing: -.2px;
+}
+.step-body {
+  margin-top: 6px; font-size: 11px; line-height: 1.5;
+  color: rgba(232,236,245,.65);
+}
+
+/* ── Customer flow ────────────────────────────────────────────── */
+.flow {
+  margin-top: 8mm; padding: 14px 16px;
+  border-radius: 12px;
+  background: rgba(99, 102, 241, .08);
+  border: 1px solid rgba(150,120,255,.22);
+}
+.flow-title {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 13px; font-weight: 700; letter-spacing: -.1px; color: #e7e3ff;
+}
+.flow-title::before {
+  content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+  background: #b9aaff;
+}
+.flow-row {
+  display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;
+  margin-top: 10px;
+}
+.flow-cell {
+  font-size: 10.5px; line-height: 1.55; color: rgba(232,236,245,.68);
+}
+.flow-cell strong { display: block; color: #fff; font-size: 11.5px; margin-bottom: 3px; }
+.flow-arrow {
+  color: rgba(185,170,255,.65); font-weight: 700;
+  text-align: center; padding-top: 8px;
+}
+
+/* ── Options strip ─────────────────────────────────────────────── */
+.options {
+  margin-top: 8mm;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 4mm;
+}
+.opt {
+  padding: 11px 14px;
+  border-radius: 11px;
+  background: rgba(255,255,255,.03);
+  border: 1px solid rgba(255,255,255,.06);
+}
+.opt-h {
+  font-size: 11px; font-weight: 700; color: #fff; letter-spacing: -.1px; margin-bottom: 5px;
+}
+.opt code {
+  font-family: ui-monospace, "SF Mono", "Menlo", monospace;
+  font-size: 10px; color: #ffd9d2;
+  background: rgba(255,255,255,.06); padding: 1px 5px; border-radius: 4px;
+}
+.opt-b {
+  font-size: 10.5px; line-height: 1.55; color: rgba(232,236,245,.6);
+}
+
+/* ── Footer ────────────────────────────────────────────────────── */
+.footer {
+  position: absolute; left: 16mm; right: 16mm; bottom: 11mm;
+  display: flex; justify-content: space-between; align-items: center;
+  padding-top: 10px; border-top: 1px solid rgba(255,255,255,.07);
+  font-size: 10px; color: rgba(232,236,245,.5);
+}
+.footer .cta {
+  font-size: 11px; font-weight: 700; color: #fff;
+  padding: 6px 14px; border-radius: 100px;
+  background: linear-gradient(135deg, #ff6f61, #e8432f);
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="hdr">
+    <div class="brand">
+      <div class="brand-mark">A</div>
+      <div class="brand-text">
+        <div class="brand-name">ARdesign</div>
+        <div class="brand-tag">Сначала примерь · Потом купи</div>
+      </div>
+    </div>
+    <div class="hdr-right">
+      Для продавцов · одностраничник<br>
+      <strong>ardesign.by/podkljuchenie</strong>
+    </div>
+  </header>
+
+  <section class="hero">
+    <span class="eyebrow">Подключение · 5 минут</span>
+    <h1>Кнопка «Примерить в AR»<br>на вашем сайте — <span class="accent">за 1 строку</span></h1>
+    <p class="lede">
+      Вставьте одну строку HTML в карточку товара. Появится кнопка, по клику покупатель примеряет ваш товар у себя дома: на телефоне — реальная AR-сцена, на компьютере — QR для перехода на смартфон. Без приложений, без вашей разработки.
+    </p>
+
+    <div class="snippet"><span class="tag">&lt;script</span> <span class="attr">src=</span><span class="val">"https://ardesign.by/embed.js"</span> <span class="attr">data-ardesign-product=</span><span class="val">"123"</span><span class="tag">&gt;&lt;/script&gt;</span></div>
+    <div class="snippet-cap">
+      <span>Замените <strong>123</strong> на номер вашего товара — выдадим при подключении.</span>
+      <span>Без сетевых запросов и чтения данных.</span>
+    </div>
+  </section>
+
+  <section class="steps">
+    <div class="step">
+      <div class="step-title"><span class="step-num">1</span> Подключение по заявке</div>
+      <div class="step-body">Подайте заявку на ardesign.by/business — проверим УНП, подпишем договор, выдадим персональный код продавца и список номеров товаров.</div>
+    </div>
+    <div class="step">
+      <div class="step-title"><span class="step-num">2</span> Публикация товаров</div>
+      <div class="step-body">Пришлите 6–12 фото каждого товара или готовые GLB-модели. За сутки публикуем в общем каталоге со ссылкой на ваш магазин.</div>
+    </div>
+    <div class="step">
+      <div class="step-title"><span class="step-num">3</span> Вставка кнопки</div>
+      <div class="step-body">Скопируйте строку выше в HTML карточки товара — кнопка появится рядом. Один скрипт обслуживает любое количество кнопок на странице.</div>
+    </div>
+    <div class="step">
+      <div class="step-title"><span class="step-num">4</span> Заявки и аналитика</div>
+      <div class="step-body">В кабинете видны просмотры, AR-примерки, города, конверсия. Покупку клиент совершает напрямую у вас — мы витрина-примерочная.</div>
+    </div>
+  </section>
+
+  <section class="flow">
+    <div class="flow-title">Что происходит у клиента</div>
+    <div class="flow-row">
+      <div class="flow-cell"><strong>1. На вашем сайте</strong>Видит кнопку «Примерить в AR» в карточке товара. Жмёт.</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-cell"><strong>2. На ardesign.by</strong>Видит ваш товар и большую кнопку «Примерить у себя».</div>
+    </div>
+    <div class="flow-row" style="margin-top:6px">
+      <div class="flow-cell"><strong>3. Телефон</strong>AR-сцена прямо в камере: товар в реальном размере у него дома.</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-cell"><strong>4. Компьютер</strong>QR-код для перехода на смартфон + AI-совет по стилю.</div>
+    </div>
+  </section>
+
+  <section class="options">
+    <div class="opt">
+      <div class="opt-h">Привязать продажи к вам</div>
+      <div class="opt-b">Добавьте <code>data-ardesign-seller="ВАШ-КОД"</code> — все переходы и заявки засчитываются на ваш аккаунт.</div>
+    </div>
+    <div class="opt">
+      <div class="opt-h">Свой текст и цвет</div>
+      <div class="opt-b"><code>data-ardesign-label="…"</code> и <code>data-ardesign-theme="coral/light/dark"</code> — под дизайн вашего сайта.</div>
+    </div>
+    <div class="opt">
+      <div class="opt-h">Своя кнопка (своя вёрстка)</div>
+      <div class="opt-b">Уже есть красивая кнопка? Повесьте <code>data-ardesign-product="ID"</code> на любой элемент — мы добавим только клик.</div>
+    </div>
+    <div class="opt">
+      <div class="opt-h">Безопасно для вашего сайта</div>
+      <div class="opt-b">Скрипт открывает ссылку в новой вкладке. Не читает данные посетителей, не загружает чужие ресурсы, не отправляет аналитику с вашей страницы.</div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div>
+      ООО «АйСоур» · УНП 291943813 · г. Брест · <strong style="color:#fff">admin@ardesign.by</strong> · t.me/Design_AR_bot
+    </div>
+    <div class="cta">ardesign.by/business</div>
+  </footer>
+
+</div>
+</body>
+</html>
