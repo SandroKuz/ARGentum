@@ -6,6 +6,7 @@ import { writeFile, mkdir, readFile } from "fs/promises";
 import { existsSync } from "fs";
 import path from "path";
 import type { RouteDeps, AuthRequest } from "./_types.js";
+import { slugifyAscii } from "../lib/slug.js";
 import { validate, schemas } from "../lib/validate.js";
 import { catalogCache } from "../lib/cache.js";
 import { VALID_CATEGORIES } from "../src/lib/categories.js";
@@ -527,8 +528,8 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
     if (isGlb && !isValidGlb(file.buffer))  return res.status(400).json({ error: "Файл не является валидным .glb (неверный заголовок)" });
     if (isGltf && !isValidGltf(file.buffer)) return res.status(400).json({ error: "Файл не является валидным .gltf (JSON ошибка)" });
 
-    // Slug имени + случайный суффикс — избегаем коллизий
-    const slug = name.toLowerCase().replace(/[^a-z0-9а-я]+/gi, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "model";
+    // Slug — только ASCII (Scene Viewer не открывает GLB с кириллицей в URL).
+    const slug = slugifyAscii(name);
     const suffix = randomUUID().split("-")[0];
     const ext = isGlb ? "glb" : "gltf";
     const filename = `${slug}-${suffix}.${ext}`;

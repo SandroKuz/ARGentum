@@ -426,7 +426,7 @@ export function HomePage() {
         <div className="hx-hero-grain" aria-hidden />
 
         <nav className="hx-nav">
-          <Link to="/" className="hx-nav-logo"><Logo size={28} withText dark layout="horizontal" /></Link>
+          <Link to="/" className="hx-nav-logo"><Logo size={38} withText dark layout="horizontal" /></Link>
 
           {/* Desktop-only menu (≥960px). Mobile сохраняет app-like flow:
               avatar-chip справа + bottom-nav. Adaptive нужен потому что
@@ -531,15 +531,11 @@ export function HomePage() {
 
       {/* BEFORE / AFTER strip removed (founder field-test: "не смотрится"). */}
 
-      {/* ═══════════════ CATEGORIES ═══════════════ */}
+      {/* ═══════════════ CATEGORIES ═══════════════
+          Header «Что примеряем?» убран по фидбеку (founder: «бесполезно,
+          визуально незаметно»). Карусель сама по себе — IS the section.
+          Подсказка «листай вправо» переехала в CatalogPage (после входа). */}
       <section className="hx-cats hx-cats--carousel" id="catalog">
-        <header className="hx-sec-head hx-sec-head--centered">
-          <h2 className="hx-sec-title">Что примеряем?</h2>
-          <p className="hx-sec-sub">Листай, выбирай — и сразу к примерке у тебя дома</p>
-        </header>
-        {/* TOONHUB-grade 3D carousel: centre item + 2 close siblings + 1 back
-            item, all transitioning over 650ms. Real Unsplash photos per
-            category. Tap centre or arrows → open category. Swipe on touch. */}
         <CategoryCarousel />
       </section>
 
