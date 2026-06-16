@@ -2213,9 +2213,9 @@ h1, h2, h3, h4, h5 {
    ════════════════════════════════════════════════════════════════════════ */
 .dash-page--luxe {
   background:
-    radial-gradient(60% 80% at 50% -20%, rgba(255,111,97,.10) 0%, transparent 65%),
-    radial-gradient(40% 50% at 110% 30%, rgba(99,102,241,.06) 0%, transparent 60%),
-    #06080f;
+    radial-gradient(60% 80% at 50% -20%, rgba(255,111,97,.13) 0%, transparent 65%),
+    radial-gradient(40% 50% at 110% 30%, rgba(99,102,241,.08) 0%, transparent 60%),
+    #0f1320;
   color: #e8ecf5;
   position: relative;
 }
@@ -2232,10 +2232,10 @@ h1, h2, h3, h4, h5 {
 
 /* Topbar — glass strip с brand-logo и пиллой профиля */
 .dash-page--luxe .dash-topbar {
-  background: rgba(11, 13, 22, .72);
+  background: rgba(15, 19, 32, .82);
   backdrop-filter: blur(20px) saturate(1.4);
   -webkit-backdrop-filter: blur(20px) saturate(1.4);
-  border-bottom: 1px solid rgba(255,255,255,.06);
+  border-bottom: 1px solid rgba(255,255,255,.09);
   padding: max(16px, env(safe-area-inset-top)) 22px 14px;
 }
 .dash-page--luxe .dash-topbar-brand {
@@ -2267,12 +2267,34 @@ h1, h2, h3, h4, h5 {
 /* Body — затенённый container на dark grid */
 .dash-page--luxe .dash-body-v2 {
   background: transparent;
-  padding: 32px 22px max(48px, env(safe-area-inset-bottom));
+  padding: 36px 24px max(56px, env(safe-area-inset-bottom));
   gap: 28px;
+  max-width: 1240px;
+  margin: 0 auto;
+  width: 100%;
+}
+@media (min-width: 960px) {
+  .dash-page--luxe .dash-body-v2 {
+    padding: 44px 40px max(64px, env(safe-area-inset-bottom));
+  }
+}
+@media (min-width: 1280px) {
+  .dash-page--luxe .dash-body-v2 {
+    padding: 48px 48px max(64px, env(safe-area-inset-bottom));
+  }
 }
 
 /* Hello hero — display-grade */
-.dash-page--luxe .dash-hello { align-items: flex-end; margin-bottom: 8px; }
+.dash-page--luxe .dash-hello {
+  align-items: center;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+.dash-hello-left { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
+.dash-hello-actions {
+  display: flex; align-items: center; gap: 10px; flex-shrink: 0; flex-wrap: wrap;
+}
 .dash-page--luxe .dash-hello-title {
   font-family: var(--font-display);
   font-size: clamp(30px, 6vw, 44px);
@@ -2282,72 +2304,126 @@ h1, h2, h3, h4, h5 {
   color: #fff;
   text-transform: capitalize;
 }
-.dash-page--luxe .dash-hello-sub { color: rgba(232,236,245,.62); font-size: 14px; }
+.dash-page--luxe .dash-hello-sub { color: rgba(232,236,245,.62); font-size: 15px; }
 .dash-page--luxe .dash-hello-cta {
   color: #ff8a7e; font-weight: 600;
-  padding: 6px 12px; border-radius: 100px;
-  background: rgba(255,111,97,.12); border: 1px solid rgba(255,111,97,.22);
-  transition: background .18s, border-color .18s, transform .18s;
+  padding: 4px 8px; border-radius: 100px;
+  background: rgba(255,111,97,.10); border: 1px solid rgba(255,111,97,.18);
+  transition: background .18s, border-color .18s;
 }
 .dash-page--luxe .dash-hello-cta:hover {
-  text-decoration: none; background: rgba(255,111,97,.2); border-color: rgba(255,111,97,.4);
-  transform: translateY(-1px);
+  text-decoration: none; background: rgba(255,111,97,.18); border-color: rgba(255,111,97,.35);
 }
 
-/* KPI cards — glass dark */
+/* Hello action buttons */
+.dash-hello-btn-primary {
+  display: inline-flex; align-items: center; gap: 7px;
+  height: 40px; padding: 0 18px;
+  background: linear-gradient(180deg, #ff8a7e 0%, #ff6f61 100%);
+  color: #fff; font-size: 14px; font-weight: 600; letter-spacing: -.01em;
+  border-radius: 10px; text-decoration: none;
+  box-shadow: 0 4px 16px -4px rgba(232,67,47,.45);
+  transition: transform .15s, box-shadow .15s;
+  white-space: nowrap;
+}
+.dash-hello-btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px -4px rgba(232,67,47,.55);
+}
+.dash-hello-btn-primary:active { transform: translateY(0); }
+
+.dash-hello-btn-secondary {
+  display: inline-flex; align-items: center; gap: 7px;
+  height: 40px; padding: 0 18px;
+  background: rgba(255,255,255,.07);
+  color: rgba(232,236,245,.88);
+  font-size: 14px; font-weight: 600; letter-spacing: -.01em;
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 10px; text-decoration: none;
+  transition: background .15s, border-color .15s, color .15s;
+  white-space: nowrap;
+}
+.dash-hello-btn-secondary:hover {
+  background: rgba(255,255,255,.12);
+  border-color: rgba(255,255,255,.22);
+  color: #fff;
+}
+
+/* KPI cards — glass dark, clearly elevated from page bg */
 .dash-page--luxe .dash-kpi {
-  background: linear-gradient(160deg, rgba(255,255,255,.05) 0%, rgba(255,255,255,.018) 100%);
-  border: 1px solid rgba(255,255,255,.08);
+  background: linear-gradient(160deg, rgba(255,255,255,.085) 0%, rgba(255,255,255,.04) 100%);
+  border: 1px solid rgba(255,255,255,.12);
   border-radius: 16px;
-  padding: 18px 18px 16px;
-  min-height: 108px;
+  padding: 20px 22px 18px;
+  min-height: 116px;
   position: relative; overflow: hidden;
   transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease;
+  box-shadow: 0 1px 0 rgba(255,255,255,.04) inset;
 }
 .dash-page--luxe .dash-kpi::before {
   content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-  background: radial-gradient(120% 80% at 20% 0%, rgba(255,111,97,.10) 0%, transparent 60%);
+  background: radial-gradient(120% 80% at 20% 0%, rgba(255,111,97,.12) 0%, transparent 60%);
   opacity: 0; transition: opacity .3s ease;
 }
 .dash-page--luxe .dash-kpi:hover {
   transform: translateY(-2px);
-  border-color: rgba(255,111,97,.28);
-  box-shadow: 0 18px 44px -16px rgba(0,0,0,.5);
+  border-color: rgba(255,111,97,.32);
+  box-shadow: 0 18px 44px -16px rgba(0,0,0,.55);
 }
 .dash-page--luxe .dash-kpi:hover::before { opacity: 1; }
 .dash-page--luxe .dash-kpi-label {
-  font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .14em;
-  color: rgba(232,236,245,.78);
+  font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .10em;
+  color: rgba(232,236,245,.82);
   text-shadow: 0 1px 2px rgba(0,0,0,.4);
 }
 .dash-page--luxe .dash-kpi-value {
   font-family: var(--font-serif);
   font-feature-settings: "tnum" 1, "lnum" 1, "ss01" 1;
   font-variant-numeric: tabular-nums;
-  font-size: 36px; font-weight: 700; letter-spacing: -.025em;
+  font-size: 38px; font-weight: 700; letter-spacing: -.025em;
   color: #fff; line-height: 1;
 }
-.dash-page--luxe .dash-kpi-delta { font-size: 12px; font-weight: 600; }
+.dash-page--luxe .dash-kpi-delta { font-size: 13px; font-weight: 600; }
 .dash-page--luxe .dash-kpi-delta-pos { color: #4ade80; }
 .dash-page--luxe .dash-kpi-delta-neg { color: #ff8a7e; }
-.dash-page--luxe .dash-kpi-delta-muted { color: rgba(232,236,245,.45); }
-.dash-page--luxe .dash-kpi-delta-period { color: rgba(232,236,245,.4); margin-left: 2px; }
+.dash-page--luxe .dash-kpi-delta-muted { color: rgba(232,236,245,.50); font-size: 13px; }
+.dash-page--luxe .dash-kpi-delta-period { color: rgba(232,236,245,.45); margin-left: 2px; }
+
+/* KPI grid — 3 cols on desktop (we only show 3 KPIs) */
+@media (min-width: 960px) {
+  .dash-page--luxe .dash-kpi-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+}
 
 /* Cards (trending / forecast / activity) */
 .dash-page--luxe .dash-card {
-  background: linear-gradient(160deg, rgba(255,255,255,.04) 0%, rgba(255,255,255,.014) 100%);
-  border: 1px solid rgba(255,255,255,.08);
+  background: linear-gradient(160deg, rgba(255,255,255,.07) 0%, rgba(255,255,255,.03) 100%);
+  border: 1px solid rgba(255,255,255,.11);
   border-radius: 18px;
+  box-shadow: 0 1px 0 rgba(255,255,255,.04) inset;
 }
-.dash-page--luxe .dash-card-title,
-.dash-page--luxe .dash-card-title-sm { color: #fff; font-family: var(--font-heading); }
+.dash-page--luxe .dash-card-title {
+  color: #fff; font-family: var(--font-heading);
+  font-size: 20px; font-weight: 700; letter-spacing: -.015em;
+}
+.dash-page--luxe .dash-card-title-sm {
+  color: #fff; font-family: var(--font-heading);
+  font-size: 18px; font-weight: 600; letter-spacing: -.01em;
+}
 .dash-page--luxe .dash-card-eyebrow {
-  color: rgba(232,236,245,.42); text-transform: uppercase; letter-spacing: .14em;
-  font-size: 11px; font-weight: 600;
+  color: rgba(232,236,245,.48); text-transform: uppercase; letter-spacing: .12em;
+  font-size: 12px; font-weight: 600;
 }
-.dash-page--luxe .dash-card-sub { color: rgba(232,236,245,.55); }
-.dash-page--luxe .dash-card-link { color: #ff8a7e; }
+.dash-page--luxe .dash-card-sub { color: rgba(232,236,245,.62); font-size: 14px; line-height: 1.5; }
+.dash-page--luxe .dash-card-link { color: #ff8a7e; font-size: 13px; }
 .dash-page--luxe .dash-card-link:hover { color: #fff; }
+.dash-page--luxe .dash-card-head {
+  padding: 16px 20px;
+  border-bottom-color: rgba(255,255,255,.08);
+}
+.dash-page--luxe .dash-card-pad { padding: 20px 22px 18px; }
 
 /* Trending rows + activity rows — dark hover */
 .dash-page--luxe .dash-trending-row,
@@ -2365,7 +2441,34 @@ h1, h2, h3, h4, h5 {
 .dash-page--luxe .dash-growth-flat { background: rgba(255,255,255,.08); color: rgba(232,236,245,.55); }
 
 /* Sparkline более яркая на тёмном */
-.dash-page--luxe .dash-spark { opacity: .85; }
+.dash-page--luxe .dash-spark { opacity: .9; }
+
+/* Copy button in luxe */
+.dash-page--luxe .dash-copy-btn {
+  background: rgba(255,255,255,.08);
+  border-color: rgba(255,255,255,.14);
+  color: rgba(232,236,245,.88);
+  font-size: 13px; height: 34px; padding: 0 12px;
+}
+.dash-page--luxe .dash-copy-btn:hover {
+  background: rgba(255,255,255,.14);
+  border-color: rgba(255,255,255,.22);
+  color: #fff;
+}
+.dash-page--luxe .dash-copy-btn-ok {
+  background: rgba(74,222,128,.18);
+  border-color: rgba(74,222,128,.35);
+  color: #4ade80;
+}
+.dash-page--luxe .dash-copy-btn-ok:hover {
+  background: rgba(74,222,128,.25);
+}
+
+/* Trend badges in luxe */
+.dash-page--luxe .dash-trend-badge { font-size: 13px; padding: 4px 10px; }
+.dash-page--luxe .dash-trend-up { background: rgba(74,222,128,.16); color: #4ade80; }
+.dash-page--luxe .dash-trend-down { background: rgba(255,138,126,.16); color: #ff8a7e; }
+.dash-page--luxe .dash-trend-flat { background: rgba(255,255,255,.08); color: rgba(232,236,245,.55); }
 
 /* Разделы list — оверрайды для dark-luxe (баг: label использовал var(--text),
    тёмный на тёмном фоне → текст невидим). Premium-row с coral chevron-shift. */
@@ -2380,25 +2483,41 @@ h1, h2, h3, h4, h5 {
 }
 .dash-page--luxe .dash-actionlist-label {
   font-family: var(--font-heading);
-  font-size: 15px; font-weight: 600; color: #f5f7fc; letter-spacing: -.01em;
+  font-size: 16px; font-weight: 600; color: #f5f7fc; letter-spacing: -.01em;
 }
 .dash-page--luxe .dash-actionlist-sub {
-  font-size: 12.5px; color: rgba(232,236,245,.55);
+  font-size: 13px; color: rgba(232,236,245,.58);
 }
 .dash-page--luxe .dash-actionlist-arrow {
-  color: rgba(232,236,245,.4); transition: transform .2s ease, color .2s ease;
+  color: rgba(232,236,245,.45); transition: transform .2s ease, color .2s ease;
 }
 .dash-page--luxe .dash-actionlist-row:hover .dash-actionlist-arrow {
   transform: translateX(3px); color: #ff8a7e;
 }
 
+/* List rows in luxe */
+.dash-page--luxe .dash-list-row {
+  border-top-color: rgba(255,255,255,.07);
+  color: #e8ecf5;
+  padding: 14px 20px;
+}
+.dash-page--luxe .dash-list-row:hover { background: rgba(255,255,255,.04); }
+.dash-page--luxe .dash-list-name { color: #f0f3fa; font-size: 15px; }
+.dash-page--luxe .dash-list-meta { color: rgba(232,236,245,.58); font-size: 13px; }
+.dash-page--luxe .dash-list-rank { color: rgba(232,236,245,.38); font-size: 12px; }
+.dash-page--luxe .dash-list-arrow { color: rgba(232,236,245,.35); }
+.dash-page--luxe .dash-list-thumb { border-radius: 10px; }
+
 
 /* ── Two-column split ────────────────────────────────────────── */
 .dash-split {
-  display: grid; grid-template-columns: 1fr; gap: 12px;
+  display: grid; grid-template-columns: 1fr; gap: 16px;
 }
 @media (min-width: 900px) {
-  .dash-split { grid-template-columns: 1.1fr 1fr; gap: 14px; }
+  .dash-split { grid-template-columns: 1fr 1fr; gap: 20px; }
+}
+@media (min-width: 1200px) {
+  .dash-split { grid-template-columns: 1.05fr 1fr; gap: 24px; }
 }
 
 /* ── Card primitive ──────────────────────────────────────────── */
@@ -2507,12 +2626,12 @@ h1, h2, h3, h4, h5 {
 }
 .dash-list-text { flex: 1; min-width: 0; }
 .dash-list-name {
-  font-size: 13px; font-weight: 600; color: var(--text); margin: 0;
+  font-size: 14px; font-weight: 600; color: var(--text); margin: 0;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   letter-spacing: -.005em;
 }
 .dash-list-meta {
-  font-size: 12px; color: var(--text-2); margin: 2px 0 0;
+  font-size: 13px; color: var(--text-2); margin: 2px 0 0;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .dash-list-meta-mono {
@@ -7628,6 +7747,34 @@ h1, h2, h3, h4, h5 {
   text-align: center; font-size: 12px; color: rgba(245,247,252,.32); letter-spacing: .2px;
 }
 
+/* Смена цвета на странице товара (#9) — круглые swatch'и под названием. */
+.ph-colors { display: flex; justify-content: center; flex-wrap: wrap; gap: 9px; margin: 2px 0 4px; }
+.ph-color-chip {
+  width: 36px; height: 36px; border-radius: 50%;
+  border: 2px solid rgba(255,255,255,.2); cursor: pointer; padding: 0;
+  box-shadow: 0 4px 12px -4px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.15);
+  transition: transform .16s cubic-bezier(.2,.8,.2,1), border-color .16s, box-shadow .16s;
+}
+.ph-color-chip:hover { transform: translateY(-2px) scale(1.06); }
+.ph-color-chip:active { transform: scale(.94); }
+.ph-color-chip--on {
+  border-color: #ff6f61;
+  box-shadow: 0 0 0 2px rgba(255,111,97,.4), 0 6px 16px -4px rgba(255,111,97,.5);
+}
+.ph-color-chip--reset {
+  display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(255,255,255,.08); color: rgba(245,247,252,.8);
+}
+.ph-color-chip--reset.ph-color-chip--on { color: #ff8a7e; }
+
+/* Tint-слой поверх превью — мягкая подсветка выбранного цвета. */
+.ph-photo-tint {
+  position: absolute; inset: 0; z-index: 1;
+  mix-blend-mode: color; opacity: .5;
+  pointer-events: none;
+  transition: opacity .25s, background .25s;
+}
+
 /* AI-дизайнер — доступен на странице товара БЕЗ входа в AR (Scene Viewer на
    Xiaomi не открывает пост-AR панель). Glass-pill в одном ряду с «В комнату». */
 .ph-ai-btn {
@@ -8642,15 +8789,36 @@ img.cx-compare-thumb { background: #eef0f4; }
   position: absolute;
   top: 22px; left: 22px;
   z-index: 60;
-  font-size: 11px;
-  font-weight: 600;
-  color: rgba(255,255,255,.9);
-  letter-spacing: .22em;
+  font-size: 13px;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: .16em;
   text-transform: uppercase;
   margin: 0;
+  text-shadow: 0 2px 10px rgba(0,0,0,.4);
 }
 @media (min-width: 640px) {
-  .cc-brand { top: 28px; left: 36px; font-size: 12px; }
+  .cc-brand { top: 28px; left: 36px; font-size: 15px; }
+}
+
+/* Swipe-подсказка «листай вправо» — пульсирует, стрелка уезжает вправо. */
+.cc-swipe-hint {
+  position: absolute; z-index: 60;
+  bottom: 24px; right: 22px;
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 9px 14px 9px 12px; border-radius: 100px;
+  background: rgba(0,0,0,.42);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255,255,255,.18);
+  color: #fff; font-size: 13px; font-weight: 700; letter-spacing: .01em;
+  pointer-events: none;
+  animation: cc-swipe-nudge 1.7s ease-in-out infinite;
+}
+.cc-swipe-hint svg { animation: cc-swipe-arrow 1.7s ease-in-out infinite; }
+@keyframes cc-swipe-nudge { 0%,100% { opacity: .85; } 50% { opacity: 1; } }
+@keyframes cc-swipe-arrow { 0%,100% { transform: translateX(0); } 50% { transform: translateX(5px); } }
+@media (prefers-reduced-motion: reduce) {
+  .cc-swipe-hint, .cc-swipe-hint svg { animation: none; }
 }
 
 /* Quest progress ring — top-right of the carousel stage. */
@@ -10234,13 +10402,14 @@ img.cx-compare-thumb { background: #eef0f4; }
    дело в цене/описании/доставке». Контраст под dark-luxe фон проверен.
    ════════════════════════════════════════════════════════════════════════ */
 .dash-funnel {
-  background: linear-gradient(160deg, rgba(255,255,255,.04) 0%, rgba(255,255,255,.014) 100%);
-  border: 1px solid rgba(255,255,255,.08);
-  border-radius: 18px; padding: 20px;
+  background: linear-gradient(160deg, rgba(255,255,255,.07) 0%, rgba(255,255,255,.03) 100%);
+  border: 1px solid rgba(255,255,255,.11);
+  border-radius: 18px; padding: 22px 24px;
+  box-shadow: 0 1px 0 rgba(255,255,255,.04) inset;
 }
 .dash-funnel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 .dash-page--luxe .dash-funnel-head .dash-card-title-sm { color: #fff; font-family: var(--font-heading); }
-.dash-funnel-sub { font-size: 11.5px; color: rgba(232,236,245,.45); white-space: nowrap; }
+.dash-funnel-sub { font-size: 13px; color: rgba(232,236,245,.50); white-space: nowrap; }
 .dash-funnel-bars { display: flex; flex-direction: column; gap: 12px; margin-bottom: 18px; }
 .dash-funnel-row { display: flex; flex-direction: column; gap: 5px; }
 .dash-funnel-bar-track {
@@ -10257,15 +10426,15 @@ img.cx-compare-thumb { background: #eef0f4; }
   font-family: var(--font-serif); font-variant-numeric: tabular-nums;
   font-size: 18px; font-weight: 700; color: #fff; letter-spacing: -.01em;
 }
-.dash-funnel-label { font-size: 12.5px; color: rgba(232,236,245,.6); }
+.dash-funnel-label { font-size: 14px; color: rgba(232,236,245,.68); }
 
 /* Диагностический блок — главная ценность (удержание продавца) */
 .dash-funnel-diag {
   border-radius: 14px; padding: 14px 16px;
   border: 1px solid transparent;
 }
-.dash-funnel-diag-title { font-family: var(--font-heading); font-weight: 700; font-size: 14px; margin: 0 0 5px; line-height: 1.3; }
-.dash-funnel-diag-body { font-size: 13px; line-height: 1.5; margin: 0; color: rgba(232,236,245,.72); }
+.dash-funnel-diag-title { font-family: var(--font-heading); font-weight: 700; font-size: 15px; margin: 0 0 6px; line-height: 1.35; }
+.dash-funnel-diag-body { font-size: 14px; line-height: 1.55; margin: 0; color: rgba(232,236,245,.75); }
 .dash-funnel-diag--info { background: rgba(59,130,246,.10); border-color: rgba(59,130,246,.25); }
 .dash-funnel-diag--info .dash-funnel-diag-title { color: #93c5fd; }
 .dash-funnel-diag--good { background: rgba(74,222,128,.10); border-color: rgba(74,222,128,.25); }
@@ -11636,6 +11805,103 @@ img.cx-compare-thumb { background: #eef0f4; }
 .add-page:not(.add-page--luxe) .add-mode-tabs { background: rgba(0,0,0,.04); border-color: rgba(0,0,0,.08); }
 .add-page:not(.add-page--luxe) .add-mode-tab { color: rgba(0,0,0,.55); }
 .add-page:not(.add-page--luxe) .add-mode-tab:hover { color: #1d1d1f; }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   PAYWALL — стили pw-* потерялись при rebase (текст висел на размытой сцене,
+   нечитаемо — фидбек со скриншота). Восстанавливаем как премиум-карточку.
+   ═══════════════════════════════════════════════════════════════════════ */
+.pw-overlay {
+  position: fixed; inset: 0; z-index: 1000;
+  display: flex; align-items: flex-end; justify-content: center;
+  padding: 0;
+  background: rgba(4,5,11,.72);
+  backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  animation: pw-fade .25s ease both;
+}
+@keyframes pw-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (min-width: 640px) { .pw-overlay { align-items: center; padding: 24px; } }
+
+.pw-modal {
+  position: relative;
+  width: 100%; max-width: 560px;
+  max-height: 92dvh; overflow-y: auto;
+  padding: 28px clamp(18px, 5vw, 32px) max(24px, env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, #161a2a 0%, #0d1018 100%);
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 26px 26px 0 0;
+  box-shadow: 0 -20px 60px -12px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.08);
+  animation: pw-rise .35s cubic-bezier(.2,.8,.2,1) both;
+  color: #f5f7fc;
+}
+@keyframes pw-rise { from { transform: translateY(40px); opacity: .4; } to { transform: translateY(0); opacity: 1; } }
+@media (min-width: 640px) { .pw-modal { border-radius: 26px; } }
+
+.pw-close {
+  position: absolute; top: 16px; right: 16px;
+  width: 36px; height: 36px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(255,255,255,.08); border: none; color: #f5f7fc; cursor: pointer;
+  transition: background .15s;
+}
+.pw-close:hover { background: rgba(255,255,255,.16); }
+
+.pw-head { text-align: center; padding: 4px 0 22px; }
+.pw-eyebrow {
+  font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .12em;
+  color: #ff8a7e;
+}
+.pw-title {
+  margin: 8px 0 6px;
+  font-family: var(--font-heading);
+  font-size: clamp(24px, 6vw, 30px); font-weight: 800; letter-spacing: -.02em; color: #fff;
+}
+.pw-sub { font-size: 14.5px; line-height: 1.5; color: rgba(245,247,252,.72); max-width: 420px; margin: 0 auto; }
+
+.pw-tiers { display: flex; flex-direction: column; gap: 12px; }
+@media (min-width: 560px) { .pw-tiers { display: grid; grid-template-columns: 1fr 1fr; } .pw-tier--pro { grid-column: 1 / -1; } }
+
+.pw-tier {
+  position: relative;
+  padding: 18px; border-radius: 18px;
+  background: rgba(255,255,255,.05);
+  border: 1px solid rgba(255,255,255,.1);
+}
+.pw-tier--free { opacity: .72; }
+.pw-tier--pro {
+  background: linear-gradient(160deg, rgba(255,111,97,.16) 0%, rgba(255,111,97,.04) 100%);
+  border-color: rgba(255,111,97,.4);
+}
+.pw-tier-name { font-size: 14px; font-weight: 700; color: rgba(245,247,252,.8); }
+.pw-tier-price { margin: 6px 0 2px; font-family: var(--font-heading); font-size: 30px; font-weight: 800; color: #fff; letter-spacing: -.02em; }
+.pw-tier-unit { font-size: 14px; font-weight: 600; color: rgba(245,247,252,.55); letter-spacing: 0; }
+.pw-tier-note { font-size: 13px; color: rgba(245,247,252,.6); line-height: 1.4; }
+.pw-tier-cta {
+  margin-top: 14px; width: 100%; height: 46px; border-radius: 12px; cursor: pointer;
+  font-size: 15px; font-weight: 700;
+  background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.16); color: #fff;
+  transition: background .15s, transform .15s;
+}
+.pw-tier-cta:hover { background: rgba(255,255,255,.16); }
+.pw-tier-cta:active { transform: scale(.98); }
+.pw-tier-cta:disabled { opacity: .55; cursor: default; }
+.pw-tier-cta--primary {
+  background: linear-gradient(135deg, #ff6f61 0%, #e8432f 100%);
+  border-color: transparent;
+  box-shadow: 0 10px 26px -8px rgba(255,111,97,.6), inset 0 1px 0 rgba(255,255,255,.2);
+}
+.pw-tier-cta--primary:hover { filter: brightness(1.05); background: linear-gradient(135deg, #ff6f61 0%, #e8432f 100%); }
+
+.pw-badge {
+  position: absolute; top: -9px; left: 18px;
+  padding: 4px 11px; border-radius: 100px;
+  font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase;
+  background: rgba(255,255,255,.14); color: #fff; border: 1px solid rgba(255,255,255,.2);
+}
+.pw-badge--pro { background: linear-gradient(135deg, #ff6f61, #e8432f); border-color: transparent; box-shadow: 0 6px 16px -6px rgba(255,111,97,.6); }
+
+.pw-foot { margin-top: 18px; text-align: center; font-size: 13px; line-height: 1.5; color: rgba(245,247,252,.5); }
+.pw-foot a { color: #ff8a7e; text-decoration: none; }
+.pw-foot a:hover { text-decoration: underline; }
 
 /* ═══════════════════════════════════════════════════════════════════════
    ГЛОБАЛЬНАЯ ЧИТАЕМОСТЬ (master-prompt: «маленькие шрифты буквы значки в

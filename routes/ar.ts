@@ -76,7 +76,9 @@ export function arRouter({ db, stmts, optionalAuth, authenticate, parseId, count
   // GET /api/quota
   router.get("/quota", optionalAuth, (req: AuthRequest, res) => {
     const user = req.user;
-    if (user?.plan === "pro") {
+    // Pro-план ИЛИ персонал (admin/seller) — безлимит. Продавцу и админу
+    // нелепо считать «бесплатные примерки» собственного каталога.
+    if (user?.plan === "pro" || user?.role === "admin" || user?.role === "seller") {
       return res.json({ plan: "pro", used: 0, limit: null, remaining: null });
     }
     const used = countArViews(user ?? null, req.sessionId!);
@@ -131,7 +133,8 @@ export function arRouter({ db, stmts, optionalAuth, authenticate, parseId, count
     if (!stmts.checkProductActive.get(modelId)) return res.status(404).json({ error: "Product not found" });
 
     const user = req.user;
-    if (user?.plan === "pro") {
+    // Безлимит для pro-плана и персонала (admin/seller).
+    if (user?.plan === "pro" || user?.role === "admin" || user?.role === "seller") {
       stmts.insertArView.run(req.sessionId, user.id, modelId);
       return res.json({ allowed: true, plan: "pro" });
     }

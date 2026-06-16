@@ -96,8 +96,8 @@ export function CategoryCarousel() {
       {/* Ghost display text behind the figures. */}
       <div className="cc-ghost" aria-hidden>ПРИМЕРЬ</div>
 
-      {/* Brand mark, top-left. */}
-      <p className="cc-brand">КАТАЛОГ</p>
+      {/* Eyebrow, top-left. */}
+      <p className="cc-brand">ВЫБЕРИ СВОЙ ДИЗАЙН</p>
 
       {/* Quest progress ring — показывается ТОЛЬКО когда уже есть прогресс.
           Founder field-test: 0/6 для новичка демотивирует. Пустое кольцо =
@@ -158,6 +158,17 @@ export function CategoryCarousel() {
           </button>
         </div>
       </div>
+
+      {/* Swipe-подсказка — «листай вправо». Показывается на мобайле, пока
+          пользователь не пролистал ни разу (intuitive affordance). */}
+      {isMobile && active === 0 && (
+        <div className="cc-swipe-hint" aria-hidden>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M5 12h14M13 5l7 7-7 7" />
+          </svg>
+          <span>листай вправо</span>
+        </div>
+      )}
 
       {/* Bottom-right: discover/CTA link. */}
       <Link to={`/doors/${cur.slug}`} className="cc-discover">

@@ -62,15 +62,29 @@ function sellerName(slug: string) {
    immediately taps "Примерить у себя", which fires the AR intent. The
    <model-viewer> stays in DOM (hidden) so the 43-build AR saga (mounted-since-
    load + bypass intent) is preserved. */
+// Палитра для смены цвета на странице товара (до входа в AR). Цвет
+// переносится в AR через selectedHex → useModelTint, и подкрашивает превью.
+const PREVIEW_COLORS: { id: string; label: string; hex: string }[] = [
+  { id: "natural", label: "Натуральный", hex: "#c9a97a" },
+  { id: "walnut",  label: "Орех",        hex: "#7b4f2e" },
+  { id: "wenge",   label: "Венге",       hex: "#3b2314" },
+  { id: "oak",     label: "Дуб",         hex: "#d4a96a" },
+  { id: "white",   label: "Белый",       hex: "#f0efea" },
+  { id: "grey",    label: "Графит",      hex: "#4a4a4a" },
+];
+
 function PhotoHero({
   product, backUrl, onTryAR, similar,
   aiState, aiRec, onAiDesigner, onAiReset,
+  colorHex, onColor,
 }: {
   product: Product; backUrl: string; onTryAR: () => void; similar: Product[];
   aiState: "idle" | "thinking" | "done";
   aiRec: AiRecommendation | null;
   onAiDesigner: () => void;
   onAiReset: () => void;
+  colorHex: string | null;
+  onColor: (hex: string | null) => void;
 }) {
   const photo = product.thumbnail_url || artForCategory(product.category).hero;
   const [shared, setShared] = useState(false);
@@ -118,9 +132,39 @@ function PhotoHero({
           className="ph-photo"
           onError={(e) => { e.currentTarget.style.visibility = "hidden"; }}
         />
+        {/* Tint-слой — примерная подсветка выбранного цвета на превью.
+            Точный цвет покупатель увидит в AR (selectedHex → useModelTint). */}
+        {colorHex && <div className="ph-photo-tint" style={{ background: colorHex }} aria-hidden />}
       </div>
       <div className="ph-info">
         <h1 className="ph-name">{product.name}</h1>
+
+        {/* Смена цвета — доступна сразу, без входа в AR. */}
+        <div className="ph-colors" role="group" aria-label="Цвет">
+          <button
+            type="button"
+            className={`ph-color-chip ph-color-chip--reset ${colorHex === null ? "ph-color-chip--on" : ""}`}
+            onClick={() => onColor(null)}
+            title="Оригинал"
+            aria-label="Оригинальный цвет"
+            aria-pressed={colorHex === null}
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></svg>
+          </button>
+          {PREVIEW_COLORS.map(c => (
+            <button
+              key={c.id}
+              type="button"
+              className={`ph-color-chip ${colorHex === c.hex ? "ph-color-chip--on" : ""}`}
+              style={{ background: c.hex }}
+              onClick={() => onColor(c.hex)}
+              title={c.label}
+              aria-label={c.label}
+              aria-pressed={colorHex === c.hex}
+            />
+          ))}
+        </div>
+
         <button className="ph-cta-primary" onClick={onTryAR}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" />
@@ -425,6 +469,8 @@ export function ModelPage() {
           aiRec={aiRec}
           onAiDesigner={() => handleAiDesigner(product.name, product.category)}
           onAiReset={() => setAiState("idle")}
+          colorHex={selectedHex}
+          onColor={setSelectedHex}
         />
       )}
 
