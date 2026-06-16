@@ -112,6 +112,13 @@ export const schemas = {
     current_color: z.string().max(50).optional(),
   }),
 
+  // Nano Banana — фотореалистичная перекраска товара (Gemini image gen)
+  aiRecolor: z.object({
+    product_id: z.coerce.number().int().positive(),
+    color:      nonEmpty(60),               // ярлык цвета/материала, напр. «Орех», «Бархат изумруд»
+    material:   z.string().max(60).optional(),
+  }),
+
   presign: z.object({
     filename:     nonEmpty(255).refine(
       (n: string) => /\.(glb|gltf|jpg|jpeg|png|webp)$/i.test(n),

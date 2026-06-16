@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useParams, useSearchParams, useNavigate, Link } from "react-router-dom";
-import { getProduct, getSimilarProducts, getProductColors, type ProductColorRow } from "../lib/api";
+import { getProduct, getSimilarProducts, getProductColors, recolorProduct, isApiError, type ProductColorRow } from "../lib/api";
+import { toast } from "../hooks/useToast";
 import { metrica } from "../lib/metrica";
 import { useLocale } from "../hooks/useLocale";
 import { useArSession } from "../hooks/useArSession";
@@ -88,6 +89,34 @@ function PhotoHero({
 }) {
   const photo = product.thumbnail_url || artForCategory(product.category).hero;
   const [shared, setShared] = useState(false);
+  // Nano Banana — фотореалистичная перекраска. recolorImg показывается вместо
+  // оригинального фото; recoloring = идёт «проявка».
+  const [recolorImg, setRecolorImg] = useState<string | null>(null);
+  const [recoloring, setRecoloring] = useState(false);
+  const [activeLabel, setActiveLabel] = useState<string | null>(null);
+  const recolorSeq = useRef(0);
+
+  const chooseColor = async (hex: string, label: string) => {
+    onColor(hex);                 // 3D-tint для AR
+    setActiveLabel(label);
+    const seq = ++recolorSeq.current;
+    setRecoloring(true);
+    try {
+      const r = await recolorProduct(product.id, label);
+      if (seq === recolorSeq.current) setRecolorImg(r.image_url);
+    } catch (e) {
+      if (seq === recolorSeq.current) {
+        setRecolorImg(null);
+        toast.info(isApiError(e) ? e.message : "Не удалось перекрасить — попробуйте другой цвет");
+      }
+    } finally {
+      if (seq === recolorSeq.current) setRecoloring(false);
+    }
+  };
+  const resetColor = () => {
+    onColor(null); setActiveLabel(null); setRecolorImg(null);
+    recolorSeq.current++; setRecoloring(false);
+  };
   const onShare = async () => {
     const url = window.location.origin + `/model/${product.id}`;
     const payload = {
@@ -127,25 +156,33 @@ function PhotoHero({
       </button>
       <div className="ph-photo-wrap">
         <img
-          src={photo}
+          key={recolorImg || photo}
+          src={recolorImg || photo}
           alt={product.name}
-          className="ph-photo"
+          className={`ph-photo ${recolorImg ? "ph-photo--developed" : ""}`}
           onError={(e) => { e.currentTarget.style.visibility = "hidden"; }}
         />
+        {/* «Проявка» — медленное появление вместо спиннера (quiet-luxury). */}
+        {recoloring && (
+          <div className="ph-develop" aria-live="polite">
+            <span className="ph-develop-ring" aria-hidden />
+            <span className="ph-develop-text">Подбираю «{activeLabel}»…</span>
+          </div>
+        )}
+        {recolorImg && !recoloring && <span className="ph-develop-badge">AI-фото</span>}
       </div>
       <div className="ph-info">
         <h1 className="ph-name">{product.name}</h1>
 
-        {/* Цвет — swatch-ряд + явное название выбранного. Цвет применяется к
-            3D-модели в момент примерки (через useModelTint). На статичном фото
-            точно подкрасить только товар нельзя (нужна альфа-маска), поэтому
-            фейковую заливку фото убрали и честно показываем подпись. */}
+        {/* Цвет — swatch-ряд. Выбор цвета: (1) генерирует фотореалистичное фото
+            товара в этом цвете (Nano Banana / Gemini) и (2) тинтит 3D-модель
+            для AR. «Оригинал» сбрасывает. */}
         <div className="ph-colors-wrap">
           <div className="ph-colors" role="group" aria-label="Цвет модели">
             <button
               type="button"
               className={`ph-color-chip ph-color-chip--reset ${colorHex === null ? "ph-color-chip--on" : ""}`}
-              onClick={() => onColor(null)}
+              onClick={resetColor}
               title="Оригинал"
               aria-label="Оригинальный цвет"
               aria-pressed={colorHex === null}
@@ -158,17 +195,22 @@ function PhotoHero({
                 type="button"
                 className={`ph-color-chip ${colorHex === c.hex ? "ph-color-chip--on" : ""}`}
                 style={{ background: c.hex }}
-                onClick={() => onColor(c.hex)}
+                onClick={() => chooseColor(c.hex, c.label)}
                 title={c.label}
                 aria-label={c.label}
                 aria-pressed={colorHex === c.hex}
+                disabled={recoloring}
               />
             ))}
           </div>
           <p className="ph-color-current">
-            {colorHex
-              ? <>Цвет: <strong>{PREVIEW_COLORS.find(c => c.hex === colorHex)?.label}</strong> · применится при примерке</>
-              : <>Оригинальный цвет модели</>}
+            {!activeLabel
+              ? <>Выберите цвет — покажу ваш товар в нём</>
+              : recoloring
+                ? <>Подбираю «{activeLabel}»…</>
+                : recolorImg
+                  ? <>Цвет: <strong>{activeLabel}</strong> — фото + примерка в AR</>
+                  : <>Цвет: <strong>{activeLabel}</strong> · применится при примерке</>}
           </p>
         </div>
 

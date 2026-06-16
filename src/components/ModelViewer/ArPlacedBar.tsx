@@ -53,7 +53,12 @@ export function ArPlacedBar({
     if (!materials || materials.length === 0) return;
     const rgba = hexToRgba(colorHex);
     for (const material of materials) {
-      material.pbrMetallicRoughness.setBaseColorFactor(rgba);
+      // ensureLoaded() обязателен в model-viewer >=3 — иначе
+      // «Material has not been loaded» крашит страницу.
+      const mat = material as typeof material & { ensureLoaded?: () => Promise<void> };
+      Promise.resolve(mat.ensureLoaded?.())
+        .then(() => { try { material.pbrMetallicRoughness.setBaseColorFactor(rgba); } catch { /* skip */ } })
+        .catch(() => { /* материал не готов — пропускаем */ });
     }
   }, [viewerRef]);
   const [shared, setShared] = useState(false);

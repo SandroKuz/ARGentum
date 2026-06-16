@@ -7732,6 +7732,35 @@ h1, h2, h3, h4, h5 {
 .ph-photo {
   width: 100%; height: 100%; object-fit: cover; object-position: center; display: block;
 }
+/* «Проявка» — сгенерированное фото проявляется (fade + scale 1.02→1.0),
+   как фотобумага. Quiet-luxury: не спиннер, а тактильное появление. */
+.ph-photo--developed { animation: ph-develop-in .8s cubic-bezier(.16,1,.3,1) both; }
+@keyframes ph-develop-in {
+  0%   { opacity: 0; transform: scale(1.02); filter: saturate(.4) brightness(1.1); }
+  100% { opacity: 1; transform: scale(1);    filter: none; }
+}
+@media (prefers-reduced-motion: reduce) { .ph-photo--developed { animation: none; } }
+
+.ph-develop {
+  position: absolute; inset: 0; z-index: 3;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  background: rgba(6,7,13,.55);
+  backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+}
+.ph-develop-ring {
+  width: 38px; height: 38px; border-radius: 50%;
+  border: 2.5px solid rgba(255,255,255,.18); border-top-color: #ff8a7e;
+  animation: ph-develop-spin .9s linear infinite;
+}
+@keyframes ph-develop-spin { to { transform: rotate(360deg); } }
+.ph-develop-text { font-size: 14px; font-weight: 600; color: rgba(245,247,252,.85); letter-spacing: -.01em; }
+.ph-develop-badge {
+  position: absolute; top: 14px; left: 14px; z-index: 3;
+  padding: 6px 12px; border-radius: 100px;
+  font-size: 12px; font-weight: 800; letter-spacing: .04em;
+  color: #fff; background: linear-gradient(135deg, rgba(150,120,255,.95), rgba(96,148,255,.95));
+  box-shadow: 0 6px 16px -6px rgba(120,100,255,.6);
+}
 .ph-photo-placeholder {
   width: 100%; height: 100%; min-height: 240px;
   background: linear-gradient(160deg, #161b2b 0%, #0b0e18 100%);
@@ -8514,7 +8543,11 @@ img.cx-compare-thumb { background: #eef0f4; }
    device (no ARCore / old Android). Replaces the silent 3D-only degradation. */
 /* Full-viewport modal (was `absolute` inside the viewer → spilled under the
    page chrome on scroll on Xiaomi/Chrome). z-index above the sheet & header. */
-.ar-failed-overlay { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(6,7,13,.88); backdrop-filter: blur(10px); animation: fadeIn .2s ease; overscroll-behavior: contain; }
+/* pointer-events:auto ОБЯЗАТЕЛЕН: оверлей рендерится внутри offscreen-контейнера
+   model-viewer-fill (pointer-events:none), без этого кнопка «Понятно»/QR не
+   кликалась — клик не доходил (фидбек: «Понятно не нажимается»). */
+.ar-failed-overlay { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(6,7,13,.88); backdrop-filter: blur(10px); animation: fadeIn .2s ease; overscroll-behavior: contain; pointer-events: auto; }
+.ar-failed-overlay * { pointer-events: auto; }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 .ar-failed-card { max-width: 460px; width: 100%; background: #11141f; border: 1px solid rgba(255,255,255,.12); border-radius: 22px; padding: 26px 24px; color: #f5f7fc; font-family: var(--font-body, "Inter", sans-serif); }
 .ar-failed-icon { width: 54px; height: 54px; border-radius: 15px; display: flex; align-items: center; justify-content: center; background: rgba(249,115,22,.14); color: #fb923c; border: 1px solid rgba(249,115,22,.28); margin-bottom: 16px; }
@@ -12013,35 +12046,283 @@ img.cx-compare-thumb { background: #eef0f4; }
 }
 
 /* ═══════════════════════════════════════════════════════════════════════
-   MyProducts — компактнее + светлее + крупнее (фидбек: «убери прокрутку,
-   увеличь шрифты, светлее фон»). Применяется поверх .my-products-page--luxe.
+   MyProducts V3 — premium desktop redesign (big cards, readable type,
+   no scrollbar, compact grid). Применяется поверх .my-products-page--luxe.
    ═══════════════════════════════════════════════════════════════════════ */
+
+/* Page background — slightly lighter than V2 (#06080f) → #0f1320 */
 .my-products-page--luxe {
   background:
     radial-gradient(70% 60% at 50% -20%, rgba(255,111,97,.14) 0%, transparent 60%),
     #0f1320;
+  /* page root is overflow:hidden (app-shell); the actual scroll is on .my-products-body */
 }
-.my-products-page--luxe .page-header { background: rgba(15,19,32,.82); }
-.my-products-page--luxe .my-products-body { padding: 18px clamp(16px, 4vw, 32px) max(28px, env(safe-area-inset-bottom)); max-width: 1240px; margin: 0 auto; }
-.my-products-page--luxe .my-products-section { margin-bottom: 18px; }
-.my-products-page--luxe .my-products-section-title { color: rgba(232,236,245,.72); font-size: 13px; letter-spacing: .12em; margin-bottom: 10px; }
-.my-products-page--luxe .my-products-list { gap: 12px; }
-/* На десктопе — 2/3-колоночная сетка вместо одной длинной колонки */
+
+.my-products-page--luxe .page-header { background: rgba(15,19,32,.88); }
+
+/* ── Scrolling container — hide scrollbar, keep scroll functional ──── */
+.my-products-page--luxe .my-products-body {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  /* hide the visual scrollbar cross-browser */
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  /* layout */
+  padding: 28px clamp(16px, 4vw, 40px) max(40px, env(safe-area-inset-bottom));
+  max-width: 1240px;
+  margin: 0 auto;
+  /* ensure body fills width inside the centered constraint */
+  width: 100%;
+  box-sizing: border-box;
+}
+.my-products-page--luxe .my-products-body::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+/* ── Section headers ─────────────────────────────────────────────────── */
+.my-products-page--luxe .my-products-section {
+  margin-bottom: 36px;
+}
+.my-products-page--luxe .my-products-section-title {
+  color: rgba(232,236,245,.80);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  margin-bottom: 16px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(255,255,255,.07);
+}
+.my-products-page--luxe .my-products-section-title--hidden {
+  color: rgba(232,236,245,.42);
+}
+
+/* ── Responsive grid: 1 → 2 → 3 columns ────────────────────────────── */
+.my-products-page--luxe .my-products-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
 @media (min-width: 720px) {
-  .my-products-page--luxe .my-products-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  .my-products-page--luxe .my-products-list {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 18px;
+  }
 }
 @media (min-width: 1080px) {
-  .my-products-page--luxe .my-products-list { grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .my-products-page--luxe .my-products-list {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+  }
 }
+
+/* ── Card shell ─────────────────────────────────────────────────────── */
 .my-products-page--luxe .my-product-card {
-  background: linear-gradient(160deg, rgba(255,255,255,.07) 0%, rgba(255,255,255,.025) 100%);
-  border-color: rgba(255,255,255,.1);
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(160deg, rgba(255,255,255,.08) 0%, rgba(255,255,255,.03) 100%);
+  border: 1px solid rgba(255,255,255,.10);
+  border-radius: 18px;
+  overflow: hidden;
+  padding: 0;
+  transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease;
 }
-.my-products-page--luxe .my-product-name { font-size: 16px; font-weight: 700; }
-.my-products-page--luxe .my-product-meta { font-size: 13px; }
-/* Прячем правый скроллбар на странице кабинета (фидбек: убрать) */
-.my-products-page--luxe { scrollbar-width: none; -ms-overflow-style: none; }
-.my-products-page--luxe::-webkit-scrollbar { width: 0; height: 0; display: none; }
+.my-products-page--luxe .my-product-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255,111,97,.35);
+  box-shadow: 0 16px 48px -16px rgba(0,0,0,.55);
+}
+.my-products-page--luxe .my-product-card--hidden {
+  opacity: .5;
+}
+
+/* ── Thumbnail — substantial media area ─────────────────────────────── */
+.my-products-page--luxe .my-product-thumb-wrap {
+  width: 100%;
+  height: 144px;
+  border-radius: 0;
+  cursor: pointer;
+  background: rgba(255,255,255,.04);
+  flex-shrink: 0;
+}
+.my-products-page--luxe .my-product-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.my-products-page--luxe .my-product-thumb-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255,255,255,.03);
+}
+
+/* ── Card body ──────────────────────────────────────────────────────── */
+.my-products-page--luxe .my-product-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px 12px;
+  justify-content: flex-start;
+}
+
+/* ── Product name ───────────────────────────────────────────────────── */
+.my-products-page--luxe .my-product-name {
+  font-size: 18px;
+  font-weight: 700;
+  color: #e8ecf5;
+  line-height: 1.25;
+  white-space: normal;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+/* ── Meta row: AR views + category badge ───────────────────────────── */
+.my-products-page--luxe .my-product-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.my-products-page--luxe .my-product-views {
+  font-size: 13px;
+  color: rgba(232,236,245,.55);
+  font-weight: 500;
+}
+.my-products-page--luxe .my-product-cat {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  padding: 3px 9px;
+  border-radius: 20px;
+}
+
+/* ── Category badge colors on dark surface (muted, dark-friendly) ──── */
+.my-products-page--luxe .my-product-cat--entrance  { background: rgba(230,92,0,.18);   color: #ffaa70; }
+.my-products-page--luxe .my-product-cat--furniture { background: rgba(46,125,50,.18);  color: #80e080; }
+.my-products-page--luxe .my-product-cat--lighting  { background: rgba(245,127,23,.18); color: #ffd060; }
+.my-products-page--luxe .my-product-cat--bathroom  { background: rgba(2,119,189,.18);  color: #60c0f0; }
+.my-products-page--luxe .my-product-cat--kitchen   { background: rgba(194,24,91,.18);  color: #f880b0; }
+.my-products-page--luxe .my-product-cat--bedroom   { background: rgba(106,27,154,.18); color: #c880f0; }
+.my-products-page--luxe .my-product-cat--office    { background: rgba(40,53,147,.18);  color: #8090f0; }
+.my-products-page--luxe .my-product-cat--outdoor   { background: rgba(0,105,92,.18);   color: #60e0d0; }
+.my-products-page--luxe .my-product-cat--decor     { background: rgba(191,54,12,.18);  color: #ff9070; }
+
+/* ── Action buttons — large touch targets ───────────────────────────── */
+.my-products-page--luxe .my-product-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  flex-wrap: wrap;
+}
+.my-products-page--luxe .my-product-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,.12);
+  background: rgba(255,255,255,.06);
+  color: rgba(232,236,245,.80);
+  cursor: pointer;
+  transition: background .15s, border-color .15s, color .15s;
+  flex-shrink: 0;
+}
+.my-products-page--luxe .my-product-btn svg {
+  width: 18px;
+  height: 18px;
+}
+.my-products-page--luxe .my-product-btn:hover {
+  background: rgba(255,255,255,.12);
+  border-color: rgba(255,255,255,.22);
+  color: #fff;
+}
+.my-products-page--luxe .my-product-btn--active {
+  background: #ff6f61;
+  border-color: #ff6f61;
+  color: #fff;
+}
+.my-products-page--luxe .my-product-btn--active:hover {
+  background: #ff8a7e;
+  border-color: #ff8a7e;
+}
+.my-products-page--luxe .my-product-btn--danger {
+  color: #ff6b6b;
+  border-color: rgba(255,59,48,.22);
+}
+.my-products-page--luxe .my-product-btn--danger:hover {
+  background: rgba(255,59,48,.14);
+  border-color: rgba(255,59,48,.38);
+  color: #ff4040;
+}
+
+/* ── Delete confirm inline ──────────────────────────────────────────── */
+.my-products-page--luxe .my-product-confirm-delete {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #ff6b6b;
+}
+
+/* ── Edit form ──────────────────────────────────────────────────────── */
+.my-products-page--luxe .my-product-edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.my-products-page--luxe .my-product-edit-form .input {
+  font-size: 15px;
+  padding: 10px 12px;
+  background: rgba(255,255,255,.06);
+  border-color: rgba(255,255,255,.15);
+  color: #e8ecf5;
+}
+.my-products-page--luxe .my-product-save-btn {
+  font-size: 14px;
+  padding: 9px 18px;
+}
+
+/* ── AR badge ───────────────────────────────────────────────────────── */
+.my-products-page--luxe .my-product-ar-badge {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: #ff6f61;
+  color: #fff;
+  letter-spacing: .04em;
+}
+
+/* ── Colors expander ────────────────────────────────────────────────── */
+.my-products-page--luxe .my-product-colors-details {
+  border-top: 1px solid rgba(255,255,255,.07);
+  padding: 10px 16px 12px;
+}
+.my-products-page--luxe .my-product-colors-summary {
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(232,236,245,.55);
+  cursor: pointer;
+  user-select: none;
+  letter-spacing: .04em;
+}
+.my-products-page--luxe .my-product-colors-summary:hover {
+  color: rgba(232,236,245,.90);
+}
 
 /* ═══════════════════════════════════════════════════════════════════════
    ГЛОБАЛЬНАЯ ЧИТАЕМОСТЬ (master-prompt: «маленькие шрифты буквы значки в
