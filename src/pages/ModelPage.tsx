@@ -132,37 +132,44 @@ function PhotoHero({
           className="ph-photo"
           onError={(e) => { e.currentTarget.style.visibility = "hidden"; }}
         />
-        {/* Tint-слой — примерная подсветка выбранного цвета на превью.
-            Точный цвет покупатель увидит в AR (selectedHex → useModelTint). */}
-        {colorHex && <div className="ph-photo-tint" style={{ background: colorHex }} aria-hidden />}
       </div>
       <div className="ph-info">
         <h1 className="ph-name">{product.name}</h1>
 
-        {/* Смена цвета — доступна сразу, без входа в AR. */}
-        <div className="ph-colors" role="group" aria-label="Цвет">
-          <button
-            type="button"
-            className={`ph-color-chip ph-color-chip--reset ${colorHex === null ? "ph-color-chip--on" : ""}`}
-            onClick={() => onColor(null)}
-            title="Оригинал"
-            aria-label="Оригинальный цвет"
-            aria-pressed={colorHex === null}
-          >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></svg>
-          </button>
-          {PREVIEW_COLORS.map(c => (
+        {/* Цвет — swatch-ряд + явное название выбранного. Цвет применяется к
+            3D-модели в момент примерки (через useModelTint). На статичном фото
+            точно подкрасить только товар нельзя (нужна альфа-маска), поэтому
+            фейковую заливку фото убрали и честно показываем подпись. */}
+        <div className="ph-colors-wrap">
+          <div className="ph-colors" role="group" aria-label="Цвет модели">
             <button
-              key={c.id}
               type="button"
-              className={`ph-color-chip ${colorHex === c.hex ? "ph-color-chip--on" : ""}`}
-              style={{ background: c.hex }}
-              onClick={() => onColor(c.hex)}
-              title={c.label}
-              aria-label={c.label}
-              aria-pressed={colorHex === c.hex}
-            />
-          ))}
+              className={`ph-color-chip ph-color-chip--reset ${colorHex === null ? "ph-color-chip--on" : ""}`}
+              onClick={() => onColor(null)}
+              title="Оригинал"
+              aria-label="Оригинальный цвет"
+              aria-pressed={colorHex === null}
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></svg>
+            </button>
+            {PREVIEW_COLORS.map(c => (
+              <button
+                key={c.id}
+                type="button"
+                className={`ph-color-chip ${colorHex === c.hex ? "ph-color-chip--on" : ""}`}
+                style={{ background: c.hex }}
+                onClick={() => onColor(c.hex)}
+                title={c.label}
+                aria-label={c.label}
+                aria-pressed={colorHex === c.hex}
+              />
+            ))}
+          </div>
+          <p className="ph-color-current">
+            {colorHex
+              ? <>Цвет: <strong>{PREVIEW_COLORS.find(c => c.hex === colorHex)?.label}</strong> · применится при примерке</>
+              : <>Оригинальный цвет модели</>}
+          </p>
         </div>
 
         <button className="ph-cta-primary" onClick={onTryAR}>

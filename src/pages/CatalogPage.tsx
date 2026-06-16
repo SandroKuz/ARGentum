@@ -177,28 +177,54 @@ export function CatalogPage() {
         ))}
       </nav>
 
-      {/* Производители — второй ряд горизонтальных чипов под категориями.
-          Показывается только если есть хотя бы один производитель для категории. */}
+      {/* Производители — на мобайле выпадающий select (читаемо, не уезжает
+          за экран), на ≥640px ряд чипов. */}
       {manufacturers.length > 0 && (
-        <nav className="cx-cats cx-mfr-rail" aria-label="Производители">
-          <span className="cx-mfr-label" aria-hidden>Бренд</span>
-          {/* «Все» — сброс фильтра по производителю */}
-          <Link
-            to={`/doors/${category ?? ""}`}
-            className={`cx-cat cx-mfr-chip ${!manufacturerSlug ? "cx-cat--active" : ""}`}
-          >
-            Все
-          </Link>
-          {manufacturers.map(m => (
+        <>
+          {/* Mobile — native <select>, премиум-обёртка */}
+          <div className="cx-mfr-select-wrap">
+            <label htmlFor="cx-mfr-select" className="cx-mfr-select-label">Бренд</label>
+            <div className="cx-mfr-select-pill">
+              <select
+                id="cx-mfr-select"
+                className="cx-mfr-select"
+                value={manufacturerSlug ?? ""}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  navigate(v ? `/doors/${category ?? ""}/${v}` : `/doors/${category ?? ""}`);
+                }}
+              >
+                <option value="">Все бренды</option>
+                {manufacturers.map(m => (
+                  <option key={m.id} value={m.slug}>{m.name}</option>
+                ))}
+              </select>
+              <svg className="cx-mfr-select-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </div>
+          </div>
+
+          {/* Desktop / tablet — чип-рейл */}
+          <nav className="cx-cats cx-mfr-rail" aria-label="Производители">
+            <span className="cx-mfr-label" aria-hidden>Бренд</span>
             <Link
-              key={m.id}
-              to={`/doors/${category ?? ""}/${m.slug}`}
-              className={`cx-cat cx-mfr-chip ${m.slug === manufacturerSlug ? "cx-cat--active" : ""}`}
+              to={`/doors/${category ?? ""}`}
+              className={`cx-cat cx-mfr-chip ${!manufacturerSlug ? "cx-cat--active" : ""}`}
             >
-              {m.name}
+              Все
             </Link>
-          ))}
-        </nav>
+            {manufacturers.map(m => (
+              <Link
+                key={m.id}
+                to={`/doors/${category ?? ""}/${m.slug}`}
+                className={`cx-cat cx-mfr-chip ${m.slug === manufacturerSlug ? "cx-cat--active" : ""}`}
+              >
+                {m.name}
+              </Link>
+            ))}
+          </nav>
+        </>
       )}
 
       {/* Search only */}
@@ -249,7 +275,18 @@ export function CatalogPage() {
             ) : <p>{t("catalog.no_models")}</p>}
           </div>
         ) : (
-          /* cx-products-wrap: горизонтальный рейл на мобайле, grid на ≥560px */
+          /* cx-products-wrap: горизонтальный рейл на мобайле, grid на ≥560px.
+             Swipe-подсказка появляется только на мобайле, когда есть что листать,
+             и автоматически прячется по первому касанию (CSS :has + scroll). */
+          <>
+          {filtered.length > 1 && (
+            <div className="cx-swipe-hint" aria-hidden>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M5 12h14M13 5l7 7-7 7" />
+              </svg>
+              <span>листай вправо</span>
+            </div>
+          )}
           <div className="cx-products-wrap">
             {filtered.map((p) => (
               <article key={p.id} className="cx-card">
@@ -276,6 +313,7 @@ export function CatalogPage() {
               </article>
             ))}
           </div>
+          </>
         )}
       </main>
 

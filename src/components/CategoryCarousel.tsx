@@ -96,9 +96,6 @@ export function CategoryCarousel() {
       {/* Ghost display text behind the figures. */}
       <div className="cc-ghost" aria-hidden>ПРИМЕРЬ</div>
 
-      {/* Eyebrow, top-left. */}
-      <p className="cc-brand">ВЫБЕРИ СВОЙ ДИЗАЙН</p>
-
       {/* Quest progress ring — показывается ТОЛЬКО когда уже есть прогресс.
           Founder field-test: 0/6 для новичка демотивирует. Пустое кольцо =
           сигнал «у тебя ничего нет» вместо «попробуй». Когда triedCount === 0,
@@ -141,10 +138,10 @@ export function CategoryCarousel() {
         })}
       </div>
 
-      {/* Bottom-left: title + sub + streak dots + nav arrows. */}
+      {/* Bottom-left: только стрелки (label/sub убраны по фидбеку — фото
+          говорят сами; CTA «ПРИМЕРИТЬ» справа). Swipe-hint переехал в
+          CatalogPage (нужен ПОСЛЕ входа в каталог, а не до). */}
       <div className="cc-bottom-left">
-        <p className="cc-title">{cur.label}</p>
-        <p className="cc-sub">{cur.sub}</p>
         <div className="cc-nav">
           <button className="cc-nav-btn" onClick={() => navigate("prev")} aria-label="Предыдущая категория">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -159,19 +156,8 @@ export function CategoryCarousel() {
         </div>
       </div>
 
-      {/* Swipe-подсказка — «листай вправо». Показывается на мобайле, пока
-          пользователь не пролистал ни разу (intuitive affordance). */}
-      {isMobile && active === 0 && (
-        <div className="cc-swipe-hint" aria-hidden>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M5 12h14M13 5l7 7-7 7" />
-          </svg>
-          <span>листай вправо</span>
-        </div>
-      )}
-
       {/* Bottom-right: discover/CTA link. */}
-      <Link to={`/doors/${cur.slug}`} className="cc-discover">
+      <Link to={`/doors/${cur.slug}`} className="cc-discover" aria-label={`Открыть ${cur.label}`}>
         <span>{tried.has(cur.slug) ? "ЕЩЁ" : "ПРИМЕРИТЬ"}</span>
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round">
           <path d="M5 12h14M12 5l7 7-7 7" />

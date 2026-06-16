@@ -6,6 +6,7 @@ import path from "path";
 import multer from "multer";
 import type { RouteDeps, AuthRequest } from "./_types.js";
 import { askClaude } from "../lib/claude.js";
+import { slugifyAscii } from "../lib/slug.js";
 import { catalogCache, feedCache } from "../lib/cache.js";
 import { invalidateShareCard } from "../lib/og-card.js";
 import { VALID_CATEGORIES } from "../src/lib/categories.js";
@@ -706,7 +707,8 @@ ${reviewText}
       return res.status(400).json({ error: "Файл не является валидным .glb" });
     }
 
-    const slug = name.toLowerCase().replace(/[^a-z0-9а-я]+/gi, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "model";
+    // ASCII-only слаг — Scene Viewer падает на кириллице в URL модели.
+    const slug = slugifyAscii(name);
     const suffix = randomUUID().split("-")[0];
     const filename = `${slug}-${suffix}.glb`;
     const modelsDir = path.join(process.cwd(), "public", "models");
