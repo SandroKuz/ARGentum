@@ -8008,9 +8008,9 @@ h1, h2, h3, h4, h5 {
   scroll-snap-type: y proximity;
 }
 .cx-grid .cx-card { scroll-snap-align: start; }
-@media (min-width: 560px) { .cx-grid { grid-template-columns: repeat(2, 1fr); gap: 16px; scroll-snap-type: none; } }
-@media (min-width: 960px) { .cx-grid { grid-template-columns: repeat(3, 1fr); gap: 18px; } }
-@media (min-width: 1280px) { .cx-grid { grid-template-columns: repeat(4, 1fr); gap: 20px; } }
+@media (min-width: 560px) { .cx-grid { grid-template-columns: repeat(2, 1fr); gap: 20px; scroll-snap-type: none; } }
+@media (min-width: 960px) { .cx-grid { grid-template-columns: repeat(2, 1fr); gap: 24px; max-width: 1100px; margin: 0 auto; } }
+@media (min-width: 1280px) { .cx-grid { grid-template-columns: repeat(3, 1fr); gap: 28px; max-width: 1400px; } }
 
 /* Premium card — Pinterest/Apple altitude. Photo fills the card, name overlays
    on a bottom gradient, coral arrow CTA floats top-right. Hover lifts + zooms
@@ -8024,12 +8024,35 @@ h1, h2, h3, h4, h5 {
   animation: cx-fade-up .5s ease both;
   will-change: transform;
 }
+.cx-card {
+  transform-origin: left center;
+  perspective: 1400px;
+}
 .cx-card:hover {
-  transform: translateY(-6px);
+  /* Book-page flip: лёгкий 3D-разворот + lift. Edge-shadow слева имитирует
+     корешок книги. На touch-устройствах сохраняется только lift (см. media). */
+  transform: translateY(-6px) rotateY(-6deg);
   border-color: rgba(255,111,97,.5);
-  box-shadow: 0 30px 56px -22px rgba(0,0,0,.9), 0 0 0 1px rgba(255,111,97,.22), 0 0 24px -8px rgba(255,111,97,.25);
+  box-shadow:
+    -8px 12px 24px -10px rgba(0,0,0,.55),
+    0 30px 56px -22px rgba(0,0,0,.9),
+    0 0 0 1px rgba(255,111,97,.22),
+    0 0 24px -8px rgba(255,111,97,.25);
+}
+.cx-card:hover .cx-card-media::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(90deg, rgba(0,0,0,.18) 0%, transparent 12%);
+  pointer-events: none; z-index: 4;
 }
 .cx-card:active { transform: scale(.99); }
+@media (hover: none) {
+  /* На touch — без rotateY (jitter и непредсказуемо при скролле) */
+  .cx-card:hover { transform: translateY(-6px); }
+  .cx-card:hover .cx-card-media::after { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cx-card:hover { transform: translateY(-2px); }
+}
 .cx-card.is-comparing { border-color: var(--hx-blue); box-shadow: 0 0 0 1px var(--hx-blue); }
 .cx-card-media { display: block; position: relative; aspect-ratio: 4 / 5; background: linear-gradient(160deg, #161b2b, #0b0e18); overflow: hidden; }
 /* На мобиле — широкая immersive-карточка (3/2), большое имя/CTA. На ≥560px
@@ -8212,8 +8235,7 @@ img.cx-compare-thumb { background: #eef0f4; }
 .cx-vote-ar { display: inline-flex; align-items: center; height: 46px; padding: 0 22px; border-radius: 100px; background: linear-gradient(135deg, var(--hx-amber), var(--hx-amber-d)); color: #1a1206; font-size: 14px; font-weight: 700; text-decoration: none; box-shadow: 0 8px 22px -8px rgba(249,115,22,.6); }
 
 /* ── Desktop widen ── */
-@media (min-width: 640px) { .cx-grid { grid-template-columns: repeat(3, 1fr); } }
-@media (min-width: 1000px) { .cx-grid { grid-template-columns: repeat(4, 1fr); } }
+/* override снят: каталог управляется блоком выше (max 3 col, крупнее карточки) */
 
 @media (prefers-reduced-motion: reduce) {
   .catalog-v3 *, .catalog-v3 *::before, .catalog-v3 *::after { animation: none !important; }
@@ -8941,16 +8963,51 @@ img.cx-compare-thumb { background: #eef0f4; }
 .sts-create-go:hover { background: #e8432f; }
 
 /* ── RoomsPage + RoomDetailPage ───────────────────────────────────── */
-.rooms-page { background: #06070d; min-height: 100dvh; color: #f5f7fc; }
+.rooms-page {
+  background: #06070d; min-height: 100dvh; color: #f5f7fc;
+  position: relative; overflow-x: hidden;
+}
+.rooms-page::before,
+.rooms-page::after {
+  content: ''; position: fixed; pointer-events: none; z-index: 0;
+  width: 520px; height: 520px; border-radius: 50%;
+  filter: blur(120px); opacity: .35;
+  will-change: transform;
+}
+.rooms-page::before {
+  top: -140px; left: -160px;
+  background: radial-gradient(circle, rgba(255,111,97,.55) 0%, transparent 70%);
+  animation: roomsOrbA 18s ease-in-out infinite alternate;
+}
+.rooms-page::after {
+  bottom: -180px; right: -160px;
+  background: radial-gradient(circle, rgba(96,148,255,.45) 0%, transparent 70%);
+  animation: roomsOrbB 22s ease-in-out infinite alternate;
+}
+@keyframes roomsOrbA {
+  0%   { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(40px, 60px, 0) scale(1.15); }
+}
+@keyframes roomsOrbB {
+  0%   { transform: translate3d(0, 0, 0) scale(1.05); }
+  100% { transform: translate3d(-60px, -40px, 0) scale(.9); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rooms-page::before, .rooms-page::after { animation: none; }
+}
 .rooms-page .page-header {
-  background: rgba(6,7,13,.86);
-  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  position: relative; z-index: 2;
+  background: rgba(6,7,13,.72);
+  backdrop-filter: blur(20px) saturate(140%); -webkit-backdrop-filter: blur(20px) saturate(140%);
   border-bottom: 1px solid rgba(255,255,255,.07);
 }
-.rooms-page .page-title { color: #f5f7fc; }
+.rooms-page .page-title { color: #f5f7fc; letter-spacing: -.01em; }
 .rooms-page .back-btn { background: rgba(255,255,255,.06); color: #f5f7fc; }
 .rooms-page .back-btn:active { background: rgba(255,255,255,.12); }
-.rooms-body { padding: 16px clamp(12px, 4vw, 20px) max(32px, env(safe-area-inset-bottom)); }
+.rooms-body {
+  position: relative; z-index: 1;
+  padding: 16px clamp(12px, 4vw, 20px) max(32px, env(safe-area-inset-bottom));
+}
 
 .rooms-grid,
 .rooms-skel-grid {
@@ -8962,17 +9019,40 @@ img.cx-compare-thumb { background: #eef0f4; }
 @media (min-width: 1080px) { .rooms-grid, .rooms-skel-grid { grid-template-columns: repeat(4, 1fr); } }
 
 .rooms-card {
+  position: relative;
   display: flex; flex-direction: column;
-  background: #13182a;
+  background: linear-gradient(155deg, rgba(28,32,52,.92) 0%, rgba(13,16,28,.92) 100%);
   border: 1px solid rgba(255,255,255,.07);
-  border-radius: 18px; overflow: hidden;
+  border-radius: 20px; overflow: hidden;
   text-decoration: none; color: #f5f7fc;
-  transition: transform .25s cubic-bezier(.2,.7,.2,1), border-color .2s, box-shadow .25s;
+  transform-style: preserve-3d;
+  transition: transform .35s cubic-bezier(.2,.8,.2,1), border-color .25s, box-shadow .35s;
+  animation: roomsReveal .8s cubic-bezier(.2,.7,.2,1) backwards;
+  animation-delay: calc(var(--idx, 0) * 70ms);
+  will-change: transform;
+}
+.rooms-card::before {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(135deg, rgba(255,255,255,.06) 0%, transparent 40%);
+  opacity: 0; transition: opacity .3s; z-index: 3;
 }
 .rooms-card:hover {
-  transform: translateY(-3px);
-  border-color: rgba(255,111,97,.45);
-  box-shadow: 0 18px 36px -16px rgba(0,0,0,.7);
+  transform: translateY(-6px) scale(1.02);
+  border-color: rgba(255,111,97,.55);
+  box-shadow:
+    0 28px 56px -20px rgba(0,0,0,.85),
+    0 0 0 1px rgba(255,111,97,.18),
+    0 0 32px -10px rgba(255,111,97,.3);
+}
+.rooms-card:hover::before { opacity: 1; }
+.rooms-card:active { transform: translateY(-3px) scale(.99); }
+@keyframes roomsReveal {
+  0%   { opacity: 0; transform: translateY(28px) scale(.96); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rooms-card { animation: none; }
+  .rooms-card:hover { transform: translateY(-2px); }
 }
 .rooms-card--skel { aspect-ratio: 1 / 1.2; background: linear-gradient(135deg, #0d1018 0%, #11151f 100%); animation: skeleton-pulse 1.6s ease-in-out infinite; }
 @keyframes skeleton-pulse { 0%, 100% { opacity: .8; } 50% { opacity: .4; } }
@@ -8995,9 +9075,13 @@ img.cx-compare-thumb { background: #eef0f4; }
   color: rgba(245,247,252,.18);
 }
 
-.rooms-meta { padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 2px; }
-.rooms-name { font-size: 14px; font-weight: 700; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rooms-count { font-size: 11.5px; color: rgba(245,247,252,.5); letter-spacing: .02em; }
+.rooms-meta {
+  padding: 12px 16px 14px;
+  display: flex; flex-direction: column; gap: 3px;
+  position: relative; z-index: 2;
+}
+.rooms-name { font-size: 15px; font-weight: 700; color: #fff; letter-spacing: -.005em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rooms-count { font-size: 11.5px; color: rgba(245,247,252,.55); letter-spacing: .03em; text-transform: uppercase; }
 
 /* ── RoomDetailPage ── */
 .room-detail-page .page-title { display: inline-flex; align-items: center; }

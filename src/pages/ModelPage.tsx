@@ -139,7 +139,7 @@ function PhotoHero({
                 return (
                   <Link
                     key={s.id}
-                    to={`/model/${s.id}?ar=1`}
+                    to={`/model/${s.id}`}
                     className="ph-rail-chip"
                     aria-label={`Примерить «${s.name}»`}
                     title={s.name}

@@ -76,7 +76,12 @@ export function RoomsPage() {
           </div>
         ) : total === 0 ? (
           <EmptyState
-            icon="🏠"
+            icon={
+              <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z" />
+                <path d="M9 14h6" opacity=".5" />
+              </svg>
+            }
             title="Комнат пока нет"
             sub="Примерь товар у себя дома и сохрани его в комнату — собирай свой интерьер"
             ctaHref="/doors/entrance"
@@ -84,10 +89,10 @@ export function RoomsPage() {
           />
         ) : (
           <div className="rooms-grid">
-            {enrichedRooms.map(r => {
+            {enrichedRooms.map((r, i) => {
               const empty = r.items.length === 0;
               return (
-                <Link key={r.id} to={`/rooms/${r.id}`} className="rooms-card" viewTransition>
+                <Link key={r.id} to={`/rooms/${r.id}`} className="rooms-card" style={{ ['--idx' as never]: i }} viewTransition>
                   <div className={`rooms-collage rooms-collage--${Math.min(r.items.length, 4) || 1}`}>
                     {empty ? (
                       <div className="rooms-collage-empty" aria-hidden>
