@@ -347,6 +347,15 @@ export function HomePage() {
   const viewCount = useRef(1240 + Math.floor(Math.random() * 30)).current;
   const heroRef = useRef<HTMLElement>(null);
 
+  // Надёжный скролл к секции (#catalog / #business). Снимаем фокус, чтобы на
+  // мобайле не требовался второй тап, и скроллим к точному элементу.
+  const scrollToSection = (id: string) => {
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    else if (id === "catalog") window.location.href = "/doors/entrance";
+  };
+
   // Cursor parallax — sets --px/--py (-1..1) on the hero; CSS drifts the mesh,
   // particles and tilts the 3D stage for depth. Desktop pointer only.
   useEffect(() => {
@@ -424,8 +433,10 @@ export function HomePage() {
               B2B/инвестор открывает с десктопа и ждёт классическую шапку,
               а покупатель — мобайл-пользователь без шапки. */}
           <div className="hx-nav-menu" role="navigation" aria-label="Основная навигация">
-            <a href="#catalog" className="hx-nav-menu-link">Каталог</a>
-            <a href="#business" className="hx-nav-menu-link">Для бизнеса</a>
+            {/* JS-scroll вместо #hash — нативный hash-jump прятал секцию под
+                sticky-шапкой и на части устройств скроллил не туда. */}
+            <button type="button" className="hx-nav-menu-link" onClick={() => scrollToSection("catalog")}>Каталог</button>
+            <button type="button" className="hx-nav-menu-link" onClick={() => scrollToSection("business")}>Для бизнеса</button>
             <Link to="/legal/contacts" className="hx-nav-menu-link">Контакты</Link>
           </div>
 
