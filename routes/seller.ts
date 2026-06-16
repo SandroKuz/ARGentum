@@ -2,7 +2,7 @@ import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import { createHmac } from "crypto";
 import { randomUUID } from "crypto";
-import { writeFile, mkdir, readFile } from "fs/promises";
+import { writeFile, mkdir, readFile, rm } from "fs/promises";
 import { existsSync } from "fs";
 import path from "path";
 import type { RouteDeps, AuthRequest } from "./_types.js";
@@ -402,10 +402,28 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
     const id = parseId(req.params.id);
     if (!id) return res.status(400).json({ error: "Invalid id" });
 
-    const result = db.prepare(
-      "UPDATE products SET is_active = 0 WHERE id = ? AND seller_id = ?"
-    ).run(id, req.user!.id);
-    if (result.changes === 0) return res.status(404).json({ error: "Product not found" });
+    // НАСТОЯЩЕЕ удаление (раньше был UPDATE is_active=0 → товар «удалялся», но
+    // всплывал в «Скрытые»). Сносим строку + связанные цвета/рефералы + файл
+    // загруженной модели. ar_views оставляем (исторический счётчик; JOIN с
+    // products скрывает осиротевшие записи из публичных лент).
+    const row = db.prepare(
+      "SELECT id, model_url FROM products WHERE id = ? AND seller_id = ?"
+    ).get(id, req.user!.id) as { id: number; model_url: string | null } | undefined;
+    if (!row) return res.status(404).json({ error: "Product not found" });
+
+    const del = db.transaction(() => {
+      db.prepare("DELETE FROM product_colors WHERE product_id = ?").run(id);
+      try { db.prepare("DELETE FROM referral_links WHERE model_id = ?").run(id); } catch { /* legacy schema — skip */ }
+      db.prepare("DELETE FROM products WHERE id = ? AND seller_id = ?").run(id, req.user!.id);
+    });
+    del();
+
+    // Удаляем файл модели, если он загружен нами (/models/uploads/…).
+    if (row.model_url && row.model_url.startsWith("/models/uploads/")) {
+      const filePath = path.join(process.cwd(), "public", row.model_url);
+      rm(filePath, { force: true }).catch(() => { /* файла нет — ок */ });
+    }
+
     catalogCache.del(`cat:product:${id}`);
     catalogCache.delPrefix("cat:products:");
     res.json({ ok: true });

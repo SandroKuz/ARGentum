@@ -45,27 +45,35 @@ export function useModelTint(
     // Snapshot original factors so "Без тона" (selectedHex = null) restores them.
     const originals = new WeakMap<object, [number, number, number, number]>();
 
-    function apply() {
+    async function apply() {
       if (cancelled) return;
       // model-viewer types don't surface .model; cast via the documented public API.
       const model = (viewer as unknown as { model?: { materials: Array<{
+        ensureLoaded?: () => Promise<void>;
         pbrMetallicRoughness: { baseColorFactor: [number, number, number, number]; setBaseColorFactor: (v: [number, number, number, number]) => void };
       }> } }).model;
       if (!model || !model.materials || model.materials.length === 0) return;
 
       for (const mat of model.materials) {
-        const pbr = mat.pbrMetallicRoughness;
-        if (!originals.has(mat)) {
-          originals.set(mat, [...pbr.baseColorFactor] as [number, number, number, number]);
-        }
-        if (selectedHex === null) {
-          pbr.setBaseColorFactor(originals.get(mat)!);
-        } else {
-          const [r, g, b] = hexToLinearRgb(selectedHex);
-          // Multiply by original alpha to keep transparent materials transparent.
-          const alpha = originals.get(mat)![3] ?? 1;
-          pbr.setBaseColorFactor([r, g, b, alpha]);
-        }
+        try {
+          // model-viewer >=3 ленива: материал нужно дождаться ДО чтения/записи
+          // baseColorFactor, иначе бросает «Material has not been loaded»
+          // (краш страницы через ErrorBoundary).
+          await mat.ensureLoaded?.();
+          if (cancelled) return;
+          const pbr = mat.pbrMetallicRoughness;
+          if (!originals.has(mat)) {
+            originals.set(mat, [...pbr.baseColorFactor] as [number, number, number, number]);
+          }
+          if (selectedHex === null) {
+            pbr.setBaseColorFactor(originals.get(mat)!);
+          } else {
+            const [r, g, b] = hexToLinearRgb(selectedHex);
+            // Multiply by original alpha to keep transparent materials transparent.
+            const alpha = originals.get(mat)![3] ?? 1;
+            pbr.setBaseColorFactor([r, g, b, alpha]);
+          }
+        } catch { /* материал ещё не готов / экзотический GLB — пропускаем, без краша */ }
       }
     }
 

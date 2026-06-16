@@ -24,3 +24,6 @@ playwright-test.db-wal
 playwright-test-local.db
 playwright-test-local.db-shm
 playwright-test-local.db-wal
+
+# Runtime user uploads (GLB + AI recolor images) — persist on server, not in git
+public/models/uploads/

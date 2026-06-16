@@ -376,6 +376,15 @@ export async function getProductColors(productId: number): Promise<ProductColorR
   return request(`/api/products/${productId}/colors`);
 }
 
+// Nano Banana — фотореалистичная перекраска товара (Gemini image gen).
+export interface RecolorResult { image_url: string; cached: boolean }
+export async function recolorProduct(productId: number, color: string, material?: string): Promise<RecolorResult> {
+  return request(`/api/ai/recolor`, {
+    method: "POST",
+    body: JSON.stringify({ product_id: productId, color, material }),
+  });
+}
+
 export async function addProductColor(productId: number, body: { hex: string; name: string; ral_code?: string }): Promise<ProductColorRow> {
   return request(`/api/seller/products/${productId}/colors`, {
     method: "POST",
