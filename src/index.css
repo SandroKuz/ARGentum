@@ -7620,11 +7620,61 @@ h1, h2, h3, h4, h5 {
   backdrop-filter: blur(10px); transition: background .15s, border-color .15s;
 }
 .ph-cta-secondary:hover { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.24); }
-/* Secondary action row under the primary CTA (e.g. "В комнату"). Centered so
-   it reads as a calm sub-action, never competing with the coral primary. */
-.ph-actions { display: flex; justify-content: center; gap: 10px; margin-top: 12px; }
+/* Secondary action row under the primary CTA (e.g. "В комнату" + AI-дизайнер).
+   Centered so it reads as a calm sub-action, never competing with the coral
+   primary. Wraps on narrow phones so both pills always fit. */
+.ph-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
 .ph-hint {
   text-align: center; font-size: 12px; color: rgba(245,247,252,.32); letter-spacing: .2px;
+}
+
+/* AI-дизайнер — доступен на странице товара БЕЗ входа в AR (Scene Viewer на
+   Xiaomi не открывает пост-AR панель). Glass-pill в одном ряду с «В комнату». */
+.ph-ai-btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  height: 44px; padding: 0 18px; border-radius: 100px; cursor: pointer;
+  border: 1px solid rgba(150,120,255,.32);
+  background: linear-gradient(135deg, rgba(150,120,255,.18) 0%, rgba(96,148,255,.12) 100%);
+  color: #e7e3ff; font-size: 14px; font-weight: 700; letter-spacing: -.1px;
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  transition: transform .18s cubic-bezier(.2,.8,.2,1), border-color .2s, box-shadow .2s;
+}
+.ph-ai-btn:hover { transform: translateY(-2px); border-color: rgba(150,120,255,.6); box-shadow: 0 12px 28px -10px rgba(120,100,255,.5); }
+.ph-ai-btn:active { transform: scale(.97); }
+.ph-ai-btn:disabled { opacity: .7; cursor: default; }
+.ph-ai-btn--loading { color: #cfc8ff; }
+.ph-ai-spinner {
+  width: 16px; height: 16px; border-radius: 50%;
+  border: 2px solid rgba(200,190,255,.3); border-top-color: #b9aaff;
+  animation: ph-ai-spin .7s linear infinite;
+}
+@keyframes ph-ai-spin { to { transform: rotate(360deg); } }
+
+.ph-ai-card {
+  position: relative; margin-top: 12px; padding: 16px 18px;
+  border-radius: 18px;
+  border: 1px solid rgba(150,120,255,.28);
+  background: linear-gradient(160deg, rgba(40,34,72,.7) 0%, rgba(18,16,32,.7) 100%);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  animation: ph-ai-reveal .4s cubic-bezier(.2,.7,.2,1) both;
+}
+@keyframes ph-ai-reveal { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.ph-ai-close {
+  position: absolute; top: 12px; right: 12px;
+  width: 28px; height: 28px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(255,255,255,.06); border: none; color: rgba(245,247,252,.6); cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.ph-ai-close:hover { background: rgba(255,255,255,.12); color: #fff; }
+.ph-ai-style { font-size: 15px; font-weight: 700; color: #f3f1ff; padding-right: 32px; }
+.ph-ai-style strong { color: #b9aaff; }
+.ph-ai-tip { margin-top: 6px; font-size: 13.5px; line-height: 1.5; color: rgba(235,232,255,.78); }
+.ph-ai-label { margin-top: 12px; font-size: 11.5px; text-transform: uppercase; letter-spacing: .08em; color: rgba(235,232,255,.5); }
+.ph-ai-colors { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.ph-ai-chip {
+  padding: 6px 13px; border-radius: 100px; font-size: 13px; font-weight: 600;
+  background: rgba(150,120,255,.16); border: 1px solid rgba(150,120,255,.26); color: #e7e3ff;
 }
 
 /* AR-rail — Coca-Cola Soda Experience pattern. Liquid-glass полка снизу
@@ -7682,14 +7732,27 @@ h1, h2, h3, h4, h5 {
 @media (min-width: 640px) {
   .ph-rail-chip { width: 64px; height: 64px; }
 }
+/* Десктоп: НЕ split-экран (раньше дверь уезжала в левый край узкой полосой,
+   info — справа). Теперь центрированная колонка: модель/фото по центру экрана,
+   название и кнопка «Примерить у себя» — снизу. */
 @media (min-width: 640px) {
-  .ph-hero { flex-direction: row; }
-  .ph-photo-wrap { flex: 1.3; }
-  .ph-photo-wrap::after {
-    background: linear-gradient(to right, #06070d 0%, rgba(6,7,13,.5) 30%, transparent 60%);
-    top: 0; height: 100%; width: 50%;
+  .ph-hero {
+    flex-direction: column;
+    max-width: 560px; margin-inline: auto;
+    border-inline: 1px solid rgba(255,255,255,.05);
   }
-  .ph-info { flex: 1; justify-content: center; padding: 48px 36px; max-width: 420px; }
+  .ph-photo-wrap { flex: 1; min-height: 0; }
+  /* Фото-рендеры дверей часто на тёмном фоне и портретные — contain держит
+     всю дверь по центру, без обрезки и без боковых пустот. */
+  .ph-photo { object-fit: contain; padding: clamp(24px, 5vh, 56px) 0; }
+  .ph-photo-wrap::after {
+    top: auto; bottom: 0; left: 0; right: 0; width: auto; height: 45%;
+    background: linear-gradient(to top, #06070d 0%, rgba(6,7,13,.55) 50%, transparent 100%);
+  }
+  .ph-info {
+    flex: 0 0 auto; max-width: unset;
+    padding: clamp(20px,3vw,28px) clamp(28px,5vw,40px) clamp(28px,4vh,40px);
+  }
 }
 
 /* ── AR CTA label — two-line viral copy ── */
@@ -7957,18 +8020,19 @@ h1, h2, h3, h4, h5 {
 }
 .cx-cats::-webkit-scrollbar { display: none; }
 .cx-cat {
-  flex-shrink: 0; padding: 9px 16px; border-radius: 100px;
-  font-size: 13.5px; font-weight: 600; white-space: nowrap;
+  flex-shrink: 0; padding: 10px 18px; border-radius: 100px;
+  font-size: 14px; font-weight: 650; white-space: nowrap; letter-spacing: -.1px;
   color: var(--hx-ink-2); text-decoration: none;
-  background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08);
-  transition: background .18s, color .18s, border-color .18s, transform .18s;
+  background: rgba(255,255,255,.055); border: 1px solid rgba(255,255,255,.09);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.05);
+  transition: background .18s, color .18s, border-color .18s, transform .18s, box-shadow .18s;
 }
-.cx-cat:hover { background: rgba(255,255,255,.1); color: var(--hx-ink); }
+.cx-cat:hover { background: rgba(255,255,255,.1); color: var(--hx-ink); border-color: rgba(255,255,255,.16); }
 .cx-cat:active { transform: scale(.96); }
 .cx-cat--active {
   background: linear-gradient(135deg, #ff6f61 0%, #e8432f 100%);
   color: #fff; border-color: transparent;
-  box-shadow: 0 6px 18px -6px rgba(255,111,97,.55);
+  box-shadow: 0 8px 22px -6px rgba(255,111,97,.6), inset 0 1px 0 rgba(255,255,255,.28);
 }
 
 .cx-controls { max-width: 1080px; margin: 0 auto; padding: 12px clamp(16px, 5vw, 28px) 4px; display: flex; flex-direction: column; gap: 12px; }
@@ -9789,6 +9853,103 @@ img.cx-compare-thumb { background: #eef0f4; }
   .biz-success-row .biz-btn { min-width: 180px; }
 }
 
+/* ── Ссылка-тизер «как встроить» на /business ──────────────────── */
+.biz-howto-link {
+  display: inline-flex; align-items: center; gap: 9px;
+  margin-top: 22px; padding: 12px 18px; border-radius: 12px;
+  font-size: 13.5px; font-weight: 600; letter-spacing: -.01em;
+  color: #ffb3a8; text-decoration: none;
+  background: rgba(255,111,97,.08); border: 1px solid rgba(255,111,97,.22);
+  transition: background .15s, border-color .15s, transform .15s, color .15s;
+}
+.biz-howto-link:hover { background: rgba(255,111,97,.14); border-color: rgba(255,111,97,.4); color: #fff; transform: translateY(-1px); }
+
+/* ═══════════════════════════════════════════════════════════════════
+   /podkljuchenie — инструкция для продавца (sc-*). Палитра biz-page.
+   ═══════════════════════════════════════════════════════════════════ */
+.sc-shell { max-width: 760px; }
+.sc-head { padding-top: 8px; }
+.sc-head .biz-h1 { margin-top: 10px; }
+.sc-head .biz-lede { margin-top: 16px; }
+
+.sc-card {
+  position: relative;
+  margin-top: 22px; padding: 24px clamp(18px, 4vw, 28px);
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(20,23,32,.9) 0%, rgba(11,14,22,.92) 100%);
+  border: 1px solid rgba(255,255,255,.07);
+}
+.sc-step-row { display: flex; align-items: center; gap: 12px; }
+.sc-step-num {
+  flex: 0 0 auto;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; border-radius: 50%;
+  font-size: 15px; font-weight: 800; color: #fff;
+  background: linear-gradient(135deg, #ff6f61 0%, #e8432f 100%);
+  box-shadow: 0 6px 16px -6px rgba(255,111,97,.6);
+}
+.sc-card-title {
+  font-family: var(--font-heading);
+  font-size: clamp(18px, 4.4vw, 21px); font-weight: 700; letter-spacing: -.02em; color: #fff;
+}
+.sc-card-sub { margin-top: 10px; font-size: 14px; line-height: 1.6; color: rgba(232,236,245,.66); }
+.sc-card-sub code,
+.sc-opt-title code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px; padding: 2px 6px; border-radius: 6px;
+  background: rgba(255,255,255,.07); color: #ffd9d2; white-space: nowrap;
+}
+
+.sc-code {
+  position: relative; margin-top: 16px;
+  border-radius: 12px; overflow: hidden;
+  background: #06080f; border: 1px solid rgba(255,255,255,.1);
+}
+.sc-code-pre {
+  margin: 0; padding: 16px 16px 16px;
+  overflow-x: auto; -webkit-overflow-scrolling: touch;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px; line-height: 1.6; color: #cfe3ff;
+  white-space: pre;
+}
+.sc-code-pre::-webkit-scrollbar { height: 6px; }
+.sc-code-pre::-webkit-scrollbar-thumb { background: rgba(255,255,255,.15); border-radius: 3px; }
+.sc-copy {
+  position: absolute; top: 10px; right: 10px;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 12px; border-radius: 9px; cursor: pointer;
+  font-size: 12.5px; font-weight: 700;
+  background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); color: #f5f7fc;
+  transition: background .15s, border-color .15s;
+}
+.sc-copy:hover { background: rgba(255,111,97,.2); border-color: rgba(255,111,97,.5); }
+.sc-code--sm .sc-code-pre { font-size: 12px; }
+
+.sc-demo {
+  margin-top: 16px; padding: 28px 18px; border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  background:
+    radial-gradient(80% 120% at 50% 0%, rgba(255,111,97,.08) 0%, transparent 60%),
+    repeating-linear-gradient(45deg, rgba(255,255,255,.012) 0 10px, transparent 10px 20px),
+    #0b0e16;
+  border: 1px dashed rgba(255,255,255,.12);
+}
+.sc-demo-skel { width: 190px; height: 46px; border-radius: 100px; background: rgba(255,255,255,.06); animation: skeleton-pulse 1.6s ease-in-out infinite; }
+
+.sc-opt { margin-top: 20px; padding-top: 18px; border-top: 1px solid rgba(255,255,255,.06); }
+.sc-opt:first-of-type { margin-top: 18px; }
+.sc-opt-title { font-size: 15px; font-weight: 700; color: #f5f7fc; letter-spacing: -.01em; }
+.sc-opt .sc-card-sub { margin-top: 6px; }
+
+.sc-faq-list { margin-top: 14px; display: flex; flex-direction: column; gap: 16px; }
+.sc-faq-item dt { font-size: 14.5px; font-weight: 700; color: #fff; }
+.sc-faq-item dd { margin: 6px 0 0; font-size: 13.5px; line-height: 1.6; color: rgba(232,236,245,.64); }
+
+.sc-cta { margin-top: 28px; text-align: center; padding: 8px 0 20px; }
+.sc-cta-title { font-family: var(--font-heading); font-size: 22px; font-weight: 700; letter-spacing: -.02em; color: #fff; }
+.sc-cta-sub { margin-top: 8px; font-size: 14px; color: rgba(232,236,245,.6); }
+.sc-cta-row { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+
 /* ═══════════════════════════════════════════════════════════════════
    REBASE-RESTORE — блоки, утраченные при rebase main→branch.
    1) .hx-trending-grid/-media/-veil — компонент TrendingRow их использует,
@@ -11346,24 +11507,38 @@ img.cx-compare-thumb { background: #eef0f4; }
    cx-mfr-chip: стиль отличается от cx-cat немного меньшим padding.
    ════════════════════════════════════════════════════════════════════════ */
 
-/* Отступ сверху уменьшен — второй ряд идёт сразу под первым */
+/* Отступ сверху уменьшен — второй ряд идёт сразу под первым.
+   Выровнен по левому краю с лейблом «Бренд», чтобы визуально отличаться
+   от ряда категорий (раньше две одинаковые серые полосы пилюль). */
 .cx-mfr-rail {
-  padding-top: 4px;
-  padding-bottom: 8px;
+  padding-top: 2px;
+  padding-bottom: 10px;
+  align-items: center;
+}
+.cx-mfr-label {
+  flex-shrink: 0; align-self: center;
+  font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em;
+  color: var(--hx-ink-3); padding-right: 4px; white-space: nowrap;
 }
 
-/* Производительский чип — чуть компактнее категорийного */
+/* Производительский чип — outline-стиль (отличается от категорийного fill).
+   Активный бренд = coral-glass с коралловым контуром и точкой, а не сплошная
+   заливка — два ряда читаются по-разному и премиально. */
 .cx-mfr-chip {
-  padding: 7px 14px;
-  font-size: 12.5px;
-  background: rgba(255,255,255,.04);
-  border-color: rgba(255,255,255,.07);
+  padding: 8px 15px;
+  font-size: 13px; font-weight: 600;
+  background: rgba(255,255,255,.035);
+  border-color: rgba(255,255,255,.08);
 }
 .cx-mfr-chip:hover {
-  background: rgba(255,255,255,.09);
+  background: rgba(255,255,255,.08);
 }
-/* Активный производитель — тот же coral gradient что cx-cat--active */
-/* (cx-cat--active уже задан глобально, повторять не нужно) */
+.cx-mfr-chip.cx-cat--active {
+  background: rgba(255,111,97,.16);
+  color: #ffd9d2;
+  border: 1px solid rgba(255,111,97,.65);
+  box-shadow: 0 6px 18px -8px rgba(255,111,97,.45), inset 0 1px 0 rgba(255,255,255,.08);
+}
 
 /* ════════════════════════════════════════════════════════════════════════
    ЗАДАЧА 2б: cx-products-wrap — горизонтальный свайп-рейл (≤559px),
@@ -11374,7 +11549,8 @@ img.cx-compare-thumb { background: #eef0f4; }
 .cx-products-wrap {
   display: flex;
   flex-direction: row;
-  gap: 12px;
+  align-items: flex-start;   /* без stretch — иначе под карточкой пустота */
+  gap: 14px;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   scroll-snap-type: x mandatory;
@@ -11385,11 +11561,12 @@ img.cx-compare-thumb { background: #eef0f4; }
 }
 .cx-products-wrap::-webkit-scrollbar { display: none; }
 
-/* Каждая карточка в rail: фиксированная ширина + snap */
+/* Каждая карточка в rail: фиксированная ширина + snap. Крупнее (86vw) —
+   дверь занимает почти весь экран, как в реальном шоуруме. */
 .cx-products-wrap .cx-card {
-  flex: 0 0 calc(82vw - 16px);
-  max-width: 340px;
-  scroll-snap-align: start;
+  flex: 0 0 min(86vw, 380px);
+  max-width: 380px;
+  scroll-snap-align: center;
   /* Лёгкий scale при scroll-snap для depth */
 }
 
@@ -11417,12 +11594,13 @@ img.cx-compare-thumb { background: #eef0f4; }
   .cx-products-wrap { grid-template-columns: repeat(4, 1fr); gap: 20px; }
 }
 
-/* На мобайле — чуть другой aspect-ratio для горизонтального рейла
-   (карточки чуть шире относительно высоты, как у hx-trending-rail) */
+/* На мобайле — ПОРТРЕТНАЯ карточка (3/4): двери высокие, портрет показывает
+   всю модель целиком и убирает пустоту снизу (раньше был landscape 3/2.4). */
 @media (max-width: 559px) {
   .cx-products-wrap .cx-card { border-radius: 26px; }
-  .cx-products-wrap .cx-card .cx-card-media { aspect-ratio: 3 / 2.4; }
-  .cx-products-wrap .cx-card .cx-card-name-overlay { font-size: 16px; left: 16px; right: 56px; bottom: 14px; }
+  .cx-products-wrap .cx-card .cx-card-media { aspect-ratio: 3 / 4; }
+  .cx-products-wrap .cx-card .cx-card-name-overlay { font-size: 17px; left: 18px; right: 60px; bottom: 16px; }
+  .cx-products-wrap .cx-card .cx-card-cta-floating { width: 44px; height: 44px; right: 14px; bottom: 14px; }
 }
 
 /* Анимация появления карточек в rail (stagger via nth-child) */

@@ -5,6 +5,7 @@ import { metrica } from "../lib/metrica";
 import { useLocale } from "../hooks/useLocale";
 import { useArSession } from "../hooks/useArSession";
 import { useAiDesigner } from "../hooks/useAiDesigner";
+import type { AiRecommendation } from "../hooks/useAiDesigner";
 import { useModelTint, useModelDoubleSide } from "../hooks/useModelTint";
 import { ArCustomize, DEFAULT_CUSTOMIZE, type CustomizeState } from "../components/ArCustomize";
 import { MetaTags } from "../components/MetaTags";
@@ -63,7 +64,14 @@ function sellerName(slug: string) {
    load + bypass intent) is preserved. */
 function PhotoHero({
   product, backUrl, onTryAR, similar,
-}: { product: Product; backUrl: string; onTryAR: () => void; similar: Product[] }) {
+  aiState, aiRec, onAiDesigner, onAiReset,
+}: {
+  product: Product; backUrl: string; onTryAR: () => void; similar: Product[];
+  aiState: "idle" | "thinking" | "done";
+  aiRec: AiRecommendation | null;
+  onAiDesigner: () => void;
+  onAiReset: () => void;
+}) {
   const photo = product.thumbnail_url || artForCategory(product.category).hero;
   const [shared, setShared] = useState(false);
   const onShare = async () => {
@@ -125,7 +133,39 @@ function PhotoHero({
             emit model-viewer ar-status), so "В комнату" must live here too. */}
         <div className="ph-actions">
           <SaveToRoomBtn productId={product.id} productName={product.name} />
+          {/* AI-дизайнер — доступен БЕЗ входа в AR. На Scene Viewer телефонах
+              (Xiaomi/MIUI) пост-AR панель не появляется, поэтому совет стиля
+              должен жить прямо здесь, на странице товара. */}
+          <button
+            type="button"
+            className={`ph-ai-btn ${aiState === "thinking" ? "ph-ai-btn--loading" : ""}`}
+            onClick={onAiDesigner}
+            disabled={aiState === "thinking"}
+          >
+            {aiState === "thinking"
+              ? <span className="ph-ai-spinner" aria-hidden />
+              : <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 3v3M12 18v3M5.2 5.2l2.1 2.1M16.7 16.7l2.1 2.1M3 12h3M18 12h3M5.2 18.8l2.1-2.1M16.7 7.3l2.1-2.1" />
+                  <circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none" />
+                </svg>}
+            <span>{aiState === "thinking" ? "Подбираю стиль…" : "AI-дизайнер"}</span>
+          </button>
         </div>
+
+        {/* AI-дизайнер: результат показывается прямо под кнопками. */}
+        {aiState === "done" && aiRec && (
+          <div className="ph-ai-card" role="status">
+            <button className="ph-ai-close" onClick={onAiReset} aria-label="Закрыть">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+            </button>
+            <p className="ph-ai-style">{aiRec.emoji} Стиль: <strong>{aiRec.style}</strong></p>
+            {aiRec.tip && <p className="ph-ai-tip">{aiRec.tip}</p>}
+            <p className="ph-ai-label">Подходящие цвета:</p>
+            <div className="ph-ai-colors">
+              {aiRec.colors.map(c => <span key={c} className="ph-ai-chip">{c}</span>)}
+            </div>
+          </div>
+        )}
 
         {/* AR-rail — ПОД кнопкой «Примерить у себя» (раньше absolute снизу
             перекрывал CTA). Inline glass-карточка с похожими. Тап → переход
@@ -375,7 +415,18 @@ export function ModelPage() {
           MOUNTED OFFSCREEN — that's what kept the AR saga alive for 45 builds
           (mounted-since-load means model-viewer's isSceneViewerBlocked never
           latches, and bypass intent reads el.src directly). */}
-      {!inAr && <PhotoHero product={product} backUrl={backUrl} onTryAR={handleArStart} similar={similarProducts} />}
+      {!inAr && (
+        <PhotoHero
+          product={product}
+          backUrl={backUrl}
+          onTryAR={handleArStart}
+          similar={similarProducts}
+          aiState={aiState}
+          aiRec={aiRec}
+          onAiDesigner={() => handleAiDesigner(product.name, product.category)}
+          onAiReset={() => setAiState("idle")}
+        />
+      )}
 
       {/* Offscreen viewer host — invisible but in DOM. */}
       <div className="model-viewer-fill" style={{ position: "absolute", left: "-99999px", width: "1px", height: "1px", overflow: "hidden", pointerEvents: "none" }} aria-hidden>

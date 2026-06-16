@@ -181,6 +181,7 @@ export function CatalogPage() {
           Показывается только если есть хотя бы один производитель для категории. */}
       {manufacturers.length > 0 && (
         <nav className="cx-cats cx-mfr-rail" aria-label="Производители">
+          <span className="cx-mfr-label" aria-hidden>Бренд</span>
           {/* «Все» — сброс фильтра по производителю */}
           <Link
             to={`/doors/${category ?? ""}`}

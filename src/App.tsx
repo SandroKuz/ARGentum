@@ -41,6 +41,7 @@ const RefundPage          = lazy(() => import("./pages/legal/RefundPage").then(m
 const CookiesPage         = lazy(() => import("./pages/legal/CookiesPage").then(m => ({ default: m.CookiesPage })));
 const ContactsPage        = lazy(() => import("./pages/legal/ContactsPage").then(m => ({ default: m.ContactsPage })));
 const BusinessPage        = lazy(() => import("./pages/BusinessPage").then(m => ({ default: m.BusinessPage })));
+const SellerConnectPage   = lazy(() => import("./pages/SellerConnectPage").then(m => ({ default: m.SellerConnectPage })));
 const AdminPage           = lazy(() => import("./pages/AdminPage").then(m => ({ default: m.AdminPage })));
 const ReferralsPage       = lazy(() => import("./pages/ReferralsPage").then(m => ({ default: m.ReferralsPage })));
 const InquiriesPage       = lazy(() => import("./pages/InquiriesPage").then(m => ({ default: m.InquiriesPage })));
@@ -227,6 +228,9 @@ export default function App() {
           <Route path="/legal/contacts"          element={<ContactsPage />} />
           <Route path="/business"                element={<BusinessPage />} />
           <Route path="/dlya-magazinov"          element={<BusinessPage />} />
+          <Route path="/podkljuchenie"           element={<SellerConnectPage />} />
+          <Route path="/connect"                 element={<SellerConnectPage />} />
+          <Route path="/embed"                   element={<SellerConnectPage />} />
 
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
