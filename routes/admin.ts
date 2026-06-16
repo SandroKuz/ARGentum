@@ -711,10 +711,12 @@ ${reviewText}
     const slug = slugifyAscii(name);
     const suffix = randomUUID().split("-")[0];
     const filename = `${slug}-${suffix}.glb`;
-    const modelsDir = path.join(process.cwd(), "public", "models");
+    // public/models/uploads/ исключён из rsync --delete (см. deploy/update.sh) —
+    // файлы переживают деплой.
+    const modelsDir = path.join(process.cwd(), "public", "models", "uploads");
     if (!existsSync(modelsDir)) await mkdir(modelsDir, { recursive: true });
     await writeFile(path.join(modelsDir, filename), file.buffer);
-    const modelUrl = `/models/${filename}`;
+    const modelUrl = `/models/uploads/${filename}`;
 
     const result = db.prepare(`
       INSERT INTO products (name, description, price, category, model_url, thumbnail_url, width_mm, height_mm, depth_mm, seller_id, is_active)

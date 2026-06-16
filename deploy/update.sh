@@ -22,6 +22,7 @@ rsync -a --delete \
   --exclude='.git' --exclude='node_modules' --exclude='dist' \
   --exclude='.env' --exclude='.env.production' \
   --exclude='*.db' --exclude='*.db-*' \
+  --exclude='public/models/uploads' \
   "$REPO_DIR/" "$APP_DIR/"
 chown -R "$APP_USER:$APP_USER" "$APP_DIR"
 
