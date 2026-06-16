@@ -9853,6 +9853,103 @@ img.cx-compare-thumb { background: #eef0f4; }
   .biz-success-row .biz-btn { min-width: 180px; }
 }
 
+/* ── Ссылка-тизер «как встроить» на /business ──────────────────── */
+.biz-howto-link {
+  display: inline-flex; align-items: center; gap: 9px;
+  margin-top: 22px; padding: 12px 18px; border-radius: 12px;
+  font-size: 13.5px; font-weight: 600; letter-spacing: -.01em;
+  color: #ffb3a8; text-decoration: none;
+  background: rgba(255,111,97,.08); border: 1px solid rgba(255,111,97,.22);
+  transition: background .15s, border-color .15s, transform .15s, color .15s;
+}
+.biz-howto-link:hover { background: rgba(255,111,97,.14); border-color: rgba(255,111,97,.4); color: #fff; transform: translateY(-1px); }
+
+/* ═══════════════════════════════════════════════════════════════════
+   /podkljuchenie — инструкция для продавца (sc-*). Палитра biz-page.
+   ═══════════════════════════════════════════════════════════════════ */
+.sc-shell { max-width: 760px; }
+.sc-head { padding-top: 8px; }
+.sc-head .biz-h1 { margin-top: 10px; }
+.sc-head .biz-lede { margin-top: 16px; }
+
+.sc-card {
+  position: relative;
+  margin-top: 22px; padding: 24px clamp(18px, 4vw, 28px);
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(20,23,32,.9) 0%, rgba(11,14,22,.92) 100%);
+  border: 1px solid rgba(255,255,255,.07);
+}
+.sc-step-row { display: flex; align-items: center; gap: 12px; }
+.sc-step-num {
+  flex: 0 0 auto;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; border-radius: 50%;
+  font-size: 15px; font-weight: 800; color: #fff;
+  background: linear-gradient(135deg, #ff6f61 0%, #e8432f 100%);
+  box-shadow: 0 6px 16px -6px rgba(255,111,97,.6);
+}
+.sc-card-title {
+  font-family: var(--font-heading);
+  font-size: clamp(18px, 4.4vw, 21px); font-weight: 700; letter-spacing: -.02em; color: #fff;
+}
+.sc-card-sub { margin-top: 10px; font-size: 14px; line-height: 1.6; color: rgba(232,236,245,.66); }
+.sc-card-sub code,
+.sc-opt-title code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px; padding: 2px 6px; border-radius: 6px;
+  background: rgba(255,255,255,.07); color: #ffd9d2; white-space: nowrap;
+}
+
+.sc-code {
+  position: relative; margin-top: 16px;
+  border-radius: 12px; overflow: hidden;
+  background: #06080f; border: 1px solid rgba(255,255,255,.1);
+}
+.sc-code-pre {
+  margin: 0; padding: 16px 16px 16px;
+  overflow-x: auto; -webkit-overflow-scrolling: touch;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px; line-height: 1.6; color: #cfe3ff;
+  white-space: pre;
+}
+.sc-code-pre::-webkit-scrollbar { height: 6px; }
+.sc-code-pre::-webkit-scrollbar-thumb { background: rgba(255,255,255,.15); border-radius: 3px; }
+.sc-copy {
+  position: absolute; top: 10px; right: 10px;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 12px; border-radius: 9px; cursor: pointer;
+  font-size: 12.5px; font-weight: 700;
+  background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); color: #f5f7fc;
+  transition: background .15s, border-color .15s;
+}
+.sc-copy:hover { background: rgba(255,111,97,.2); border-color: rgba(255,111,97,.5); }
+.sc-code--sm .sc-code-pre { font-size: 12px; }
+
+.sc-demo {
+  margin-top: 16px; padding: 28px 18px; border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  background:
+    radial-gradient(80% 120% at 50% 0%, rgba(255,111,97,.08) 0%, transparent 60%),
+    repeating-linear-gradient(45deg, rgba(255,255,255,.012) 0 10px, transparent 10px 20px),
+    #0b0e16;
+  border: 1px dashed rgba(255,255,255,.12);
+}
+.sc-demo-skel { width: 190px; height: 46px; border-radius: 100px; background: rgba(255,255,255,.06); animation: skeleton-pulse 1.6s ease-in-out infinite; }
+
+.sc-opt { margin-top: 20px; padding-top: 18px; border-top: 1px solid rgba(255,255,255,.06); }
+.sc-opt:first-of-type { margin-top: 18px; }
+.sc-opt-title { font-size: 15px; font-weight: 700; color: #f5f7fc; letter-spacing: -.01em; }
+.sc-opt .sc-card-sub { margin-top: 6px; }
+
+.sc-faq-list { margin-top: 14px; display: flex; flex-direction: column; gap: 16px; }
+.sc-faq-item dt { font-size: 14.5px; font-weight: 700; color: #fff; }
+.sc-faq-item dd { margin: 6px 0 0; font-size: 13.5px; line-height: 1.6; color: rgba(232,236,245,.64); }
+
+.sc-cta { margin-top: 28px; text-align: center; padding: 8px 0 20px; }
+.sc-cta-title { font-family: var(--font-heading); font-size: 22px; font-weight: 700; letter-spacing: -.02em; color: #fff; }
+.sc-cta-sub { margin-top: 8px; font-size: 14px; color: rgba(232,236,245,.6); }
+.sc-cta-row { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+
 /* ═══════════════════════════════════════════════════════════════════
    REBASE-RESTORE — блоки, утраченные при rebase main→branch.
    1) .hx-trending-grid/-media/-veil — компонент TrendingRow их использует,

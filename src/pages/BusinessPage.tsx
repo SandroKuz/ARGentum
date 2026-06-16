@@ -162,6 +162,13 @@ export function BusinessPage() {
               </li>
             </ul>
 
+            <Link to="/podkljuchenie" className="biz-howto-link">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <polyline points="16 18 22 12 16 6" /><polyline points="8 6 2 12 8 18" />
+              </svg>
+              Как встроить AR-кнопку на свой сайт за 1 строку →
+            </Link>
+
             <div className="biz-trust">
               <div className="biz-trust-item">
                 <span className="biz-trust-icon" aria-hidden="true">⚖</span>
