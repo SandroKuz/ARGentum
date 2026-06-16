@@ -10062,16 +10062,31 @@ img.cx-compare-thumb { background: #eef0f4; }
   .biz-success-row .biz-btn { min-width: 180px; }
 }
 
-/* ── Ссылка-тизер «как встроить» на /business ──────────────────── */
+/* ── Заметная кнопка «Как встроить себе на сайт» на /business ────────
+   Видимая coral-заливка + дышащее свечение, чтобы не терялась. */
 .biz-howto-link {
-  display: inline-flex; align-items: center; gap: 9px;
-  margin-top: 22px; padding: 12px 18px; border-radius: 12px;
-  font-size: 13.5px; font-weight: 600; letter-spacing: -.01em;
-  color: #ffb3a8; text-decoration: none;
-  background: rgba(255,111,97,.08); border: 1px solid rgba(255,111,97,.22);
-  transition: background .15s, border-color .15s, transform .15s, color .15s;
+  display: inline-flex; align-items: center; gap: 10px;
+  margin-top: 24px; padding: 15px 24px; border-radius: 14px;
+  font-size: 16px; font-weight: 700; letter-spacing: -.01em;
+  color: #fff; text-decoration: none;
+  background: linear-gradient(135deg, #ff6f61 0%, #e8432f 100%);
+  border: 1px solid rgba(255,140,120,.5);
+  box-shadow: 0 10px 30px -8px rgba(232,67,47,.55), inset 0 1px 0 rgba(255,255,255,.2);
+  transition: transform .2s cubic-bezier(.2,.8,.2,1), box-shadow .2s, filter .2s;
+  animation: biz-howto-glow 2.6s ease-in-out infinite;
 }
-.biz-howto-link:hover { background: rgba(255,111,97,.14); border-color: rgba(255,111,97,.4); color: #fff; transform: translateY(-1px); }
+.biz-howto-arrow { transition: transform .2s; }
+.biz-howto-link:hover {
+  transform: translateY(-2px); filter: brightness(1.05);
+  box-shadow: 0 16px 40px -8px rgba(232,67,47,.7), inset 0 1px 0 rgba(255,255,255,.25);
+}
+.biz-howto-link:hover .biz-howto-arrow { transform: translateX(4px); }
+.biz-howto-link:active { transform: translateY(0) scale(.99); }
+@keyframes biz-howto-glow {
+  0%, 100% { box-shadow: 0 10px 30px -8px rgba(232,67,47,.45), 0 0 0 0 rgba(255,111,97,.0), inset 0 1px 0 rgba(255,255,255,.2); }
+  50%      { box-shadow: 0 14px 38px -8px rgba(232,67,47,.7), 0 0 26px -2px rgba(255,111,97,.45), inset 0 1px 0 rgba(255,255,255,.25); }
+}
+@media (prefers-reduced-motion: reduce) { .biz-howto-link { animation: none; } }
 
 /* ═══════════════════════════════════════════════════════════════════
    /podkljuchenie — инструкция для продавца (sc-*). Палитра biz-page.
@@ -11945,32 +11960,32 @@ img.cx-compare-thumb { background: #eef0f4; }
 .pw-foot a:hover { text-decoration: underline; }
 
 /* ═══════════════════════════════════════════════════════════════════════
-   Каталог — swipe-hint и mobile «Бренд» dropdown
+   Каталог — авто-листание рейла + стрелка + mobile «Бренд» dropdown
    ═══════════════════════════════════════════════════════════════════════ */
 
-/* Подсказка «листай вправо» внутри каталога — только на мобайле, до того
-   как пользователь начал свайпать. Прячется по первому скроллу через
-   :has(.cx-products-wrap:not(:scroll-start)) — поддерживается в новых браузерах;
-   gracefully degrades. */
-.cx-swipe-hint {
+/* Обёртка рейла — позиционирует стрелку справа. На десктопе (grid) обёртка
+   прозрачна, стрелка скрыта. */
+.cx-rail-wrap { position: relative; }
+.cx-rail-arrow {
   display: none;
-  margin: 4px clamp(16px, 5vw, 28px) 6px;
-  width: max-content;
-  align-items: center; gap: 7px;
-  padding: 8px 14px; border-radius: 100px;
-  font-size: 13px; font-weight: 700; letter-spacing: .01em;
-  background: rgba(255,111,97,.14); color: #ffd9d2;
-  border: 1px solid rgba(255,111,97,.32);
-  animation: cx-swipe-pulse 1.8s ease-in-out infinite;
-  pointer-events: none;
+  position: absolute; top: 50%; right: 8px; transform: translateY(-50%);
+  z-index: 5;
+  width: 46px; height: 46px; border-radius: 50%;
+  align-items: center; justify-content: center; cursor: pointer;
+  background: linear-gradient(135deg, #ff6f61 0%, #e8432f 100%);
+  color: #fff; border: 1px solid rgba(255,140,120,.5);
+  box-shadow: 0 10px 26px -8px rgba(232,67,47,.6), inset 0 1px 0 rgba(255,255,255,.25);
+  transition: transform .18s cubic-bezier(.2,.8,.2,1), filter .18s;
+  animation: cx-arrow-pulse 2.4s ease-in-out infinite;
 }
-.cx-swipe-hint svg { animation: cx-swipe-arrow 1.8s ease-in-out infinite; }
-@media (max-width: 559px) { .cx-swipe-hint { display: inline-flex; } }
-@keyframes cx-swipe-pulse { 0%,100% { opacity: .85; } 50% { opacity: 1; } }
-@keyframes cx-swipe-arrow { 0%,100% { transform: translateX(0); } 50% { transform: translateX(6px); } }
-@media (prefers-reduced-motion: reduce) {
-  .cx-swipe-hint, .cx-swipe-hint svg { animation: none; }
+.cx-rail-arrow:hover { filter: brightness(1.06); }
+.cx-rail-arrow:active { transform: translateY(-50%) scale(.9); }
+@media (max-width: 559px) { .cx-rail-arrow { display: inline-flex; } }
+@keyframes cx-arrow-pulse {
+  0%, 100% { box-shadow: 0 10px 26px -8px rgba(232,67,47,.5), inset 0 1px 0 rgba(255,255,255,.25); }
+  50%      { box-shadow: 0 12px 30px -8px rgba(232,67,47,.7), 0 0 20px -2px rgba(255,111,97,.5), inset 0 1px 0 rgba(255,255,255,.3); }
 }
+@media (prefers-reduced-motion: reduce) { .cx-rail-arrow { animation: none; } }
 
 /* Мобильный select «Бренд» — нативный, но в премиум-пилюле. */
 .cx-mfr-select-wrap { display: none; padding: 6px clamp(16px, 5vw, 28px) 4px; max-width: 1080px; margin: 0 auto; align-items: center; gap: 12px; }

@@ -533,10 +533,14 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
     const suffix = randomUUID().split("-")[0];
     const ext = isGlb ? "glb" : "gltf";
     const filename = `${slug}-${suffix}.${ext}`;
-    const modelsDir = path.join(process.cwd(), "public", "models");
+    // ВАЖНО: загрузки идут в public/models/uploads/ — этот каталог исключён
+    // из rsync --delete в deploy/update.sh, поэтому файлы НЕ стираются при
+    // следующем деплое (раньше public/models синхронизировался из репо и
+    // пользовательские модели удалялись → /model/14,15 «не найдено»).
+    const modelsDir = path.join(process.cwd(), "public", "models", "uploads");
     if (!existsSync(modelsDir)) await mkdir(modelsDir, { recursive: true });
     await writeFile(path.join(modelsDir, filename), file.buffer);
-    const modelUrl = `/models/${filename}`;
+    const modelUrl = `/models/uploads/${filename}`;
 
     // Создаём товар. price=0 (модель ARdesign — цена договорная)
     const result = db.prepare(`

@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, useMemo } from "react";
+import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { useParams, Link, useNavigate, useSearchParams } from "react-router-dom";
 import { getProducts, getManufacturers } from "../lib/api";
 import type { Manufacturer } from "../types";
@@ -126,6 +126,41 @@ export function CatalogPage() {
     const q = search.trim().toLowerCase();
     return q ? products.filter(p => p.name.toLowerCase().includes(q)) : products;
   }, [search, products]);
+
+  // ── Авто-перелистывание рейла товаров (только горизонтальный режим ≤559px) ──
+  const railRef = useRef<HTMLDivElement | null>(null);
+  const pausedRef = useRef(false);
+
+  const advanceRail = useCallback((dir: 1 | -1 = 1) => {
+    const el = railRef.current;
+    if (!el) return;
+    // Шаг = ширина первой карточки + gap.
+    const first = el.querySelector<HTMLElement>(".cx-card");
+    const step = first ? first.offsetWidth + 14 : el.clientWidth * 0.86;
+    const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 8;
+    if (dir === 1 && atEnd) el.scrollTo({ left: 0, behavior: "smooth" });
+    else el.scrollBy({ left: step * dir, behavior: "smooth" });
+  }, []);
+
+  // Авто-смена каждые 3.5с. Пауза, когда пользователь сам трогает рейл.
+  useEffect(() => {
+    const el = railRef.current;
+    if (!el || filtered.length < 2) return;
+    const isRail = window.matchMedia("(max-width: 559px)").matches;
+    if (!isRail) return;
+    const pause = () => { pausedRef.current = true; };
+    const resumeSoon = () => { window.setTimeout(() => { pausedRef.current = false; }, 6000); };
+    el.addEventListener("pointerdown", pause);
+    el.addEventListener("touchstart", pause, { passive: true });
+    el.addEventListener("touchend", resumeSoon, { passive: true });
+    const timer = window.setInterval(() => { if (!pausedRef.current) advanceRail(1); }, 3500);
+    return () => {
+      window.clearInterval(timer);
+      el.removeEventListener("pointerdown", pause);
+      el.removeEventListener("touchstart", pause);
+      el.removeEventListener("touchend", resumeSoon);
+    };
+  }, [filtered.length, advanceRail]);
 
   return (
     <div className="catalog-v3">
@@ -275,19 +310,10 @@ export function CatalogPage() {
             ) : <p>{t("catalog.no_models")}</p>}
           </div>
         ) : (
-          /* cx-products-wrap: горизонтальный рейл на мобайле, grid на ≥560px.
-             Swipe-подсказка появляется только на мобайле, когда есть что листать,
-             и автоматически прячется по первому касанию (CSS :has + scroll). */
-          <>
-          {filtered.length > 1 && (
-            <div className="cx-swipe-hint" aria-hidden>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M5 12h14M13 5l7 7-7 7" />
-              </svg>
-              <span>листай вправо</span>
-            </div>
-          )}
-          <div className="cx-products-wrap">
+          /* cx-products-wrap: горизонтальный рейл на мобайле (авто-листание +
+             стрелка справа), grid на ≥560px. */
+          <div className="cx-rail-wrap">
+          <div className="cx-products-wrap" ref={railRef}>
             {filtered.map((p) => (
               <article key={p.id} className="cx-card">
                 <Link to={`/model/${p.id}`} className="cx-card-media">
@@ -313,7 +339,21 @@ export function CatalogPage() {
               </article>
             ))}
           </div>
-          </>
+          {/* Стрелка справа — ручное перелистывание (рейл также листается сам
+              каждые 3.5с). Видна только в горизонтальном режиме (≤559px). */}
+          {filtered.length > 1 && (
+            <button
+              type="button"
+              className="cx-rail-arrow"
+              onClick={() => { pausedRef.current = true; advanceRail(1); }}
+              aria-label="Следующая модель"
+            >
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M9 6l6 6-6 6" />
+              </svg>
+            </button>
+          )}
+          </div>
         )}
       </main>
 

@@ -138,10 +138,10 @@ export function CategoryCarousel() {
         })}
       </div>
 
-      {/* Bottom-left: только стрелки (label/sub убраны по фидбеку — фото
-          говорят сами; CTA «ПРИМЕРИТЬ» справа). Swipe-hint переехал в
-          CatalogPage (нужен ПОСЛЕ входа в каталог, а не до). */}
+      {/* Bottom-left: название категории (Двери/Мебель/…) + стрелки.
+          Sub-подпись и swipe-hint убраны; label вернули по фидбеку. */}
       <div className="cc-bottom-left">
+        <p className="cc-title">{cur.label}</p>
         <div className="cc-nav">
           <button className="cc-nav-btn" onClick={() => navigate("prev")} aria-label="Предыдущая категория">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
