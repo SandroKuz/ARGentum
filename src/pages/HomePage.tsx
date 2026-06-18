@@ -472,7 +472,8 @@ export function HomePage() {
               Сначала примерь.<br /><em>Потом купи.</em>
             </h1>
             <p className="hx-subtitle">
-              Двери, мебель, свет — у тебя дома за 10 секунд.
+              Не угадывайте. Увидьте, как двери, мебель и свет встанут именно
+              у&nbsp;вас дома — ещё до оплаты. Без риска ошибиться.
             </p>
 
             <div className="hx-ctas">
@@ -517,10 +518,27 @@ export function HomePage() {
         </a>
       </section>
 
-      {/* Pain "Узнаёшь себя? Стресс!" section removed — anti-Apple manipulation
-          through fear. Best products NEVER explain why you need them; the
-          first interaction IS the explanation. Path is now: hero → trending →
-          categories → AR. Zero objection-handling. */}
+      {/* CONFIDENCE BAND — позиционирование «страховка от ошибки», не «AR».
+          Продаём результат (уверенность), а не технологию. Без выдуманных
+          процентов (МАРТ/99-З), только качественные формулировки. */}
+      <section className="hx-confband" aria-label="Зачем это нужно">
+        <p className="hx-confband-lead">Мебель и двери — это надолго и недёшево.<br />Ошибиться с размером или цветом — обидно.</p>
+        <div className="hx-confband-row">
+          <div className="hx-confband-item">
+            <span className="hx-confband-q">Влезет по размеру?</span>
+            <span className="hx-confband-a">Видно в реальном масштабе у вас в комнате</span>
+          </div>
+          <div className="hx-confband-item">
+            <span className="hx-confband-q">Подойдёт цвет?</span>
+            <span className="hx-confband-a">Смотрите на своём фоне, при своём свете</span>
+          </div>
+          <div className="hx-confband-item">
+            <span className="hx-confband-q">А вдруг пожалею?</span>
+            <span className="hx-confband-a">Решение принято до оплаты — без возвратов</span>
+          </div>
+        </div>
+        <p className="hx-confband-foot">ARdesign убирает риск ошибки за 30 секунд — бесплатно, без приложений.</p>
+      </section>
 
       {/* BENEFITS stat band removed (founder field-test): "бесполезно".
           Replaced by VideoTestimonials — короткие ролики довольных клиентов,

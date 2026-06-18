@@ -41,13 +41,16 @@ export interface CategoryArt {
 
 // Per-category cover extension. Flip a slug to "jpg" the moment a real photo
 // lands at public/categories/{slug}.jpg — see file header.
+// Реальные фото добавлены — переключаем на .jpg. ВАЖНО: файлы должны лежать в
+// РЕПО public/categories/{slug}.jpg (не только на сервере), иначе rsync-деплой
+// их сотрёт. Если jpg не загрузится — компоненты падают на .svg через onError.
 const COVER_EXT: Record<string, "svg" | "jpg"> = {
-  entrance:  "svg",
-  furniture: "svg",
-  bedroom:   "svg",
-  office:    "svg",
-  outdoor:   "svg",
-  decor:     "svg",
+  entrance:  "jpg",
+  furniture: "jpg",
+  bedroom:   "jpg",
+  office:    "jpg",
+  outdoor:   "jpg",
+  decor:     "jpg",
 };
 
 const cover = (slug: string) => `/categories/${slug}.${COVER_EXT[slug] ?? "svg"}`;

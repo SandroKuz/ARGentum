@@ -44,7 +44,7 @@ async function getCurrentPushSub(): Promise<PushSubscription | null> {
 
 export function SettingsPage() {
   useAuthGuard();
-  const { user, logout } = useSession();
+  const { user, quota, logout } = useSession();
   // useTheme() вызываем ради side-effect (применяет сохранённую/системную
   // тему). Переключатель темы убран из UI по запросу — system-default остаётся.
   useTheme();
@@ -53,7 +53,6 @@ export function SettingsPage() {
   const navigate = useNavigate();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [becomingSeller, setBecomingSeller] = useState(false);
 
   // Push notifications state
   const [pushEnabled, setPushEnabled] = useState(false);
@@ -203,41 +202,33 @@ export function SettingsPage() {
           </div>
         </div>
 
-        {/* Become seller */}
+        {/* Мои примерки — счётчик для покупателя. «Стать продавцом» убран:
+            аккаунт продавца выдаётся ТОЛЬКО по заявке (/business), не кнопкой. */}
         {user?.role === "user" && (
           <div className="settings-section">
-            <p className="settings-section-label">Продаёте двери?</p>
+            <p className="settings-section-label">Мои примерки</p>
             <div className="settings-card">
-              <div className="settings-row" style={{ alignItems: "flex-start", gap: 12 }}>
-                <div className="settings-row-icon" style={{ background: "rgba(52,199,89,.12)", color: "#34c759" }}>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-                    <polyline points="9 22 9 12 15 12 15 22" />
-                  </svg>
+              <div className="settings-tryon">
+                <div className="settings-tryon-item">
+                  <span className="settings-tryon-num">{quota?.used ?? 0}</span>
+                  <span className="settings-tryon-lbl">Примерок сделано</span>
                 </div>
-                <div style={{ flex: 1 }}>
-                  <p className="settings-row-label">Стать продавцом</p>
-                  <p className="settings-row-value">Добавляйте товары, получайте AR аналитику, делитесь ссылками</p>
-                  <button
-                    className="btn-primary"
-                    style={{ marginTop: 12, height: 36, fontSize: 13 }}
-                    disabled={becomingSeller}
-                    onClick={async () => {
-                      setBecomingSeller(true);
-                      try {
-                        await apiFetch("/api/auth/become-seller", { method: "POST" });
-                        toast.success("Теперь вы продавец! Перезайдите в аккаунт.", "🏪");
-                        setTimeout(() => { logout(); navigate("/login"); }, 2000);
-                      } catch {
-                        toast.error("Ошибка. Попробуйте позже.");
-                        setBecomingSeller(false);
-                      }
-                    }}
-                  >
-                    {becomingSeller ? "Активация..." : "Активировать аккаунт продавца"}
-                  </button>
+                <div className="settings-tryon-sep" aria-hidden />
+                <div className="settings-tryon-item">
+                  <span className="settings-tryon-num">
+                    {quota?.plan === "pro" || quota?.remaining === null ? "∞" : (quota?.remaining ?? 3)}
+                  </span>
+                  <span className="settings-tryon-lbl">
+                    {quota?.plan === "pro" ? "Безлимит (Pro)" : "Осталось бесплатно"}
+                  </span>
                 </div>
               </div>
+              {quota?.plan !== "pro" && (
+                <Link to="/billing" className="settings-tryon-cta">
+                  Хочу больше примерок
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 5l7 7-7 7" /></svg>
+                </Link>
+              )}
             </div>
           </div>
         )}
