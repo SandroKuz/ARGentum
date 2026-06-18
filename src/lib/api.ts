@@ -201,12 +201,13 @@ export async function getSellerStats(): Promise<SellerStats> {
   return request("/api/seller/stats");
 }
 
-/** Загрузка готового GLB продавцом (альтернатива AI-генерации). */
+/** Загрузка готового GLB продавцом (альтернатива AI-генерации).
+ *  Опциональное фото товара (thumbnail) сохраняется как обложка карточки. */
 export async function uploadOwnGlb(
   file: File,
   name: string,
   category: string,
-  extra?: { manufacturer?: string; width_mm?: number; height_mm?: number; depth_mm?: number },
+  extra?: { manufacturer?: string; width_mm?: number; height_mm?: number; depth_mm?: number; thumbnail?: File },
 ): Promise<{ id: number; model_url: string }> {
   const fd = new FormData();
   fd.append("file", file);
@@ -216,6 +217,7 @@ export async function uploadOwnGlb(
   if (extra?.width_mm)  fd.append("width_mm",  String(extra.width_mm));
   if (extra?.height_mm) fd.append("height_mm", String(extra.height_mm));
   if (extra?.depth_mm)  fd.append("depth_mm",  String(extra.depth_mm));
+  if (extra?.thumbnail) fd.append("thumbnail", extra.thumbnail);
   return request("/api/seller/upload-glb", { method: "POST", body: fd });
 }
 
