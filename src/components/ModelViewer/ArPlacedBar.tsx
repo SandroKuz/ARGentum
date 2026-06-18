@@ -135,7 +135,7 @@ export function ArPlacedBar({
           <div className="ar-placed-bar">
             <div className="ar-placed-info">
               <span className="ar-placed-name">{product.name}</span>
-              <span className="ar-placed-price">{formatPrice(product.price)}</span>
+              {/* цена скрыта — витрина-примерочная, не магазин */}
             </div>
 
             {/* Labelled action buttons — "для дурака": icon + text, clear purpose */}
@@ -261,7 +261,6 @@ export function ArPlacedBar({
                   ? <img className="ar-swap-thumb" src={p.thumbnail_url} alt={p.name} />
                   : <div className="ar-swap-thumb ar-swap-thumb-placeholder" />}
                 <span className="ar-swap-item-name">{p.name}</span>
-                <span className="ar-swap-item-price">{formatPrice(p.price)}</span>
               </Link>
             ))}
           </div>

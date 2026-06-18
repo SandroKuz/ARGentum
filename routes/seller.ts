@@ -560,11 +560,30 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
     await writeFile(path.join(modelsDir, filename), file.buffer);
     const modelUrl = `/models/uploads/${filename}`;
 
+    // Производитель (опционально) — свободный текст. Если такого нет в БД,
+    // создаём новую запись со slug ASCII (раньше категории «мебель/свет» не
+    // показывали ряд брендов, потому что у товаров не было manufacturer_id).
+    const mfrName = String((req.body?.manufacturer ?? "")).trim().slice(0, 80);
+    let manufacturerId: number | null = null;
+    if (mfrName) {
+      const mfrSlug = slugifyAscii(mfrName, 50, "brand");
+      const existing = db.prepare("SELECT id FROM manufacturers WHERE slug = ?").get(mfrSlug) as { id: number } | undefined;
+      manufacturerId = existing
+        ? existing.id
+        : Number(db.prepare("INSERT INTO manufacturers (name, slug) VALUES (?, ?)").run(mfrName, mfrSlug).lastInsertRowid);
+    }
+
+    // Размеры (мм) — берём из формы, fallback 900×2050×40 (типичная дверь).
+    // Реальные размеры нужны для масштаба в AR.
+    const wmm = Math.max(50, Math.min(5000, parseInt(String(req.body?.width_mm  || "900"),  10) || 900));
+    const hmm = Math.max(50, Math.min(5000, parseInt(String(req.body?.height_mm || "2050"), 10) || 2050));
+    const dmm = Math.max(5,  Math.min(5000, parseInt(String(req.body?.depth_mm  || "40"),   10) || 40));
+
     // Создаём товар. price=0 (модель ARdesign — цена договорная)
     const result = db.prepare(`
-      INSERT INTO products (name, description, price, category, model_url, thumbnail_url, width_mm, height_mm, depth_mm, seller_id, is_active)
-      VALUES (?, '', 0, ?, ?, '', 900, 2050, 40, ?, 1)
-    `).run(name, category, modelUrl, req.user!.id);
+      INSERT INTO products (name, description, price, category, manufacturer_id, model_url, thumbnail_url, width_mm, height_mm, depth_mm, seller_id, is_active)
+      VALUES (?, '', 0, ?, ?, ?, '', ?, ?, ?, ?, 1)
+    `).run(name, category, manufacturerId, modelUrl, wmm, hmm, dmm, req.user!.id);
 
     const productId = result.lastInsertRowid as number;
     catalogCache.clear();

@@ -1,5 +1,4 @@
 import { Link } from "react-router-dom";
-import { formatPrice } from "../lib/utils";
 import { artForCategory } from "../lib/category-art";
 import type { Product } from "../types";
 
@@ -63,7 +62,7 @@ export function SuitsYourInterior({ products, categoryHint }: Props) {
               </div>
               <div className="syi-meta">
                 <span className="syi-name">{p.name}</span>
-                <span className="syi-price">{formatPrice(p.price)}</span>
+                {/* цена скрыта по фидбеку — мы витрина-примерочная, не магазин */}
               </div>
               <span className="syi-cta" aria-hidden>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">

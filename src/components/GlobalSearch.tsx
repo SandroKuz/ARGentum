@@ -5,7 +5,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { searchProducts } from "../lib/api";
-import { formatPrice } from "../lib/utils";
 import { getStorageJSON, setStorageJSON } from "../lib/storage";
 import type { SearchResult } from "../lib/api";
 
@@ -138,10 +137,9 @@ export function GlobalSearch({ open, onClose }: Props) {
                   </div>
                   <div className="gsearch-item-body">
                     <span className="gsearch-item-name">{r.name}</span>
-                    <span className="gsearch-item-meta">
-                      {r.manufacturer_name && <>{r.manufacturer_name} · </>}
-                      {formatPrice(r.price)}
-                    </span>
+                    {r.manufacturer_name && (
+                      <span className="gsearch-item-meta">{r.manufacturer_name}</span>
+                    )}
                   </div>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="gsearch-arrow">
                     <path d="m9 18 6-6-6-6" />
