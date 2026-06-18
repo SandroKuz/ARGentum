@@ -39,6 +39,10 @@ export function AddProductPage() {
   const [imageDataUrl, setImageDataUrl] = useState<string | null>(null);
   const [pipelineStep, setPipelineStep] = useState(-1);
   const [productName, setProductName] = useState("");
+  const [mfrName, setMfrName] = useState("");
+  const [widthMm, setWidthMm]   = useState(900);
+  const [heightMm, setHeightMm] = useState(2050);
+  const [depthMm, setDepthMm]   = useState(40);
   
   const [category, setCategory] = useState<Category>("interior");
   const [newProductId, setNewProductId] = useState<number | null>(null);
@@ -65,7 +69,10 @@ export function AddProductPage() {
     if (!glbFile || !productName) return;
     setUploadingGlb(true); setError(null);
     try {
-      const result = await uploadOwnGlb(glbFile, productName.trim(), category);
+      const result = await uploadOwnGlb(glbFile, productName.trim(), category, {
+        manufacturer: mfrName.trim() || undefined,
+        width_mm: widthMm, height_mm: heightMm, depth_mm: depthMm,
+      });
       toast.success(`Товар «${productName}» загружен`, "✓");
       setNewProductId(result.id); setStep("done");
     } catch (e) {
@@ -218,6 +225,31 @@ export function AddProductPage() {
                   </svg>
                 </div>
               </label>
+              <label className="add-field">
+                <span className="add-field-label">Производитель</span>
+                <input className="add-field-input" type="text" placeholder="Например, IKEA, Hem, своё имя бренда"
+                  value={mfrName} onChange={e => setMfrName(e.target.value)} maxLength={80} />
+              </label>
+              <div className="add-field-row">
+                <label className="add-field">
+                  <span className="add-field-label">Ширина, мм</span>
+                  <input className="add-field-input" type="number" min={50} max={5000}
+                    value={widthMm} onChange={e => setWidthMm(parseInt(e.target.value) || 0)} />
+                </label>
+                <label className="add-field">
+                  <span className="add-field-label">Высота, мм</span>
+                  <input className="add-field-input" type="number" min={50} max={5000}
+                    value={heightMm} onChange={e => setHeightMm(parseInt(e.target.value) || 0)} />
+                </label>
+                <label className="add-field">
+                  <span className="add-field-label">Глубина, мм</span>
+                  <input className="add-field-input" type="number" min={5} max={5000}
+                    value={depthMm} onChange={e => setDepthMm(parseInt(e.target.value) || 0)} />
+                </label>
+              </div>
+              <p className="add-field-hint">
+                Размеры нужны для масштаба в AR — товар появится у клиента в реальную величину.
+              </p>
             </div>
             {error && <p className="add-error">{error}</p>}
             <button className="add-process-btn" onClick={handleUploadGlb} disabled={!glbFile || !productName || uploadingGlb}>

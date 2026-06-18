@@ -8,7 +8,6 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "../hooks/useToast";
 import { apiFetch } from "../lib/api";
-import { formatPrice } from "../lib/utils";
 import type { Product } from "../types";
 
 interface VoteResult { a: number; b: number; }
@@ -83,7 +82,6 @@ export function DoorVote({ productA, productB }: Props) {
       </div>
       <div className="cx-vote-info">
         <p className="cx-vote-name">{product.name}</p>
-        <p className="cx-vote-price">{formatPrice(product.price)}</p>
       </div>
       {voted && (
         <div className="cx-vote-bar-wrap">

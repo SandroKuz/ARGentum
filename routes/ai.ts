@@ -9,8 +9,15 @@ import { validate, schemas } from "../lib/validate.js";
 import { LruCache } from "../lib/cache.js";
 
 const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent";
-// «Nano Banana» — Gemini image model (фотореалистичная генерация/правка картинок).
-const GEMINI_IMAGE_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image-preview:generateContent";
+// «Nano Banana» — Gemini image model. Имя модели менялось у Google несколько
+// раз, поэтому пробуем по порядку, пока какая-то не ответит OK.
+const GEMINI_IMAGE_MODELS = [
+  "gemini-2.5-flash-image",
+  "gemini-2.5-flash-image-preview",
+  "gemini-2.0-flash-exp-image-generation",
+  "gemini-2.0-flash-exp",
+];
+const GEMINI_IMAGE_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 
 // Кэш результатов перекраски: ключ recolor:{productId}:{color} → URL картинки.
 // Генерация платная (~$0.04/шт) — кэшируем агрессивно, чтобы не платить дважды.
@@ -90,26 +97,33 @@ export function aiRouter({ GEMINI_API_KEY, optionalAuth, db }: RouteDeps) {
           + `high detail, realistic material texture, square 1:1 framing, centred subject.` });
       }
 
-      // 2) Gemini image model.
-      const r = await fetch(`${GEMINI_IMAGE_URL}?key=${GEMINI_API_KEY}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts }],
-          generationConfig: { responseModalities: ["IMAGE"], temperature: 0.4 },
-        }),
-        signal: AbortSignal.timeout(30000),
-      });
-      if (!r.ok) throw new Error(`Gemini image ${r.status}`);
-      const data = await r.json() as {
-        candidates?: { content?: { parts?: { inlineData?: { mimeType: string; data: string } }[] } }[];
-      };
-      const part = data.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
-      const outB64 = part?.inlineData?.data;
-      if (!outB64) throw new Error("no image in Gemini response");
+      // 2) Gemini image model — пробуем модели по очереди (имена меняются).
+      let outB64: string | undefined; let outMime = "image/png"; let lastErr = "";
+      for (const model of GEMINI_IMAGE_MODELS) {
+        try {
+          const r = await fetch(`${GEMINI_IMAGE_BASE}/${model}:generateContent?key=${GEMINI_API_KEY}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts }],
+              generationConfig: { responseModalities: ["IMAGE"], temperature: 0.4 },
+            }),
+            signal: AbortSignal.timeout(30000),
+          });
+          if (!r.ok) { lastErr = `${model}: HTTP ${r.status} ${(await r.text()).slice(0, 200)}`; continue; }
+          const data = await r.json() as {
+            candidates?: { content?: { parts?: { inlineData?: { mimeType: string; data: string } }[] } }[];
+          };
+          const part = data.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
+          if (part?.inlineData?.data) { outB64 = part.inlineData.data; outMime = part.inlineData.mimeType || "image/png"; break; }
+          lastErr = `${model}: no inlineData in response`;
+        } catch (modErr) {
+          lastErr = `${model}: ${(modErr as Error).message}`;
+        }
+      }
+      if (!outB64) throw new Error(lastErr || "all Gemini image models failed");
 
       // 3) Сохраняем на диск (персистентная папка, переживает деплой).
-      const outMime = part!.inlineData!.mimeType || "image/png";
       const ext = outMime.includes("jpeg") ? "jpg" : outMime.includes("webp") ? "webp" : "png";
       const dir = path.join(process.cwd(), "public", "models", "uploads", "recolor");
       if (!existsSync(dir)) await mkdir(dir, { recursive: true });

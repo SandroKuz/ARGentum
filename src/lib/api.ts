@@ -202,11 +202,20 @@ export async function getSellerStats(): Promise<SellerStats> {
 }
 
 /** Загрузка готового GLB продавцом (альтернатива AI-генерации). */
-export async function uploadOwnGlb(file: File, name: string, category: string): Promise<{ id: number; model_url: string }> {
+export async function uploadOwnGlb(
+  file: File,
+  name: string,
+  category: string,
+  extra?: { manufacturer?: string; width_mm?: number; height_mm?: number; depth_mm?: number },
+): Promise<{ id: number; model_url: string }> {
   const fd = new FormData();
   fd.append("file", file);
   fd.append("name", name);
   fd.append("category", category);
+  if (extra?.manufacturer) fd.append("manufacturer", extra.manufacturer);
+  if (extra?.width_mm)  fd.append("width_mm",  String(extra.width_mm));
+  if (extra?.height_mm) fd.append("height_mm", String(extra.height_mm));
+  if (extra?.depth_mm)  fd.append("depth_mm",  String(extra.depth_mm));
   return request("/api/seller/upload-glb", { method: "POST", body: fd });
 }
 

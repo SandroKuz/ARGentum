@@ -1,7 +1,8 @@
 import React, { useEffect, useState, useRef } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import type { ModelViewerElement } from "@google/model-viewer";
 import { CategoryCarousel } from "../components/CategoryCarousel";
+import { artForCategory } from "../lib/category-art";
 import { useSession } from "../hooks/useSession";
 import { useLocale } from "../hooks/useLocale";
 import { getTrendingProducts } from "../lib/api";
@@ -322,9 +323,18 @@ function TrendingRow() {
         {items.map(p => (
           <Link key={p.id} to={`/model/${p.id}`} className="hx-trending-card">
             <div className="hx-trending-media">
-              {p.thumbnail_url
-                ? <img src={p.thumbnail_url} alt={p.name} className="hx-trending-thumb" loading="lazy" />
-                : <div className="hx-trending-thumb hx-trending-thumb--ph" />}
+              {/* Если у товара нет своего фото (продавец залил только GLB) —
+                  показываем обложку категории, чтобы не было пустого квадрата. */}
+              <img
+                src={p.thumbnail_url || artForCategory(p.category).thumb}
+                alt={p.name}
+                className="hx-trending-thumb"
+                loading="lazy"
+                onError={(e) => {
+                  const el = e.currentTarget;
+                  if (!el.src.endsWith(".svg")) el.src = artForCategory(p.category).thumb.replace(/\.jpg$/, ".svg");
+                }}
+              />
               <span className="hx-trending-veil" aria-hidden />
               <span className="hx-trending-name">{p.name}</span>
               <span className="hx-trending-cta" aria-hidden>
@@ -355,6 +365,8 @@ export function HomePage() {
     if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
     else if (id === "catalog") window.location.href = "/doors/entrance";
   };
+
+  const navigate = useNavigate();
 
   // Cursor parallax — sets --px/--py (-1..1) on the hero; CSS drifts the mesh,
   // particles and tilts the 3D stage for depth. Desktop pointer only.
@@ -472,7 +484,7 @@ export function HomePage() {
               Сначала примерь.<br /><em>Потом купи.</em>
             </h1>
             <p className="hx-subtitle">
-              Не угадывайте. Увидьте, как двери, мебель и свет встанут именно
+              Не угадывайте. Посмотрите, как двери, мебель и свет встанут именно
               у&nbsp;вас дома — ещё до оплаты. Без риска ошибиться.
             </p>
 
@@ -485,13 +497,12 @@ export function HomePage() {
                 className="hx-cta-primary"
                 onClick={(e) => {
                   e.preventDefault();
-                  // JS-scroll вместо #catalog anchor — нативный hash-jump
-                  // требовал 2 тапа на мобайле (первый снимал фокус с input,
-                  // второй скроллил). activeElement.blur() — фикс.
+                  // На мобиле в режиме логина scrollIntoView иногда подвисал
+                  // (виртуальная клавиатура / focus race) → переходим жёстко
+                  // на каталог. Это всегда работает и не зависит от рендера
+                  // секции #catalog ниже на странице.
                   (document.activeElement as HTMLElement | null)?.blur?.();
-                  const el = document.getElementById("catalog");
-                  if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-                  else window.location.href = "/doors/entrance";
+                  navigate("/doors/entrance");
                 }}
               >
                 <svg className="hx-cta-icon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
@@ -551,11 +562,9 @@ export function HomePage() {
 
       {/* BEFORE / AFTER strip removed (founder field-test: "не смотрится"). */}
 
-      {/* ═══════════════ CATEGORIES ═══════════════
-          Header «Что примеряем?» убран по фидбеку (founder: «бесполезно,
-          визуально незаметно»). Карусель сама по себе — IS the section.
-          Подсказка «листай вправо» переехала в CatalogPage (после входа). */}
+      {/* ═══════════════ CATEGORIES ═══════════════ */}
       <section className="hx-cats hx-cats--carousel" id="catalog">
+        <p className="hx-carousel-top">Выбирай свою модель</p>
         <CategoryCarousel />
       </section>
 
