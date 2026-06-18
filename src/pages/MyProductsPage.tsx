@@ -18,11 +18,6 @@ export function MyProductsPage() {
   const [editName, setEditName] = useState("");
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
-  // Переключатель вида: «сетка» (карточки) ⇄ «список» (компактные строки).
-  const [view, setView] = useState<"grid" | "list">(() => (
-    (typeof localStorage !== "undefined" && (localStorage.getItem("mp_view") as "grid" | "list" | null)) || "grid"
-  ));
-  useEffect(() => { try { localStorage.setItem("mp_view", view); } catch { /* noop */ } }, [view]);
 
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -107,38 +102,11 @@ export function MyProductsPage() {
           </svg>
         </Link>
         <h1 className="page-title">Мои товары</h1>
-        <div className="my-products-header-actions">
-          <div className="mp-view-toggle" role="group" aria-label="Вид списка">
-            <button
-              type="button"
-              className={`mp-view-btn ${view === "grid" ? "mp-view-btn--on" : ""}`}
-              onClick={() => setView("grid")}
-              aria-label="Сетка"
-              aria-pressed={view === "grid"}
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" />
-                <rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" />
-              </svg>
-            </button>
-            <button
-              type="button"
-              className={`mp-view-btn ${view === "list" ? "mp-view-btn--on" : ""}`}
-              onClick={() => setView("list")}
-              aria-label="Список"
-              aria-pressed={view === "list"}
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="4" y1="6" x2="20" y2="6" /><line x1="4" y1="12" x2="20" y2="12" /><line x1="4" y1="18" x2="20" y2="18" />
-              </svg>
-            </button>
-          </div>
-          <Link to="/add-product" className="icon-btn" aria-label="Добавить товар">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-          </Link>
-        </div>
+        <Link to="/add-product" className="icon-btn" aria-label="Добавить товар">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+        </Link>
       </header>
 
       <main className="my-products-body">
@@ -156,7 +124,7 @@ export function MyProductsPage() {
         {!loading && active.length > 0 && (
           <section className="my-products-section">
             <h2 className="my-products-section-title">Опубликованы ({active.length})</h2>
-            <div className={`my-products-list my-products-list--${view}`}>
+            <div className="my-products-list">
               {active.map(p => (
                 <ProductCard
                   key={p.id}
@@ -183,7 +151,7 @@ export function MyProductsPage() {
         {!loading && hidden.length > 0 && (
           <section className="my-products-section">
             <h2 className="my-products-section-title my-products-section-title--hidden">Скрытые ({hidden.length})</h2>
-            <div className={`my-products-list my-products-list--${view}`}>
+            <div className="my-products-list">
               {hidden.map(p => (
                 <ProductCard
                   key={p.id}

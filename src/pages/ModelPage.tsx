@@ -76,13 +76,12 @@ const PREVIEW_COLORS: { id: string; label: string; hex: string }[] = [
 
 function PhotoHero({
   product, backUrl, onTryAR, similar,
-  aiState, aiRec, onAiDesigner, onAiReset,
+  aiState, aiRec, onAiReset,
   colorHex, onColor, sellerColors,
 }: {
   product: Product; backUrl: string; onTryAR: () => void; similar: Product[];
   aiState: "idle" | "thinking" | "done";
   aiRec: AiRecommendation | null;
-  onAiDesigner: () => void;
   onAiReset: () => void;
   colorHex: string | null;
   onColor: (hex: string | null) => void;
@@ -143,7 +142,7 @@ function PhotoHero({
 
   return (
     <div className="ph-hero">
-      {/* ── Top bar: back | AI-дизайн pill (centered) | save-to-room + share ── */}
+      {/* ── Top bar: back | название (centered) | share ── */}
       <div className="ph-topbar">
         <Link to={backUrl} className="ph-back" aria-label="Назад">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -151,40 +150,23 @@ function PhotoHero({
           </svg>
         </Link>
 
-        {/* Centered AI-дизайн pill — tapping opens the AI designer flow */}
-        <button
-          type="button"
-          className={`ph-ai-pill ${aiState === "thinking" ? "ph-ai-pill--loading" : ""} ${aiState === "done" && aiRec ? "ph-ai-pill--done" : ""}`}
-          onClick={onAiDesigner}
-          disabled={aiState === "thinking"}
-          aria-label={aiState === "thinking" ? "Подбираю стиль…" : "AI Дизайн"}
-        >
-          {aiState === "thinking"
-            ? <span className="ph-ai-spinner" aria-hidden />
-            : <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 3v3M12 18v3M5.2 5.2l2.1 2.1M16.7 16.7l2.1 2.1M3 12h3M18 12h3M5.2 18.8l2.1-2.1M16.7 7.3l2.1-2.1" />
-                <circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none" />
-              </svg>}
-          <span>{aiState === "thinking" ? "Подбираю…" : "AI Дизайн"}</span>
-        </button>
+        {/* По фидбеку: «В комнату» и «AI Дизайн» из верхней панели убраны.
+            В центре — название товара (h1 для SEO/a11y). */}
+        <h1 className="ph-topbar-title" title={product.name}>{product.name}</h1>
 
-        {/* Right side: save-to-room icon + share button */}
-        <div className="ph-topbar-right">
-          <SaveToRoomBtn productId={product.id} productName={product.name} />
-          <button className="ph-share" onClick={onShare} aria-label="Поделиться">
-            {shared ? (
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#16a34a" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-                <polyline points="20 6 9 17 4 12" />
-              </svg>
-            ) : (
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" />
-                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
-                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
-              </svg>
-            )}
-          </button>
-        </div>
+        <button className="ph-share" onClick={onShare} aria-label="Поделиться">
+          {shared ? (
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#16a34a" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+          ) : (
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" />
+              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+              <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+            </svg>
+          )}
+        </button>
       </div>
 
       {/* ── Product card area ── */}
@@ -259,8 +241,7 @@ function PhotoHero({
       </div>
 
       <div className="ph-info">
-        {/* Accessibility: product name below the card, smaller than the old heading */}
-        <h1 className="ph-name ph-name--compact">{product.name}</h1>
+        {/* Имя товара теперь в верхней панели (h1) — дубль ниже убран. */}
 
         {/* Цвет — swatch-ряд (desktop / tablets). Hidden on mobile where the
             vertical rail handles color selection inside the card area. */}
@@ -580,7 +561,6 @@ export function ModelPage() {
           similar={similarProducts}
           aiState={aiState}
           aiRec={aiRec}
-          onAiDesigner={() => handleAiDesigner(product.name, product.category)}
           onAiReset={() => setAiState("idle")}
           colorHex={selectedHex}
           onColor={setSelectedHex}
