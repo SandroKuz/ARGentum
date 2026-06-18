@@ -13,7 +13,7 @@ import type { ReferralLink, SellerProduct } from "../lib/api";
  * (product thumb + URL pill + click stats + copy/delete actions).
  */
 export function ReferralsPage() {
-  useAuthGuard();
+  useAuthGuard(["seller","admin"]);
   const [links, setLinks] = useState<ReferralLink[]>([]);
   const [products, setProducts] = useState<SellerProduct[]>([]);
   const [loading, setLoading] = useState(true);

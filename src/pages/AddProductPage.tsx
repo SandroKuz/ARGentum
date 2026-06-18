@@ -25,7 +25,7 @@ const STATUS_TO_STEP: Record<string, number> = {
 };
 
 export function AddProductPage() {
-  useAuthGuard();
+  useAuthGuard(["seller","admin"]);
   const navigate = useNavigate();
   const inputRef = useRef<HTMLInputElement>(null);
   const glbInputRef = useRef<HTMLInputElement>(null);
