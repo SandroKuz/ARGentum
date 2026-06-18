@@ -9,13 +9,13 @@ import { validate, schemas } from "../lib/validate.js";
 import { LruCache } from "../lib/cache.js";
 
 const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent";
-// «Nano Banana» — Gemini image model. Имя модели менялось у Google несколько
-// раз, поэтому пробуем по порядку, пока какая-то не ответит OK.
+// «Nano Banana» — Gemini image generation. Имя модели у Google менялось +
+// бесплатные ключи НЕ имеют доступа к image-генерации (HTTP 404 на все имена).
+// Пробуем актуальные модели по очереди. Если все возвращают 404 — это явный
+// сигнал «нужен платный ключ», возвращаем понятное сообщение.
 const GEMINI_IMAGE_MODELS = [
-  "gemini-2.5-flash-image",
   "gemini-2.5-flash-image-preview",
-  "gemini-2.0-flash-exp-image-generation",
-  "gemini-2.0-flash-exp",
+  "gemini-2.0-flash-preview-image-generation",
 ];
 const GEMINI_IMAGE_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 
@@ -134,7 +134,16 @@ export function aiRouter({ GEMINI_API_KEY, optionalAuth, db }: RouteDeps) {
       recolorCache.set(cacheKey, url);
       res.json({ image_url: url, cached: false });
     } catch (e) {
-      console.error("[AI] recolor error:", (e as Error).message);
+      const msg = (e as Error).message;
+      console.error("[AI] recolor error:", msg);
+      // Бесплатный ключ Gemini не имеет доступа к image-генерации → HTTP 404.
+      // Возвращаем понятное сообщение вместо «попробуйте другой цвет».
+      if (msg.includes("HTTP 404") || msg.includes("HTTP 403")) {
+        return res.status(503).json({
+          error: "AI-перекраска требует платного ключа Gemini. Включите биллинг в Google AI Studio.",
+          demo: true,
+        });
+      }
       res.status(502).json({ error: "Не удалось перекрасить. Попробуйте другой цвет.", demo: false });
     }
   });

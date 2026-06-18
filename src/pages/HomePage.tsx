@@ -497,12 +497,12 @@ export function HomePage() {
                 className="hx-cta-primary"
                 onClick={(e) => {
                   e.preventDefault();
-                  // На мобиле в режиме логина scrollIntoView иногда подвисал
-                  // (виртуальная клавиатура / focus race) → переходим жёстко
-                  // на каталог. Это всегда работает и не зависит от рендера
-                  // секции #catalog ниже на странице.
+                  // Скроллим к карусели категорий (#catalog), а не уводим сразу
+                  // в /doors — пользователь сначала выбирает категорию.
                   (document.activeElement as HTMLElement | null)?.blur?.();
-                  navigate("/doors/entrance");
+                  const el = document.getElementById("catalog");
+                  if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+                  else navigate("/doors/entrance");
                 }}
               >
                 <svg className="hx-cta-icon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden>

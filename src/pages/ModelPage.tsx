@@ -76,12 +76,13 @@ const PREVIEW_COLORS: { id: string; label: string; hex: string }[] = [
 
 function PhotoHero({
   product, backUrl, onTryAR, similar,
-  aiState, aiRec, onAiReset,
+  aiState, aiRec, onAiDesigner, onAiReset,
   colorHex, onColor, sellerColors,
 }: {
   product: Product; backUrl: string; onTryAR: () => void; similar: Product[];
   aiState: "idle" | "thinking" | "done";
   aiRec: AiRecommendation | null;
+  onAiDesigner: () => void;
   onAiReset: () => void;
   colorHex: string | null;
   onColor: (hex: string | null) => void;
@@ -307,13 +308,32 @@ function PhotoHero({
           </div>
         )}
 
-        <button className="ph-cta-primary" onClick={onTryAR}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" />
-            <circle cx="12" cy="12" r="3" />
-          </svg>
-          Примерить
-        </button>
+        <div className="ph-cta-row">
+          <button className="ph-cta-primary" onClick={onTryAR}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+            Примерить
+          </button>
+          {/* AI-дизайнер вернули (фидбек) — но компактной кнопкой рядом с CTA,
+              а не громоздкой пилюлей в шапке. */}
+          <button
+            type="button"
+            className={`ph-ai-mini ${aiState === "thinking" ? "ph-ai-mini--loading" : ""}`}
+            onClick={onAiDesigner}
+            disabled={aiState === "thinking"}
+            aria-label="AI-дизайнер"
+          >
+            {aiState === "thinking"
+              ? <span className="ph-ai-spinner" aria-hidden />
+              : <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 3v3M12 18v3M5.2 5.2l2.1 2.1M16.7 16.7l2.1 2.1M3 12h3M18 12h3M5.2 18.8l2.1-2.1M16.7 7.3l2.1-2.1" />
+                  <circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none" />
+                </svg>}
+            <span>AI-дизайнер</span>
+          </button>
+        </div>
 
         {/* AI-дизайнер: результат показывается прямо под CTA. */}
         {aiState === "done" && aiRec && (
@@ -561,6 +581,7 @@ export function ModelPage() {
           similar={similarProducts}
           aiState={aiState}
           aiRec={aiRec}
+          onAiDesigner={() => handleAiDesigner(product.name, product.category)}
           onAiReset={() => setAiState("idle")}
           colorHex={selectedHex}
           onColor={setSelectedHex}
