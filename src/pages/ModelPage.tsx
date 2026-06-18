@@ -135,50 +135,136 @@ function PhotoHero({
       setTimeout(() => setShared(false), 2000);
     } catch { /* user cancelled */ }
   };
+  // Build the color list once — reused in both desktop wrap and mobile rail.
+  const colorList = (sellerColors.length > 0
+    ? sellerColors.map(c => ({ id: String(c.id), label: c.name + (c.ral_code ? ` · RAL ${c.ral_code}` : ""), hex: c.hex }))
+    : PREVIEW_COLORS
+  );
+
   return (
     <div className="ph-hero">
-      <Link to={backUrl} className="ph-back" aria-label="Назад">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M15 18l-6-6 6-6" />
-        </svg>
-      </Link>
-      <button className="ph-share" onClick={onShare} aria-label="Поделиться">
-        {shared ? (
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#16a34a" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="20 6 9 17 4 12" />
+      {/* ── Top bar: back | AI-дизайн pill (centered) | save-to-room + share ── */}
+      <div className="ph-topbar">
+        <Link to={backUrl} className="ph-back" aria-label="Назад">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M15 18l-6-6 6-6" />
           </svg>
-        ) : (
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" />
-            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
-            <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
-          </svg>
-        )}
-      </button>
-      <div className="ph-photo-wrap">
-        <img
-          key={recolorImg || photo}
-          src={recolorImg || photo}
-          alt={product.name}
-          className={`ph-photo ${recolorImg ? "ph-photo--developed" : ""}`}
-          onError={(e) => { e.currentTarget.style.visibility = "hidden"; }}
-        />
-        {/* «Проявка» — медленное появление вместо спиннера (quiet-luxury). */}
-        {recoloring && (
-          <div className="ph-develop" aria-live="polite">
-            <span className="ph-develop-ring" aria-hidden />
-            <span className="ph-develop-text">Подбираю «{activeLabel}»…</span>
+        </Link>
+
+        {/* Centered AI-дизайн pill — tapping opens the AI designer flow */}
+        <button
+          type="button"
+          className={`ph-ai-pill ${aiState === "thinking" ? "ph-ai-pill--loading" : ""} ${aiState === "done" && aiRec ? "ph-ai-pill--done" : ""}`}
+          onClick={onAiDesigner}
+          disabled={aiState === "thinking"}
+          aria-label={aiState === "thinking" ? "Подбираю стиль…" : "AI Дизайн"}
+        >
+          {aiState === "thinking"
+            ? <span className="ph-ai-spinner" aria-hidden />
+            : <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 3v3M12 18v3M5.2 5.2l2.1 2.1M16.7 16.7l2.1 2.1M3 12h3M18 12h3M5.2 18.8l2.1-2.1M16.7 7.3l2.1-2.1" />
+                <circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none" />
+              </svg>}
+          <span>{aiState === "thinking" ? "Подбираю…" : "AI Дизайн"}</span>
+        </button>
+
+        {/* Right side: save-to-room icon + share button */}
+        <div className="ph-topbar-right">
+          <SaveToRoomBtn productId={product.id} productName={product.name} />
+          <button className="ph-share" onClick={onShare} aria-label="Поделиться">
+            {shared ? (
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#16a34a" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+            ) : (
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" />
+                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+              </svg>
+            )}
+          </button>
+        </div>
+      </div>
+
+      {/* ── Product card area ── */}
+      <div className="ph-card-area">
+        {/* Mobile-only vertical color rail on the left edge of the card */}
+        <div className="ph-mobile-color-rail" role="group" aria-label="Цвет модели">
+          <span className="ph-mobile-color-label" aria-hidden>ЦВЕТ</span>
+          <button
+            type="button"
+            className={`ph-color-chip ph-color-chip--reset ${colorHex === null ? "ph-color-chip--on" : ""}`}
+            onClick={resetColor}
+            title="Оригинал"
+            aria-label="Оригинальный цвет"
+            aria-pressed={colorHex === null}
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></svg>
+          </button>
+          {colorList.map(c => (
+            <button
+              key={c.id}
+              type="button"
+              className={`ph-color-chip ${colorHex === c.hex ? "ph-color-chip--on" : ""}`}
+              style={{ background: c.hex }}
+              onClick={() => chooseColor(c.hex, c.label)}
+              title={c.label}
+              aria-label={c.label}
+              aria-pressed={colorHex === c.hex}
+              disabled={recoloring}
+            />
+          ))}
+        </div>
+
+        <div className="ph-photo-wrap">
+          <img
+            key={recolorImg || photo}
+            src={recolorImg || photo}
+            alt={product.name}
+            className={`ph-photo ${recolorImg ? "ph-photo--developed" : ""}`}
+            onError={(e) => { e.currentTarget.style.visibility = "hidden"; }}
+          />
+          {/* «Проявка» — медленное появление вместо спиннера (quiet-luxury). */}
+          {recoloring && (
+            <div className="ph-develop" aria-live="polite">
+              <span className="ph-develop-ring" aria-hidden />
+              <span className="ph-develop-text">Подбираю «{activeLabel}»…</span>
+            </div>
+          )}
+          {recolorImg && !recoloring && <span className="ph-develop-badge">AI-фото</span>}
+        </div>
+
+        {/* Similar products row — at the bottom edge of the card on mobile */}
+        {similar.length > 0 && (
+          <div className="ph-card-similar" role="region" aria-label="Похожие модели">
+            <div className="ph-rail-track">
+              {similar.slice(0, 8).map(s => {
+                const sphoto = s.thumbnail_url || artForCategory(s.category).hero;
+                return (
+                  <Link
+                    key={s.id}
+                    to={`/model/${s.id}`}
+                    className="ph-rail-chip"
+                    aria-label={`Примерить «${s.name}»`}
+                    title={s.name}
+                  >
+                    <img src={sphoto} alt="" className="ph-rail-thumb" />
+                  </Link>
+                );
+              })}
+            </div>
           </div>
         )}
-        {recolorImg && !recoloring && <span className="ph-develop-badge">AI-фото</span>}
       </div>
-      <div className="ph-info">
-        <h1 className="ph-name">{product.name}</h1>
 
-        {/* Цвет — swatch-ряд. Выбор цвета: (1) генерирует фотореалистичное фото
-            товара в этом цвете (Nano Banana / Gemini) и (2) тинтит 3D-модель
-            для AR. «Оригинал» сбрасывает. */}
-        <div className="ph-colors-wrap">
+      <div className="ph-info">
+        {/* Accessibility: product name below the card, smaller than the old heading */}
+        <h1 className="ph-name ph-name--compact">{product.name}</h1>
+
+        {/* Цвет — swatch-ряд (desktop / tablets). Hidden on mobile where the
+            vertical rail handles color selection inside the card area. */}
+        <div className="ph-colors-wrap ph-colors-wrap--desktop">
           <div className="ph-colors" role="group" aria-label="Цвет модели">
             <button
               type="button"
@@ -192,10 +278,7 @@ function PhotoHero({
             </button>
             {/* Если продавец указал свои цвета (RAL и т.п.) — используем их,
                 иначе fallback к универсальной палитре PREVIEW_COLORS. */}
-            {(sellerColors.length > 0
-              ? sellerColors.map(c => ({ id: String(c.id), label: c.name + (c.ral_code ? ` · RAL ${c.ral_code}` : ""), hex: c.hex }))
-              : PREVIEW_COLORS
-            ).map(c => (
+            {colorList.map(c => (
               <button
                 key={c.id}
                 type="button"
@@ -220,57 +303,9 @@ function PhotoHero({
           </p>
         </div>
 
-        <button className="ph-cta-primary" onClick={onTryAR}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" />
-            <circle cx="12" cy="12" r="3" />
-          </svg>
-          Примерить у себя
-        </button>
-        {/* Secondary actions — reachable WITHOUT going through AR. On Scene
-            Viewer devices the post-AR section never fires (Google's app doesn't
-            emit model-viewer ar-status), so "В комнату" must live here too. */}
-        <div className="ph-actions">
-          <SaveToRoomBtn productId={product.id} productName={product.name} />
-          {/* AI-дизайнер — доступен БЕЗ входа в AR. На Scene Viewer телефонах
-              (Xiaomi/MIUI) пост-AR панель не появляется, поэтому совет стиля
-              должен жить прямо здесь, на странице товара. */}
-          <button
-            type="button"
-            className={`ph-ai-btn ${aiState === "thinking" ? "ph-ai-btn--loading" : ""}`}
-            onClick={onAiDesigner}
-            disabled={aiState === "thinking"}
-          >
-            {aiState === "thinking"
-              ? <span className="ph-ai-spinner" aria-hidden />
-              : <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M12 3v3M12 18v3M5.2 5.2l2.1 2.1M16.7 16.7l2.1 2.1M3 12h3M18 12h3M5.2 18.8l2.1-2.1M16.7 7.3l2.1-2.1" />
-                  <circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none" />
-                </svg>}
-            <span>{aiState === "thinking" ? "Подбираю стиль…" : "AI-дизайнер"}</span>
-          </button>
-        </div>
-
-        {/* AI-дизайнер: результат показывается прямо под кнопками. */}
-        {aiState === "done" && aiRec && (
-          <div className="ph-ai-card" role="status">
-            <button className="ph-ai-close" onClick={onAiReset} aria-label="Закрыть">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
-            </button>
-            <p className="ph-ai-style">{aiRec.emoji} Стиль: <strong>{aiRec.style}</strong></p>
-            {aiRec.tip && <p className="ph-ai-tip">{aiRec.tip}</p>}
-            <p className="ph-ai-label">Подходящие цвета:</p>
-            <div className="ph-ai-colors">
-              {aiRec.colors.map(c => <span key={c} className="ph-ai-chip">{c}</span>)}
-            </div>
-          </div>
-        )}
-
-        {/* AR-rail — ПОД кнопкой «Примерить у себя» (раньше absolute снизу
-            перекрывал CTA). Inline glass-карточка с похожими. Тап → переход
-            на ту модель + автостарт AR. */}
+        {/* Similar products rail — desktop / non-mobile view below the info */}
         {similar.length > 0 && (
-          <div className="ph-rail" role="region" aria-label="Похожие модели — выберите чтобы примерить">
+          <div className="ph-rail ph-rail--desktop" role="region" aria-label="Похожие модели — выберите чтобы примерить">
             <span className="ph-rail-hint" aria-hidden>Похожие — выберите следующую</span>
             <div className="ph-rail-track">
               {similar.slice(0, 8).map(s => {
@@ -287,6 +322,29 @@ function PhotoHero({
                   </Link>
                 );
               })}
+            </div>
+          </div>
+        )}
+
+        <button className="ph-cta-primary" onClick={onTryAR}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+          Примерить
+        </button>
+
+        {/* AI-дизайнер: результат показывается прямо под CTA. */}
+        {aiState === "done" && aiRec && (
+          <div className="ph-ai-card" role="status">
+            <button className="ph-ai-close" onClick={onAiReset} aria-label="Закрыть">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+            </button>
+            <p className="ph-ai-style">{aiRec.emoji} Стиль: <strong>{aiRec.style}</strong></p>
+            {aiRec.tip && <p className="ph-ai-tip">{aiRec.tip}</p>}
+            <p className="ph-ai-label">Подходящие цвета:</p>
+            <div className="ph-ai-colors">
+              {aiRec.colors.map(c => <span key={c} className="ph-ai-chip">{c}</span>)}
             </div>
           </div>
         )}
@@ -550,7 +608,10 @@ export function ModelPage() {
           ios-src={product.model_url?.startsWith("pending:") || !product.model_url ? undefined : rev(product.model_url.replace(/\.glb(\?.*)?$/i, ".usdz"))}
           ar=""
           ar-modes="scene-viewer quick-look webxr"
-          ar-scale="auto"
+          // ar-scale="fixed" — модель в AR появляется в реальную величину
+          // (по размерам, зашитым в GLB), пользователь не может растянуть
+          // жестом. Решает фидбек «размер в AR не совпадает с реальным».
+          ar-scale="fixed"
           ar-placement="floor"
           camera-controls=""
           touch-action="pan-y"

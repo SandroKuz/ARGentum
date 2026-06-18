@@ -23,6 +23,10 @@ const glbUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 32 * 1024 * 1024 }, // 32 MB
   fileFilter: (_req, file, cb) => {
+    if (file.fieldname === "thumbnail") {
+      const okThumb = /\.(jpe?g|png|webp)$/i.test(file.originalname);
+      return okThumb ? cb(null, true) : cb(new Error("Фото только jpg/png/webp"));
+    }
     const ok = file.originalname.toLowerCase().endsWith(".glb")
             || file.originalname.toLowerCase().endsWith(".gltf");
     if (!ok) return cb(new Error("Принимаются только .glb и .gltf файлы"));
@@ -529,10 +533,15 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
   });
 
   // POST /api/seller/upload-glb — продавец загружает свой готовый GLB.
-  // Альтернатива AI-генерации (Meshy) для фабрик с собственными 3D-моделями.
-  // multipart/form-data: file (GLB до 32MB) + name + category.
-  router.post("/upload-glb", authenticate, requireSeller, glbUpload.single("file"), async (req: AuthRequest, res) => {
-    const file = req.file;
+  // multipart/form-data: file (GLB до 32MB) + name + category + опц. thumbnail
+  // (jpg/png/webp — то же фото будет показываться в карточке каталога).
+  router.post("/upload-glb", authenticate, requireSeller, glbUpload.fields([
+    { name: "file", maxCount: 1 },
+    { name: "thumbnail", maxCount: 1 },
+  ]), async (req: AuthRequest, res) => {
+    const files = req.files as Record<string, Express.Multer.File[] | undefined>;
+    const file = files?.file?.[0];
+    const thumbFile = files?.thumbnail?.[0];
     if (!file) return res.status(400).json({ error: "Файл не передан (поле 'file')" });
 
     const name = String((req.body?.name ?? "")).trim().slice(0, 200);
@@ -559,6 +568,16 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
     if (!existsSync(modelsDir)) await mkdir(modelsDir, { recursive: true });
     await writeFile(path.join(modelsDir, filename), file.buffer);
     const modelUrl = `/models/uploads/${filename}`;
+
+    // Фото товара (опционально) — то же фото попадёт в карточку каталога и в
+    // Nano Banana как input. Папка uploads — переживает деплой.
+    let thumbnailUrl = "";
+    if (thumbFile) {
+      const thumbExt = (thumbFile.originalname.match(/\.(jpe?g|png|webp)$/i)?.[1] || "jpg").toLowerCase();
+      const thumbName = `${slug}-${suffix}-thumb.${thumbExt === "jpeg" ? "jpg" : thumbExt}`;
+      await writeFile(path.join(modelsDir, thumbName), thumbFile.buffer);
+      thumbnailUrl = `/models/uploads/${thumbName}`;
+    }
 
     // Производитель (опционально) — свободный текст. Если такого нет в БД,
     // создаём новую запись со slug ASCII (раньше категории «мебель/свет» не

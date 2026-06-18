@@ -3,7 +3,7 @@
  * Only renders for authenticated users (sellers) or on buyer-facing pages.
  */
 import { Link, useLocation } from "react-router-dom";
-import { Home, Heart, User, LayoutGrid, Plus, BarChart2, Search, House, type LucideIcon } from "lucide-react";
+import { Home, Heart, User, LayoutGrid, Plus, BarChart2, Search, type LucideIcon } from "lucide-react";
 import { useSession } from "../hooks/useSession";
 import { useWishlist } from "../hooks/useWishlist";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
@@ -58,9 +58,9 @@ export function BottomNav({ onSearchOpen }: BottomNavProps = {}) {
     { to: "/", label: "Главная", active: pathname === "/", icon: Home },
     { to: "/doors/entrance", label: "Каталог", active: pathname.startsWith("/doors"), icon: DoorIcon },
     { to: "/wishlist", label: "Избранное", active: pathname === "/wishlist", badge: wishCount > 0 ? wishCount : undefined, icon: Heart },
-    // "Комнаты" replaces "История AR" — master-prompt rules: zero "AR"
-    // jargon in buyer-facing nav, and saved rooms IS the curated history.
-    { to: "/rooms", label: "Комнаты", active: pathname === "/rooms" || pathname.startsWith("/rooms/"), icon: House },
+    // «Комнаты» убраны (фидбек 18.06): избранное + скриншоты закрывают эту
+    // потребность. Сама страница /rooms жива на случай deep-link, но из нав
+    // её не открывают.
     { to: user ? "/settings" : "/login", label: user ? "Профиль" : "Войти", active: pathname === "/settings" || pathname === "/login", icon: User },
   ];
 

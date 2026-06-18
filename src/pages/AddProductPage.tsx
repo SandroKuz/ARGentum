@@ -43,6 +43,10 @@ export function AddProductPage() {
   const [widthMm, setWidthMm]   = useState(900);
   const [heightMm, setHeightMm] = useState(2050);
   const [depthMm, setDepthMm]   = useState(40);
+  // Опциональное фото товара — попадает в карточку каталога + используется
+  // Nano Banana как input для фотореалистичной перекраски в выбранные цвета.
+  const [thumbFile, setThumbFile] = useState<File | null>(null);
+  const thumbPreview = thumbFile ? URL.createObjectURL(thumbFile) : null;
   
   const [category, setCategory] = useState<Category>("interior");
   const [newProductId, setNewProductId] = useState<number | null>(null);
@@ -72,6 +76,7 @@ export function AddProductPage() {
       const result = await uploadOwnGlb(glbFile, productName.trim(), category, {
         manufacturer: mfrName.trim() || undefined,
         width_mm: widthMm, height_mm: heightMm, depth_mm: depthMm,
+        thumbnail: thumbFile ?? undefined,
       });
       toast.success(`Товар «${productName}» загружен`, "✓");
       setNewProductId(result.id); setStep("done");
@@ -230,6 +235,31 @@ export function AddProductPage() {
                 <input className="add-field-input" type="text" placeholder="Например, IKEA, Hem, своё имя бренда"
                   value={mfrName} onChange={e => setMfrName(e.target.value)} maxLength={80} />
               </label>
+
+              {/* Фото товара (опционально) — попадёт в карточку каталога +
+                  используется AI-дизайнером (Nano Banana) как input для
+                  фотореалистичной перекраски в выбранные цвета. */}
+              <label className="add-field">
+                <span className="add-field-label">Фото товара (опционально)</span>
+                {thumbPreview ? (
+                  <div className="add-thumb-preview">
+                    <img src={thumbPreview} alt="" />
+                    <button type="button" className="add-thumb-clear" onClick={() => setThumbFile(null)} aria-label="Убрать фото">×</button>
+                  </div>
+                ) : (
+                  <div className="add-thumb-picker" onClick={() => document.getElementById("add-thumb-input")?.click()}>
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                      <rect x="3" y="3" width="18" height="18" rx="2" />
+                      <circle cx="8.5" cy="8.5" r="1.5" fill="currentColor" />
+                      <path d="m21 15-5-5L5 21" />
+                    </svg>
+                    <span>Выбрать jpg / png / webp</span>
+                  </div>
+                )}
+                <input id="add-thumb-input" type="file" accept="image/jpeg,image/png,image/webp" style={{ display: "none" }}
+                  onChange={e => { const f = e.target.files?.[0]; if (f) setThumbFile(f); }} />
+              </label>
+
               <div className="add-field-row">
                 <label className="add-field">
                   <span className="add-field-label">Ширина, мм</span>
