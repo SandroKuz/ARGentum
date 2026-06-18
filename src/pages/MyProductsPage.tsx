@@ -10,7 +10,7 @@ import { CATEGORY_SHORT_LABELS as CATEGORY_LABELS } from "../lib/categories";
 import type { SellerProduct } from "../lib/api";
 
 export function MyProductsPage() {
-  useAuthGuard();
+  useAuthGuard(["seller","admin"]);
   const navigate = useNavigate();
   const [products, setProducts] = useState<SellerProduct[]>([]);
   const [loading, setLoading] = useState(true);

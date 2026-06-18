@@ -443,7 +443,9 @@ export function HomePage() {
           <div className="hx-nav-actions">
             {user ? (
               <>
-                <Link to="/dashboard" className="hx-nav-link">{t("nav.dashboard")}</Link>
+                {(user.role === "seller" || user.role === "admin")
+                  ? <Link to="/dashboard" className="hx-nav-link">{t("nav.dashboard")}</Link>
+                  : <Link to="/settings" className="hx-nav-link">Профиль</Link>}
                 <button className="hx-nav-link" onClick={logout}>{t("nav.logout")}</button>
               </>
             ) : (

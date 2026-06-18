@@ -83,8 +83,17 @@ export function OnboardingPage() {
               <>
                 <p className="onboard-sub">Выберите категорию и сразу примерьте в своей комнате.</p>
                 <div className="onboard-action-cards">
-                  <div className="onboard-action-card"><span className="onboard-action-icon"><IDoor /></span><p className="onboard-action-title">Двери</p><p className="onboard-action-desc">Входные и межкомнатные</p></div>
-                  <div className="onboard-action-card"><span className="onboard-action-icon"><ISofa /></span><p className="onboard-action-title">Мебель и декор</p><p className="onboard-action-desc">Диваны, свет, кухни</p></div>
+                  {/* Раньше были inert div'ы — клики не работали (фидбек: «не нажимаются»). */}
+                  <button type="button" className="onboard-action-card" onClick={() => navigate("/doors/entrance")}>
+                    <span className="onboard-action-icon"><IDoor /></span>
+                    <p className="onboard-action-title">Двери</p>
+                    <p className="onboard-action-desc">Входные и межкомнатные</p>
+                  </button>
+                  <button type="button" className="onboard-action-card" onClick={() => navigate("/doors/furniture")}>
+                    <span className="onboard-action-icon"><ISofa /></span>
+                    <p className="onboard-action-title">Мебель и декор</p>
+                    <p className="onboard-action-desc">Диваны, свет, кухни</p>
+                  </button>
                 </div>
               </>
             ) : (

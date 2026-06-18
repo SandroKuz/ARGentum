@@ -14,7 +14,7 @@ import type { CreditPack } from "../lib/api";
  * primary CTA (не голубой). Apple-style soft white cards + thin shadows.
  */
 export function BillingPage() {
-  useAuthGuard();
+  useAuthGuard(["seller","admin"]);
   const { quota, user } = useSession();
   const [searchParams] = useSearchParams();
   const [buying, setBuying] = useState<string | null>(null);

@@ -120,7 +120,7 @@ function ConversionFunnel({ stats }: { stats: SellerStats | null }) {
 }
 
 export function DashboardPage() {
-  useAuthGuard();
+  useAuthGuard(["seller","admin"]);
   const { user, logout, quota } = useSession();
   const [copiedId, setCopiedId] = useState<number | null>(null);
   const [myProducts, setMyProducts] = useState<Product[]>([]);

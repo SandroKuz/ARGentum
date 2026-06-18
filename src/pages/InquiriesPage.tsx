@@ -11,7 +11,7 @@ import { getSellerInquiries, convertInquiry, type SellerInquiry } from "../lib/a
  * закрыта (покупка офлайн — авто-трекинг невозможен). Light-premium shell.
  */
 export function InquiriesPage() {
-  useAuthGuard();
+  useAuthGuard(["seller","admin"]);
   const [items, setItems] = useState<SellerInquiry[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<number | null>(null);

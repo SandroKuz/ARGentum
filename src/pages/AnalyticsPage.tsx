@@ -57,7 +57,7 @@ function dayLabel(dateStr: string, totalDays: number): string {
 }
 
 export function AnalyticsPage() {
-  useAuthGuard();
+  useAuthGuard(["seller","admin"]);
   const [period, setPeriod] = useState<"7d" | "30d" | "90d">("7d");
   const [data, setData] = useState<AnalyticsData | null>(null);
   const [loading, setLoading] = useState(true);

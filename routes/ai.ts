@@ -50,7 +50,6 @@ export function aiRouter({ GEMINI_API_KEY, optionalAuth, db }: RouteDeps) {
       "SELECT id, name, category, thumbnail_url FROM products WHERE id = ? AND is_active = 1"
     ).get(product_id) as { id: number; name: string; category: string; thumbnail_url: string | null } | undefined;
     if (!product) return res.status(404).json({ error: "Товар не найден" });
-    if (!product.thumbnail_url) return res.status(400).json({ error: "У товара нет фото для перекраски", demo: true });
 
     const cacheKey = `recolor:${product_id}:${(material || "") + color}`.toLowerCase();
     const cached = recolorCache.get(cacheKey);
@@ -61,30 +60,42 @@ export function aiRouter({ GEMINI_API_KEY, optionalAuth, db }: RouteDeps) {
     }
 
     try {
-      // 1) Тянем оригинальное фото товара (только наш origin / https).
-      const imgUrl = product.thumbnail_url.startsWith("http")
-        ? product.thumbnail_url
-        : `${process.env.APP_URL || "https://ardesign.by"}${product.thumbnail_url}`;
-      const imgResp = await fetch(imgUrl, { signal: AbortSignal.timeout(8000) });
-      if (!imgResp.ok) throw new Error(`thumb fetch ${imgResp.status}`);
-      const mimeType = imgResp.headers.get("content-type")?.split(";")[0] || "image/jpeg";
-      const imgBuf = Buffer.from(await imgResp.arrayBuffer());
-      const imgB64 = imgBuf.toString("base64");
-
+      // Если у товара есть фото — перекрашиваем его (image-to-image, точнее).
+      // Если фото нет (продавец залил только GLB) — генерируем фото из текста
+      // (image-from-text), это менее точно, но честно показано бейджем «AI-фото».
+      const parts: Array<{ inlineData?: { mimeType: string; data: string }; text?: string }> = [];
       const materialPart = material ? `${material} ` : "";
-      const prompt = `Repaint ONLY the ${product.category} object in this photo to ${materialPart}${color} colour/finish. `
-        + `Keep the exact same shape, geometry, perspective, lighting, shadows and background unchanged. `
-        + `Photorealistic, high detail, realistic material texture. Output only the edited image.`;
 
-      // 2) Просим Gemini image model перекрасить.
+      if (product.thumbnail_url) {
+        const imgUrl = product.thumbnail_url.startsWith("http")
+          ? product.thumbnail_url
+          : `${process.env.APP_URL || "https://ardesign.by"}${product.thumbnail_url}`;
+        try {
+          const imgResp = await fetch(imgUrl, { signal: AbortSignal.timeout(8000) });
+          if (imgResp.ok) {
+            const mimeType = imgResp.headers.get("content-type")?.split(";")[0] || "image/jpeg";
+            const imgBuf = Buffer.from(await imgResp.arrayBuffer());
+            parts.push({ inlineData: { mimeType, data: imgBuf.toString("base64") } });
+            parts.push({ text:
+              `Repaint ONLY the ${product.category} object in this photo to ${materialPart}${color} colour/finish. `
+              + `Keep the exact same shape, geometry, perspective, lighting, shadows and background unchanged. `
+              + `Photorealistic, high detail, realistic material texture. Output only the edited image.` });
+          }
+        } catch { /* фото недоступно — упадём на text-only */ }
+      }
+      if (parts.length === 0) {
+        parts.push({ text:
+          `Photorealistic studio product photo of a single ${product.category} named "${product.name}" `
+          + `in ${materialPart}${color} colour/finish. Soft natural lighting, neutral background, `
+          + `high detail, realistic material texture, square 1:1 framing, centred subject.` });
+      }
+
+      // 2) Gemini image model.
       const r = await fetch(`${GEMINI_IMAGE_URL}?key=${GEMINI_API_KEY}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          contents: [{ parts: [
-            { inlineData: { mimeType, data: imgB64 } },
-            { text: prompt },
-          ] }],
+          contents: [{ parts }],
           generationConfig: { responseModalities: ["IMAGE"], temperature: 0.4 },
         }),
         signal: AbortSignal.timeout(30000),

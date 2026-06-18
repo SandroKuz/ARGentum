@@ -31,7 +31,7 @@ interface CsvJob { row: number; name: string; status: string; id?: number; error
 interface CsvResult { queued: number; total: number; jobs: CsvJob[] }
 
 export function ImportPage() {
-  useAuthGuard();
+  useAuthGuard(["seller","admin"]);
   const [mode, setMode] = useState<Mode>("url");
 
   // URL flow
