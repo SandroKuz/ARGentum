@@ -124,7 +124,12 @@ export function CategoryCarousel() {
                 alt={c.label}
                 draggable={false}
                 loading={role === "center" || role === "left" || role === "right" ? "eager" : "lazy"}
-                onError={(e) => { e.currentTarget.style.visibility = "hidden"; }}
+                onError={(e) => {
+                  // .jpg ещё не залит в репо → откатываемся на .svg, потом прячем.
+                  const el = e.currentTarget;
+                  if (el.src.endsWith(".jpg")) el.src = el.src.replace(/\.jpg$/, ".svg");
+                  else el.style.visibility = "hidden";
+                }}
               />
               {tried.has(c.slug) && (
                 <span className="cc-tried-mark" aria-label="Уже примерил">
