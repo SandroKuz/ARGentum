@@ -7,6 +7,7 @@ import multer from "multer";
 import type { RouteDeps, AuthRequest } from "./_types.js";
 import { askClaude } from "../lib/claude.js";
 import { slugifyAscii } from "../lib/slug.js";
+import { watermarkGlb } from "../lib/watermark-glb.js";
 import { catalogCache, feedCache } from "../lib/cache.js";
 import { invalidateShareCard } from "../lib/og-card.js";
 import { VALID_CATEGORIES } from "../src/lib/categories.js";
@@ -715,7 +716,9 @@ ${reviewText}
     // файлы переживают деплой.
     const modelsDir = path.join(process.cwd(), "public", "models", "uploads");
     if (!existsSync(modelsDir)) await mkdir(modelsDir, { recursive: true });
-    await writeFile(path.join(modelsDir, filename), file.buffer);
+    // Watermark «ARdesign» внутри GLB — защита бренда в AR и скриншотах.
+    const finalBuffer = await watermarkGlb(file.buffer);
+    await writeFile(path.join(modelsDir, filename), finalBuffer);
     const modelUrl = `/models/uploads/${filename}`;
 
     const result = db.prepare(`

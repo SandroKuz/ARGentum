@@ -780,6 +780,17 @@ export function ModelPage() {
           </button>
         )}
 
+        {/* Бейдж «реальный размер» поверх AR — даже если пользователь
+            растянул жестом, истинные габариты видны (фидбек: «изменяют размер
+            жестами больше/меньше»). ar-scale="fixed" уже стоит, бейдж —
+            страховочное напоминание. */}
+        {arStatus === "placed" && product.width_mm && product.height_mm && (
+          <div className="ar-size-badge" aria-live="polite">
+            <span className="ar-size-badge-dot" />
+            Реальный размер · {Math.round(product.width_mm/10)}×{Math.round(product.height_mm/10)}{product.depth_mm ? `×${Math.round(product.depth_mm/10)}` : ""} см
+          </div>
+        )}
+
         <ArOverlay viewerRef={viewerRef} visible={arStatus === "placed"} />
       </div>
 
