@@ -131,18 +131,22 @@ export function AnalyticsPage() {
 
         {!loading && data && data.total > 0 && (
           <>
-            {/* Hero stats */}
-            <div className="an-hero-stats">
-              <div className="an-hero-stat">
-                <p className="an-hero-value">{data.total.toLocaleString("ru-RU")}</p>
-                <p className="an-hero-label">AR просмотров</p>
+            {/* Hero KPI grid — 3 stats on desktop */}
+            <div className="an-kpi-grid">
+              <div className="an-kpi-card">
+                <p className="an-kpi-value">{data.total.toLocaleString("ru-RU")}</p>
+                <p className="an-kpi-label">AR просмотров</p>
                 <div className={`an-trend ${trendPositive ? "positive" : "negative"}`}>{trendStr}</div>
               </div>
-              <div className="an-hero-divider" />
-              <div className="an-hero-stat">
-                <p className="an-hero-value">{data.by_product.length}</p>
-                <p className="an-hero-label">Активных товаров</p>
+              <div className="an-kpi-card">
+                <p className="an-kpi-value">{data.by_product.length}</p>
+                <p className="an-kpi-label">Активных товаров</p>
                 <div className="an-trend positive">с AR</div>
+              </div>
+              <div className="an-kpi-card an-kpi-card--wide">
+                <p className="an-kpi-label an-kpi-label--top">Тренд за период</p>
+                <Sparkline values={data.daily.map(d => d.views)} color="#ff8a7e" />
+                <p className="an-kpi-trend-label">{data.days} дней</p>
               </div>
             </div>
 
@@ -153,7 +157,6 @@ export function AnalyticsPage() {
                   <p className="an-card-title">AR просмотры</p>
                   <p className="an-card-sub">За {data.days} дней</p>
                 </div>
-                <Sparkline values={data.daily.map(d => d.views)} color="#ff8a7e" />
               </div>
               {barData.length > 0
                 ? <BarChart data={barData} />
@@ -163,7 +166,7 @@ export function AnalyticsPage() {
 
             {/* Top products */}
             <div className="an-card">
-              <p className="an-card-title" style={{ marginBottom: 12 }}>Топ товаров</p>
+              <p className="an-card-title" style={{ marginBottom: 16 }}>Топ товаров</p>
               {data.by_product.length === 0 && (
                 <p className="an-empty">Нет AR просмотров за период</p>
               )}

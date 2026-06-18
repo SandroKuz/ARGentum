@@ -42,11 +42,11 @@ export function InquiriesPage() {
   const soldCount = items.filter(i => i.converted).length;
 
   return (
-    <div className="page dash-page seller-bright">
+    <div className="page inq-page--luxe">
       <MetaTags title="Заявки — ARdesign" description="Входящие заявки покупателей" />
       <header className="page-header">
         <Link to="/dashboard" className="back-btn" aria-label="Назад">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
             <path d="M15 18l-6-6 6-6" />
           </svg>
         </Link>
@@ -56,9 +56,22 @@ export function InquiriesPage() {
 
       <div className="page-body inq-body">
         {!loading && items.length > 0 && (
-          <p className="inq-summary">
-            Всего заявок: <strong>{items.length}</strong> · Продано: <strong>{soldCount}</strong>
-          </p>
+          <div className="inq-summary-bar">
+            <div className="inq-kpi">
+              <span className="inq-kpi-num">{items.length}</span>
+              <span className="inq-kpi-label">всего заявок</span>
+            </div>
+            <div className="inq-kpi-sep" />
+            <div className="inq-kpi">
+              <span className="inq-kpi-num inq-kpi-num--sold">{soldCount}</span>
+              <span className="inq-kpi-label">продано</span>
+            </div>
+            <div className="inq-kpi-sep" />
+            <div className="inq-kpi">
+              <span className="inq-kpi-num">{items.length - soldCount}</span>
+              <span className="inq-kpi-label">ожидают</span>
+            </div>
+          </div>
         )}
 
         {loading ? (
@@ -67,10 +80,12 @@ export function InquiriesPage() {
           </div>
         ) : items.length === 0 ? (
           <div className="inq-empty">
-            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
-              <polyline points="22 6 12 13 2 6" />
-            </svg>
+            <div className="inq-empty-icon" aria-hidden>
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                <polyline points="22 6 12 13 2 6" />
+              </svg>
+            </div>
             <p className="inq-empty-title">Заявок пока нет</p>
             <p className="inq-empty-sub">
               Когда покупатель нажмёт «Купить» на вашем товаре, заявка появится здесь.
@@ -95,7 +110,7 @@ export function InquiriesPage() {
                   disabled={busyId === inq.id}
                   aria-pressed={!!inq.converted}
                 >
-                  {inq.converted ? "✓ Продано" : "Отметить продано"}
+                  {inq.converted ? "Продано" : "Отметить продано"}
                 </button>
               </div>
             ))}
