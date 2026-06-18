@@ -9191,12 +9191,13 @@ img.cx-compare-thumb { background: #eef0f4; }
 .cc-nav-btn {
   width: 48px; height: 48px;
   border-radius: 50%;
-  background: rgba(255,255,255,.06);
-  border: 2px solid rgba(255,255,255,.85);
+  /* Прозрачные стрелки (фидбек): только тонкий контур + иконка, без заливки. */
+  background: transparent;
+  border: 2px solid rgba(255,255,255,.55);
   color: #fff;
   cursor: pointer;
   display: flex; align-items: center; justify-content: center;
-  transition: transform 180ms cubic-bezier(.4,0,.2,1), background-color 180ms;
+  transition: transform 180ms cubic-bezier(.4,0,.2,1), background-color 180ms, border-color 180ms;
   -webkit-tap-highlight-color: transparent;
 }
 @media (min-width: 640px) {
@@ -9204,7 +9205,8 @@ img.cx-compare-thumb { background: #eef0f4; }
 }
 .cc-nav-btn:hover {
   transform: scale(1.08);
-  background: rgba(255,255,255,.16);
+  background: rgba(255,255,255,.1);
+  border-color: rgba(255,255,255,.85);
 }
 .cc-nav-btn:active { transform: scale(.95); }
 
@@ -13668,3 +13670,90 @@ input, textarea, select { font-size: 16px; }
 }
 /* «Примерить» — крупнее везде (фидбек). */
 .ph-cta-primary { font-size: 19px; font-weight: 800; }
+
+/* ── ModelPage: CTA-ряд (Примерить + компактный AI-дизайнер) ── */
+.ph-cta-row { display: flex; gap: 10px; align-items: stretch; }
+.ph-cta-row .ph-cta-primary { flex: 1; }
+.ph-ai-mini {
+  flex: 0 0 auto;
+  display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  min-width: 86px; padding: 0 14px; border-radius: 100px; cursor: pointer;
+  border: 1px solid rgba(150,120,255,.35);
+  background: linear-gradient(135deg, rgba(150,120,255,.18) 0%, rgba(96,148,255,.12) 100%);
+  color: #e7e3ff; font-size: 12px; font-weight: 700; letter-spacing: -.1px;
+  transition: transform .18s cubic-bezier(.16,1,.3,1), border-color .2s, box-shadow .2s;
+}
+.ph-ai-mini:hover { transform: translateY(-2px); border-color: rgba(150,120,255,.65); box-shadow: 0 10px 24px -10px rgba(120,100,255,.5); }
+.ph-ai-mini:active { transform: scale(.97); }
+.ph-ai-mini:disabled { opacity: .7; cursor: default; }
+@media (max-width: 559px) {
+  .ph-ai-mini { min-width: 78px; height: 62px; }
+}
+/* Similar chips чуть крупнее — видно ~4, остальные листанием. */
+@media (max-width: 559px) {
+  .ph-card-similar .ph-rail-chip { width: 64px; height: 64px; }
+}
+
+/* ── Жёсткая защита от горизонтального выезда в кабинете (round 9) ── */
+.page-body { overflow-x: hidden; max-width: 100%; box-sizing: border-box; }
+.ref-page--luxe .ref-body,
+.ref-page--luxe .ref-hero,
+.ref-page--luxe .ref-lead,
+.ref-page--luxe .ref-create { max-width: 100%; box-sizing: border-box; min-width: 0; }
+.ref-page--luxe .ref-lead { overflow-wrap: anywhere; }
+.ref-page--luxe .ref-hero-stats,
+.ref-page--luxe .ref-display { flex-wrap: wrap; }
+.ref-page--luxe .ref-create-grid { grid-template-columns: 1fr; }
+.ref-page--luxe .ref-select, .ref-page--luxe .ref-input,
+.ref-page--luxe select, .ref-page--luxe input { max-width: 100%; box-sizing: border-box; }
+/* Settings tryon-counter — не выезжает, переносится при нехватке места. */
+.settings-tryon { flex-wrap: nowrap; max-width: 100%; }
+.settings-tryon-item { min-width: 0; }
+.settings-tryon-lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   /catalog — экран выбора категории (вертикальный список)
+   ═══════════════════════════════════════════════════════════════════════ */
+.catsel-page { background: #06070d; color: #f5f7fc; }
+.catsel-header {
+  background: rgba(6,7,13,.86);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(255,255,255,.07);
+}
+.catsel-header .page-title { color: #fff; }
+.catsel-header .back-btn { background: rgba(255,255,255,.06); color: #f5f7fc; }
+.catsel-body {
+  padding: 16px clamp(14px, 4vw, 24px) max(40px, env(safe-area-inset-bottom));
+  max-width: 720px; margin: 0 auto; width: 100%; box-sizing: border-box;
+}
+.catsel-group { margin-bottom: 22px; }
+.catsel-group-title {
+  font-size: 13px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase;
+  color: rgba(245,247,252,.45); margin: 0 4px 10px;
+}
+.catsel-list { display: flex; flex-direction: column; gap: 10px; }
+.catsel-row {
+  display: flex; align-items: center; gap: 14px;
+  padding: 12px 14px; border-radius: 18px; text-decoration: none;
+  background: linear-gradient(155deg, rgba(28,32,52,.9) 0%, rgba(13,16,28,.9) 100%);
+  border: 1px solid rgba(255,255,255,.08); color: #f5f7fc;
+  transition: transform .25s cubic-bezier(.16,1,.3,1), border-color .2s, box-shadow .25s;
+}
+.catsel-row:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255,111,97,.5);
+  box-shadow: 0 14px 36px -18px rgba(0,0,0,.8), 0 0 0 1px rgba(255,111,97,.15);
+}
+.catsel-row:active { transform: scale(.99); }
+.catsel-thumb {
+  flex: 0 0 auto; width: 64px; height: 64px; border-radius: 14px; overflow: hidden;
+  background: linear-gradient(160deg, #161b2b, #0b0e18);
+}
+.catsel-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.catsel-text { flex: 1; min-width: 0; }
+.catsel-name {
+  font-family: var(--font-heading); font-size: 18px; font-weight: 700; letter-spacing: -.01em;
+  color: #fff; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.catsel-chev { flex: 0 0 auto; color: rgba(245,247,252,.4); }
+@media (min-width: 560px) { .catsel-list { display: grid; grid-template-columns: 1fr 1fr; } }

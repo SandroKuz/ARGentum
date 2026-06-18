@@ -191,11 +191,11 @@ export function SettingsPage() {
                   <rect x="1" y="4" width="22" height="16" rx="2" /><line x1="1" y1="10" x2="23" y2="10" />
                 </svg>
               </div>
-              <div className="settings-row-info">
+              <div className="settings-row-info" style={{ minWidth: 0, flex: 1 }}>
                 <p className="settings-row-label">Тариф</p>
                 <p className="settings-row-value">{user?.plan === "pro" ? "Pro" : "Free"}</p>
               </div>
-              <Link to="/billing" style={{ color: "#0071e3", fontSize: 13, fontWeight: 600 }}>
+              <Link to="/billing" style={{ color: "#ff8a7e", fontSize: 13, fontWeight: 700, flexShrink: 0, whiteSpace: "nowrap", marginLeft: "auto" }}>
                 Изменить
               </Link>
             </div>

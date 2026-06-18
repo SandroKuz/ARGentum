@@ -56,7 +56,7 @@ export function BottomNav({ onSearchOpen }: BottomNavProps = {}) {
 
   const buyerTabs: NavTab[] = [
     { to: "/", label: "Главная", active: pathname === "/", icon: Home },
-    { to: "/doors/entrance", label: "Каталог", active: pathname.startsWith("/doors"), icon: DoorIcon },
+    { to: "/catalog", label: "Каталог", active: pathname.startsWith("/doors") || pathname === "/catalog", icon: DoorIcon },
     { to: "/wishlist", label: "Избранное", active: pathname === "/wishlist", badge: wishCount > 0 ? wishCount : undefined, icon: Heart },
     // «Комнаты» убраны (фидбек 18.06): избранное + скриншоты закрывают эту
     // потребность. Сама страница /rooms жива на случай deep-link, но из нав
@@ -66,7 +66,7 @@ export function BottomNav({ onSearchOpen }: BottomNavProps = {}) {
 
   const sellerTabs: NavTab[] = [
     { to: "/dashboard", label: "Дашборд", active: pathname === "/dashboard", icon: LayoutGrid },
-    { to: "/doors/entrance", label: "Каталог", active: pathname.startsWith("/doors"), icon: DoorIcon },
+    { to: "/catalog", label: "Каталог", active: pathname.startsWith("/doors") || pathname === "/catalog", icon: DoorIcon },
     { to: "/add-product", label: "Добавить", active: pathname === "/add-product", primary: true, icon: Plus },
     { to: "/analytics", label: "Аналитика", active: pathname === "/analytics", icon: BarChart2 },
     { to: "/settings", label: "Профиль", active: pathname === "/settings", icon: User },

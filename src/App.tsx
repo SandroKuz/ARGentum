@@ -19,6 +19,7 @@ import { HomePage }      from "./pages/HomePage";
 import { ModelPage }     from "./pages/ModelPage";
 import { AuthPage }      from "./pages/AuthPage";
 import { CatalogPage }   from "./pages/CatalogPage";
+import { CategorySelectPage } from "./pages/CategorySelectPage";
 import { WishlistPage }  from "./pages/WishlistPage";
 import { NotFoundPage }  from "./pages/NotFoundPage";
 import { SellerPage }    from "./pages/SellerPage";
@@ -180,6 +181,7 @@ export default function App() {
         <Routes>
           {/* ── Critical path ── */}
           <Route path="/"                        element={<HomePage />} />
+          <Route path="/catalog"                 element={<CategorySelectPage />} />
           <Route path="/doors/:category"         element={<CatalogPage />} />
           <Route path="/doors/:category/:manufacturer" element={<CatalogPage />} />
           {/* Programmatic SEO: 6 BY cities × 4 categories — see src/lib/cities.ts */}
