@@ -7792,31 +7792,37 @@ h1, h2, h3, h4, h5 {
     border-color: #ff6f61;
     box-shadow: 0 0 0 3px rgba(255,111,97,.45), 0 4px 12px -4px rgba(255,111,97,.5);
   }
-  /* Slightly smaller chips to fit comfortably in the 52px-wide rail */
+  /* Узкий rail (44px) — фото товара получает больше места. */
+  .ph-mobile-color-rail { width: 44px; padding: 10px 4px; }
   .ph-mobile-color-rail .ph-color-chip {
-    width: 32px; height: 32px;
+    width: 30px; height: 30px;
   }
 
-  /* Similar chips row at the bottom of the card */
+  /* Фото — больше: занимает всю карточку (rail слева — оверлеем). */
+  .ph-card-area > .ph-photo-wrap { position: absolute; inset: 0; z-index: 1; }
+  .ph-mobile-color-rail { z-index: 6; }
+
+  /* Similar chips — «наезжают» на фото снизу (overlay + мягкий градиент). */
   .ph-card-similar {
     display: block;
-    position: absolute; bottom: 0; left: 52px; right: 0; z-index: 5;
-    padding: 8px 8px 10px;
-    background: linear-gradient(to top, rgba(6,7,13,.85) 0%, rgba(6,7,13,.4) 70%, transparent 100%);
+    position: absolute; bottom: 0; left: 0; right: 0; z-index: 5;
+    padding: 14px 10px 12px 50px;
+    background: linear-gradient(to top, rgba(6,7,13,.72) 0%, rgba(6,7,13,.28) 60%, transparent 100%);
   }
   .ph-card-similar .ph-rail-track {
     justify-content: flex-start; padding: 2px 0;
   }
   .ph-card-similar .ph-rail-chip {
-    width: 56px; height: 56px; border-radius: 18px;
+    width: 60px; height: 60px; border-radius: 18px;
+    border: 2px solid rgba(255,255,255,.7);
   }
 
   /* Hide desktop color wrap and desktop similar rail on mobile */
   .ph-colors-wrap--desktop { display: none !important; }
   .ph-rail--desktop { display: none !important; }
 
-  /* CTA full-width on mobile */
-  .ph-cta-primary { width: 100%; }
+  /* CTA full-width + крупный шрифт на мобиле */
+  .ph-cta-primary { width: 100%; height: 62px; font-size: 20px; font-weight: 800; }
 
   /* Compact product name on mobile */
   .ph-name--compact { font-size: clamp(15px, 4.5vw, 19px); }
@@ -13541,9 +13547,9 @@ input, textarea, select { font-size: 16px; }
    фикс пустоты Settings, спрятать дашборд от покупателя.
    ═══════════════════════════════════════════════════════════════════════ */
 
-/* «Выбирай свою модель» над каруселью — заметный, но сдержанный лейбл. */
+/* «Выбирай модель» над каруселью — ближе к карусели (меньше нижнего зазора). */
 .hx-carousel-top {
-  margin: clamp(12px, 3vw, 18px) auto 0;
+  margin: clamp(20px, 5vw, 32px) auto clamp(-6px, -1vw, -2px);
   padding: 0 clamp(16px, 5vw, 28px);
   max-width: 1080px;
   font-family: var(--font-heading);
@@ -13624,3 +13630,41 @@ input, textarea, select { font-size: 16px; }
 .my-products-page--luxe .my-products-list--list .my-product-actions { display: flex; gap: 6px; }
 
 /* END redesign block */
+
+/* ═══════════════════════════════════════════════════════════════════════
+   Round 8 — анти-overflow в кабинетах (фидбек: «Изменить»/иконки/текст
+   съезжают за границу на мобиле) + мелочи.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* Все скролл-контейнеры кабинета не должны прокручиваться вбок. */
+.settings-body, .dash-body, .imp-body, .bil-body,
+.ref-page--luxe .ref-body, .inq-page--luxe .inq-body,
+.analytics-page--luxe .analytics-body {
+  overflow-x: hidden;
+}
+/* Карточки/строки не вылезают за контейнер. */
+.settings-card, .settings-row, .ref-create, .imp-mode, .imp-modes,
+.dash-kpi, .dash-card, .bil-card, .ref-link-row {
+  max-width: 100%; box-sizing: border-box; min-width: 0;
+}
+/* «Изменить» в строке Тариф — прижата вправо, не сжимается, не режется. */
+.settings-row > a, .settings-row-action > a {
+  flex-shrink: 0; white-space: nowrap; margin-left: auto;
+}
+.settings-row-value { overflow: hidden; text-overflow: ellipsis; }
+/* Import: плитки режимов в одну колонку на узком экране (иконка не уезжает). */
+@media (max-width: 520px) {
+  .imp-modes { grid-template-columns: 1fr; }
+  .imp-mode { width: 100%; }
+}
+
+/* ── ModelPage top bar: центрированное название товара ── */
+.ph-topbar { display: flex; align-items: center; gap: 10px; }
+.ph-topbar-title {
+  flex: 1; min-width: 0; text-align: center; margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(17px, 4.6vw, 21px); font-weight: 800; letter-spacing: -.01em;
+  color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+/* «Примерить» — крупнее везде (фидбек). */
+.ph-cta-primary { font-size: 19px; font-weight: 800; }

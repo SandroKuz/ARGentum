@@ -533,7 +533,7 @@ export function HomePage() {
           Продаём результат (уверенность), а не технологию. Без выдуманных
           процентов (МАРТ/99-З), только качественные формулировки. */}
       <section className="hx-confband" aria-label="Зачем это нужно">
-        <p className="hx-confband-lead">Мебель и двери — это надолго и недёшево.<br />Ошибиться с размером или цветом — обидно.</p>
+        <p className="hx-confband-lead">Мебель и двери — это надолго и дорого.<br />Ошибиться с размером или цветом — обидно.</p>
         <div className="hx-confband-row">
           <div className="hx-confband-item">
             <span className="hx-confband-q">Влезет по размеру?</span>
@@ -564,7 +564,7 @@ export function HomePage() {
 
       {/* ═══════════════ CATEGORIES ═══════════════ */}
       <section className="hx-cats hx-cats--carousel" id="catalog">
-        <p className="hx-carousel-top">Выбирай свою модель</p>
+        <p className="hx-carousel-top">Выбирай модель</p>
         <CategoryCarousel />
       </section>
 

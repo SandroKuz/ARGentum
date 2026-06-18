@@ -36,7 +36,6 @@ export function CatalogPage() {
   const CATEGORY_LABELS = CATEGORY_LABELS_GLOBAL;
 
   const [products, setProducts] = useState<Product[]>([]);
-  const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
 
   // Производители для текущей категории
@@ -122,10 +121,8 @@ export function CatalogPage() {
   const triedCount = tried.size;
   const triedThis = category ? tried.has(category) : false;
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return q ? products.filter(p => p.name.toLowerCase().includes(q)) : products;
-  }, [search, products]);
+  // Поиск-инпут убран из каталога — список = все товары категории/бренда.
+  const filtered = products;
 
   // ── Авто-перелистывание рейла товаров (только горизонтальный режим ≤559px) ──
   const railRef = useRef<HTMLDivElement | null>(null);
@@ -264,16 +261,8 @@ export function CatalogPage() {
         </>
       )}
 
-      {/* Search only */}
-      <div className="cx-controls">
-        <div className="cx-search">
-          <svg className="cx-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" /></svg>
-          <input className="cx-search-input" type="search" placeholder={t("catalog.search")} value={search} onChange={e => setSearch(e.target.value)} />
-          {search && <button className="cx-search-clear" onClick={() => setSearch("")} aria-label={t("catalog.clear")}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
-          </button>}
-        </div>
-      </div>
+      {/* Поиск убран из каталога по фидбеку — глобальный поиск есть в нижней
+          навигации. Здесь фильтр идёт по категориям и брендам. */}
 
       {/* Streak chip — only after the buyer has tried at least one category.
           Returns visitors see the quest state immediately on the catalog. */}
@@ -303,13 +292,7 @@ export function CatalogPage() {
           </div>
         ) : filtered.length === 0 ? (
           <div className="cx-empty">
-            {search ? (
-              <>
-                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" /></svg>
-                <p>{t("catalog.not_found", { q: search })}</p>
-                <button className="cx-btn-ghost" onClick={() => setSearch("")}>{t("catalog.reset_search")}</button>
-              </>
-            ) : <p>{t("catalog.no_models")}</p>}
+            <p>{t("catalog.no_models")}</p>
           </div>
         ) : (
           /* cx-products-wrap: горизонтальный рейл на мобайле (авто-листание +

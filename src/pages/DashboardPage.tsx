@@ -236,9 +236,7 @@ export function DashboardPage() {
           <div className="dash-hello-left">
             <h1 className="dash-hello-title">{name}</h1>
             <p className="dash-hello-sub">
-              {sellerStats?.total_products ?? 0} {decline(sellerStats?.total_products ?? 0, ["товар", "товара", "товаров"])}
-              {" · "}
-              <Link to="/add-product" className="dash-hello-cta">Добавить новый →</Link>
+              {sellerStats?.total_products ?? 0} {decline(sellerStats?.total_products ?? 0, ["товар", "товара", "товаров"])} в каталоге
             </p>
           </div>
           <div className="dash-hello-actions">
