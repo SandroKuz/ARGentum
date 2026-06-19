@@ -497,19 +497,22 @@ export function HomePage() {
                 className="hx-cta-primary"
                 onClick={(e) => {
                   e.preventDefault();
+                  e.stopPropagation();
                   (document.activeElement as HTMLElement | null)?.blur?.();
-                  // Скроллим ВНУТРИ home-v3 контейнера (у него overflow-y:auto),
-                  // window.scrollTo не сработает. Если #catalog ещё не в DOM
-                  // (Suspense lazy) — ретраи через rAF, потом /catalog как
-                  // fallback.
+                  // Скроллим ВНУТРИ .home-v3 (page = internal scroll container).
+                  // scrollIntoView в iOS Safari иногда подвисает на внутренних
+                  // скроллерах → считаем offset руками и пишем в scrollTop.
+                  // Ретраи через rAF — пока секция не смонтируется (Suspense).
                   let tries = 0;
                   const tryScroll = () => {
                     const el = document.getElementById("catalog");
-                    if (el) {
-                      el.scrollIntoView({ behavior: "smooth", block: "start" });
+                    const sc = document.querySelector<HTMLElement>(".home-v3");
+                    if (el && sc) {
+                      const top = el.getBoundingClientRect().top + sc.scrollTop - sc.getBoundingClientRect().top;
+                      sc.scrollTo({ top: Math.max(0, top - 8), behavior: "smooth" });
                       return;
                     }
-                    if (tries++ < 30) requestAnimationFrame(tryScroll);
+                    if (tries++ < 40) requestAnimationFrame(tryScroll);
                     else navigate("/catalog");
                   };
                   tryScroll();

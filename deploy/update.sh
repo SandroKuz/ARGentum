@@ -26,8 +26,14 @@ rsync -a --delete \
   "$REPO_DIR/" "$APP_DIR/"
 chown -R "$APP_USER:$APP_USER" "$APP_DIR"
 
-log "Зависимости (если менялись) + сборка + USDZ..."
+log "Зависимости (если менялись) + сборка + USDZ + watermark..."
 sudo -u "$APP_USER" bash -lc "cd '$APP_DIR' && npm ci --include=dev && npm run build && npm run convert:usdz"
+
+# Auto-watermark: пробегаемся по public/models/uploads/ и вшиваем «ARdesign»
+# в существующие GLB (без water mark'а). Скрипт идемпотентен — пропускает
+# уже отмеченные. Не блокирует деплой при ошибках.
+log "Применяем watermark к загруженным моделям..."
+sudo -u "$APP_USER" bash -lc "cd '$APP_DIR' && npx tsx scripts/watermark-existing.ts" || log "⚠ watermark скрипт упал (некритично, продолжаем)"
 
 # GLB/USDZ MIME types — Android Scene Viewer (AR) requires model/gltf-binary;
 # nginx serves .glb as application/octet-stream by default → AR shows a white
