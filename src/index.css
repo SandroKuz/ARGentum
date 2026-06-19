@@ -14017,7 +14017,8 @@ input, textarea, select { font-size: 16px; }
   .sc-code-pre { padding: 14px 14px 4px !important; }
 }
 
-/* ── BottomNav в стиле Instagram: только иконки, без подписей (round 14) ── */
+/* ── BottomNav в стиле Instagram: только иконки, без подписей ── */
 .bottom-nav-label { display: none !important; }
-.bottom-nav-icon svg { width: 26px !important; height: 26px !important; }
-.bottom-nav-item { padding: 8px 0 !important; min-height: 48px; }
+/* Иконки крупнее (round 15: 26 → 30). */
+.bottom-nav-icon svg { width: 30px !important; height: 30px !important; }
+.bottom-nav-item { padding: 10px 0 !important; min-height: 56px; }

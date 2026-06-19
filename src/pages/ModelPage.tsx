@@ -784,12 +784,31 @@ export function ModelPage() {
             растянул жестом, истинные габариты видны (фидбек: «изменяют размер
             жестами больше/меньше»). ar-scale="fixed" уже стоит, бейдж —
             страховочное напоминание. */}
-        {arStatus === "placed" && product.width_mm && product.height_mm && (
-          <div className="ar-size-badge" aria-live="polite">
-            <span className="ar-size-badge-dot" />
-            Реальный размер · {Math.round(product.width_mm/10)}×{Math.round(product.height_mm/10)}{product.depth_mm ? `×${Math.round(product.depth_mm/10)}` : ""} см
-          </div>
-        )}
+        {/* AR-бейдж «реальный размер». Если у товара не заданы габариты
+            (старые загрузки до добавления полей Ш/В/Г) — fallback на
+            разумные дефолты по категории. Лучше показать ориентир, чем
+            ничего. */}
+        {arStatus === "placed" && (() => {
+          const FALLBACK: Record<string, [number, number, number]> = {
+            entrance:  [900, 2050, 80],
+            interior:  [800, 2000, 40],
+            furniture: [2000, 850, 900],
+            bedroom:   [1600, 700, 2000],
+            office:    [1400, 750, 700],
+            outdoor:   [1800, 800, 800],
+            decor:     [400,  600, 300],
+          };
+          const fb = FALLBACK[product.category] ?? [800, 1000, 400];
+          const w = product.width_mm  || fb[0];
+          const h = product.height_mm || fb[1];
+          const d = product.depth_mm  || fb[2];
+          return (
+            <div className="ar-size-badge" aria-live="polite">
+              <span className="ar-size-badge-dot" />
+              Реальный размер · {Math.round(w/10)}×{Math.round(h/10)}{d ? `×${Math.round(d/10)}` : ""} см
+            </div>
+          );
+        })()}
 
         <ArOverlay viewerRef={viewerRef} visible={arStatus === "placed"} />
       </div>
