@@ -357,6 +357,31 @@ export function AddProductPage() {
                   </svg>
                 </div>
               </label>
+              <label className="add-field">
+                <span className="add-field-label">Производитель</span>
+                <input className="add-field-input" type="text" placeholder="Например, IKEA, Hem, своё имя бренда"
+                  value={mfrName} onChange={e => setMfrName(e.target.value)} maxLength={80} />
+              </label>
+              <div className="add-field-row">
+                <label className="add-field">
+                  <span className="add-field-label">Ширина, мм</span>
+                  <input className="add-field-input" type="number" min={50} max={5000}
+                    value={widthMm} onChange={e => setWidthMm(parseInt(e.target.value) || 0)} />
+                </label>
+                <label className="add-field">
+                  <span className="add-field-label">Высота, мм</span>
+                  <input className="add-field-input" type="number" min={50} max={5000}
+                    value={heightMm} onChange={e => setHeightMm(parseInt(e.target.value) || 0)} />
+                </label>
+                <label className="add-field">
+                  <span className="add-field-label">Глубина, мм</span>
+                  <input className="add-field-input" type="number" min={5} max={5000}
+                    value={depthMm} onChange={e => setDepthMm(parseInt(e.target.value) || 0)} />
+                </label>
+              </div>
+              <p className="add-field-hint">
+                Размеры нужны для масштаба в AR — товар появится у клиента в реальную величину.
+              </p>
             </div>
 
             {error && <p className="add-error">{error}</p>}

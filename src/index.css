@@ -13992,3 +13992,32 @@ input, textarea, select { font-size: 16px; }
   margin-top: 14px;
   font-size: 11.5px; line-height: 1.55; color: rgba(245,247,252,.42); font-style: italic;
 }
+
+/* ── Settings nuclear: ничего не выезжает за viewport (round 14) ── */
+.settings-page--luxe {
+  width: 100%; max-width: 100vw; overflow-x: hidden;
+}
+.settings-page--luxe .settings-body {
+  width: 100%; max-width: 100%; box-sizing: border-box; overflow-x: hidden;
+}
+.settings-page--luxe .settings-section,
+.settings-page--luxe .settings-card,
+.settings-page--luxe .settings-row {
+  width: 100%; max-width: 100%; box-sizing: border-box;
+}
+.settings-page--luxe .settings-row { overflow: hidden; }
+
+/* ── /podkljuchenie: «Копировать» больше не перекрывает код на узких экранах. */
+@media (max-width: 559px) {
+  .sc-code { display: flex; flex-direction: column; }
+  .sc-copy {
+    position: static !important; top: auto !important; right: auto !important;
+    margin: 0 12px 12px; align-self: flex-end;
+  }
+  .sc-code-pre { padding: 14px 14px 4px !important; }
+}
+
+/* ── BottomNav в стиле Instagram: только иконки, без подписей (round 14) ── */
+.bottom-nav-label { display: none !important; }
+.bottom-nav-icon svg { width: 26px !important; height: 26px !important; }
+.bottom-nav-item { padding: 8px 0 !important; min-height: 48px; }
