@@ -9,15 +9,23 @@
  * Бот должен быть админом канала с правом «Публикация сообщений».
  * Канал берётся из аргумента или TELEGRAM_CHANNEL (по умолчанию @ardesign_by).
  */
-import "dotenv/config";
-import { sendTelegram, botConfigured } from "../lib/telegram.js";
+import { config } from "dotenv";
+import { existsSync } from "fs";
+// На сервере прод-переменные лежат в .env.production (не .env). Грузим
+// сначала её, затем .env как fallback.
+if (existsSync(".env.production")) config({ path: ".env.production" });
+config(); // .env (если есть)
 
 const channel = process.argv[2] || process.env.TELEGRAM_CHANNEL || "@ardesign_by";
 const APP_URL = process.env.APP_URL || "https://ardesign.by";
 
 async function main() {
+  // sendTelegram читает BOT_TOKEN из process.env при импорте — импортируем
+  // ПОСЛЕ загрузки dotenv, динамически.
+  const { sendTelegram, botConfigured } = await import("../lib/telegram.js");
+
   if (!botConfigured()) {
-    console.error("✗ TELEGRAM_BOT_TOKEN не задан в .env.production");
+    console.error("✗ TELEGRAM_BOT_TOKEN не задан (проверьте .env.production)");
     process.exit(1);
   }
 

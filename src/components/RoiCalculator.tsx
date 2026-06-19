@@ -48,6 +48,7 @@ export function RoiCalculator() {
             value={avgCheck}
             onChange={e => setAvgCheck(Number(e.target.value))}
             aria-valuetext={`${formatByn(avgCheck)} BYN`}
+            style={{ ["--p" as never]: `${((avgCheck - 100) / (15000 - 100)) * 100}%` }}
           />
           <div className="roi-slider-ticks">
             <span>100</span>
@@ -73,6 +74,7 @@ export function RoiCalculator() {
             value={orders}
             onChange={e => setOrders(Number(e.target.value))}
             aria-valuetext={`${orders} заказов`}
+            style={{ ["--p" as never]: `${((orders - 5) / (500 - 5)) * 100}%` }}
           />
           <div className="roi-slider-ticks">
             <span>5</span>
@@ -98,6 +100,7 @@ export function RoiCalculator() {
             value={returnRate}
             onChange={e => setReturnRate(Number(e.target.value))}
             aria-valuetext={`${returnRate}%`}
+            style={{ ["--p" as never]: `${((returnRate - 1) / (40 - 1)) * 100}%` }}
           />
           <div className="roi-slider-ticks">
             <span>1%</span>
@@ -109,7 +112,7 @@ export function RoiCalculator() {
       <div className="roi-results">
         <div className="roi-result-row">
           <span className="roi-result-label">Возвраты сейчас стоят вам</span>
-          <span className="roi-result-num roi-result-num--loss">
+          <span key={returnCost} className="roi-result-num roi-result-num--loss">
             ≈ {formatByn(returnCost)} BYN/мес
           </span>
         </div>
@@ -118,7 +121,7 @@ export function RoiCalculator() {
           <span className="roi-result-label">
             С ARdesign (−30% возвратов*) экономия
           </span>
-          <span className="roi-result-num roi-result-num--gain">
+          <span key={saving} className="roi-result-num roi-result-num--gain">
             ≈ {formatByn(saving)} BYN/мес
           </span>
         </div>
