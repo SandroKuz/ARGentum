@@ -96,6 +96,9 @@ export function CategoryCarousel() {
       {/* Ghost display text behind the figures. */}
       <div className="cc-ghost" aria-hidden>ПРИМЕРЬ</div>
 
+      {/* Название категории — по центру сверху (по эскизу). */}
+      <p className="cc-top-title">{cur.label}</p>
+
       {/* Quest progress ring — показывается ТОЛЬКО когда уже есть прогресс.
           Founder field-test: 0/6 для новичка демотивирует. Пустое кольцо =
           сигнал «у тебя ничего нет» вместо «попробуй». Когда triedCount === 0,
@@ -143,30 +146,21 @@ export function CategoryCarousel() {
         })}
       </div>
 
-      {/* Bottom-left: название категории (Двери/Мебель/…) + стрелки.
-          Sub-подпись и swipe-hint убраны; label вернули по фидбеку. */}
-      <div className="cc-bottom-left">
-        <p className="cc-title">{cur.label}</p>
-        <div className="cc-nav">
-          <button className="cc-nav-btn" onClick={() => navigate("prev")} aria-label="Предыдущая категория">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M19 12H5M12 19l-7-7 7-7" />
-            </svg>
-          </button>
-          <button className="cc-nav-btn" onClick={() => navigate("next")} aria-label="Следующая категория">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M5 12h14M12 5l7 7-7 7" />
-            </svg>
-          </button>
-        </div>
-      </div>
-
-      {/* Bottom-right: discover/CTA link. */}
-      <Link to={`/${cur.slug}`} className="cc-discover" aria-label={`Открыть ${cur.label}`}>
-        <span>{tried.has(cur.slug) ? "ЕЩЁ" : "ПРИМЕРИТЬ"}</span>
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M5 12h14M12 5l7 7-7 7" />
+      {/* Стрелки по бокам от картинки (по эскизу): prev слева, next справа. */}
+      <button className="cc-side-arrow cc-side-arrow--left" onClick={() => navigate("prev")} aria-label="Предыдущая категория">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M15 18l-6-6 6-6" />
         </svg>
+      </button>
+      <button className="cc-side-arrow cc-side-arrow--right" onClick={() => navigate("next")} aria-label="Следующая категория">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M9 6l6 6-6 6" />
+        </svg>
+      </button>
+
+      {/* «ПРИМЕРИТЬ» — по центру снизу, без стрелки (по эскизу). */}
+      <Link to={`/${cur.slug}`} className="cc-discover cc-discover--center" aria-label={`Открыть ${cur.label}`}>
+        <span>{tried.has(cur.slug) ? "ЕЩЁ" : "ПРИМЕРИТЬ"}</span>
       </Link>
     </section>
   );
