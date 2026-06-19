@@ -497,12 +497,22 @@ export function HomePage() {
                 className="hx-cta-primary"
                 onClick={(e) => {
                   e.preventDefault();
-                  // Жёсткая навигация на /catalog — раньше пробовали
-                  // scrollIntoView к #catalog, но у залогиненного пользователя
-                  // секция иногда не успевала смонтироваться → кнопка казалась
-                  // мёртвой. /catalog — выделенный экран выбора категории.
                   (document.activeElement as HTMLElement | null)?.blur?.();
-                  navigate("/catalog");
+                  // Скроллим ВНУТРИ home-v3 контейнера (у него overflow-y:auto),
+                  // window.scrollTo не сработает. Если #catalog ещё не в DOM
+                  // (Suspense lazy) — ретраи через rAF, потом /catalog как
+                  // fallback.
+                  let tries = 0;
+                  const tryScroll = () => {
+                    const el = document.getElementById("catalog");
+                    if (el) {
+                      el.scrollIntoView({ behavior: "smooth", block: "start" });
+                      return;
+                    }
+                    if (tries++ < 30) requestAnimationFrame(tryScroll);
+                    else navigate("/catalog");
+                  };
+                  tryScroll();
                 }}
               >
                 <svg className="hx-cta-icon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
