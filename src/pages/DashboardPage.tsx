@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { RoiCalculator } from "../components/RoiCalculator";
 import { useSession } from "../hooks/useSession";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 import { useState, useEffect, useRef } from "react";
@@ -443,6 +444,13 @@ export function DashboardPage() {
             </ul>
           </section>
         )}
+
+        {/* ROI-калькулятор — сколько денег продавец теряет на возвратах и
+            сколько сэкономит с ARdesign. Перенесён сюда из /business
+            (там — только заявка на подключение). */}
+        <section className="dash-roi-section">
+          <RoiCalculator />
+        </section>
       </main>
     </div>
   );

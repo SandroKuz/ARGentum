@@ -184,10 +184,9 @@ export default function App() {
           {/* ── Critical path ── */}
           <Route path="/"                        element={<HomePage />} />
           <Route path="/catalog"                 element={<CategorySelectPage />} />
-          {/* Чистые URL: /entrance, /furniture, /lighting, etc. CatalogPage сам
-              проверяет VALID_CATEGORIES и редиректит на / если не категория. */}
-          <Route path="/:category"             element={<DoorsRedirect />} />
-          <Route path="/:category/:manufacturer" element={<DoorsRedirect />} />
+          {/* Старые /doors/* → 301-редирект на чистые /:category (DoorsRedirect). */}
+          <Route path="/doors/:category"             element={<DoorsRedirect />} />
+          <Route path="/doors/:category/:manufacturer" element={<DoorsRedirect />} />
           {/* Programmatic SEO: 6 BY cities × 4 categories — see src/lib/cities.ts */}
           <Route path="/c/:city/doors/:category"  element={<CatalogPage />} />
           <Route path="/model/:id"               element={<ModelPage />} />
