@@ -113,7 +113,7 @@ export function CategoryCarousel() {
           return (
             <Link
               key={c.slug}
-              to={`/doors/${c.slug}`}
+              to={`/${c.slug}`}
               className={`cc-item cc-item--${role}${isMobile ? " cc-item--mobile" : ""}`}
               aria-label={c.label}
               aria-hidden={role === "hidden"}
@@ -162,7 +162,7 @@ export function CategoryCarousel() {
       </div>
 
       {/* Bottom-right: discover/CTA link. */}
-      <Link to={`/doors/${cur.slug}`} className="cc-discover" aria-label={`Открыть ${cur.label}`}>
+      <Link to={`/${cur.slug}`} className="cc-discover" aria-label={`Открыть ${cur.label}`}>
         <span>{tried.has(cur.slug) ? "ЕЩЁ" : "ПРИМЕРИТЬ"}</span>
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round">
           <path d="M5 12h14M12 5l7 7-7 7" />

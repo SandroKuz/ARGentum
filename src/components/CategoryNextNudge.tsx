@@ -70,7 +70,7 @@ export function CategoryNextNudge({ currentCategory, visible }: Props) {
       </div>
 
       <Link
-        to={`/doors/${next.slug}`}
+        to={`/${next.slug}`}
         className="cnn-card"
         style={{ backgroundColor: next.bg }}
       >

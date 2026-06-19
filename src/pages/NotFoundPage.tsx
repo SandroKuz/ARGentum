@@ -14,7 +14,7 @@ export function NotFoundPage() {
         </p>
         <div className="notfound-actions">
           <Link to="/" className="btn-primary">На главную</Link>
-          <Link to="/doors/entrance" className="btn-ghost">Каталог дверей</Link>
+          <Link to="/entrance" className="btn-ghost">Каталог дверей</Link>
         </div>
       </div>
     </div>

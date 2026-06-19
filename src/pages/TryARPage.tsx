@@ -367,7 +367,7 @@ export function TryARPage() {
             </div>
             <div className="try-ar-catalog-cta">
               <p>Понравилось? Смотрите каталог с готовыми AR-моделями</p>
-              <Link to="/doors/entrance" className="try-ar-catalog-link">Открыть каталог →</Link>
+              <Link to="/entrance" className="try-ar-catalog-link">Открыть каталог →</Link>
             </div>
             {/* Lead-magnet — soft email capture AFTER user got value (3D model). */}
             {!leadSent ? (

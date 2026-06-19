@@ -84,7 +84,7 @@ export function RoomsPage() {
             }
             title="Комнат пока нет"
             sub="Примерь товар у себя дома и сохрани его в комнату — собирай свой интерьер"
-            ctaHref="/doors/entrance"
+            ctaHref="/entrance"
             ctaLabel="Открыть каталог"
           />
         ) : (

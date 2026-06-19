@@ -295,6 +295,7 @@ export async function createSellerProduct(data: {
   name: string; price: number; category: string;
   model_url: string; thumbnail_url?: string;
   width_mm?: number; height_mm?: number; depth_mm?: number;
+  manufacturer?: string;
 }): Promise<{ id: number }> {
   return request("/api/seller/products", { method: "POST", body: JSON.stringify(data) });
 }

@@ -363,7 +363,7 @@ export function HomePage() {
     (document.activeElement as HTMLElement | null)?.blur?.();
     const el = document.getElementById(id);
     if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-    else if (id === "catalog") window.location.href = "/doors/entrance";
+    else if (id === "catalog") window.location.href = "/entrance";
   };
 
   const navigate = useNavigate();
@@ -502,7 +502,7 @@ export function HomePage() {
                   (document.activeElement as HTMLElement | null)?.blur?.();
                   const el = document.getElementById("catalog");
                   if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-                  else navigate("/doors/entrance");
+                  else navigate("/entrance");
                 }}
               >
                 <svg className="hx-cta-icon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden>

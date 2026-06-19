@@ -114,13 +114,17 @@ export function AddProductPage() {
             if (result.status === "succeeded" && result.model_url) {
               clearInterval(pollRef.current!);
               setPipelineStep(5);
-              // Create product in DB
+              // Create product in DB. Размеры (мм) важны для масштаба в AR —
+              // Meshy отдаёт модель в условных единицах, реальные габариты
+              // задаёт продавец.
               const { id } = await createSellerProduct({
                 name: productName.trim(),
                 price: 0,
                 category,
                 model_url: result.model_url,
                 thumbnail_url: imageDataUrl,
+                manufacturer: mfrName.trim() || undefined,
+                width_mm: widthMm, height_mm: heightMm, depth_mm: depthMm,
               });
               setPipelineStep(6);
               setNewProductId(id);
@@ -435,7 +439,7 @@ export function AddProductPage() {
                   Открыть в AR
                 </button>
               ) : (
-                <Link to={`/doors/${category}`} className="add-done-btn-primary">
+                <Link to={`/${category}`} className="add-done-btn-primary">
                   Смотреть в каталоге
                 </Link>
               )}

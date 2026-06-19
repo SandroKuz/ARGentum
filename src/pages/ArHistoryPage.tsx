@@ -43,7 +43,7 @@ export function ArHistoryPage() {
           </div>
           <p className="arh-empty-title">Нет сохранённых примерок</p>
           <p className="arh-empty-sub">Сделайте скриншот во время AR-просмотра — он появится здесь</p>
-          <Link to="/doors/entrance" className="arh-empty-cta">Открыть каталог</Link>
+          <Link to="/entrance" className="arh-empty-cta">Открыть каталог</Link>
         </div>
       ) : (
         <>
