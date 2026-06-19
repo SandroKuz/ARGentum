@@ -13847,3 +13847,10 @@ input, textarea, select { font-size: 16px; }
 }
 .cc-discover--center:active { transform: translateX(-50%) scale(.96); }
 @media (min-width: 640px) { .cc-discover--center { bottom: 40px; } }
+
+/* ── Settings: значки строк не сжимаются / не «съезжают» ── */
+.settings-row { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.settings-row-icon { flex-shrink: 0; }
+.settings-row-icon svg { width: 18px; height: 18px; flex-shrink: 0; }
+.settings-page--luxe .settings-row-icon { width: 40px; height: 40px; flex-shrink: 0; }
+.settings-page--luxe .settings-row-icon svg { width: 20px; height: 20px; }
