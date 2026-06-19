@@ -527,7 +527,7 @@ export function ModelPage() {
     );
   }
 
-  const backUrl = `/doors/${product.category}`;
+  const backUrl = `/${product.category}`;
   const inAr = arStatus === "scanning" || arStatus === "placed";
 
   return (

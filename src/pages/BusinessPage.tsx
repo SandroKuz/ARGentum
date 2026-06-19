@@ -14,6 +14,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { MetaTags } from "../components/MetaTags";
+import { RoiCalculator } from "../components/RoiCalculator";
 import { captureBusinessLead, isApiError } from "../lib/api";
 import { toast } from "../hooks/useToast";
 

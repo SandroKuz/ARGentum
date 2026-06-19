@@ -127,7 +127,7 @@ export function RoomDetailPage() {
             icon="🏠"
             title="Комната пуста"
             sub="Примерь товар у себя дома и сохрани его сюда"
-            ctaHref="/doors/entrance"
+            ctaHref="/entrance"
             ctaLabel="Открыть каталог"
           />
         ) : (
@@ -158,7 +158,7 @@ export function RoomDetailPage() {
               ))}
             </div>
 
-            <Link to="/doors/entrance" className="room-add-more">
+            <Link to="/entrance" className="room-add-more">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M12 5v14M5 12h14" />
               </svg>

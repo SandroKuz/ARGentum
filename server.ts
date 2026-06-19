@@ -967,10 +967,10 @@ async function startServer() {
 
     const staticUrls: { loc: string; lastmod?: string; priority: string; changefreq: string }[] = [
       { loc: APP_URL, priority: "1.0", changefreq: "daily" },
-      { loc: `${APP_URL}/doors/entrance`,  priority: "0.9", changefreq: "daily" },
-      { loc: `${APP_URL}/doors/interior`,  priority: "0.9", changefreq: "daily" },
-      { loc: `${APP_URL}/doors/furniture`, priority: "0.8", changefreq: "weekly" },
-      { loc: `${APP_URL}/doors/lighting`,  priority: "0.8", changefreq: "weekly" },
+      { loc: `${APP_URL}/entrance`,  priority: "0.9", changefreq: "daily" },
+      { loc: `${APP_URL}/interior`,  priority: "0.9", changefreq: "daily" },
+      { loc: `${APP_URL}/furniture`, priority: "0.8", changefreq: "weekly" },
+      { loc: `${APP_URL}/lighting`,  priority: "0.8", changefreq: "weekly" },
     ];
 
     // Programmatic SEO: 6 BY cities × 4 categories = 24 indexable city-scoped pages.
@@ -1093,7 +1093,9 @@ document.getElementById("f").addEventListener("submit",async e=>{
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
     const PRODUCT_PATH    = /^\/(?:m|model)\/(\d+)\/?$/;
-    const CATEGORY_PATH   = /^\/doors\/([a-z]+)\/?$/;
+    // Чистые URL: /entrance, /furniture, /lighting. Старые /doors/* остались
+    // как 301-редиректы (см. DoorsRedirect), здесь SEO-shell — только новые.
+    const CATEGORY_PATH   = /^\/([a-z]+)\/?$/;
     const CITY_CAT_PATH   = /^\/c\/([a-z]+)\/doors\/([a-z]+)\/?$/;
 
     // Per-category citability descriptions (134-167 words, self-contained for AI citation).
@@ -1142,7 +1144,7 @@ document.getElementById("f").addEventListener("submit",async e=>{
           "@type": "BreadcrumbList",
           itemListElement: [
             { "@type": "ListItem", position: 1, name: "Каталог", item: APP_URL },
-            { "@type": "ListItem", position: 2, name: cat.ru, item: `${APP_URL}/doors/${catSlug}` },
+            { "@type": "ListItem", position: 2, name: cat.ru, item: `${APP_URL}/${catSlug}` },
             { "@type": "ListItem", position: 3, name: `${cat.short} ${city.prepositional}`, item: canon },
           ],
         });
@@ -1173,7 +1175,7 @@ document.getElementById("f").addEventListener("submit",async e=>{
 
         const products = (stmts.getProductsByCategory.all(catSlug) as
           { id: number; name: string; price: number; thumbnail_url?: string }[]).slice(0, 10);
-        const canon = `${APP_URL}/doors/${catSlug}`;
+        const canon = `${APP_URL}/${catSlug}`;
         const catDesc = CAT_DESCRIPTIONS[catSlug] ?? CAT_FALLBACK_DESC;
         const title = `${cat.ru} в AR — каталог Беларусь | ARdesign`;
         const itemListJsonld = JSON.stringify({
@@ -1257,7 +1259,7 @@ document.getElementById("f").addEventListener("submit",async e=>{
         "@type": "BreadcrumbList",
         itemListElement: [
           { "@type": "ListItem", position: 1, name: "Каталог", item: APP_URL },
-          { "@type": "ListItem", position: 2, name: p.category, item: `${APP_URL}/doors/${esc(p.category)}` },
+          { "@type": "ListItem", position: 2, name: p.category, item: `${APP_URL}/${esc(p.category)}` },
           { "@type": "ListItem", position: 3, name: p.name, item: canon },
         ],
       });

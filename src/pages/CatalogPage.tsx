@@ -87,7 +87,7 @@ export function CatalogPage() {
     if (!category) return null;
     const items: Array<Record<string, unknown>> = [
       { "@type": "ListItem", position: 1, name: "Главная", item: "https://ardesign.by/" },
-      { "@type": "ListItem", position: 2, name: baseTitle, item: `https://ardesign.by/doors/${category}` },
+      { "@type": "ListItem", position: 2, name: baseTitle, item: `https://ardesign.by/${category}` },
     ];
     if (city) {
       items.push({ "@type": "ListItem", position: 3, name: city.ru, item: `https://ardesign.by/c/${city.slug}/doors/${category}` });
@@ -167,7 +167,7 @@ export function CatalogPage() {
           ? `${title} с доставкой по ${city.region}. Примерьте у себя дома до покупки — без приложений, прямо в браузере.`
           : `${title} — примерьте у себя дома до покупки. WebAR-каталог, без приложений.`}
         image="https://ardesign.by/og-image.svg"
-        url={city ? `https://ardesign.by/c/${city.slug}/doors/${category}` : `https://ardesign.by/doors/${category}`}
+        url={city ? `https://ardesign.by/c/${city.slug}/doors/${category}` : `https://ardesign.by/${category}`}
         jsonLd={combinedLd}
       />
 
@@ -181,7 +181,7 @@ export function CatalogPage() {
             <nav className="cx-breadcrumbs" aria-label="Хлебные крошки">
               <Link to="/" className="cx-breadcrumb-link">Главная</Link>
               <span className="cx-breadcrumb-sep" aria-hidden>›</span>
-              <Link to={`/doors/${category}`} className="cx-breadcrumb-link">{baseTitle}</Link>
+              <Link to={`/${category}`} className="cx-breadcrumb-link">{baseTitle}</Link>
               <span className="cx-breadcrumb-sep" aria-hidden>›</span>
               <span className="cx-breadcrumb-current" aria-current="page">{city.ru}</span>
             </nav>
@@ -201,7 +201,7 @@ export function CatalogPage() {
         {ALL_CATEGORIES.map(c => (
           <Link
             key={c.slug}
-            to={`/doors/${c.slug}`}
+            to={`/${c.slug}`}
             className={`cx-cat ${c.slug === category ? "cx-cat--active" : ""}`}
           >
             {c.ru}
@@ -225,7 +225,7 @@ export function CatalogPage() {
                 value={manufacturerSlug ?? ""}
                 onChange={(e) => {
                   const v = e.target.value;
-                  navigate(v ? `/doors/${category ?? ""}/${v}` : `/doors/${category ?? ""}`);
+                  navigate(v ? `/${category ?? ""}/${v}` : `/${category ?? ""}`);
                 }}
               >
                 <option value="">Все бренды</option>
@@ -243,7 +243,7 @@ export function CatalogPage() {
           <nav className="cx-cats cx-mfr-rail" aria-label="Производители">
             <span className="cx-mfr-label" aria-hidden>Бренд</span>
             <Link
-              to={`/doors/${category ?? ""}`}
+              to={`/${category ?? ""}`}
               className={`cx-cat cx-mfr-chip ${!manufacturerSlug ? "cx-cat--active" : ""}`}
             >
               Все
@@ -251,7 +251,7 @@ export function CatalogPage() {
             {manufacturers.map(m => (
               <Link
                 key={m.id}
-                to={`/doors/${category ?? ""}/${m.slug}`}
+                to={`/${category ?? ""}/${m.slug}`}
                 className={`cx-cat cx-mfr-chip ${m.slug === manufacturerSlug ? "cx-cat--active" : ""}`}
               >
                 {m.name}

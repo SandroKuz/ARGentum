@@ -219,7 +219,7 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
 
   // POST /api/seller/products  — create product after 3D generation
   router.post("/products", createProductLimiter, authenticate, requireSeller, validate(schemas.createProduct), async (req: AuthRequest, res) => {
-    const { name, price, category, model_url, thumbnail_url, width_mm, height_mm, depth_mm } = req.body;
+    const { name, price, category, model_url, thumbnail_url, width_mm, height_mm, depth_mm, manufacturer } = req.body;
     if (!name || typeof name !== "string") return res.status(400).json({ error: "name required" });
     if (!model_url || typeof model_url !== "string") return res.status(400).json({ error: "model_url required" });
 
@@ -228,19 +228,32 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
     const isHttps    = model_url.startsWith("https://");
     if (!isRelative && !isHttps) return res.status(400).json({ error: "model_url must be https:// or a relative path" });
 
+    // price=0 допустим: ARdesign — витрина-примерочная, цена договорная.
     const priceNum = Number(price);
-    if (!priceNum || priceNum <= 0) return res.status(400).json({ error: "price must be positive" });
+    if (!Number.isFinite(priceNum) || priceNum < 0) return res.status(400).json({ error: "price must be >= 0" });
 
     const cat = VALID_CATEGORIES.has(category) ? category : "furniture";
 
+    // Производитель (опц.) — auto-создаём запись, как в upload-glb.
+    const mfrName = String((manufacturer ?? "")).trim().slice(0, 80);
+    let manufacturerId: number | null = null;
+    if (mfrName) {
+      const mfrSlug = slugifyAscii(mfrName, 50, "brand");
+      const existing = db.prepare("SELECT id FROM manufacturers WHERE slug = ?").get(mfrSlug) as { id: number } | undefined;
+      manufacturerId = existing
+        ? existing.id
+        : Number(db.prepare("INSERT INTO manufacturers (name, slug) VALUES (?, ?)").run(mfrName, mfrSlug).lastInsertRowid);
+    }
+
     const result = db.prepare(`
-      INSERT INTO products (name, price, category, model_url, thumbnail_url,
+      INSERT INTO products (name, price, category, manufacturer_id, model_url, thumbnail_url,
         width_mm, height_mm, depth_mm, seller_id, is_active)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
     `).run(
       name.trim(),
       priceNum,
       cat,
+      manufacturerId,
       model_url,
       thumbnail_url || null,
       Number(width_mm) || 2000,

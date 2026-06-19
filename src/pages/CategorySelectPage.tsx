@@ -45,7 +45,7 @@ export function CategorySelectPage() {
               <h2 className="catsel-group-title">{group.label}</h2>
               <div className="catsel-list">
                 {items.map(c => (
-                  <Link key={c.slug} to={`/doors/${c.slug}`} className="catsel-row">
+                  <Link key={c.slug} to={`/${c.slug}`} className="catsel-row">
                     <span className="catsel-thumb">
                       <img
                         src={artForCategory(c.slug).thumb}

@@ -138,7 +138,7 @@ export function WishlistPage() {
             icon="♡"
             title="Доска пуста"
             sub="Нажимай ♡ на товарах — собирай свою доску вдохновения"
-            ctaHref="/doors/entrance"
+            ctaHref="/entrance"
             ctaLabel="Смотреть каталог"
           />
         ) : (

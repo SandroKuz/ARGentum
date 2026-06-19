@@ -7,8 +7,8 @@ import { useNavigate } from "react-router-dom";
 
 const SHORTCUTS = [
   { keys: "G H",  label: "На главную",       path: "/" },
-  { keys: "G C",  label: "Каталог входных",  path: "/doors/entrance" },
-  { keys: "G I",  label: "Каталог межкомн.", path: "/doors/interior" },
+  { keys: "G C",  label: "Каталог входных",  path: "/entrance" },
+  { keys: "G I",  label: "Каталог межкомн.", path: "/interior" },
   { keys: "G W",  label: "Избранное",        path: "/wishlist" },
   { keys: "G D",  label: "Дашборд",          path: "/dashboard" },
   { keys: "G A",  label: "Аналитика",        path: "/analytics" },
@@ -51,7 +51,7 @@ export function useKeyboard() {
         clearTimeout(timeout);
         pending.current = "";
         const map: Record<string, string> = {
-          h: "/", c: "/doors/entrance", i: "/doors/interior",
+          h: "/", c: "/entrance", i: "/interior",
           w: "/wishlist", d: "/dashboard", a: "/analytics", s: "/settings",
         };
         if (map[key]) { navigate(map[key]); setShowHelp(false); }

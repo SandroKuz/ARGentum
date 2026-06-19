@@ -20,6 +20,7 @@ import { ModelPage }     from "./pages/ModelPage";
 import { AuthPage }      from "./pages/AuthPage";
 import { CatalogPage }   from "./pages/CatalogPage";
 import { CategorySelectPage } from "./pages/CategorySelectPage";
+import { DoorsRedirect } from "./pages/DoorsRedirect";
 import { WishlistPage }  from "./pages/WishlistPage";
 import { NotFoundPage }  from "./pages/NotFoundPage";
 import { SellerPage }    from "./pages/SellerPage";
@@ -43,6 +44,7 @@ const CookiesPage         = lazy(() => import("./pages/legal/CookiesPage").then(
 const ContactsPage        = lazy(() => import("./pages/legal/ContactsPage").then(m => ({ default: m.ContactsPage })));
 const BusinessPage        = lazy(() => import("./pages/BusinessPage").then(m => ({ default: m.BusinessPage })));
 const SellerConnectPage   = lazy(() => import("./pages/SellerConnectPage").then(m => ({ default: m.SellerConnectPage })));
+const IndustryLandingPage = lazy(() => import("./pages/IndustryLandingPage").then(m => ({ default: m.IndustryLandingPage })));
 const AdminPage           = lazy(() => import("./pages/AdminPage").then(m => ({ default: m.AdminPage })));
 const ReferralsPage       = lazy(() => import("./pages/ReferralsPage").then(m => ({ default: m.ReferralsPage })));
 const InquiriesPage       = lazy(() => import("./pages/InquiriesPage").then(m => ({ default: m.InquiriesPage })));
@@ -182,8 +184,10 @@ export default function App() {
           {/* ── Critical path ── */}
           <Route path="/"                        element={<HomePage />} />
           <Route path="/catalog"                 element={<CategorySelectPage />} />
-          <Route path="/doors/:category"         element={<CatalogPage />} />
-          <Route path="/doors/:category/:manufacturer" element={<CatalogPage />} />
+          {/* Чистые URL: /entrance, /furniture, /lighting, etc. CatalogPage сам
+              проверяет VALID_CATEGORIES и редиректит на / если не категория. */}
+          <Route path="/:category"             element={<DoorsRedirect />} />
+          <Route path="/:category/:manufacturer" element={<DoorsRedirect />} />
           {/* Programmatic SEO: 6 BY cities × 4 categories — see src/lib/cities.ts */}
           <Route path="/c/:city/doors/:category"  element={<CatalogPage />} />
           <Route path="/model/:id"               element={<ModelPage />} />
@@ -230,9 +234,21 @@ export default function App() {
           <Route path="/legal/contacts"          element={<ContactsPage />} />
           <Route path="/business"                element={<BusinessPage />} />
           <Route path="/dlya-magazinov"          element={<BusinessPage />} />
+          {/* 4 микро-лендинга для индустрий — каждый ведёт обратно на /business */}
+          <Route path="/dlya-mebeli"             element={<IndustryLandingPage industry="mebel" />} />
+          <Route path="/dlya-dverej"             element={<IndustryLandingPage industry="dveri" />} />
+          <Route path="/dlya-kuhni"              element={<IndustryLandingPage industry="kuhni" />} />
+          <Route path="/dlya-osveshcheniya"      element={<IndustryLandingPage industry="osveshchenie" />} />
           <Route path="/podkljuchenie"           element={<SellerConnectPage />} />
           <Route path="/connect"                 element={<SellerConnectPage />} />
           <Route path="/embed"                   element={<SellerConnectPage />} />
+
+          {/* Чистые URL категорий — /:slug и /:slug/:manufacturer (CatalogPage
+              сам проверяет, что :category есть в VALID_CATEGORIES, иначе → /).
+              Объявлены ПОСЛЕДНИМИ, чтобы статические /business, /login и т.п.
+              забирались раньше. */}
+          <Route path="/:category"                 element={<CatalogPage />} />
+          <Route path="/:category/:manufacturer"   element={<CatalogPage />} />
 
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
