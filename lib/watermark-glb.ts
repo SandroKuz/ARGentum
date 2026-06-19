@@ -8,6 +8,7 @@
  * модели не трогаем — пользовательский UV/материал не пострадает.
  */
 import { NodeIO, Accessor, Material } from "@gltf-transform/core";
+import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import { readFile } from "fs/promises";
 import path from "path";
 
@@ -30,7 +31,10 @@ async function loadWatermark(): Promise<Buffer> {
  */
 export async function watermarkGlb(inputBuffer: Uint8Array | Buffer): Promise<Uint8Array> {
   try {
-    const io = new NodeIO();
+    // Регистрируем ВСЕ известные расширения (KHR_*, EXT_texture_webp,
+    // EXT_meshopt_compression и т.д.). Иначе reader падает с
+    // «Missing required extension EXT_texture_webp» на современных GLB.
+    const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
     const doc = await io.readBinary(inputBuffer instanceof Buffer ? new Uint8Array(inputBuffer) : inputBuffer);
     const root = doc.getRoot();
     const scene = root.listScenes()[0] ?? doc.createScene();

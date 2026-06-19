@@ -497,20 +497,12 @@ export function HomePage() {
                 className="hx-cta-primary"
                 onClick={(e) => {
                   e.preventDefault();
+                  // Жёсткая навигация на /catalog — раньше пробовали
+                  // scrollIntoView к #catalog, но у залогиненного пользователя
+                  // секция иногда не успевала смонтироваться → кнопка казалась
+                  // мёртвой. /catalog — выделенный экран выбора категории.
                   (document.activeElement as HTMLElement | null)?.blur?.();
-                  // У залогиненного пользователя секция #catalog могла быть ещё
-                  // не смонтирована (Suspense lazy) → scrollIntoView в null
-                  // ничего не делал и кнопка казалась «мёртвой». Решение:
-                  // ищем элемент с ретраями через rAF (до 400 мс), если не
-                  // нашли — навигируем на /catalog (страница выбора категории).
-                  let tries = 0;
-                  const tryScroll = () => {
-                    const el = document.getElementById("catalog");
-                    if (el) { el.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
-                    if (tries++ < 24) requestAnimationFrame(tryScroll);
-                    else navigate("/catalog");
-                  };
-                  tryScroll();
+                  navigate("/catalog");
                 }}
               >
                 <svg className="hx-cta-icon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden>

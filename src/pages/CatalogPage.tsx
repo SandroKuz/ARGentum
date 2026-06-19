@@ -10,7 +10,7 @@ import { LazyImg } from "../components/LazyImg";
 import { MetaTags } from "../components/MetaTags";
 import { metrica } from "../lib/metrica";
 import { CITY_BY_SLUG } from "../lib/cities";
-import { VALID_CATEGORIES, CATEGORY_LABELS as CATEGORY_LABELS_GLOBAL, ALL_CATEGORIES } from "../lib/categories";
+import { VALID_CATEGORIES, CATEGORY_LABELS as CATEGORY_LABELS_GLOBAL } from "../lib/categories";
 import { artForCategory, readTriedCategories, TOTAL_CATEGORIES } from "../lib/category-art";
 import type { Product } from "../types";
 
@@ -194,20 +194,8 @@ export function CatalogPage() {
         </Link>
       </header>
 
-      {/* Category chips — горизонтальный скролл-переключатель.
-          Закрывает «как выбрать межкомнатные двери» — раньше переключить
-          категорию можно было только с главной. Активная категория coral. */}
-      <nav className="cx-cats" aria-label="Категории">
-        {ALL_CATEGORIES.map(c => (
-          <Link
-            key={c.slug}
-            to={`/${c.slug}`}
-            className={`cx-cat ${c.slug === category ? "cx-cat--active" : ""}`}
-          >
-            {c.ru}
-          </Link>
-        ))}
-      </nav>
+      {/* Ряд категорий убран по фидбеку: внутри страницы категории — только
+          фильтр по бренду. Смена категории — через нижнюю нав «Каталог» → /catalog. */}
 
       {/* Производители — показываем ВСЕГДА (фидбек: «Бренд виден только в
           дверях, в остальных пропадает»). Если у категории брендов ещё нет —
