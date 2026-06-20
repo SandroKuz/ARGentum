@@ -37,6 +37,56 @@ const FALLBACK = [
   { style: "Лофт",           colors: ["Серый бетон", "Антрацит", "Ржавый металл"],      tip: "Индустриальные оттенки поддержат сырость фактуры бетона и кирпича.", emoji: "🏗" },
 ];
 
+interface AiRec { style: string; colors: string[]; tip: string; emoji: string }
+
+async function callGemini(prompt: string, key: string | undefined): Promise<AiRec | null> {
+  if (!key) return null;
+  try {
+    const r = await fetch(`${GEMINI_URL}?key=${key}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0.8, maxOutputTokens: 256 },
+      }),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!r.ok) return null;
+    const data = await r.json() as { candidates: { content: { parts: { text: string }[] } }[] };
+    const text = data.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+    const m = text.match(/\{[\s\S]*\}/);
+    if (!m) return null;
+    const rec = JSON.parse(m[0]) as AiRec;
+    if (!rec.style || !Array.isArray(rec.colors) || rec.colors.length === 0) return null;
+    return rec;
+  } catch { return null; }
+}
+
+async function callOpenAi(prompt: string): Promise<AiRec | null> {
+  const key = process.env.OPENAI_API_KEY;
+  if (!key) return null;
+  try {
+    const r = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+      body: JSON.stringify({
+        model: process.env.OPENAI_MODEL ?? "gpt-4o-mini",
+        messages: [{ role: "user", content: prompt }],
+        temperature: 0.8,
+        max_tokens: 256,
+        response_format: { type: "json_object" },
+      }),
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!r.ok) { console.warn("[AI] OpenAI design HTTP", r.status); return null; }
+    const data = await r.json() as { choices?: { message?: { content?: string } }[] };
+    const text = data.choices?.[0]?.message?.content ?? "";
+    const rec = JSON.parse(text) as AiRec;
+    if (!rec.style || !Array.isArray(rec.colors) || rec.colors.length === 0) return null;
+    return rec;
+  } catch (e) { console.warn("[AI] OpenAI design error:", (e as Error).message); return null; }
+}
+
 export function aiRouter({ GEMINI_API_KEY, optionalAuth, db }: RouteDeps) {
   const router = Router();
 
@@ -121,7 +171,34 @@ export function aiRouter({ GEMINI_API_KEY, optionalAuth, db }: RouteDeps) {
           lastErr = `${model}: ${(modErr as Error).message}`;
         }
       }
-      if (!outB64) throw new Error(lastErr || "all Gemini image models failed");
+
+      // 2b) Если Gemini не дал картинку — пробуем OpenAI gpt-image-1 (требует
+      // OPENAI_API_KEY). Поддерживает text-to-image; edit-режим требует
+      // отдельного multipart запроса — для простоты используем text-only,
+      // описывая фото товара.
+      if (!outB64 && process.env.OPENAI_API_KEY) {
+        try {
+          const textPrompt = `Photorealistic studio product photo of a single ${product.category} `
+            + `named "${product.name}" in ${materialPart}${color} colour/finish. `
+            + `Soft natural lighting, neutral background, high detail, realistic material texture, `
+            + `square 1:1 framing, centred subject.`;
+          const r = await fetch("https://api.openai.com/v1/images/generations", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
+            body: JSON.stringify({ model: "gpt-image-1", prompt: textPrompt, size: "1024x1024", n: 1 }),
+            signal: AbortSignal.timeout(30000),
+          });
+          if (r.ok) {
+            const data = await r.json() as { data?: { b64_json?: string }[] };
+            outB64 = data.data?.[0]?.b64_json;
+            outMime = "image/png";
+          } else {
+            lastErr += ` | OpenAI HTTP ${r.status}`;
+          }
+        } catch (e) { lastErr += ` | OpenAI: ${(e as Error).message}`; }
+      }
+
+      if (!outB64) throw new Error(lastErr || "all image providers failed");
 
       // 3) Сохраняем на диск (персистентная папка, переживает деплой).
       const ext = outMime.includes("jpeg") ? "jpg" : outMime.includes("webp") ? "webp" : "png";
@@ -140,7 +217,7 @@ export function aiRouter({ GEMINI_API_KEY, optionalAuth, db }: RouteDeps) {
       // Возвращаем понятное сообщение вместо «попробуйте другой цвет».
       if (msg.includes("HTTP 404") || msg.includes("HTTP 403")) {
         return res.status(503).json({
-          error: "AI-перекраска требует платного ключа Gemini. Включите биллинг в Google AI Studio.",
+          error: "AI-перекраска требует платного ключа Gemini ИЛИ OPENAI_API_KEY в .env.production.",
           demo: true,
         });
       }
@@ -171,35 +248,15 @@ export function aiRouter({ GEMINI_API_KEY, optionalAuth, db }: RouteDeps) {
 }`;
 
     try {
-      const r = await fetch(`${GEMINI_URL}?key=${GEMINI_API_KEY}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.8, maxOutputTokens: 256 },
-        }),
-        signal: AbortSignal.timeout(8000),
-      });
+      // 1) Пробуем Gemini.
+      const rec = await callGemini(prompt, GEMINI_API_KEY);
+      if (rec) return res.json(rec);
 
-      if (!r.ok) throw new Error(`Gemini error: ${r.status}`);
-      const data = await r.json() as {
-        candidates: { content: { parts: { text: string }[] } }[]
-      };
-      const text = data.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+      // 2) Если Gemini лёг или ключ бесплатный → OpenAI fallback.
+      const oai = await callOpenAi(prompt);
+      if (oai) return res.json(oai);
 
-      // Extract JSON from response (strip potential markdown fences)
-      const jsonMatch = text.match(/\{[\s\S]*\}/);
-      if (!jsonMatch) throw new Error("No JSON in Gemini response");
-      const rec = JSON.parse(jsonMatch[0]) as {
-        style: string; colors: string[]; tip: string; emoji: string;
-      };
-
-      // Validate shape
-      if (!rec.style || !Array.isArray(rec.colors) || rec.colors.length === 0) {
-        throw new Error("Invalid Gemini response shape");
-      }
-
-      res.json(rec);
+      throw new Error("both Gemini and OpenAI failed");
     } catch (e) {
       // Gemini failed — use fallback silently
       console.error("[AI] Gemini error, using fallback:", (e as Error).message);

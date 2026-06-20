@@ -31,6 +31,29 @@ import { importRouter }    from "./routes/import.js";
 import { pushRouter }      from "./routes/push.js";
 import { telegramRouter }  from "./routes/telegram.js";
 import { setupBotWebhook } from "./lib/telegram.js";
+import { watermarkGlb } from "./lib/watermark-glb.js";
+import { readFile, writeFile, rename, readdir } from "fs/promises";
+
+/** Boot-time idempotent watermark on uploaded GLBs. Throttled to one at a time. */
+async function watermarkUploadsOnBoot(): Promise<void> {
+  const dir = path.join(process.cwd(), "public", "models", "uploads");
+  if (!fs.existsSync(dir)) return;
+  const files = (await readdir(dir)).filter(f => /\.glb$/i.test(f));
+  let done = 0, skipped = 0;
+  for (const name of files) {
+    const full = path.join(dir, name);
+    try {
+      const buf = await readFile(full);
+      if (buf.includes(Buffer.from("ardesign-watermark"))) { skipped++; continue; }
+      const out = await watermarkGlb(buf);
+      if (out.length === buf.length) { skipped++; continue; }
+      await rename(full, full + ".bak");
+      await writeFile(full, Buffer.from(out));
+      done++;
+    } catch { /* пропускаем — не блокируем boot */ }
+  }
+  if (done > 0 || skipped > 0) console.log(`[watermark] boot pass: +${done}, skipped ${skipped}`);
+}
 import { inquiryRouter }   from "./routes/inquiries.js";
 import { arHistoryRouter }  from "./routes/arHistory.js";
 import { roomsRouter }      from "./routes/rooms.js";
@@ -762,6 +785,7 @@ async function startServer() {
     FREE_AR_LIMIT,
     MESHY_API_KEY: process.env.MESHY_API_KEY,
     GEMINI_API_KEY: process.env.GEMINI_API_KEY,
+    OPENAI_API_KEY: process.env.OPENAI_API_KEY,
     ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY,
     BEPAID_SHOP_ID: process.env.BEPAID_SHOP_ID,
     BEPAID_SHOP_KEY: process.env.BEPAID_SHOP_KEY,
@@ -1325,6 +1349,11 @@ document.getElementById("f").addEventListener("submit",async e=>{
     // становится физически невозможным. Fire-and-forget — Telegram-API сбой
     // не должен валить деплой. Лог в journalctl покажет результат.
     void setupBotWebhook();
+    // Auto-watermark при старте сервера: пробегается по uploaded GLB,
+    // вшивает «ARdesign» в новые. Fire-and-forget — не блокирует boot.
+    // Дополняет deploy/update.sh: даже если деплой не запускал скрипт
+    // (например, ручной systemctl restart), модели всё равно получат знак.
+    void watermarkUploadsOnBoot().catch(e => console.warn("[watermark] boot skip:", (e as Error).message));
   });
 }
 
