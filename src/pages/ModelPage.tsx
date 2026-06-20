@@ -74,6 +74,46 @@ const PREVIEW_COLORS: { id: string; label: string; hex: string }[] = [
   { id: "grey",    label: "Графит",      hex: "#4a4a4a" },
 ];
 
+/** Short-tap = backUrl (категория/предыдущая страница), long-press (>500мс) = на /. */
+function LongPressBack({ backUrl }: { backUrl: string }) {
+  const nav = useNavigate();
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const longFired = useRef(false);
+
+  const start = () => {
+    longFired.current = false;
+    timerRef.current = setTimeout(() => {
+      longFired.current = true;
+      // лёгкий haptic-фидбек, где доступно
+      try { (navigator as { vibrate?: (n: number) => void }).vibrate?.(15); } catch { /* noop */ }
+      nav("/");
+    }, 500);
+  };
+  const cancel = () => { if (timerRef.current) { clearTimeout(timerRef.current); timerRef.current = null; } };
+  const onClick = (e: React.MouseEvent) => {
+    if (longFired.current) { e.preventDefault(); return; }
+    e.preventDefault();
+    nav(backUrl);
+  };
+
+  return (
+    <a
+      href={backUrl}
+      className="ph-back"
+      aria-label="Назад (удержать — на главную)"
+      onClick={onClick}
+      onPointerDown={start}
+      onPointerUp={cancel}
+      onPointerLeave={cancel}
+      onPointerCancel={cancel}
+    >
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M15 18l-6-6 6-6" />
+      </svg>
+    </a>
+  );
+}
+
 function PhotoHero({
   product, backUrl, onTryAR, similar,
   aiState, aiRec, onAiDesigner, onAiReset,
@@ -145,11 +185,9 @@ function PhotoHero({
     <div className="ph-hero">
       {/* ── Top bar: back | название (centered) | share ── */}
       <div className="ph-topbar">
-        <Link to={backUrl} className="ph-back" aria-label="Назад">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M15 18l-6-6 6-6" />
-          </svg>
-        </Link>
+        {/* Short-tap → назад в категорию. Long-press (>500мс) → на главную.
+            Полезно когда юзер далеко ушёл по каталогу и не хочет жать back много раз. */}
+        <LongPressBack backUrl={backUrl} />
 
         {/* По фидбеку: «В комнату» и «AI Дизайн» из верхней панели убраны.
             В центре — название товара (h1 для SEO/a11y). */}
