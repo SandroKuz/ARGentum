@@ -51,6 +51,7 @@ const InquiriesPage       = lazy(() => import("./pages/InquiriesPage").then(m =>
 const ImportPage          = lazy(() => import("./pages/ImportPage").then(m => ({ default: m.ImportPage })));
 const RoomsPage           = lazy(() => import("./pages/RoomsPage").then(m => ({ default: m.RoomsPage })));
 const RoomDetailPage      = lazy(() => import("./pages/RoomDetailPage").then(m => ({ default: m.RoomDetailPage })));
+const SharedRoomPage      = lazy(() => import("./pages/SharedRoomPage").then(m => ({ default: m.SharedRoomPage })));
 const ArHistoryPage       = lazy(() => import("./pages/ArHistoryPage").then(m => ({ default: m.ArHistoryPage })));
 const LogoPreviewPage     = lazy(() => import("./pages/LogoPreviewPage").then(m => ({ default: m.LogoPreviewPage })));
 
@@ -213,6 +214,7 @@ export default function App() {
 
           <Route path="/rooms"                   element={<RoomsPage />} />
           <Route path="/rooms/:id"               element={<RoomDetailPage />} />
+          <Route path="/r/:slug"                 element={<SharedRoomPage />} />
           <Route path="/ar-history"              element={<ArHistoryPage />} />
           <Route path="/referrals"               element={<ReferralsPage />} />
           <Route path="/inquiries"               element={<InquiriesPage />} />

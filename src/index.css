@@ -14068,3 +14068,67 @@ input, textarea, select { font-size: 16px; }
 }
 .dvibe-cta:hover { background: rgba(255,111,97,.24); border-color: rgba(255,111,97,.6); transform: translateY(-1px); color: #fff; }
 .dvibe-cta:active { transform: translateY(0) scale(.98); }
+
+/* ── AI-дизайнер: Nano Banana картинка в карточке совета ──────────── */
+.ph-ai-pic {
+  position: relative;
+  margin-top: 14px; border-radius: 14px; overflow: hidden;
+  border: 1px solid rgba(150,120,255,.32);
+  background: rgba(0,0,0,.3);
+  animation: ph-ai-pic-in .6s cubic-bezier(.16,1,.3,1) both;
+}
+@keyframes ph-ai-pic-in {
+  from { opacity: 0; transform: translateY(8px) scale(.98); filter: saturate(.4); }
+  to   { opacity: 1; transform: translateY(0)   scale(1);    filter: none; }
+}
+.ph-ai-pic img { display: block; width: 100%; height: auto; }
+.ph-ai-pic-badge {
+  position: absolute; top: 10px; left: 10px;
+  padding: 5px 11px; border-radius: 100px;
+  font-size: 11px; font-weight: 800; letter-spacing: .04em;
+  color: #fff; background: linear-gradient(135deg, rgba(150,120,255,.95), rgba(96,148,255,.95));
+  box-shadow: 0 4px 12px -4px rgba(120,100,255,.6);
+}
+.ph-ai-pic-pending {
+  display: flex; align-items: center; gap: 9px;
+  margin-top: 14px; padding: 12px 14px; border-radius: 12px;
+  font-size: 13.5px; color: rgba(235,232,255,.75);
+  background: rgba(150,120,255,.08); border: 1px dashed rgba(150,120,255,.28);
+}
+
+/* ── /r/:slug — публичный snapshot комнаты (Share my room) ────────── */
+.sroom-page { background: #06070d; color: #f5f7fc; }
+.sroom-header { background: rgba(6,7,13,.86); backdrop-filter: blur(16px); border-bottom: 1px solid rgba(255,255,255,.07); }
+.sroom-header .page-title { color: #fff; }
+.sroom-body { padding: 18px clamp(14px, 4vw, 28px) max(40px, env(safe-area-inset-bottom)); max-width: 1080px; margin: 0 auto; width: 100%; box-sizing: border-box; }
+.sroom-lede { font-size: 15px; line-height: 1.55; color: rgba(245,247,252,.66); margin: 4px 0 18px; }
+.sroom-lede strong { color: #fff; font-weight: 700; }
+.sroom-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (min-width: 720px)  { .sroom-grid { grid-template-columns: repeat(3, 1fr); gap: 16px; } }
+@media (min-width: 1080px) { .sroom-grid { grid-template-columns: repeat(4, 1fr); gap: 18px; } }
+.sroom-card {
+  display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 18px;
+  text-decoration: none; color: #f5f7fc;
+  background: linear-gradient(160deg, rgba(255,255,255,.05) 0%, rgba(255,255,255,.02) 100%);
+  border: 1px solid rgba(255,255,255,.08);
+  transition: transform .22s cubic-bezier(.16,1,.3,1), border-color .22s, box-shadow .22s;
+}
+.sroom-card:hover { transform: translateY(-3px); border-color: rgba(255,111,97,.45); box-shadow: 0 16px 36px -16px rgba(0,0,0,.7); }
+.sroom-card-thumb { display: block; aspect-ratio: 4 / 5; border-radius: 12px; overflow: hidden; background: #0b0e18; }
+.sroom-card-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sroom-card-name { font-size: 14.5px; font-weight: 700; color: #fff; letter-spacing: -.005em; }
+.sroom-card-cta {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 13.5px; font-weight: 700; color: #ff8a7e;
+}
+.sroom-empty { padding: 60px 20px; text-align: center; }
+.sroom-empty-title { font-size: 16px; color: rgba(245,247,252,.65); margin-bottom: 18px; }
+.sroom-skel { padding: 40px; text-align: center; color: rgba(245,247,252,.4); }
+.sroom-footer { margin-top: 36px; text-align: center; padding: 24px 16px; border-top: 1px solid rgba(255,255,255,.07); }
+.sroom-footer-line { font-size: 14.5px; color: rgba(245,247,252,.65); margin-bottom: 14px; }
+.sroom-cta {
+  display: inline-flex; align-items: center; gap: 8px;
+  height: 48px; padding: 0 22px; border-radius: 100px; font-size: 15px; font-weight: 800;
+  background: linear-gradient(135deg, #ff6f61, #e8432f); color: #fff; text-decoration: none;
+  box-shadow: 0 10px 26px -8px rgba(255,111,97,.55), inset 0 1px 0 rgba(255,255,255,.2);
+}

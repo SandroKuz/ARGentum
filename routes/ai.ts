@@ -172,30 +172,44 @@ export function aiRouter({ GEMINI_API_KEY, optionalAuth, db }: RouteDeps) {
         }
       }
 
-      // 2b) Если Gemini не дал картинку — пробуем OpenAI gpt-image-1 (требует
-      // OPENAI_API_KEY). Поддерживает text-to-image; edit-режим требует
-      // отдельного multipart запроса — для простоты используем text-only,
-      // описывая фото товара.
+      // 2b) Если Gemini не дал картинку — пробуем OpenAI. gpt-image-1 требует
+      // высокий tier доступа, dall-e-3 доступен почти всем платным аккаунтам.
+      // Пробуем оба по очереди.
       if (!outB64 && process.env.OPENAI_API_KEY) {
-        try {
-          const textPrompt = `Photorealistic studio product photo of a single ${product.category} `
-            + `named "${product.name}" in ${materialPart}${color} colour/finish. `
-            + `Soft natural lighting, neutral background, high detail, realistic material texture, `
-            + `square 1:1 framing, centred subject.`;
-          const r = await fetch("https://api.openai.com/v1/images/generations", {
-            method: "POST",
-            headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
-            body: JSON.stringify({ model: "gpt-image-1", prompt: textPrompt, size: "1024x1024", n: 1 }),
-            signal: AbortSignal.timeout(30000),
-          });
-          if (r.ok) {
-            const data = await r.json() as { data?: { b64_json?: string }[] };
-            outB64 = data.data?.[0]?.b64_json;
-            outMime = "image/png";
-          } else {
-            lastErr += ` | OpenAI HTTP ${r.status}`;
-          }
-        } catch (e) { lastErr += ` | OpenAI: ${(e as Error).message}`; }
+        const textPrompt = `Photorealistic studio product photo of a single ${product.category} `
+          + `named "${product.name}" in ${materialPart}${color} colour/finish. `
+          + `Soft natural lighting, neutral background, high detail, realistic material texture, `
+          + `square 1:1 framing, centred subject.`;
+        for (const model of ["gpt-image-1", "dall-e-3"]) {
+          if (outB64) break;
+          try {
+            const body: Record<string, unknown> = { model, prompt: textPrompt, n: 1 };
+            // dall-e-3 size: 1024x1024 default; gpt-image-1 принимает то же.
+            body.size = "1024x1024";
+            // dall-e-3 не возвращает b64 по умолчанию — просим явно.
+            if (model === "dall-e-3") body.response_format = "b64_json";
+            const r = await fetch("https://api.openai.com/v1/images/generations", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
+              body: JSON.stringify(body),
+              signal: AbortSignal.timeout(30000),
+            });
+            if (r.ok) {
+              const data = await r.json() as { data?: { b64_json?: string; url?: string }[] };
+              const b64 = data.data?.[0]?.b64_json;
+              if (b64) { outB64 = b64; outMime = "image/png"; break; }
+              // Fallback: model вернула URL вместо b64 — скачиваем.
+              const url = data.data?.[0]?.url;
+              if (url) {
+                const imgR = await fetch(url, { signal: AbortSignal.timeout(15000) });
+                if (imgR.ok) { outB64 = Buffer.from(await imgR.arrayBuffer()).toString("base64"); outMime = "image/png"; break; }
+              }
+              lastErr += ` | OpenAI ${model}: no image data`;
+            } else {
+              lastErr += ` | OpenAI ${model} HTTP ${r.status}`;
+            }
+          } catch (e) { lastErr += ` | OpenAI ${model}: ${(e as Error).message}`; }
+        }
       }
 
       if (!outB64) throw new Error(lastErr || "all image providers failed");

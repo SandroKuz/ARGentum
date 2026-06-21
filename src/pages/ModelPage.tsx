@@ -373,7 +373,7 @@ function PhotoHero({
           </button>
         </div>
 
-        {/* AI-дизайнер: результат показывается прямо под CTA. */}
+        {/* AI-дизайнер: результат — текст-совет + Nano Banana фото (когда придёт). */}
         {aiState === "done" && aiRec && (
           <div className="ph-ai-card" role="status">
             <button className="ph-ai-close" onClick={onAiReset} aria-label="Закрыть">
@@ -385,6 +385,17 @@ function PhotoHero({
             <div className="ph-ai-colors">
               {aiRec.colors.map(c => <span key={c} className="ph-ai-chip">{c}</span>)}
             </div>
+            {/* Nano Banana — фотореалистичный товар в первом рекомендованном цвете. */}
+            {aiRec.recolor_image_url ? (
+              <div className="ph-ai-pic">
+                <img src={aiRec.recolor_image_url} alt={`Товар в стиле «${aiRec.style}»`} />
+                <span className="ph-ai-pic-badge">AI-фото · {aiRec.colors[0]}</span>
+              </div>
+            ) : (
+              <p className="ph-ai-pic-pending">
+                <span className="ph-ai-spinner" aria-hidden /> Подбираю фото товара в этом стиле…
+              </p>
+            )}
           </div>
         )}
       </div>
@@ -619,7 +630,7 @@ export function ModelPage() {
           similar={similarProducts}
           aiState={aiState}
           aiRec={aiRec}
-          onAiDesigner={() => handleAiDesigner(product.name, product.category)}
+          onAiDesigner={() => handleAiDesigner(product.name, product.category, undefined, product.id)}
           onAiReset={() => setAiState("idle")}
           colorHex={selectedHex}
           onColor={setSelectedHex}
@@ -879,7 +890,7 @@ export function ModelPage() {
         aiState={aiState}
         setAiState={setAiState}
         aiRec={aiRec}
-        onAiDesigner={() => handleAiDesigner(product.name, product.category)}
+        onAiDesigner={() => handleAiDesigner(product.name, product.category, undefined, product.id)}
         viewerRef={viewerRef}
       />
 

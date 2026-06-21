@@ -616,11 +616,13 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
     const hmm = Math.max(50, Math.min(5000, parseInt(String(req.body?.height_mm || "2050"), 10) || 2050));
     const dmm = Math.max(5,  Math.min(5000, parseInt(String(req.body?.depth_mm  || "40"),   10) || 40));
 
-    // Создаём товар. price=0 (модель ARdesign — цена договорная)
+    // Создаём товар. price=0 (модель ARdesign — цена договорная).
+    // КРИТИЧНО: thumbnail_url биндим из загруженного файла (был bug — стояла
+    // литеральная '' и фото продавца игнорировалось, в каталоге пусто).
     const result = db.prepare(`
       INSERT INTO products (name, description, price, category, manufacturer_id, model_url, thumbnail_url, width_mm, height_mm, depth_mm, seller_id, is_active)
-      VALUES (?, '', 0, ?, ?, ?, '', ?, ?, ?, ?, 1)
-    `).run(name, category, manufacturerId, modelUrl, wmm, hmm, dmm, req.user!.id);
+      VALUES (?, '', 0, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+    `).run(name, category, manufacturerId, modelUrl, thumbnailUrl || null, wmm, hmm, dmm, req.user!.id);
 
     const productId = result.lastInsertRowid as number;
     catalogCache.clear();
