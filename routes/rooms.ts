@@ -131,5 +131,51 @@ export function roomsRouter({ db, authenticate }: RouteDeps) {
     res.json({ rooms: merged });
   });
 
+  // ── «Share my room» — публичная ссылка вида /r/abc123 ──────────────────
+  // POST /api/rooms/share — клиент шлёт name + productIds, получаем slug.
+  //   Snapshot: изменения комнаты у автора НЕ обновляют шаринг.
+  // GET  /api/rooms/share/:slug — публично, без auth. +1 к счётчику просмотров.
+  const shareSchema = z.object({
+    name: z.string().trim().min(1).max(NAME_MAX),
+    productIds: z.array(z.number().int().positive()).max(ITEMS_MAX),
+  });
+
+  function newSlug(): string {
+    // 8 chars, [a-z0-9], просто запоминается, ~36^8 = 2.8e12 комбинаций.
+    const alphabet = "abcdefghijkmnpqrstuvwxyz23456789";
+    let s = "";
+    for (let i = 0; i < 8; i++) s += alphabet[Math.floor(Math.random() * alphabet.length)];
+    return s;
+  }
+
+  router.post("/share", validate(shareSchema), (req: AuthRequest, res) => {
+    const { name, productIds } = req.body as z.infer<typeof shareSchema>;
+    // Уникальность slug — до 5 попыток на коллизию (вероятность ~0).
+    let slug = "";
+    for (let i = 0; i < 5; i++) {
+      slug = newSlug();
+      const exists = db.prepare("SELECT 1 FROM room_shares WHERE slug = ?").get(slug);
+      if (!exists) break;
+    }
+    db.prepare(
+      "INSERT INTO room_shares (slug, name, product_ids_json, owner_user_id) VALUES (?, ?, ?, ?)"
+    ).run(slug, name, JSON.stringify(productIds), req.user?.id ?? null);
+    res.json({ slug, url: `${process.env.APP_URL || "https://ardesign.by"}/r/${slug}` });
+  });
+
+  router.get("/share/:slug", (req, res) => {
+    const slug = String(req.params.slug || "").toLowerCase();
+    if (!/^[a-z0-9]{4,16}$/.test(slug)) return res.status(400).json({ error: "Invalid slug" });
+    const row = db.prepare(
+      "SELECT slug, name, product_ids_json, views FROM room_shares WHERE slug = ?"
+    ).get(slug) as { slug: string; name: string; product_ids_json: string; views: number } | undefined;
+    if (!row) return res.status(404).json({ error: "Not found" });
+    // Best-effort: счётчик просмотров, не блокируем при ошибке.
+    try { db.prepare("UPDATE room_shares SET views = views + 1 WHERE slug = ?").run(slug); } catch { /* noop */ }
+    let productIds: number[] = [];
+    try { productIds = JSON.parse(row.product_ids_json); } catch { /* noop */ }
+    res.json({ slug: row.slug, name: row.name, productIds, views: row.views + 1 });
+  });
+
   return router;
 }

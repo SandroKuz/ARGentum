@@ -1,12 +1,41 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useRooms } from "../hooks/useRooms";
-import { getProducts } from "../lib/api";
+import { getProducts, shareRoom } from "../lib/api";
 import { ALL_CATEGORIES } from "../lib/categories";
 import { artForCategory } from "../lib/category-art";
 import { EmptyState } from "../components/EmptyState";
 import { MetaTags } from "../components/MetaTags";
 import { toast } from "../hooks/useToast";
+import type { SavedRoom } from "../lib/rooms";
+
+/** Кнопка «Поделиться» — генерирует публичный URL и шарит через Web Share API. */
+function ShareRoomButton({ room }: { room: SavedRoom }) {
+  const [busy, setBusy] = useState(false);
+  const onShare = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const r = await shareRoom(room.name, room.productIds);
+      const payload = {
+        title: `Комната «${room.name}» — ARdesign`,
+        text: `Смотри мою комнату: ${room.productIds.length} товаров. Примерь у себя дома в AR.`,
+        url: r.url,
+      };
+      try {
+        if (navigator.share && navigator.canShare?.(payload)) await navigator.share(payload);
+        else { await navigator.clipboard.writeText(r.url); toast.success("Ссылка скопирована", "✓"); }
+      } catch { /* user cancelled */ }
+    } catch {
+      toast.error("Не удалось создать ссылку");
+    } finally { setBusy(false); }
+  };
+  return (
+    <button type="button" className="link-btn" onClick={onShare} disabled={busy} style={{ color: "#ff8a7e" }}>
+      {busy ? "Создаём…" : "Поделиться"}
+    </button>
+  );
+}
 import type { Product } from "../types";
 
 /**
@@ -118,7 +147,10 @@ export function RoomDetailPage() {
           </button>
         )}
 
-        <button className="link-btn" onClick={handleDeleteRoom} style={{ color: "#ff3b30" }}>Удалить</button>
+        <div style={{ display: "flex", gap: 8 }}>
+          <ShareRoomButton room={room} />
+          <button className="link-btn" onClick={handleDeleteRoom} style={{ color: "#ff3b30" }}>Удалить</button>
+        </div>
       </header>
 
       <main className="page-body rooms-body">

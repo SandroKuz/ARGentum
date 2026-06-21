@@ -13,9 +13,14 @@ import { readFile } from "fs/promises";
 import path from "path";
 
 const WATERMARK_PATH = path.resolve("public/watermark.png");
-const PLANE_W_M = 0.18; // ширина плашки в метрах (~18 см)
-const PLANE_H_M = 0.05; // высота плашки в метрах (~5 см)
-const ABOVE_FLOOR_M = 0.001; // микро-смещение от пола, чтобы не z-fight'илось
+// Размер плашки берётся как доля от ширины модели (адаптивно), но в пределах
+// от 8 до 40 см — чтобы и на маленьком декоре, и на большой двери смотрелось
+// уместно.
+const PLANE_W_RATIO = 0.35;  // 35% ширины bounding box
+const PLANE_W_MIN_M = 0.08;
+const PLANE_W_MAX_M = 0.40;
+const PLANE_ASPECT  = 5;     // ширина : высота
+const TOP_OFFSET_M  = 0.003; // микро-смещение НАД моделью, чтобы не z-fight'илось
 
 let cachedWatermark: Buffer | null = null;
 async function loadWatermark(): Promise<Buffer> {
@@ -40,7 +45,7 @@ export async function watermarkGlb(inputBuffer: Uint8Array | Buffer): Promise<Ui
     const scene = root.listScenes()[0] ?? doc.createScene();
 
     // Считаем bounding-box, чтобы поставить плашку у основания модели.
-    let minY = Infinity, minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    let minY = Infinity, maxY = -Infinity, minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
     for (const mesh of root.listMeshes()) {
       for (const prim of mesh.listPrimitives()) {
         const pos = prim.getAttribute("POSITION");
@@ -49,7 +54,7 @@ export async function watermarkGlb(inputBuffer: Uint8Array | Buffer): Promise<Ui
         if (!arr) continue;
         for (let i = 0; i < arr.length; i += 3) {
           if (arr[i]     < minX) minX = arr[i];     if (arr[i]     > maxX) maxX = arr[i];
-          if (arr[i + 1] < minY) minY = arr[i + 1];
+          if (arr[i + 1] < minY) minY = arr[i + 1]; if (arr[i + 1] > maxY) maxY = arr[i + 1];
           if (arr[i + 2] < minZ) minZ = arr[i + 2]; if (arr[i + 2] > maxZ) maxZ = arr[i + 2];
         }
       }
@@ -58,19 +63,33 @@ export async function watermarkGlb(inputBuffer: Uint8Array | Buffer): Promise<Ui
 
     const centerX = (minX + maxX) / 2;
     const centerZ = (minZ + maxZ) / 2;
-    const y = minY - ABOVE_FLOOR_M; // чуть ниже модели — лежит «на полу»
+    // Плашка ВНУТРИ нижней грани bounding box модели (на 5% выше пола модели),
+    // адаптивная по размеру. Раньше была НИЖЕ minY → в AR висела «в воздухе»
+    // под моделью (фидбек). Теперь лежит на основании модели (на полу комнаты
+    // под товаром, если модель поставлена на пол — корректно «на полу»).
+    const modelWidthM  = maxX - minX;
+    const modelDepthM  = maxZ - minZ;
+    const modelHeightM = maxY - minY;
+    const planeW = Math.min(PLANE_W_MAX_M, Math.max(PLANE_W_MIN_M, modelWidthM * PLANE_W_RATIO));
+    const planeH = planeW / PLANE_ASPECT;
+    const y = minY + TOP_OFFSET_M;  // НА основании модели (НЕ под полом)
+    // Z-смещение: чуть «вперёд» от центра, чтобы плашка торчала из-под товара
+    // и читалась с обычного ракурса (не пряталась за моделью).
+    const zOffset = modelDepthM * 0.55;
 
-    // 4 вершины плашки (XZ-плоскость, горизонтально, лежит).
-    const hw = PLANE_W_M / 2, hh = PLANE_H_M / 2;
+    // 4 вершины плашки (XZ-плоскость, лежит горизонтально).
+    const hw = planeW / 2, hh = planeH / 2;
+    const cz = centerZ + zOffset;
     const positions = new Float32Array([
-      centerX - hw, y, centerZ + hh,  // bl
-      centerX + hw, y, centerZ + hh,  // br
-      centerX + hw, y, centerZ - hh,  // tr
-      centerX - hw, y, centerZ - hh,  // tl
+      centerX - hw, y, cz + hh,  // bl
+      centerX + hw, y, cz + hh,  // br
+      centerX + hw, y, cz - hh,  // tr
+      centerX - hw, y, cz - hh,  // tl
     ]);
     const indices  = new Uint16Array([0, 1, 2, 0, 2, 3]);
     const uvs      = new Float32Array([0, 1,  1, 1,  1, 0,  0, 0]);
     const normals  = new Float32Array([0, 1, 0,  0, 1, 0,  0, 1, 0,  0, 1, 0]);
+    void modelHeightM; // зарезервировано для future per-model dim-watermark
 
     const posAccessor = doc.createAccessor()
       .setType(Accessor.Type.VEC3).setArray(positions);

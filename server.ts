@@ -281,6 +281,22 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_saved_rooms_user ON saved_rooms(user_id, updated_at DESC);
 `);
 
+// «Share my room» — публичная ссылка вида /r/abc123 для одной комнаты.
+// Раздельная таблица: не привязана к saved_rooms (комната может быть локальной
+// только в браузере). Хранит снимок (product_ids + name) — изменения комнаты
+// у владельца НЕ автоматически обновляют шаринг (snapshot-семантика).
+db.exec(`
+  CREATE TABLE IF NOT EXISTS room_shares (
+    slug             TEXT PRIMARY KEY,
+    name             TEXT NOT NULL,
+    product_ids_json TEXT NOT NULL DEFAULT '[]',
+    owner_user_id    INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    views            INTEGER NOT NULL DEFAULT 0,
+    created_at       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE INDEX IF NOT EXISTS idx_room_shares_owner ON room_shares(owner_user_id);
+`);
+
 // ar_insights — AR Scout market intelligence entries
 db.exec(`
   CREATE TABLE IF NOT EXISTS ar_insights (

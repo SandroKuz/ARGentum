@@ -561,3 +561,13 @@ export async function syncRoomsToServer(local: SavedRoom[]): Promise<SavedRoom[]
   });
   return data.rooms;
 }
+
+// ── «Share my room» — публичная snapshot-ссылка комнаты ─────────────
+export interface RoomShare { slug: string; url: string }
+export async function shareRoom(name: string, productIds: number[]): Promise<RoomShare> {
+  return request("/api/rooms/share", { method: "POST", body: JSON.stringify({ name, productIds }) });
+}
+export interface RoomSharePublic { slug: string; name: string; productIds: number[]; views: number }
+export async function getSharedRoom(slug: string): Promise<RoomSharePublic> {
+  return request(`/api/rooms/share/${slug}`);
+}
