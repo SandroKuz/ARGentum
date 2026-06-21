@@ -128,6 +128,34 @@ export function CatalogPage() {
   const railRef = useRef<HTMLDivElement | null>(null);
   const pausedRef = useRef(false);
 
+  // Spatial Hover (3D-tilt по курсору) на десктопе — Apple/Linear vibe.
+  useEffect(() => {
+    const root = railRef.current;
+    if (!root) return;
+    if (window.matchMedia("(hover: none)").matches) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const onMove = (e: PointerEvent) => {
+      const t = (e.target as Element).closest(".cx-card") as HTMLElement | null;
+      if (!t || !root.contains(t)) return;
+      const r = t.getBoundingClientRect();
+      const x = ((e.clientX - r.left) / r.width)  * 2 - 1;
+      const y = ((e.clientY - r.top)  / r.height) * 2 - 1;
+      t.style.setProperty("--tx", x.toFixed(2));
+      t.style.setProperty("--ty", y.toFixed(2));
+      t.classList.add("is-tilted");
+    };
+    const onLeave = (e: PointerEvent) => {
+      const t = (e.target as Element).closest(".cx-card") as HTMLElement | null;
+      if (t) { t.style.removeProperty("--tx"); t.style.removeProperty("--ty"); t.classList.remove("is-tilted"); }
+    };
+    root.addEventListener("pointermove", onMove);
+    root.addEventListener("pointerleave", onLeave, true);
+    return () => {
+      root.removeEventListener("pointermove", onMove);
+      root.removeEventListener("pointerleave", onLeave, true);
+    };
+  }, []);
+
   const advanceRail = useCallback((dir: 1 | -1 = 1) => {
     const el = railRef.current;
     if (!el) return;

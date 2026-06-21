@@ -2,6 +2,7 @@ import React, { useEffect, useState, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import type { ModelViewerElement } from "@google/model-viewer";
 import { CategoryCarousel } from "../components/CategoryCarousel";
+import { DailyVibe } from "../components/DailyVibe";
 import { artForCategory } from "../lib/category-art";
 import { useSession } from "../hooks/useSession";
 import { useLocale } from "../hooks/useLocale";
@@ -541,6 +542,11 @@ export function HomePage() {
           <span>листай</span><IconArrowDown s={16} />
         </a>
       </section>
+
+      {/* Daily vibe — ротация стиля дня (Notion pattern). Возвращающиеся юзеры
+          видят новое каждый день → +return rate. Без backend'а, выбор по
+          new Date() seed. */}
+      <DailyVibe />
 
       {/* CONFIDENCE BAND — позиционирование «страховка от ошибки», не «AR».
           Продаём результат (уверенность), а не технологию. Без выдуманных
