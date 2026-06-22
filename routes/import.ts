@@ -177,12 +177,45 @@ export function importRouter({ db, authenticate, GEMINI_API_KEY, MESHY_API_KEY }
     }
 
     try {
-      // Fetch page HTML (text only, no JS rendering — works for most catalog sites)
-      const pageRes = await fetch(url, {
-        headers: { "User-Agent": "Mozilla/5.0 (compatible; ARDesignBot/1.0; +https://ardesign.by)" },
-        signal: AbortSignal.timeout(8000),
-      });
-      const html = await pageRes.text();
+      // 1) Сначала пробуем обычный fetch — быстро для статичных сайтов.
+      // 2) Если HTML «лысый» (нет упоминания цены/товара) — переходим на
+      // Playwright (JS-render). Современные каталоги (steelline.by, kerama-marazzi,
+      // hem.com) отдают пустой shell без JS — там Playwright обязателен.
+      let html = "";
+      let bestImageFromBrowser: string | null = null;
+      try {
+        const pageRes = await fetch(url, {
+          headers: { "User-Agent": "Mozilla/5.0 (compatible; ARDesignBot/1.0; +https://ardesign.by)" },
+          signal: AbortSignal.timeout(8000),
+        });
+        if (pageRes.ok) html = await pageRes.text();
+      } catch { /* fall through to playwright */ }
+
+      // Эвристика «лысой» страницы: либо очень короткий HTML, либо явно SPA
+      // с пустым корнем (<div id="root"></div>).
+      const looksEmpty = !html
+        || html.length < 5000
+        || /<div\s+id=["']?(root|app|__next)["']?\s*>\s*<\/div>/i.test(html)
+        || (!/руб|byn|₽|€|\$|цена|price/i.test(html));
+
+      if (looksEmpty) {
+        try {
+          const { fetchRenderedHtml } = await import("../lib/render-html.js");
+          const rendered = await fetchRenderedHtml(url);
+          if (rendered) {
+            html = rendered.html;
+            bestImageFromBrowser = rendered.bestImage;
+          }
+        } catch (e) {
+          console.warn("[import/url] playwright fallback failed:", (e as Error).message);
+        }
+      }
+
+      if (!html) {
+        return res.status(502).json({
+          error: "Сайт не отдаёт страницу. Попробуйте другую ссылку или введите товар вручную.",
+        });
+      }
 
       // Extract text content (strip tags, limit to 4000 chars for Gemini)
       const text = html
@@ -258,7 +291,8 @@ Return JSON with these exact fields:
         name: extracted.name || "",
         price: extracted.price || 0,
         category: VALID_CATS.has(extracted.category) ? extracted.category : "interior",
-        image_url: extracted.image_url || "",
+        // Если AI не нашёл картинку — берём og:image / самую крупную с rendered HTML.
+        image_url: extracted.image_url || bestImageFromBrowser || "",
         description: extracted.description || "",
         width_mm: extracted.width_mm || null,
         height_mm: extracted.height_mm || null,
