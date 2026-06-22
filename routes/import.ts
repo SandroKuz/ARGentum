@@ -177,43 +177,53 @@ export function importRouter({ db, authenticate, GEMINI_API_KEY, MESHY_API_KEY }
     }
 
     try {
-      // 1) Сначала пробуем обычный fetch — быстро для статичных сайтов.
-      // 2) Если HTML «лысый» (нет упоминания цены/товара) — переходим на
-      // Playwright (JS-render). Современные каталоги (steelline.by, kerama-marazzi,
-      // hem.com) отдают пустой shell без JS — там Playwright обязателен.
+      // Стратегия: Playwright ПЕРВЫМ (реальный Chromium + Chrome UA проходит
+      // Cloudflare/Bot Fight; steelline.by и каталоги на Tilda/VueStorefront —
+      // SPA, отдают пустой shell), fallback на raw fetch если Chromium не
+      // установлен / упал. Это надёжнее эвристики «лысой страницы», которая
+      // false-negativit'ила для steelline.by (>5kb метатегов с цифрами).
       let html = "";
       let bestImageFromBrowser: string | null = null;
+      let stage = "init";
+
       try {
-        const pageRes = await fetch(url, {
-          headers: { "User-Agent": "Mozilla/5.0 (compatible; ARDesignBot/1.0; +https://ardesign.by)" },
-          signal: AbortSignal.timeout(8000),
-        });
-        if (pageRes.ok) html = await pageRes.text();
-      } catch { /* fall through to playwright */ }
+        stage = "playwright";
+        const { fetchRenderedHtml } = await import("../lib/render-html.js");
+        const rendered = await fetchRenderedHtml(url);
+        if (rendered) {
+          html = rendered.html;
+          bestImageFromBrowser = rendered.bestImage;
+          console.log(`[import/url] playwright ok url=${url} len=${html.length} img=${bestImageFromBrowser ? "yes" : "no"}`);
+        } else {
+          console.warn("[import/url] playwright returned null (chromium not launched?)");
+        }
+      } catch (e) {
+        console.warn("[import/url] playwright threw:", (e as Error).message);
+      }
 
-      // Эвристика «лысой» страницы: либо очень короткий HTML, либо явно SPA
-      // с пустым корнем (<div id="root"></div>).
-      const looksEmpty = !html
-        || html.length < 5000
-        || /<div\s+id=["']?(root|app|__next)["']?\s*>\s*<\/div>/i.test(html)
-        || (!/руб|byn|₽|€|\$|цена|price/i.test(html));
-
-      if (looksEmpty) {
+      if (!html) {
+        stage = "fetch";
         try {
-          const { fetchRenderedHtml } = await import("../lib/render-html.js");
-          const rendered = await fetchRenderedHtml(url);
-          if (rendered) {
-            html = rendered.html;
-            bestImageFromBrowser = rendered.bestImage;
-          }
+          const pageRes = await fetch(url, {
+            headers: {
+              // Реальный Chrome UA — Cloudflare/CDN не блокируют (наш bot-UA
+              // ARDesignBot отвергался Bot Fight Mode сразу).
+              "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36",
+              "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+              "Accept-Language": "ru-RU,ru;q=0.9,en;q=0.8",
+            },
+            signal: AbortSignal.timeout(10000),
+          });
+          console.log(`[import/url] fetch status=${pageRes.status} url=${url}`);
+          if (pageRes.ok) html = await pageRes.text();
         } catch (e) {
-          console.warn("[import/url] playwright fallback failed:", (e as Error).message);
+          console.warn("[import/url] fetch failed:", (e as Error).message);
         }
       }
 
       if (!html) {
         return res.status(502).json({
-          error: "Сайт не отдаёт страницу. Попробуйте другую ссылку или введите товар вручную.",
+          error: `Сайт не отдаёт страницу (stage=${stage}). Возможно блокирует Cloudflare. Попробуйте другую ссылку или введите товар вручную.`,
         });
       }
 
@@ -243,7 +253,10 @@ Return JSON with these exact fields:
 }`;
 
       // Сначала пробуем Gemini, при отказе — OpenAI (если есть ключ).
+      // Логи статусов нужны: раньше при провале обоих видели только
+      // «AI provider did not return JSON» без деталей.
       let rawText = "";
+      let aiTrace = "";
       try {
         const geminiRes = await fetch(`${GEMINI_URL}?key=${GEMINI_API_KEY}`, {
           method: "POST",
@@ -251,11 +264,15 @@ Return JSON with these exact fields:
           body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
           signal: AbortSignal.timeout(15000),
         });
+        aiTrace += `gemini=${geminiRes.status}`;
         if (geminiRes.ok) {
           const data = await geminiRes.json() as { candidates?: Array<{ content: { parts: Array<{ text: string }> } }> };
           rawText = data.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+          aiTrace += `,len=${rawText.length}`;
+        } else {
+          aiTrace += `,body=${(await geminiRes.text()).slice(0, 160).replace(/\s+/g, " ")}`;
         }
-      } catch { /* fall through to OpenAI */ }
+      } catch (e) { aiTrace += `gemini-err=${(e as Error).message}`; }
 
       if (!rawText && process.env.OPENAI_API_KEY) {
         try {
@@ -270,15 +287,25 @@ Return JSON with these exact fields:
             }),
             signal: AbortSignal.timeout(20000),
           });
+          aiTrace += ` | openai=${r.status}`;
           if (r.ok) {
             const d = await r.json() as { choices?: { message?: { content?: string } }[] };
             rawText = d.choices?.[0]?.message?.content ?? "";
+            aiTrace += `,len=${rawText.length}`;
+          } else {
+            aiTrace += `,body=${(await r.text()).slice(0, 160).replace(/\s+/g, " ")}`;
           }
-        } catch { /* both failed */ }
+        } catch (e) { aiTrace += ` | openai-err=${(e as Error).message}`; }
       }
 
+      console.log(`[import/url] ai trace: ${aiTrace} (html_len=${html.length})`);
+
       const jsonMatch = rawText.match(/\{[\s\S]*\}/);
-      if (!jsonMatch) throw new Error("AI provider did not return JSON (нет платного ключа Gemini/OpenAI ИЛИ сайт защищён от парсинга — введите вручную)");
+      if (!jsonMatch) {
+        throw new Error(
+          `AI не извлёк данные (${aiTrace}). Сайт защищён от парсинга или ключ AI без доступа — введите товар вручную.`,
+        );
+      }
 
       const extracted = JSON.parse(jsonMatch[0]) as {
         name: string; price: number; category: string;
