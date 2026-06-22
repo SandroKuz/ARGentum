@@ -8502,6 +8502,11 @@ h1, h2, h3, h4, h5 {
   pointer-events: none;
 }
 .lazy-img-wrap { position: relative; }
+/* Базовый sizing для самой <img>: без него object-fit: contain не работает
+   (нечего fit-ить), и натуральный размер фото обрезается родительским
+   overflow:hidden — карточки каталога/мои товары показывали только кусок. */
+.lazy-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.lazy-img-blur { position: absolute; inset: 0; }
 .cx-thumb-fallback { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,.16); background: radial-gradient(120% 90% at 50% 20%, rgba(59,130,246,.12), transparent 60%); }
 .cx-badge { position: absolute; top: 10px; left: 10px; padding: 4px 10px; border-radius: 100px; font-size: 11px; font-weight: 800; letter-spacing: .3px; backdrop-filter: blur(8px); }
 .cx-badge--hit { background: rgba(249,115,22,.92); color: #1a1206; }
