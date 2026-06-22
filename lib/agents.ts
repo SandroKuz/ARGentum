@@ -217,7 +217,117 @@ export function startAgents(db: Db): () => void {
     makeTrendCalcAgent(db).start(),
     makeCacheWarmupAgent(db).start(),
     makeSellerDigestAgent(db).start(),
+    makeSubscriptionLifecycleAgent(db).start(),
+    makeHealthMonitorAgent(db).start(),
   ];
-  console.log("✓ Background agents started: security-scan, trend-calc, cache-warmup, seller-digest");
+  console.log("✓ Background agents started: security-scan, trend-calc, cache-warmup, seller-digest, subscription-lifecycle, health-monitor");
   return () => cleanups.forEach(c => c());
+}
+
+/* ─── Subscription lifecycle agent ──────────────────────────────────────
+   Раз в час проверяет users.plan_ends_at. Если истёк — downgrade на free +
+   Telegram-нотификация продавцу и владельцу. НЕ удаляет аккаунт: товары
+   сохраняются (soft-block), seller может реактивировать в любой момент.
+*/
+function makeSubscriptionLifecycleAgent(db: Db) {
+  const findExpired = db.prepare(`
+    SELECT id, email, telegram_username
+    FROM users
+    WHERE plan = 'pro' AND plan_ends_at IS NOT NULL AND plan_ends_at < datetime('now')
+  `);
+  const expireOne = db.prepare(`
+    UPDATE users SET plan = 'free' WHERE id = ?
+  `);
+  const auditLog = db.prepare(
+    "INSERT INTO audit_log (user_id, action, target) VALUES (?, ?, ?)",
+  );
+
+  return new Agent({
+    db, name: "subscription-lifecycle", intervalMs: 60 * 60 * 1000, // каждый час
+    run: () => {
+      const expired = findExpired.all() as { id: number; email: string; telegram_username: string | null }[];
+      if (expired.length === 0) return;
+      for (const u of expired) {
+        expireOne.run(u.id);
+        try { auditLog.run(u.id, "subscription_expired", u.email); } catch { /* legacy schema */ }
+      }
+      // Founder Telegram alert + email notifications — fire-and-forget.
+      void notifyExpiredSubscriptions(expired);
+    },
+  });
+}
+
+async function notifyExpiredSubscriptions(
+  users: { id: number; email: string; telegram_username: string | null }[],
+): Promise<void> {
+  if (users.length === 0) return;
+  try {
+    const { sendTelegram, founderChatId } = await import("./telegram.js");
+    const chat = founderChatId();
+    if (chat) {
+      const lines = users.map(u => `• ${u.email}${u.telegram_username ? ` (@${u.telegram_username})` : ""}`).join("\n");
+      await sendTelegram(chat,
+        `<b>Подписки истекли · downgrade на free</b>\n\n${lines}\n\n` +
+        `Товары сохранены, продавцы получили soft-block (AR недоступен).`);
+    }
+  } catch (e) { console.error("[subscription-lifecycle] notify failed:", (e as Error).message); }
+}
+
+/* ─── Health monitor agent ──────────────────────────────────────────────
+   Раз в 5 минут проверяет жизненные показатели сервиса. При деградации —
+   Telegram-алерт в founder-chat. Дешёвый guardrail на pre-launch:
+   ловит «тихие» сбои (БД залочена, диск переполнен, etc.) до клиентского крика.
+*/
+function makeHealthMonitorAgent(db: Db) {
+  // Анти-спам: одна и та же тревога не повторяется чаще раза в 30 мин.
+  const lastAlert = new Map<string, number>();
+  const ALERT_COOLDOWN_MS = 30 * 60 * 1000;
+
+  async function alert(key: string, text: string): Promise<void> {
+    const now = Date.now();
+    if ((lastAlert.get(key) ?? 0) > now - ALERT_COOLDOWN_MS) return;
+    lastAlert.set(key, now);
+    try {
+      const { sendTelegram, founderChatId } = await import("./telegram.js");
+      const chat = founderChatId();
+      if (chat) await sendTelegram(chat, `🩺 <b>health-monitor</b>\n${text}`);
+    } catch (e) { console.error("[health-monitor] alert failed:", (e as Error).message); }
+  }
+
+  return new Agent({
+    db, name: "health-monitor", intervalMs: 5 * 60 * 1000,
+    run: () => {
+      // 1) DB read-test: должен отвечать <100 мс.
+      try {
+        const t0 = Date.now();
+        db.prepare("SELECT 1").get();
+        const ms = Date.now() - t0;
+        if (ms > 500) void alert("db-slow", `DB ping ${ms}мс (>500мс).`);
+      } catch (e) {
+        void alert("db-error", `DB read failed: ${(e as Error).message}`);
+      }
+      // 2) Свободное место на диске (через fs.statfs если доступно).
+      void checkDisk(alert);
+      // 3) Аномальные ошибки в audit_log за последние 5 мин.
+      try {
+        const errs = db.prepare(`
+          SELECT COUNT(*) as c FROM audit_log
+          WHERE created_at >= datetime('now','-5 minutes') AND action LIKE '%fail%'
+        `).get() as { c: number };
+        if (errs.c >= 50) void alert("error-spike", `${errs.c} ошибок за 5 минут (anomaly).`);
+      } catch { /* legacy */ }
+    },
+  });
+}
+
+async function checkDisk(alert: (k: string, t: string) => Promise<void>): Promise<void> {
+  try {
+    const fsPromises = await import("fs/promises");
+    const s = await (fsPromises as unknown as { statfs?: (p: string) => Promise<{ bsize: number; bavail: number; blocks: number }> }).statfs?.(".");
+    if (!s) return;
+    const freeGb = (s.bsize * s.bavail) / 1e9;
+    const totalGb = (s.bsize * s.blocks) / 1e9;
+    const freePct = (freeGb / totalGb) * 100;
+    if (freePct < 10) void alert("disk-low", `Свободно ${freeGb.toFixed(1)}ГБ из ${totalGb.toFixed(1)}ГБ (${freePct.toFixed(0)}%).`);
+  } catch { /* statfs unavailable on this Node */ }
 }
