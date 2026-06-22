@@ -209,17 +209,43 @@ Return JSON with these exact fields:
   "height_mm": number or null
 }`;
 
-      const geminiRes = await fetch(`${GEMINI_URL}?key=${GEMINI_API_KEY}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
-        signal: AbortSignal.timeout(15000),
-      });
+      // Сначала пробуем Gemini, при отказе — OpenAI (если есть ключ).
+      let rawText = "";
+      try {
+        const geminiRes = await fetch(`${GEMINI_URL}?key=${GEMINI_API_KEY}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
+          signal: AbortSignal.timeout(15000),
+        });
+        if (geminiRes.ok) {
+          const data = await geminiRes.json() as { candidates?: Array<{ content: { parts: Array<{ text: string }> } }> };
+          rawText = data.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+        }
+      } catch { /* fall through to OpenAI */ }
 
-      const geminiData = await geminiRes.json() as { candidates?: Array<{ content: { parts: Array<{ text: string }> } }> };
-      const rawText = geminiData.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+      if (!rawText && process.env.OPENAI_API_KEY) {
+        try {
+          const r = await fetch("https://api.openai.com/v1/chat/completions", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
+            body: JSON.stringify({
+              model: process.env.OPENAI_MODEL ?? "gpt-4o-mini",
+              messages: [{ role: "user", content: prompt }],
+              temperature: 0.2,
+              response_format: { type: "json_object" },
+            }),
+            signal: AbortSignal.timeout(20000),
+          });
+          if (r.ok) {
+            const d = await r.json() as { choices?: { message?: { content?: string } }[] };
+            rawText = d.choices?.[0]?.message?.content ?? "";
+          }
+        } catch { /* both failed */ }
+      }
+
       const jsonMatch = rawText.match(/\{[\s\S]*\}/);
-      if (!jsonMatch) throw new Error("Gemini did not return JSON");
+      if (!jsonMatch) throw new Error("AI provider did not return JSON (нет платного ключа Gemini/OpenAI ИЛИ сайт защищён от парсинга — введите вручную)");
 
       const extracted = JSON.parse(jsonMatch[0]) as {
         name: string; price: number; category: string;
@@ -240,7 +266,12 @@ Return JSON with these exact fields:
     } catch (e) {
       const msg = (e as Error).message ?? "";
       console.error("[import/url] extract failed:", msg);
-      res.status(500).json({ error: "Failed to extract product data" });
+      // Возвращаем ПОНЯТНЫЙ текст в UI (раньше было «Failed to extract product data»).
+      res.status(502).json({
+        error: msg.includes("ключа") || msg.includes("вручную")
+          ? msg
+          : "Не удалось извлечь данные. Скорее всего сайт защищён от парсинга или у нас нет AI-ключа. Введите товар вручную через «Добавить товар».",
+      });
     }
   });
 
