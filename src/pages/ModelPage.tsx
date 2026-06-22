@@ -385,16 +385,18 @@ function PhotoHero({
             <div className="ph-ai-colors">
               {aiRec.colors.map(c => <span key={c} className="ph-ai-chip">{c}</span>)}
             </div>
-            {/* Nano Banana — фотореалистичный товар в первом рекомендованном цвете. */}
-            {aiRec.recolor_image_url ? (
+            {/* Nano Banana: undefined = ещё ждём, "" = окончательный отказ,
+                строка = готовая картинка. */}
+            {aiRec.recolor_image_url === undefined && (
+              <p className="ph-ai-pic-pending">
+                <span className="ph-ai-spinner" aria-hidden /> Подбираю фото товара в этом стиле…
+              </p>
+            )}
+            {aiRec.recolor_image_url && (
               <div className="ph-ai-pic">
                 <img src={aiRec.recolor_image_url} alt={`Товар в стиле «${aiRec.style}»`} />
                 <span className="ph-ai-pic-badge">AI-фото · {aiRec.colors[0]}</span>
               </div>
-            ) : (
-              <p className="ph-ai-pic-pending">
-                <span className="ph-ai-spinner" aria-hidden /> Подбираю фото товара в этом стиле…
-              </p>
             )}
           </div>
         )}

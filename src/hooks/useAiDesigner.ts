@@ -42,12 +42,23 @@ export function useAiDesigner() {
       setAiState("done");
 
       // Nano Banana — фоновая генерация картинки в первом рекомендованном
-      // цвете. Не блокирует показ совета; ошибки молчаливые.
+      // цвете. Не блокирует показ совета. Если за 25с не вернулось — снимаем
+      // pending-индикатор (вместо бесконечного «Подбираю фото…»).
       if (productId && rec.colors?.[0]) {
         try {
-          const r = await recolorProduct(productId, rec.colors[0]);
+          const recolor = recolorProduct(productId, rec.colors[0]);
+          const timeout = new Promise<never>((_, reject) =>
+            setTimeout(() => reject(new Error("timeout")), 25_000),
+          );
+          const r = await Promise.race([recolor, timeout]);
           setAiRec(prev => prev ? { ...prev, recolor_image_url: r.image_url } : prev);
-        } catch { /* картинка не пришла — текст-совет уже показан */ }
+        } catch {
+          // Картинка не пришла — помечаем pending как «отказ», чтобы UI скрыл индикатор.
+          setAiRec(prev => prev ? { ...prev, recolor_image_url: "" } : prev);
+        }
+      } else {
+        // Нет productId — pending-индикатор не нужен.
+        setAiRec(prev => prev ? { ...prev, recolor_image_url: "" } : prev);
       }
     } catch {
       setAiState("idle");
