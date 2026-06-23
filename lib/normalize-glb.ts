@@ -1,48 +1,68 @@
 /**
  * normalize-glb — приводит GLB-файлы продавцов к формату, который открывает
- * Scene Viewer (Android) и Quick Look (iOS).
+ * Google Scene Viewer (Android) и Apple Quick Look (iOS).
  *
- * Проблема: продавцы загружают модели из Blender/Sketchfab/Meshy с сжатием
- * KHR_draco_mesh_compression / EXT_meshopt_compression / KHR_texture_basisu
- * (KTX2). Scene Viewer ЭТИ расширения НЕ поддерживает с 2023 — белый экран
- * в AR при попытке открыть. Дверь 20КБ или диван 500КБ — почти наверняка
- * DRACO-сжатие (без него геометрия была бы 200КБ–5МБ).
+ * Проблема (подтверждена на реальных моделях ardesign.by): продавцы грузят
+ * модели из Blender/Sketchfab/Meshy с расширениями, которые Scene Viewer НЕ
+ * рендерит → белый экран в AR. Диагностика показала на «Кресле»:
+ *   extensionsUsed: EXT_texture_webp, KHR_materials_sheen,
+ *                   KHR_materials_variants, KHR_mesh_quantization,
+ *                   KHR_texture_transform
+ *   8 текстур в формате image/webp
+ * А рабочая дверь — обычный PNG, без расширений.
  *
- * Решение: на сервере декодируем DRACO/meshopt через @gltf-transform с
- * официальными decoder'ами (draco3dgltf, meshoptimizer), затем пишем GLB
- * БЕЗ компрессии. Размер растёт в 3-8 раз, но это в пределах допустимого:
- * Scene Viewer лимит 50МБ, типичный «расжатый» товар 1-5МБ.
+ * Главные «убийцы» AR:
+ *   1. EXT_texture_webp — Scene Viewer не декодирует webp-текстуры → белый
+ *      экран. Конвертируем все текстуры в PNG через sharp.
+ *   2. KHR_mesh_quantization (required) — упакованные атрибуты; часть старых
+ *      Scene Viewer спотыкается. dequantize() распаковывает обратно в float.
+ *   3. KHR_draco_mesh_compression / EXT_meshopt_compression — geometry
+ *      compression, Scene Viewer не поддерживает с 2023. Декодеры читают,
+ *      затем убираем расширение → uncompressed.
+ *
+ * Всё через @gltf-transform + sharp (оба уже в зависимостях). Fault-tolerant:
+ * при любой ошибке возвращает оригинал, чтобы не блокировать загрузку.
  */
 import { NodeIO } from "@gltf-transform/core";
-import { ALL_EXTENSIONS, KHRDracoMeshCompression, EXTMeshoptCompression } from "@gltf-transform/extensions";
+import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
+import { textureCompress, dequantize } from "@gltf-transform/functions";
+// sharp ships .d.ts за package.json "exports" — резолвится по-разному
+// local/CI под bundler moduleResolution. @ts-ignore как в lib/og-card.ts.
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore — sharp types behind exports map
+import sharpDefault from "sharp";
+
+const sharp = sharpDefault as unknown as Parameters<typeof textureCompress>[0]["encoder"];
 
 interface NormalizeResult {
   buffer: Uint8Array;
   changed: boolean;
-  decoded: string[];
+  /** Что именно поправили (для лога). */
+  fixed: string[];
   originalSize: number;
   finalSize: number;
 }
+
+// Расширения, из-за которых Scene Viewer показывает белый экран.
+const AR_BREAKERS = [
+  "EXT_texture_webp",
+  "KHR_mesh_quantization",
+  "KHR_draco_mesh_compression",
+  "EXT_meshopt_compression",
+];
 
 let cachedIO: NodeIO | null = null;
 
 async function getIO(): Promise<NodeIO> {
   if (cachedIO) return cachedIO;
   const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
-  // DRACO decoder — официальный от Khronos, чистый JS (WASM внутри но без
-  // нативной сборки). Загружаем лениво один раз на процесс.
   try {
-    // draco3dgltf не имеет .d.ts типов — eval-import чтобы tsc не ругался;
-    // на runtime это обычный dynamic import. Альтернатива — глобальный
-    // .d.ts shim, но это перебор ради одного места.
-    // @ts-expect-error — нет встроенных типов
+    // @ts-expect-error — draco3dgltf без встроенных типов
     const draco3d = await import("draco3dgltf");
-    const decoder = await draco3d.createDecoderModule();
-    io.registerDependencies({ "draco3d.decoder": decoder });
+    io.registerDependencies({ "draco3d.decoder": await draco3d.createDecoderModule() });
   } catch (e) {
-    console.warn("[normalize-glb] draco decoder не загружен:", (e as Error).message);
+    console.warn("[normalize-glb] draco decoder skip:", (e as Error).message);
   }
-  // Meshopt decoder — встроен в meshoptimizer (уже в зависимостях).
   try {
     const { MeshoptDecoder } = await import("meshoptimizer") as unknown as {
       MeshoptDecoder: { ready: Promise<unknown> };
@@ -50,74 +70,77 @@ async function getIO(): Promise<NodeIO> {
     await MeshoptDecoder.ready;
     io.registerDependencies({ "meshopt.decoder": MeshoptDecoder });
   } catch (e) {
-    console.warn("[normalize-glb] meshopt decoder не загружен:", (e as Error).message);
+    console.warn("[normalize-glb] meshopt decoder skip:", (e as Error).message);
   }
   cachedIO = io;
   return io;
 }
 
 /**
- * Прочитать GLB, распаковать DRACO/meshopt-меши, удалить расширения из
- * extensionsRequired, перезаписать обычным GLB. Если расширений нет —
- * возвращает оригинал без перезаписи (быстро).
- *
- * При любой ошибке — возвращает оригинальный буфер (не блокируем загрузку).
+ * Прочитать GLB, привести к Scene-Viewer-совместимому виду:
+ *   - webp/ktx2 текстуры → PNG (через sharp)
+ *   - снять mesh-quantization
+ *   - снять draco/meshopt-компрессию
+ * Если ничего из перечисленного нет — возвращает оригинал без перезаписи.
  */
 export async function normalizeGlb(input: Uint8Array | Buffer): Promise<NormalizeResult> {
   const buf = input instanceof Buffer ? new Uint8Array(input) : input;
   const result: NormalizeResult = {
-    buffer: buf,
-    changed: false,
-    decoded: [],
-    originalSize: buf.length,
-    finalSize: buf.length,
+    buffer: buf, changed: false, fixed: [],
+    originalSize: buf.length, finalSize: buf.length,
   };
 
-  // Быстрая проверка: парсим JSON-чанк GLB и смотрим extensionsRequired/Used.
-  // Если нет проблемных — пропускаем дорогой decode-encode цикл.
+  // Быстрая проверка JSON-чанка: есть ли проблемные расширения?
+  let hasBreaker = false;
   try {
     const jsonChunkLen = new DataView(buf.buffer, buf.byteOffset).getUint32(12, true);
     const json = JSON.parse(Buffer.from(buf.buffer, buf.byteOffset + 20, jsonChunkLen).toString("utf-8")) as {
       extensionsUsed?: string[]; extensionsRequired?: string[];
     };
     const exts = new Set([...(json.extensionsUsed ?? []), ...(json.extensionsRequired ?? [])]);
-    const PROBLEMATIC = ["KHR_draco_mesh_compression", "EXT_meshopt_compression"];
-    const needsDecode = PROBLEMATIC.some(e => exts.has(e));
-    if (!needsDecode) return result;
+    hasBreaker = AR_BREAKERS.some(e => exts.has(e));
+    if (!hasBreaker) return result; // чистый GLB — пропускаем
   } catch { /* битый header — пусть NodeIO решает */ }
 
   try {
     const io = await getIO();
     const doc = await io.readBinary(buf);
-
-    // Найти и удалить компрессионные расширения. После прочтения через
-    // правильные decoder'ы геометрия УЖЕ распакована в Accessor'ах документа.
-    // Нужно только убрать использование расширений, чтобы writeBinary не
-    // пытался их применить заново.
     const root = doc.getRoot();
-    const extensions = root.listExtensionsUsed();
-    for (const ext of extensions) {
+
+    // 1) Текстуры webp/ktx2 → PNG. textureCompress перекодирует ВСЕ текстуры
+    //    в png через sharp; webp-расширение после этого исчезает.
+    const usedBefore = root.listExtensionsUsed().map(e => e.extensionName);
+    if (usedBefore.includes("EXT_texture_webp") || usedBefore.includes("KHR_texture_basisu")) {
+      await doc.transform(textureCompress({ encoder: sharp, targetFormat: "png" }));
+      result.fixed.push("webp→png");
+    }
+
+    // 2) Снять mesh-quantization (распаковать атрибуты в float32).
+    if (usedBefore.includes("KHR_mesh_quantization")) {
+      await doc.transform(dequantize());
+      result.fixed.push("dequantize");
+    }
+
+    // 3) Снять geometry-компрессию (геометрия уже декодирована при readBinary,
+    //    нужно лишь убрать использование расширения перед записью).
+    for (const ext of root.listExtensionsUsed()) {
       const name = ext.extensionName;
       if (name === "KHR_draco_mesh_compression" || name === "EXT_meshopt_compression") {
-        result.decoded.push(name);
         ext.dispose();
+        result.fixed.push(name === "KHR_draco_mesh_compression" ? "draco-decode" : "meshopt-decode");
       }
     }
 
-    // writeBinary без compression-extensions = обычный uncompressed GLB.
-    // Scene Viewer и Quick Look такой открывают.
+    if (result.fixed.length === 0) return result; // нечего было править
+
     const out = await io.writeBinary(doc);
     result.buffer = out;
     result.changed = true;
     result.finalSize = out.length;
-    console.log(`[normalize-glb] decoded ${result.decoded.join(",")} (${result.originalSize}b → ${result.finalSize}b)`);
+    console.log(`[normalize-glb] fixed [${result.fixed.join(", ")}] (${result.originalSize}b → ${result.finalSize}b)`);
     return result;
   } catch (e) {
-    console.error(`[normalize-glb] decode failed, returning original: ${(e as Error).message}`);
+    console.error(`[normalize-glb] failed, returning original: ${(e as Error).message}`);
     return result;
   }
 }
-
-// Suppress unused-export warning during incremental adoption
-void KHRDracoMeshCompression;
-void EXTMeshoptCompression;

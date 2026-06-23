@@ -24,6 +24,35 @@
 5. **Чиню корень, не симптом.** Белый экран AR — не «добавим ещё фолбэк»,
    а «почему именно ar_only, когда модель-вьювер использует ar_preferred».
 
+## ⚠️ КРИТИЧНЫЕ ФАКТЫ ОБ ИНФРАСТРУКТУРЕ (June 23, 2026)
+
+1. **Cloudflare НЕ подключён.** Домен ardesign.by идёт напрямую на сервер
+   (cloudvps.by / BeCloud). НЕ предлагать «Purge Cloudflare cache» — его нет.
+   Если внешний `curl https://ardesign.by/` ≠ `curl 127.0.0.1:3000/` —
+   проблема в ДЕПЛОЕ (код на сервере отстаёт от main), а не в кеше.
+
+2. **Деплой-разрыв — главный повторяющийся источник «ничего не изменилось».**
+   Пользователь мержит PR в main, но на сервере код мог не обновиться.
+   ВСЕГДА первым делом проверять: `git log --oneline -1` на сервере vs
+   `origin/main`. Деплой: `git checkout main && git pull origin main &&
+   sudo bash deploy/update.sh`.
+
+3. **GLB white screen в Scene Viewer = НЕ-PNG текстуры.** Подтверждено:
+   `EXT_texture_webp` (webp-текстуры) + `KHR_mesh_quantization` ломают
+   Android Scene Viewer. Дверь на PNG работает, кресло/диван на webp — нет.
+   Решение: lib/normalize-glb.ts (textureCompress webp→png + dequantize),
+   вызывается в upload-glb ДО watermark + в watermark-existing.ts на деплое.
+   НЕ DRACO (это была неверная первая гипотеза; watermark=yes её опроверг).
+
+4. **VITE_YANDEX_VERIFY / VITE_GOOGLE_VERIFY = только токен**, без HTML-тега.
+   Инжектятся СЕРВЕРНО из process.env в SHELL (server.ts), НЕ через JS
+   (краулеры верификации JS не исполняют). Google Search Console: выбирать
+   «Ресурс с префиксом URL» → «Тег HTML», НЕ «Домен»/DNS-провайдер.
+
+5. **Диагностика без гадания:** `/api/admin/diag/product/:id` (ar_diag:
+   MIME, размер, problematic_extensions), `/api/admin/diag/seo`,
+   `/api/admin/diag/errors`. Агент error-reporter шлёт 5xx в Telegram.
+
 ## Last update: AR saga closed — June 3, 2026
 
 ## Current state of the project

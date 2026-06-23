@@ -597,7 +597,7 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
     if (isGlb) {
       const norm = await normalizeGlb(file.buffer);
       if (norm.changed) {
-        normalizedNote = ` normalized=${norm.decoded.join(",")} ${norm.originalSize}→${norm.finalSize}b`;
+        normalizedNote = ` normalized=[${norm.fixed.join(",")}] ${norm.originalSize}→${norm.finalSize}b`;
       }
       finalBuffer = await watermarkGlb(norm.buffer);
     }

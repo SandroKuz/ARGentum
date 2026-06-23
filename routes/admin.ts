@@ -176,7 +176,7 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
         result.extensions_required = json.extensionsRequired ?? [];
         // 3. Какие из них Scene Viewer НЕ поддерживает (полный список не публикуется,
         //    но эти — частые причины белого экрана).
-        const PROBLEMATIC = ["KHR_draco_mesh_compression", "KHR_texture_basisu", "EXT_meshopt_compression", "EXT_texture_webp"];
+        const PROBLEMATIC = ["EXT_texture_webp", "KHR_texture_basisu", "KHR_mesh_quantization", "KHR_draco_mesh_compression", "EXT_meshopt_compression"];
         const found = [...(json.extensionsUsed ?? []), ...(json.extensionsRequired ?? [])];
         result.problematic_extensions = found.filter(e => PROBLEMATIC.includes(e));
       } catch (e) { result.parse_error = (e as Error).message; }

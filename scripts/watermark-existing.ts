@@ -50,7 +50,7 @@ async function processDir(dir: string): Promise<{ done: number; skipped: number;
       // старые загруженные DRACO-модели остались бы белым экраном в AR.
       const norm = await normalizeGlb(buf);
       if (norm.changed) {
-        console.log(`  ↻ ${name} — normalized ${norm.decoded.join(",")} (${norm.originalSize}b → ${norm.finalSize}b)`);
+        console.log(`  ↻ ${name} — normalized [${norm.fixed.join(",")}] (${norm.originalSize}b → ${norm.finalSize}b)`);
       }
       const out = await watermarkGlb(norm.buffer);
       // Файл записываем если изменился ХОТЯ БЫ один шаг (normalize или watermark).
