@@ -457,20 +457,31 @@ export function parseStructuredData(html: string, sourceUrl: string): ExtractedP
     }
   }
 
-  // 3b) Имя из <h1> → <title> (fallback, если нет в JSON-LD/OG). steelline
-  // именно так: имя товара в <h1>, а structured-данных нет. Чистим от хвостов
-  // вроде «— купить в Минске | Стальная линия».
+  // 3b) Имя — каскад источников. У steelline JSON-LD/OG пусты, имя только
+  // в <h1>. У других сайтов может быть в itemprop=name или просто <title>.
+  // Берём первый непустой и чистим от маркетинговых хвостов.
   if (!out.name) {
-    const h1 = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
-    let raw = h1 ? h1[1] : "";
-    if (!raw) {
-      const title = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
-      raw = title ? title[1] : "";
+    const candidates: string[] = [];
+    // itemprop=name (Schema.org microdata)
+    const ip = html.match(/<[^>]+itemprop=["']name["'][^>]*>([\s\S]{1,200}?)<\//i);
+    if (ip) candidates.push(ip[1]);
+    // h1 (самое популярное)
+    for (const m of html.matchAll(/<h1[^>]*>([\s\S]{1,300}?)<\/h1>/gi)) {
+      candidates.push(m[1]);
+      if (candidates.length > 4) break;
     }
-    raw = decodeHtml(raw.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim());
-    // отрезаем маркетинговый хвост после разделителей
-    raw = raw.split(/\s+[—|–·]\s+|\s+\|\s+/)[0].trim();
-    if (raw && raw.length >= 2 && raw.length <= 200) out.name = raw;
+    // og:title как fallback (даже если он маркетинговый — лучше пустого)
+    const og = html.match(/<meta\s+property=["']og:title["']\s+content=["']([^"']+)["']/i);
+    if (og) candidates.push(og[1]);
+    // <title> — последняя надежда
+    const t = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+    if (t) candidates.push(t[1]);
+
+    for (const c of candidates) {
+      const cleaned = decodeHtml(c.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim())
+        .split(/\s+[—|–·]\s+|\s+\|\s+/)[0].trim();
+      if (cleaned.length >= 2 && cleaned.length <= 200) { out.name = cleaned; break; }
+    }
   }
 
   // 4) Эвристика категории по тексту (грубая, но достаточная для дефолта)

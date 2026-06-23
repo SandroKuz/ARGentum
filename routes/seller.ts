@@ -585,28 +585,29 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
     // пользовательские модели удалялись → /model/14,15 «не найдено»).
     const modelsDir = path.join(process.cwd(), "public", "models", "uploads");
     if (!existsSync(modelsDir)) await mkdir(modelsDir, { recursive: true });
-    // Pipeline для GLB (опционально, переключается env'ами):
-    //   1. normalize (DISABLE_GLB_NORMALIZE=1 чтобы выключить)
-    //   2. watermark (DISABLE_GLB_WATERMARK=1 чтобы выключить)
-    // Env-флаги — чтобы при подозрении что наша обработка ломает модель,
-    // можно за минуту откатиться без редеплоя кода.
+    // Pipeline для GLB — ПО УМОЛЧАНИЮ ВЫКЛЮЧЕН (опыт показал что normalize
+    // и watermark ломают модели, которые Scene Viewer открывал до обработки).
+    // Включается явно через env:
+    //   ENABLE_GLB_NORMALIZE=1 — нормализация webp/quantization (рискованно)
+    //   ENABLE_GLB_WATERMARK=1 — водяной знак ARdesign (рискованно)
+    // Когда найдём корневую причину ломания — вернём по умолчанию.
     const t0 = Date.now();
     let finalBuffer: Uint8Array | Buffer = file.buffer;
     let normalizedNote = "";
     if (isGlb) {
       let after: Uint8Array | Buffer = file.buffer;
-      if (process.env.DISABLE_GLB_NORMALIZE === "1") {
-        normalizedNote = " normalize=SKIP";
-      } else {
+      if (process.env.ENABLE_GLB_NORMALIZE === "1") {
         const norm = await normalizeGlb(file.buffer);
         after = norm.buffer;
         if (norm.changed) normalizedNote = ` normalized=[${norm.fixed.join(",")}] ${norm.originalSize}→${norm.finalSize}b`;
-      }
-      if (process.env.DISABLE_GLB_WATERMARK === "1") {
-        finalBuffer = after;
-        normalizedNote += " watermark=SKIP";
       } else {
+        normalizedNote = " normalize=OFF";
+      }
+      if (process.env.ENABLE_GLB_WATERMARK === "1") {
         finalBuffer = await watermarkGlb(after);
+      } else {
+        finalBuffer = after;
+        normalizedNote += " watermark=OFF";
       }
     }
     const watermarkOk = isGlb && finalBuffer.length !== file.buffer.length;
