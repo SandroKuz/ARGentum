@@ -585,21 +585,29 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
     // пользовательские модели удалялись → /model/14,15 «не найдено»).
     const modelsDir = path.join(process.cwd(), "public", "models", "uploads");
     if (!existsSync(modelsDir)) await mkdir(modelsDir, { recursive: true });
-    // Pipeline для GLB:
-    //   1. normalize — раскодировать DRACO/meshopt-сжатие (Scene Viewer его
-    //      не открывает с 2023 → белый экран в AR без этого шага).
-    //   2. watermark — добавить плэйн «ARdesign» у основания модели.
-    // Оба шага fault-tolerant: при ошибке возвращают исходный буфер. .gltf
-    // (JSON) идёт без обработки.
+    // Pipeline для GLB (опционально, переключается env'ами):
+    //   1. normalize (DISABLE_GLB_NORMALIZE=1 чтобы выключить)
+    //   2. watermark (DISABLE_GLB_WATERMARK=1 чтобы выключить)
+    // Env-флаги — чтобы при подозрении что наша обработка ломает модель,
+    // можно за минуту откатиться без редеплоя кода.
     const t0 = Date.now();
     let finalBuffer: Uint8Array | Buffer = file.buffer;
     let normalizedNote = "";
     if (isGlb) {
-      const norm = await normalizeGlb(file.buffer);
-      if (norm.changed) {
-        normalizedNote = ` normalized=[${norm.fixed.join(",")}] ${norm.originalSize}→${norm.finalSize}b`;
+      let after: Uint8Array | Buffer = file.buffer;
+      if (process.env.DISABLE_GLB_NORMALIZE === "1") {
+        normalizedNote = " normalize=SKIP";
+      } else {
+        const norm = await normalizeGlb(file.buffer);
+        after = norm.buffer;
+        if (norm.changed) normalizedNote = ` normalized=[${norm.fixed.join(",")}] ${norm.originalSize}→${norm.finalSize}b`;
       }
-      finalBuffer = await watermarkGlb(norm.buffer);
+      if (process.env.DISABLE_GLB_WATERMARK === "1") {
+        finalBuffer = after;
+        normalizedNote += " watermark=SKIP";
+      } else {
+        finalBuffer = await watermarkGlb(after);
+      }
     }
     const watermarkOk = isGlb && finalBuffer.length !== file.buffer.length;
     const fullPath = path.join(modelsDir, filename);
