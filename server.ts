@@ -1139,7 +1139,11 @@ document.getElementById("f").addEventListener("submit",async e=>{
     const vite = await createViteServer({ server: { middlewareMode: true }, appType: "spa" });
     app.use(vite.middlewares);
   } else {
-    app.use(express.static(path.join(process.cwd(), "dist")));
+    // index:false — `/` НЕ обслуживается express.static напрямую, а падает в
+    // app.get("*") ниже, где в SHELL уже вшиты verification-метатеги. Иначе
+    // краулер Yandex/Google на `/` получал бы сырой dist/index.html без
+    // server-инъекции.
+    app.use(express.static(path.join(process.cwd(), "dist"), { index: false }));
 
     // ── SEO shell: per-product meta + JSON-LD injection ────────────────────
     // The honest 80/20 of "SSR for SEO": we do NOT server-render the React
@@ -1149,10 +1153,26 @@ document.getElementById("f").addEventListener("submit",async e=>{
     // crawlers (GPTBot/ClaudeBot/PerplexityBot/Googlebot) get correct
     // structured data before JS runs. The SPA hydrates on top for humans.
     const APP_URL = process.env.APP_URL || "https://ardesign.by";
-    const SHELL = fs.readFileSync(path.join(process.cwd(), "dist/index.html"), "utf8");
     const esc = (s: string) => String(s)
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
+    const SHELL_RAW = fs.readFileSync(path.join(process.cwd(), "dist/index.html"), "utf8");
+    // Verification-метатеги (Yandex.Webmaster / Google Search Console) инжектим
+    // СТАТИЧЕСКИ из process.env (systemd EnvironmentFile=.env.production).
+    // Почему не JS: краулеры верификации НЕ исполняют JavaScript → тег,
+    // созданный document.createElement, для них не существует («права не
+    // подтверждены» даже когда значение есть в HTML внутри <script>).
+    // Почему из env, а не из Vite-сборки: значение читается на старте процесса,
+    // НЕ требует пересборки — добавил в .env.production + systemctl restart =
+    // тег в выдаче. (Vite-подстановка %VITE_X% работает только в момент build.)
+    const verifyMetas = [
+      process.env.VITE_YANDEX_VERIFY ? `<meta name="yandex-verification" content="${esc(process.env.VITE_YANDEX_VERIFY)}" />` : "",
+      process.env.VITE_GOOGLE_VERIFY ? `<meta name="google-site-verification" content="${esc(process.env.VITE_GOOGLE_VERIFY)}" />` : "",
+    ].filter(Boolean).join("\n    ");
+    const SHELL = verifyMetas
+      ? SHELL_RAW.replace("</head>", `    ${verifyMetas}\n  </head>`)
+      : SHELL_RAW;
+    if (verifyMetas) console.log(`[seo] verification meta injected: yandex=${!!process.env.VITE_YANDEX_VERIFY} google=${!!process.env.VITE_GOOGLE_VERIFY}`);
     const PRODUCT_PATH    = /^\/(?:m|model)\/(\d+)\/?$/;
     // Чистые URL: /entrance, /furniture, /lighting. Старые /doors/* остались
     // как 301-редиректы (см. DoorsRedirect), здесь SEO-shell — только новые.

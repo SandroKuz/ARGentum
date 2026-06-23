@@ -146,15 +146,18 @@ server {
     root $APP_DIR/dist;
     index index.html;
 
-    location ~* \.(glb|gltf|usdz)\$ {
+    location ^~ /models/ {
+        # Serves BOTH GLB models AND thumbnail JPGs uploaded at runtime to
+        # public/models/uploads/. ^~ takes precedence over the SPA «location /»
+        # fallback (which has root=dist) so runtime uploads are served
+        # immediately — без деплоя. Раньше .jpg-превью попадали в «location /»
+        # (root dist) и 404-ились, пока сборка не копировала public→dist.
+        # MIME берётся из глобального /etc/nginx/mime.types (jpg→image/jpeg,
+        # glb→model/gltf-binary — последний добавляется ниже в этом скрипте +
+        # в deploy/update.sh). НЕ объявляем types{} здесь: блок types полностью
+        # перекрыл бы глобальный map → jpg отдавался бы octet-stream.
         root $APP_DIR/public;
-        # Android Scene Viewer (AR) requires correct MIME — octet-stream → white screen.
-        types {
-            model/gltf-binary  glb;
-            model/gltf+json    gltf;
-            model/vnd.usdz+zip usdz;
-        }
-        default_type model/gltf-binary;
+        try_files \$uri =404;
         expires 30d;
         add_header Cache-Control "public, immutable";
         add_header Access-Control-Allow-Origin "*";
@@ -189,6 +192,12 @@ server {
 EOF
 ln -sf /etc/nginx/sites-available/ardesign /etc/nginx/sites-enabled/
 rm -f /etc/nginx/sites-enabled/default
+# GLB MIME в глобальный mime.types — нужно для AR (Scene Viewer) И для нашего
+# location ^~ /models/ (он наследует глобальный map). Без этого .glb отдаётся
+# как octet-stream → белый экран в AR.
+if [ -f /etc/nginx/mime.types ] && ! grep -q 'model/gltf-binary' /etc/nginx/mime.types; then
+  sed -i '/^}/i\    model/gltf-binary                glb;\n    model/gltf+json                 gltf;\n    model/vnd.usdz+zip                usdz;' /etc/nginx/mime.types
+fi
 nginx -t && systemctl reload nginx
 
 # ── 11. systemd-сервис ───────────────────────────────────────────

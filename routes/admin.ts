@@ -168,34 +168,37 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
     res.json({ count: peekErrors().length, errors: peekErrors() });
   });
 
-  // GET /api/admin/diag/seo — проверка инжекции Yandex/Google verify meta.
-  // Vite заменяет %VITE_YANDEX_VERIFY% на значение env AT BUILD TIME. Если
-  // переменная появилась в .env.production ПОСЛЕ последнего `npm run build`,
-  // в dist/index.html будет голый «%VITE_YANDEX_VERIFY%» (не подставлено).
-  // Этот эндпоинт показывает: что в env vs что фактически в dist/index.html.
+  // GET /api/admin/diag/seo — проверка verification-метатегов Yandex/Google.
+  // Теперь они инжектятся СЕРВЕРНО из process.env (server.ts SEO shell), а не
+  // через JS или Vite-сборку. Этот эндпоинт делает self-request на «/» и
+  // грепает фактически отданный HTML — ровно то, что увидит краулер.
   router.get("/diag/seo", requireAdmin, async (_req, res) => {
-    const fs = await import("fs/promises");
-    const distHtmlPath = path.join(process.cwd(), "dist", "index.html");
-    let html = "";
-    try { html = await fs.readFile(distHtmlPath, "utf-8"); }
-    catch (e) { return res.json({ error: `dist/index.html not found: ${(e as Error).message}` }); }
+    const appUrl = process.env.APP_URL || "http://127.0.0.1:3000";
+    let servedHtml = "";
+    let fetchErr = "";
+    try {
+      const r = await fetch(`${appUrl}/`, {
+        headers: { "User-Agent": "ARDesign-SEO-Diag" },
+        signal: AbortSignal.timeout(5000),
+      });
+      servedHtml = await r.text();
+    } catch (e) { fetchErr = (e as Error).message; }
 
-    // Vite-substituted значения попадают между кавычек var y = "VALUE";
-    const yMatch = html.match(/var y = "([^"]*)"/);
-    const gMatch = html.match(/var g = "([^"]*)"/);
-    const yVal = yMatch?.[1] ?? "";
-    const gVal = gMatch?.[1] ?? "";
+    const yandexInHtml = /<meta\s+name="yandex-verification"\s+content="([^"]*)"/i.exec(servedHtml)?.[1] ?? null;
+    const googleInHtml = /<meta\s+name="google-site-verification"\s+content="([^"]*)"/i.exec(servedHtml)?.[1] ?? null;
 
     res.json({
       env: {
         VITE_YANDEX_VERIFY: process.env.VITE_YANDEX_VERIFY ?? null,
         VITE_GOOGLE_VERIFY: process.env.VITE_GOOGLE_VERIFY ?? null,
+        APP_URL: process.env.APP_URL ?? null,
       },
-      built_into_html: {
-        yandex: yVal === "%VITE_YANDEX_VERIFY%" ? "(не подставлено: пересоберите build)" : yVal || "(пусто)",
-        google: gVal === "%VITE_GOOGLE_VERIFY%" ? "(не подставлено: пересоберите build)" : gVal || "(пусто)",
+      served_html_meta: {
+        yandex: yandexInHtml ?? "(нет тега в выдаче)",
+        google: googleInHtml ?? "(нет тега в выдаче)",
       },
-      hint: "Vite инжектит % VITE_X % в HTML только в момент `npm run build`. Если в env есть, а в built_into_html «не подставлено» — нужен новый деплой (sudo bash deploy/update.sh).",
+      fetch_error: fetchErr || null,
+      hint: "Теги инжектятся серверно из process.env при старте процесса. Если в env есть, а в served_html_meta «нет тега» — нужен `systemctl restart ardesign` (процесс читает env на старте). Краулер Yandex/Google увидит ровно served_html_meta.",
     });
   });
 
