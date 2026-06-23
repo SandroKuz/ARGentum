@@ -23,11 +23,32 @@ rsync -a --delete \
   --exclude='.env' --exclude='.env.production' \
   --exclude='*.db' --exclude='*.db-*' \
   --exclude='public/models/uploads' \
+  --exclude='public/models/env' \
   "$REPO_DIR/" "$APP_DIR/"
 chown -R "$APP_USER:$APP_USER" "$APP_DIR"
 
 log "Зависимости (если менялись) + сборка + USDZ + watermark..."
 sudo -u "$APP_USER" bash -lc "cd '$APP_DIR' && npm ci --include=dev && npm run build && npm run convert:usdz"
+
+# HDRI для реалистичного освещения в model-viewer (studio_small_08 от Poly
+# Haven, CC0). Заметно качественнее «neutral»-плоского света: дверь/мебель
+# получают живые блики и отражения. ~1MB, грузится один раз и кешируется
+# браузером на 30 дней (см. nginx /models/ + immutable). Идемпотентно.
+HDRI_DIR="$APP_DIR/public/models/env"
+HDRI_FILE="$HDRI_DIR/studio_small.hdr"
+if [ ! -f "$HDRI_FILE" ]; then
+  log "Скачиваю HDRI (Poly Haven CC0 studio_small_08 1k) для реалистичного AR-освещения..."
+  sudo -u "$APP_USER" mkdir -p "$HDRI_DIR"
+  if sudo -u "$APP_USER" curl -fsSL --max-time 30 \
+      -o "$HDRI_FILE.tmp" \
+      "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/studio_small_08_1k.hdr"; then
+    sudo -u "$APP_USER" mv "$HDRI_FILE.tmp" "$HDRI_FILE"
+    log "✓ HDRI скачан ($(du -h "$HDRI_FILE" | cut -f1))"
+  else
+    rm -f "$HDRI_FILE.tmp" 2>/dev/null || true
+    log "⚠ HDRI не скачался (не критично — model-viewer упадёт на дефолтный свет)"
+  fi
+fi
 
 # Playwright Chromium для headless-парсинга JS-сайтов в /api/import/url.
 # Idempotent: если уже установлен, шаг быстрый. Без --with-deps — системные
