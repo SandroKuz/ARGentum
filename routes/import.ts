@@ -227,6 +227,24 @@ export function importRouter({ db, authenticate, GEMINI_API_KEY, MESHY_API_KEY }
         });
       }
 
+      // Сначала — БЕСПЛАТНЫЙ парсинг через структурированные данные сайта
+      // (JSON-LD Product schema, OpenGraph, microdata). Магазины 2023+ почти
+      // все эти данные публикуют для Google. Если получили name+price+image
+      // достаточной полноты — возвращаем БЕЗ AI-вызовов. Экономит лимиты
+      // Gemini, обходит geo-блок OpenAI (403 unsupported_country для РБ),
+      // и быстрее (≈10мс vs 2с на LLM).
+      const structured = parseStructuredData(html, url);
+      if (structured.name && (structured.price > 0 || structured.image_url) && structured.image_url) {
+        console.log(`[import/url] extracted via structured-data: name="${structured.name.slice(0, 60)}" price=${structured.price} img=${!!structured.image_url}`);
+        return res.json({
+          suggested: true,
+          source_url: url,
+          source: "structured-data",
+          ...structured,
+          image_url: structured.image_url || bestImageFromBrowser || "",
+        });
+      }
+
       // Extract text content (strip tags, limit to 4000 chars for Gemini)
       const text = html
         .replace(/<script[\s\S]*?<\/script>/gi, "")
@@ -337,6 +355,131 @@ Return JSON with these exact fields:
   });
 
   return router;
+}
+
+// ── Structured-data extractor (без AI) ─────────────────────────────────────
+// Извлекает товар из HTML страницы по: JSON-LD (schema.org Product),
+// OpenGraph мета-тегам, microdata, и сильным эвристикам по тексту.
+// Закрывает 80% случаев — большинство e-com сайтов публикуют это для Google.
+// БЕСПЛАТНО, мгновенно, без лимитов LLM, обходит geo-блок OpenAI для РБ.
+
+interface ExtractedProduct {
+  name: string;
+  price: number;
+  category: string;
+  image_url: string;
+  description: string;
+  width_mm: number | null;
+  height_mm: number | null;
+}
+
+function parseStructuredData(html: string, sourceUrl: string): ExtractedProduct {
+  const out: ExtractedProduct = {
+    name: "", price: 0, category: "interior",
+    image_url: "", description: "", width_mm: null, height_mm: null,
+  };
+
+  // 1) JSON-LD: <script type="application/ld+json">{"@type":"Product",...}</script>
+  // Магазины 2023+ ставят это для Google Merchant и Rich Results.
+  const ldMatches = html.matchAll(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi);
+  for (const m of ldMatches) {
+    try {
+      const ld = JSON.parse(m[1].trim()) as unknown;
+      const nodes = Array.isArray(ld) ? ld : [ld];
+      // Иногда внутри @graph массив объектов
+      const flat: Record<string, unknown>[] = [];
+      for (const n of nodes) {
+        if (!n || typeof n !== "object") continue;
+        const node = n as Record<string, unknown>;
+        flat.push(node);
+        const graph = node["@graph"];
+        if (Array.isArray(graph)) flat.push(...graph as Record<string, unknown>[]);
+      }
+      for (const node of flat) {
+        const type = node["@type"];
+        const isProduct = type === "Product" || (Array.isArray(type) && type.includes("Product"));
+        if (!isProduct) continue;
+        if (!out.name && typeof node.name === "string") out.name = node.name;
+        if (!out.description && typeof node.description === "string") out.description = node.description.slice(0, 300);
+        // image: string | string[] | { url: string }
+        if (!out.image_url) {
+          const img = node.image;
+          if (typeof img === "string") out.image_url = img;
+          else if (Array.isArray(img) && img.length > 0) out.image_url = typeof img[0] === "string" ? img[0] : ((img[0] as Record<string, unknown>)?.url as string) ?? "";
+          else if (img && typeof img === "object") out.image_url = (img as Record<string, unknown>).url as string ?? "";
+        }
+        // offers: { price: ... } | [...]
+        const offers = node.offers;
+        const firstOffer = Array.isArray(offers) ? offers[0] as Record<string, unknown> : offers as Record<string, unknown>;
+        if (firstOffer && !out.price) {
+          const p = firstOffer.price ?? firstOffer.lowPrice;
+          const n = typeof p === "string" ? parseFloat(p.replace(/[\s,]/g, "")) : (p as number);
+          if (Number.isFinite(n) && n > 0) out.price = n;
+        }
+      }
+      if (out.name && out.price && out.image_url) break;
+    } catch { /* битый JSON-LD — продолжаем */ }
+  }
+
+  // 2) OpenGraph fallback (og:title, og:image, og:description, product:price:amount)
+  if (!out.name) {
+    const og = html.match(/<meta\s+property=["']og:title["']\s+content=["']([^"']+)["']/i);
+    if (og) out.name = decodeHtml(og[1]);
+  }
+  if (!out.image_url) {
+    const og = html.match(/<meta\s+property=["']og:image(:secure_url)?["']\s+content=["']([^"']+)["']/i);
+    if (og) out.image_url = og[2];
+  }
+  if (!out.description) {
+    const og = html.match(/<meta\s+property=["']og:description["']\s+content=["']([^"']+)["']/i)
+      ?? html.match(/<meta\s+name=["']description["']\s+content=["']([^"']+)["']/i);
+    if (og) out.description = decodeHtml(og[1]).slice(0, 300);
+  }
+  if (!out.price) {
+    const og = html.match(/<meta\s+property=["']product:price:amount["']\s+content=["']([0-9.,]+)["']/i)
+      ?? html.match(/<meta\s+itemprop=["']price["']\s+content=["']([0-9.,]+)["']/i);
+    if (og) {
+      const n = parseFloat(og[1].replace(/[\s,]/g, "."));
+      if (Number.isFinite(n) && n > 0) out.price = n;
+    }
+  }
+
+  // 3) Микроданные: <span itemprop="price" content="...">
+  if (!out.price) {
+    const md = html.match(/<[^>]+itemprop=["']price["'][^>]*(?:content=["']([0-9.,]+)|>([^<]+)<)/i);
+    if (md) {
+      const raw = (md[1] || md[2] || "").replace(/[^\d.,]/g, "").replace(",", ".");
+      const n = parseFloat(raw);
+      if (Number.isFinite(n) && n > 0) out.price = n;
+    }
+  }
+
+  // 4) Эвристика категории по тексту (грубая, но достаточная для дефолта)
+  const lower = html.toLowerCase();
+  if (/входн|металлическ.*двер|сейф-двер/i.test(html)) out.category = "entrance";
+  else if (/межкомнатн|двер.*комн/i.test(html)) out.category = "interior";
+  else if (/диван|кресл|стол|шкаф|кроват|мебел|комод/i.test(html)) out.category = "furniture";
+  else if (/люстр|светильник|лампа|подсветк|освещен/i.test(html)) out.category = "lighting";
+  else if (/забор|ограждени|калитк|секц/i.test(html)) out.category = "fence";
+  else if (/лестниц|ступен|перил/i.test(html)) out.category = "stairs";
+  else if (/декор|ваза|картин|зеркал/i.test(html)) out.category = "decor";
+  void lower;
+
+  // Превращаем относительный image_url в абсолютный
+  if (out.image_url && !/^https?:/i.test(out.image_url)) {
+    try {
+      out.image_url = new URL(out.image_url, sourceUrl).href;
+    } catch { /* invalid base — оставляем как есть */ }
+  }
+
+  out.name = out.name.trim().slice(0, 200);
+  return out;
+}
+
+function decodeHtml(s: string): string {
+  return s
+    .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"').replace(/&#039;/g, "'").replace(/&nbsp;/g, " ");
 }
 
 // ── Meshy queue helper ─────────────────────────────────────────────────────
