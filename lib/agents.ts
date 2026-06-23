@@ -219,8 +219,9 @@ export function startAgents(db: Db): () => void {
     makeSellerDigestAgent(db).start(),
     makeSubscriptionLifecycleAgent(db).start(),
     makeHealthMonitorAgent(db).start(),
+    makeErrorReporterAgent(db).start(),
   ];
-  console.log("✓ Background agents started: security-scan, trend-calc, cache-warmup, seller-digest, subscription-lifecycle, health-monitor");
+  console.log("✓ Background agents started: security-scan, trend-calc, cache-warmup, seller-digest, subscription-lifecycle, health-monitor, error-reporter");
   return () => cleanups.forEach(c => c());
 }
 
@@ -318,6 +319,57 @@ function makeHealthMonitorAgent(db: Db) {
       } catch { /* legacy */ }
     },
   });
+}
+
+/* ─── Error reporter agent ──────────────────────────────────────────────
+   Раз в 5 минут читает in-memory шину серверных ошибок (lib/error-sink),
+   группирует по ключу и шлёт дайджест в Telegram founder'у. Закрывает
+   gap «сервис что-то сломал, founder увидел только когда покупатель
+   позвонил». Все 500-ки + явные recordError() из routes попадают сюда.
+
+   Анти-спам: всё, что не повторилось ≥1 раза в окне — НЕ шлём (это
+   единичные клики botов / сетевые мерцания, не worth founder's attention).
+   Серьёзные ошибки (≥3 раз) → шлём всегда.
+*/
+function makeErrorReporterAgent(db: Db) {
+  void db;
+  return new Agent({
+    db, name: "error-reporter", intervalMs: 5 * 60 * 1000,
+    run: async () => {
+      const { drainErrors } = await import("./error-sink.js");
+      const errors = drainErrors();
+      if (errors.length === 0) return;
+
+      // Фильтр шума: единичные ошибки игнорируем, кроме критичных ключей.
+      const CRITICAL = /payment|webhook|db-/i;
+      const meaningful = errors.filter(e => e.count >= 2 || CRITICAL.test(e.key));
+      if (meaningful.length === 0) return;
+
+      const { sendTelegram, founderChatId } = await import("./telegram.js");
+      const chat = founderChatId();
+      if (!chat) return;
+
+      const lines = meaningful.slice(0, 10).map(e => {
+        const ctx = e.context ? ` · ${Object.entries(e.context).map(([k, v]) => `${k}=${String(v).slice(0, 60)}`).join(" ")}` : "";
+        const msg = e.lastMessage.length > 200 ? `${e.lastMessage.slice(0, 200)}…` : e.lastMessage;
+        return `<b>${escapeTg(e.key)}</b> · ×${e.count}${ctx}\n<code>${escapeTg(msg)}</code>`;
+      });
+      const total = meaningful.reduce((s, e) => s + e.count, 0);
+      const header = `🚨 <b>Сводка ошибок · ${total} за 5 мин</b>`;
+      const tail = errors.length > meaningful.length
+        ? `\n\n+${errors.length - meaningful.length} единичных пропущено (фильтр шума)`
+        : "";
+      try {
+        await sendTelegram(chat, [header, "", ...lines].join("\n\n") + tail);
+      } catch (e) {
+        console.error("[error-reporter] send failed:", (e as Error).message);
+      }
+    },
+  });
+}
+
+function escapeTg(s: string): string {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
 async function checkDisk(alert: (k: string, t: string) => Promise<void>): Promise<void> {

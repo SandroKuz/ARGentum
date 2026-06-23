@@ -56,10 +56,15 @@ export async function fetchRenderedHtml(url: string): Promise<RenderResult | nul
   let ctx: Awaited<ReturnType<Browser["newContext"]>> | null = null;
   try {
     ctx = await browser.newContext({
-      userAgent: "Mozilla/5.0 (compatible; ARDesignBot/1.0; +https://ardesign.by)",
-      viewport: { width: 1280, height: 1600 },
+      // Реальный Chrome UA — bot-UA (ARDesignBot) Cloudflare/Bot Fight Mode
+      // блокирует сразу, что валило импорт даже через headless Chromium.
+      userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36",
+      viewport: { width: 1366, height: 900 },
+      locale: "ru-RU",
+      timezoneId: "Europe/Minsk",
       bypassCSP: true,
       ignoreHTTPSErrors: true,
+      extraHTTPHeaders: { "Accept-Language": "ru-RU,ru;q=0.9,en;q=0.8" },
     });
     const page = await ctx.newPage();
     await page.goto(url, { timeout: 20_000, waitUntil: "domcontentloaded" });

@@ -583,9 +583,24 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
     // Накладываем водяной знак ARdesign в саму 3D-модель — виден в AR и на
     // любом скриншоте (Scene Viewer / Quick Look). .gltf водяной знак не
     // получает (нужен бинарный контейнер): тогда сохраняем без него.
+    const t0 = Date.now();
     const finalBuffer = isGlb ? await watermarkGlb(file.buffer) : file.buffer;
-    await writeFile(path.join(modelsDir, filename), finalBuffer);
+    const watermarkOk = isGlb && finalBuffer.length !== file.buffer.length;
+    const fullPath = path.join(modelsDir, filename);
+    try {
+      await writeFile(fullPath, finalBuffer);
+    } catch (e) {
+      // Заливка в файловую систему — единственный шаг где упасть = тихая потеря
+      // товара (DB row будет ссылаться на несуществующий файл). Логируем громко
+      // + пушим в error-sink (агент-надзиратель → Telegram founder'у).
+      const msg = (e as Error).message;
+      console.error(`[upload-glb] WRITE FAILED dst=${fullPath} size=${finalBuffer.length} err=${msg}`);
+      const { recordError } = await import("../lib/error-sink.js");
+      recordError("upload-glb:write-failed", msg, { path: fullPath, size: finalBuffer.length });
+      return res.status(500).json({ error: "Не удалось сохранить файл модели. Проверьте права на каталог public/models/uploads/." });
+    }
     const modelUrl = `/models/uploads/${filename}`;
+    console.log(`[upload-glb] saved ${modelUrl} (${finalBuffer.length}b, watermark=${watermarkOk ? "yes" : "no"}, ${Date.now() - t0}ms)`);
 
     // Фото товара (опционально) — то же фото попадёт в карточку каталога и в
     // Nano Banana как input. Папка uploads — переживает деплой.
@@ -593,8 +608,21 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
     if (thumbFile) {
       const thumbExt = (thumbFile.originalname.match(/\.(jpe?g|png|webp)$/i)?.[1] || "jpg").toLowerCase();
       const thumbName = `${slug}-${suffix}-thumb.${thumbExt === "jpeg" ? "jpg" : thumbExt}`;
-      await writeFile(path.join(modelsDir, thumbName), thumbFile.buffer);
-      thumbnailUrl = `/models/uploads/${thumbName}`;
+      const thumbPath = path.join(modelsDir, thumbName);
+      try {
+        await writeFile(thumbPath, thumbFile.buffer);
+        thumbnailUrl = `/models/uploads/${thumbName}`;
+        console.log(`[upload-glb] thumb saved ${thumbnailUrl} (${thumbFile.size}b)`);
+      } catch (e) {
+        // Thumb fail НЕ блокирует создание товара (GLB важнее), но громко
+        // логируем — это типичный «карточка без обложки» баг.
+        const msg = (e as Error).message;
+        console.error(`[upload-glb] THUMB FAILED dst=${thumbPath} err=${msg}`);
+        const { recordError } = await import("../lib/error-sink.js");
+        recordError("upload-glb:thumb-failed", msg, { path: thumbPath });
+      }
+    } else {
+      console.log(`[upload-glb] no thumb attached for "${name}" — карточка покажет fallback (категория)`);
     }
 
     // Производитель (опционально) — свободный текст. Если такого нет в БД,

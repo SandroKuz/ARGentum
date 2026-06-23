@@ -14,8 +14,9 @@ const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemi
 // Пробуем актуальные модели по очереди. Если все возвращают 404 — это явный
 // сигнал «нужен платный ключ», возвращаем понятное сообщение.
 const GEMINI_IMAGE_MODELS = [
-  "gemini-2.5-flash-image-preview",
-  "gemini-2.0-flash-preview-image-generation",
+  "gemini-2.5-flash-image",            // GA — Nano Banana 2.5 (с октября 2025)
+  "gemini-2.5-flash-image-preview",    // legacy preview-имя, ещё работает на части ключей
+  "gemini-2.0-flash-exp",              // ранний experimental, бесплатные ключи иногда видят
 ];
 const GEMINI_IMAGE_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 

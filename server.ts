@@ -708,6 +708,27 @@ async function startServer() {
   // so Playwright's register/login bursts across specs don't hit 429.
   const RL_DISABLED = process.env.DISABLE_RATE_LIMIT === "1";
   const noopLimiter: import("express").RequestHandler = (_req, _res, next) => next();
+
+  // Error-sink перехватчик: каждый 5xx ответ пушится в lib/error-sink, агент
+  // makeErrorReporterAgent раз в 5 минут шлёт дайджест в Telegram founder'у.
+  // Закрывает «тихие» сбои — раньше founder узнавал об ошибках от покупателя,
+  // теперь telegram-чат сам кричит «×7 raw в /api/seller/upload-glb за 5 мин».
+  app.use("/api", (req, res, next) => {
+    res.on("finish", () => {
+      if (res.statusCode >= 500) {
+        void import("./lib/error-sink.js").then(({ recordError }) => {
+          const route = req.baseUrl + (req.route?.path || req.path);
+          recordError(
+            `${req.method} ${route}`,
+            `HTTP ${res.statusCode}`,
+            { ip: req.ip ?? "?", ua: (req.get("user-agent") || "").slice(0, 60) },
+          );
+        }).catch(() => { /* ignore */ });
+      }
+    });
+    next();
+  });
+
   app.use("/api/", RL_DISABLED ? noopLimiter : rateLimit({ windowMs: 15 * 60 * 1000, max: 300, standardHeaders: true, legacyHeaders: false, message: { error: "Too many requests" }, skip: (req) => req.path === "/health" }));
   app.use("/api/auth/", RL_DISABLED ? noopLimiter : rateLimit({ windowMs: 15 * 60 * 1000, max: 20, message: { error: "Too many login attempts, try again later" } }));
   const readLimiter = RL_DISABLED ? noopLimiter : rateLimit({ windowMs: 60 * 1000, max: 60, message: { error: "Too many requests" } });

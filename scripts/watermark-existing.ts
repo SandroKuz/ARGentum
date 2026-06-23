@@ -14,23 +14,32 @@ import { existsSync } from "fs";
 import path from "path";
 import { watermarkGlb } from "../lib/watermark-glb.js";
 
-const UPLOADS_DIR = path.resolve("public/models/uploads");
+const SCAN_DIRS = [
+  path.resolve("public/models"),          // сидовые модели (старый каталог)
+  path.resolve("public/models/uploads"),  // пользовательские загрузки
+];
 const dry = process.argv.includes("--dry");
 
-async function main() {
-  if (!existsSync(UPLOADS_DIR)) {
-    console.log(`Нет каталога ${UPLOADS_DIR}. Нечего обрабатывать.`);
-    return;
+async function processDir(dir: string): Promise<{ done: number; skipped: number; failed: number }> {
+  if (!existsSync(dir)) return { done: 0, skipped: 0, failed: 0 };
+  // readdir(dir) — НЕ рекурсивно. Корень public/models содержит подкаталог
+  // uploads/ — он обрабатывается отдельным проходом. Файлы в корне (.glb
+  // сидовые) — здесь.
+  const all = await readdir(dir);
+  const files: string[] = [];
+  for (const f of all) {
+    if (!/\.glb$/i.test(f)) continue;
+    const fp = path.join(dir, f);
+    const st = await stat(fp);
+    if (st.isFile()) files.push(f);
   }
-  const files = (await readdir(UPLOADS_DIR)).filter(f => /\.glb$/i.test(f));
-  console.log(`Найдено .glb: ${files.length}${dry ? " (DRY)" : ""}`);
+  console.log(`\n${dir} → найдено .glb: ${files.length}${dry ? " (DRY)" : ""}`);
 
   let done = 0, skipped = 0, failed = 0;
   for (const name of files) {
-    const full = path.join(UPLOADS_DIR, name);
+    const full = path.join(dir, name);
     try {
       const buf = await readFile(full);
-      // Грубая, но дешёвая проверка: ищем сигнатуру нашего узла в бинарнике.
       if (buf.includes(Buffer.from("ardesign-watermark"))) {
         skipped++;
         console.log(`  ↪ ${name} — уже с watermark, пропуск`);
@@ -56,8 +65,17 @@ async function main() {
       console.error(`  ✗ ${name}: ${(e as Error).message}`);
     }
   }
-  console.log(`\nГотово. Обработано: ${done}, пропущено: ${skipped}, ошибок: ${failed}.${dry ? " (DRY)" : ""}`);
-  if (!dry && done > 0) {
+  return { done, skipped, failed };
+}
+
+async function main() {
+  let totalDone = 0, totalSkipped = 0, totalFailed = 0;
+  for (const dir of SCAN_DIRS) {
+    const r = await processDir(dir);
+    totalDone += r.done; totalSkipped += r.skipped; totalFailed += r.failed;
+  }
+  console.log(`\nИтого. Обработано: ${totalDone}, пропущено: ${totalSkipped}, ошибок: ${totalFailed}.${dry ? " (DRY)" : ""}`);
+  if (!dry && totalDone > 0) {
     console.log("Если что-то открывается некорректно — откатите конкретный файл из *.bak.");
   }
 }

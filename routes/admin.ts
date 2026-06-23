@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { randomBytes, randomUUID } from "crypto";
-import { writeFile, mkdir } from "fs/promises";
+import { writeFile, mkdir, stat } from "fs/promises";
 import { existsSync } from "fs";
 import path from "path";
 import multer from "multer";
@@ -8,6 +8,7 @@ import type { RouteDeps, AuthRequest } from "./_types.js";
 import { askClaude } from "../lib/claude.js";
 import { slugifyAscii } from "../lib/slug.js";
 import { watermarkGlb } from "../lib/watermark-glb.js";
+import { peekErrors } from "../lib/error-sink.js";
 import { catalogCache, feedCache } from "../lib/cache.js";
 import { invalidateShareCard } from "../lib/og-card.js";
 import { VALID_CATEGORIES } from "../src/lib/categories.js";
@@ -126,6 +127,45 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
     db.prepare("DELETE FROM products WHERE id = ?").run(id);
     invalidateShareCard(id);
     res.json({ ok: true });
+  });
+
+  // GET /api/admin/diag/product/:id — почему карточка пустая / GLB не открывается.
+  // Возвращает: запись в БД + наличие/размер файлов на диске + URL-проверка.
+  // Открываешь как админ — сразу видно «модель не на диске», «thumb 404», etc.
+  router.get("/diag/product/:id", requireAdmin, async (req, res) => {
+    const id = parseInt(req.params.id, 10);
+    if (!Number.isFinite(id) || id <= 0) return res.status(400).json({ error: "bad id" });
+
+    const p = db.prepare(
+      "SELECT id, name, category, model_url, thumbnail_url, is_active, seller_id, created_at FROM products WHERE id = ?",
+    ).get(id) as { id: number; name: string; category: string; model_url: string | null; thumbnail_url: string | null; is_active: number; seller_id: number | null; created_at: string } | undefined;
+    if (!p) return res.status(404).json({ error: "product not found in DB" });
+
+    async function fileInfo(urlPath: string | null): Promise<Record<string, unknown>> {
+      if (!urlPath) return { url: null, status: "not-set" };
+      // url like "/models/uploads/foo.glb" → "public/models/uploads/foo.glb"
+      const fsPath = path.join(process.cwd(), "public", urlPath.replace(/^\//, ""));
+      try {
+        const st = await stat(fsPath);
+        return { url: urlPath, fsPath, exists: true, size: st.size, mtime: st.mtime };
+      } catch (e) {
+        return { url: urlPath, fsPath, exists: false, error: (e as NodeJS.ErrnoException).code ?? (e as Error).message };
+      }
+    }
+
+    res.json({
+      product: p,
+      model_file: await fileInfo(p.model_url),
+      thumbnail_file: await fileInfo(p.thumbnail_url),
+      cwd: process.cwd(),
+      hint: "Если model_file.exists=false — файл не сохранился на сервере (права/диск). Если thumbnail_url=null — продавец не приложил фото при загрузке (в карточке покажется fallback категории).",
+    });
+  });
+
+  // GET /api/admin/diag/errors — содержимое error-sink буфера (что попадёт в
+  // следующий Telegram-дайджест от агента error-reporter). Не очищает.
+  router.get("/diag/errors", requireAdmin, (_req, res) => {
+    res.json({ count: peekErrors().length, errors: peekErrors() });
   });
 
   // GET /api/admin/telegram-test — диагностика Telegram-интеграции.
