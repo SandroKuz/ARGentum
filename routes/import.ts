@@ -493,29 +493,41 @@ export function findProductLinks(html: string, catalogUrl: string, max = 60): st
   try { base = new URL(catalogUrl); } catch { return []; }
   const out = new Set<string>();
   const hrefs = html.matchAll(/<a\b[^>]*href=["']([^"'#?]+)[^"']*["']/gi);
-  // Сегмент-якорь: первый непустой кусок пути каталога (vhodnye-dveri и т.п.).
   const catSeg = base.pathname.split("/").filter(Boolean)[0] ?? "";
+
+  // Паттерны фильтров/категорий, которые часто маскируются под товары
+  // (steelline: /vhodnye-dveri/belye, /so-steklom, /special-price, /s-X, /with-X).
+  // Это НЕ товары — отбрасываем чтобы catalog-import не лил их пачкой.
+  const FILTER_PATTERNS = [
+    /^(belye|chernye|seryje|korichnevye|zheltye|krasnye|sinie|zelenye)$/i,  // цвета
+    /^(s-|so-|sо-|so |so_|with-|s_|so |bez-|bez_)/i,                          // «с-чем-то», «без-чего-то»
+    /^(special|action|akcii|sale|hit|new|novinka|popular|top|best)/i,         // маркетинг
+    /^(category|kategoriya|filter|filtr|tag|tags)/i,                           // фильтр-страницы
+    /^(bystroe|garant|kredit|dostavka|oplata|service)/i,                       // не-товары
+    /^(price|color|size|razmer|cena|stoimost)/i,                               // sort/filter атрибуты
+  ];
+
   for (const m of hrefs) {
     let abs: URL;
     try { abs = new URL(m[1], base); } catch { continue; }
-    if (abs.host !== base.host) continue;                  // только тот же домен
+    if (abs.host !== base.host) continue;
     const segs = abs.pathname.split("/").filter(Boolean);
-    if (segs.length < 2) continue;                          // /x — слишком мелко (раздел)
-    // Карточка товара: путь глубже каталога ИЛИ содержит товарные маркеры.
+    if (segs.length < 2) continue;
+    const lastSeg = segs[segs.length - 1].toLowerCase();
+
+    // Карточка товара: путь глубже каталога ИЛИ явный товарный сегмент.
     const looksProduct =
       (catSeg && segs[0] === catSeg && segs.length >= 2) ||
-      /\/(tovar|product|catalog|item|p)\//i.test(abs.pathname) ||
-      /\/(dver|divan|kreslo|svet|lustr|stol|shkaf)/i.test(abs.pathname);
-    // Исключаем явные не-товары
+      /\/(tovar|product|catalog|item|p)\//i.test(abs.pathname);
     const isJunk = /\.(jpg|png|webp|pdf|svg|css|js)$/i.test(abs.pathname) ||
-      /(contacts?|about|delivery|dostavka|oplata|blog|news|cart|korzina|login|policy|privacy|tags?)/i.test(abs.pathname);
+      /(contacts?|about|delivery|dostavka|oplata|blog|news|cart|korzina|login|policy|privacy|tags?|sertif)/i.test(abs.pathname) ||
+      FILTER_PATTERNS.some(r => r.test(lastSeg));
     if (looksProduct && !isJunk) {
       abs.search = ""; abs.hash = "";
       out.add(abs.href.replace(/\/$/, ""));
       if (out.size >= max) break;
     }
   }
-  // Не возвращаем сам каталог как «товар»
   out.delete(catalogUrl.replace(/\/$/, ""));
   return [...out];
 }
