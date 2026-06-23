@@ -168,6 +168,37 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
     res.json({ count: peekErrors().length, errors: peekErrors() });
   });
 
+  // GET /api/admin/diag/seo — проверка инжекции Yandex/Google verify meta.
+  // Vite заменяет %VITE_YANDEX_VERIFY% на значение env AT BUILD TIME. Если
+  // переменная появилась в .env.production ПОСЛЕ последнего `npm run build`,
+  // в dist/index.html будет голый «%VITE_YANDEX_VERIFY%» (не подставлено).
+  // Этот эндпоинт показывает: что в env vs что фактически в dist/index.html.
+  router.get("/diag/seo", requireAdmin, async (_req, res) => {
+    const fs = await import("fs/promises");
+    const distHtmlPath = path.join(process.cwd(), "dist", "index.html");
+    let html = "";
+    try { html = await fs.readFile(distHtmlPath, "utf-8"); }
+    catch (e) { return res.json({ error: `dist/index.html not found: ${(e as Error).message}` }); }
+
+    // Vite-substituted значения попадают между кавычек var y = "VALUE";
+    const yMatch = html.match(/var y = "([^"]*)"/);
+    const gMatch = html.match(/var g = "([^"]*)"/);
+    const yVal = yMatch?.[1] ?? "";
+    const gVal = gMatch?.[1] ?? "";
+
+    res.json({
+      env: {
+        VITE_YANDEX_VERIFY: process.env.VITE_YANDEX_VERIFY ?? null,
+        VITE_GOOGLE_VERIFY: process.env.VITE_GOOGLE_VERIFY ?? null,
+      },
+      built_into_html: {
+        yandex: yVal === "%VITE_YANDEX_VERIFY%" ? "(не подставлено: пересоберите build)" : yVal || "(пусто)",
+        google: gVal === "%VITE_GOOGLE_VERIFY%" ? "(не подставлено: пересоберите build)" : gVal || "(пусто)",
+      },
+      hint: "Vite инжектит % VITE_X % в HTML только в момент `npm run build`. Если в env есть, а в built_into_html «не подставлено» — нужен новый деплой (sudo bash deploy/update.sh).",
+    });
+  });
+
   // GET /api/admin/telegram-test — диагностика Telegram-интеграции.
   // Открой эту URL в браузере (когда залогинен как админ) — вернёт raw-ответ
   // от Telegram API. Поможет понять что не так: 401 → токен битый;
