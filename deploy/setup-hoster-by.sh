@@ -180,7 +180,21 @@ server {
     }
     location /ws { proxy_pass http://127.0.0.1:3000; proxy_http_version 1.1; proxy_set_header Upgrade \$http_upgrade; proxy_set_header Connection "upgrade"; proxy_set_header Host \$host; }
 
-    location / { try_files \$uri \$uri/ /index.html; expires -1; add_header Cache-Control "no-store"; }
+    # HTML-маршруты → Node (НЕ статический index.html). Иначе серверная
+    # SEO-инъекция (verification-метатеги, per-product мета/JSON-LD,
+    # CLOSED_BETA заглушка) обходится nginx'ом — краулер видит голый
+    # dist/index.html без метатегов. Реальные файлы (assets, models, og)
+    # обслуживают свои location выше; всё остальное проксируется в Node.
+    location / { try_files \$uri @node; }
+    location @node {
+        proxy_pass         http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+        proxy_set_header   Host \$host;
+        proxy_set_header   X-Real-IP \$remote_addr;
+        proxy_set_header   X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header   X-Forwarded-Proto \$scheme;
+        proxy_read_timeout 30s;
+    }
     location ~ /\. { deny all; }
 
     gzip on; gzip_vary on;
