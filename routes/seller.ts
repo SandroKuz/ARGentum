@@ -8,6 +8,7 @@ import path from "path";
 import type { RouteDeps, AuthRequest } from "./_types.js";
 import { slugifyAscii } from "../lib/slug.js";
 import { watermarkGlb } from "../lib/watermark-glb.js";
+import { normalizeGlb } from "../lib/normalize-glb.js";
 import { validate, schemas } from "../lib/validate.js";
 import { catalogCache } from "../lib/cache.js";
 import { VALID_CATEGORIES } from "../src/lib/categories.js";
@@ -584,11 +585,22 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
     // пользовательские модели удалялись → /model/14,15 «не найдено»).
     const modelsDir = path.join(process.cwd(), "public", "models", "uploads");
     if (!existsSync(modelsDir)) await mkdir(modelsDir, { recursive: true });
-    // Накладываем водяной знак ARdesign в саму 3D-модель — виден в AR и на
-    // любом скриншоте (Scene Viewer / Quick Look). .gltf водяной знак не
-    // получает (нужен бинарный контейнер): тогда сохраняем без него.
+    // Pipeline для GLB:
+    //   1. normalize — раскодировать DRACO/meshopt-сжатие (Scene Viewer его
+    //      не открывает с 2023 → белый экран в AR без этого шага).
+    //   2. watermark — добавить плэйн «ARdesign» у основания модели.
+    // Оба шага fault-tolerant: при ошибке возвращают исходный буфер. .gltf
+    // (JSON) идёт без обработки.
     const t0 = Date.now();
-    const finalBuffer = isGlb ? await watermarkGlb(file.buffer) : file.buffer;
+    let finalBuffer: Uint8Array | Buffer = file.buffer;
+    let normalizedNote = "";
+    if (isGlb) {
+      const norm = await normalizeGlb(file.buffer);
+      if (norm.changed) {
+        normalizedNote = ` normalized=${norm.decoded.join(",")} ${norm.originalSize}→${norm.finalSize}b`;
+      }
+      finalBuffer = await watermarkGlb(norm.buffer);
+    }
     const watermarkOk = isGlb && finalBuffer.length !== file.buffer.length;
     const fullPath = path.join(modelsDir, filename);
     try {
@@ -604,7 +616,7 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
       return res.status(500).json({ error: "Не удалось сохранить файл модели. Проверьте права на каталог public/models/uploads/." });
     }
     const modelUrl = `/models/uploads/${filename}`;
-    console.log(`[upload-glb] saved ${modelUrl} (${finalBuffer.length}b, watermark=${watermarkOk ? "yes" : "no"}, ${Date.now() - t0}ms)`);
+    console.log(`[upload-glb] saved ${modelUrl} (${finalBuffer.length}b, watermark=${watermarkOk ? "yes" : "no"}${normalizedNote}, ${Date.now() - t0}ms)`);
 
     // Фото товара (опционально) — то же фото попадёт в карточку каталога и в
     // Nano Banana как input. Папка uploads — переживает деплой.

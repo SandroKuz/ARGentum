@@ -13,6 +13,7 @@ import { readFile, writeFile, rename, readdir, stat } from "fs/promises";
 import { existsSync } from "fs";
 import path from "path";
 import { watermarkGlb } from "../lib/watermark-glb.js";
+import { normalizeGlb } from "../lib/normalize-glb.js";
 
 const SCAN_DIRS = [
   path.resolve("public/models"),          // сидовые модели (старый каталог)
@@ -45,10 +46,18 @@ async function processDir(dir: string): Promise<{ done: number; skipped: number;
         console.log(`  ↪ ${name} — уже с watermark, пропуск`);
         continue;
       }
-      const out = await watermarkGlb(buf);
-      if (out.length === buf.length) {
+      // Нормализация (DRACO/meshopt → uncompressed) ДО watermark. Без этого
+      // старые загруженные DRACO-модели остались бы белым экраном в AR.
+      const norm = await normalizeGlb(buf);
+      if (norm.changed) {
+        console.log(`  ↻ ${name} — normalized ${norm.decoded.join(",")} (${norm.originalSize}b → ${norm.finalSize}b)`);
+      }
+      const out = await watermarkGlb(norm.buffer);
+      // Файл записываем если изменился ХОТЯ БЫ один шаг (normalize или watermark).
+      const watermarkAdded = out.length !== norm.buffer.length;
+      if (!norm.changed && !watermarkAdded) {
         skipped++;
-        console.log(`  ↪ ${name} — watermarkGlb не изменил файл, пропуск`);
+        console.log(`  ↪ ${name} — нет изменений, пропуск`);
         continue;
       }
       if (!dry) {
