@@ -213,6 +213,80 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
     res.json({ count: peekErrors().length, errors: peekErrors() });
   });
 
+  // GET /api/admin/diag/import?url=... — рентген импорта. Показывает РОВНО что
+  // и как достаётся со страницы: запустился ли Playwright (и ошибка если нет),
+  // длина HTML raw-fetch vs rendered, найденные JSON-LD типы, OG-теги, сколько
+  // ссылок-на-товары видит парсер каталога, и результат parseStructuredData.
+  // Это инструмент чтобы строить парсер каталога по фактам, а не гадать.
+  router.get("/diag/import", requireAdmin, async (req, res) => {
+    const url = String(req.query.url ?? "");
+    if (!/^https?:\/\//i.test(url)) return res.status(400).json({ error: "url query param обязателен (http/https)" });
+
+    const { parseStructuredData, findProductLinks } = await import("./import.js");
+    const result: Record<string, unknown> = { url };
+
+    // 1) Playwright — пробуем рендер, явно ловим ошибку запуска.
+    let renderedHtml = "";
+    try {
+      const { fetchRenderedHtml } = await import("../lib/render-html.js");
+      const r = await fetchRenderedHtml(url);
+      if (r) { renderedHtml = r.html; result.playwright = { ok: true, html_len: r.html.length, best_image: r.bestImage }; }
+      else result.playwright = { ok: false, reason: "вернул null (Chromium не запустился — см. journalctl | grep 'failed to launch')" };
+    } catch (e) { result.playwright = { ok: false, error: (e as Error).message }; }
+
+    // 2) Raw fetch с Chrome UA.
+    let rawHtml = "";
+    try {
+      const r = await fetch(url, {
+        headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36" },
+        signal: AbortSignal.timeout(10000),
+      });
+      rawHtml = r.ok ? await r.text() : "";
+      result.raw_fetch = { status: r.status, html_len: rawHtml.length };
+    } catch (e) { result.raw_fetch = { error: (e as Error).message }; }
+
+    const html = renderedHtml || rawHtml;
+
+    // 3) JSON-LD блоки и их @type.
+    const ldTypes: string[] = [];
+    for (const m of html.matchAll(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+      try {
+        const ld = JSON.parse(m[1].trim()) as Record<string, unknown> | Record<string, unknown>[];
+        const nodes = Array.isArray(ld) ? ld : [ld];
+        for (const n of nodes) {
+          const t = (n as Record<string, unknown>)["@type"];
+          if (t) ldTypes.push(String(t));
+          const g = (n as Record<string, unknown>)["@graph"];
+          if (Array.isArray(g)) for (const gn of g) { const gt = (gn as Record<string, unknown>)["@type"]; if (gt) ldTypes.push(String(gt)); }
+        }
+      } catch { ldTypes.push("(невалидный JSON-LD)"); }
+    }
+    result.json_ld_types = ldTypes;
+
+    // 4) OG-теги.
+    const og: Record<string, string> = {};
+    for (const prop of ["og:title", "og:image", "og:description", "product:price:amount"]) {
+      const m = html.match(new RegExp(`<meta[^>]+(?:property|name)=["']${prop.replace(/[:]/g, "\\$&")}["'][^>]+content=["']([^"']+)["']`, "i"));
+      if (m) og[prop] = m[1].slice(0, 120);
+    }
+    result.og_tags = og;
+
+    // 5) Tilda-маркеры (частый конструктор у белорусских магазинов).
+    result.tilda_detected = /t-store|t-rec|tilda/i.test(html);
+    result.tilda_snippets = (html.match(/t-store__product/gi) || []).length;
+
+    // 6) Парсер товара + парсер каталога.
+    result.extracted_product = parseStructuredData(html, url);
+    const links = findProductLinks(html, url, 60);
+    result.catalog_product_links = { count: links.length, sample: links.slice(0, 12) };
+
+    result.hint = "Если catalog_product_links.count>0 → каталог-импорт реален. " +
+      "Если extracted_product.name+image заполнены → single-import работает. " +
+      "Если оба пусты, а tilda_detected=true → нужен Tilda-специфичный парсер (data-атрибуты сниппетов). " +
+      "Если playwright.ok=false → Chromium не стартует под systemd (нужен фикс сервиса).";
+    res.json(result);
+  });
+
   // GET /api/admin/diag/seo — проверка verification-метатегов Yandex/Google.
   // Теперь они инжектятся СЕРВЕРНО из process.env (server.ts SEO shell), а не
   // через JS или Vite-сборку. Этот эндпоинт делает self-request на «/» и

@@ -51,17 +51,36 @@ if [ ! -f "$HDRI_FILE" ]; then
 fi
 
 # Playwright Chromium для headless-парсинга JS-сайтов в /api/import/url.
-# Idempotent: если уже установлен, шаг быстрый. Без --with-deps — системные
-# либы ставит root отдельно (см. ниже).
-log "Playwright Chromium (для импорта JS-сайтов)..."
-sudo -u "$APP_USER" bash -lc "cd '$APP_DIR' && npx playwright install chromium" || log "⚠ playwright install упал (некритично)"
+# ВАЖНО: ставим в APP_DIR/.cache (HOME=APP_DIR), т.к. под ProtectSystem=strict
+# сервис может писать ТОЛЬКО в APP_DIR. Установка в /home/ardesign/.cache
+# (дефолт) делала Chromium нечитаемым/незапускаемым → «playwright returned null».
+#
+# Systemd drop-in: добавляем HOME=APP_DIR существующему сервису без перезаписи
+# основного unit (идемпотентно). Если HOME уже задан — no-op.
+DROPIN_DIR="/etc/systemd/system/ardesign.service.d"
+if [ ! -f "$DROPIN_DIR/playwright.conf" ] || ! grep -q "HOME=$APP_DIR" "$DROPIN_DIR/playwright.conf" 2>/dev/null; then
+  log "Добавляю HOME=$APP_DIR в сервис (нужно для запуска Chromium под hardening)..."
+  mkdir -p "$DROPIN_DIR"
+  cat > "$DROPIN_DIR/playwright.conf" <<EOF
+[Service]
+Environment=HOME=$APP_DIR
+EOF
+  systemctl daemon-reload
+fi
+log "Playwright Chromium (в APP_DIR/.cache, для импорта JS-сайтов)..."
+sudo -u "$APP_USER" env HOME="$APP_DIR" bash -c "cd '$APP_DIR' && npx playwright install chromium" || log "⚠ playwright install упал (некритично)"
 # Системные либы Chromium (libnss, fontconfig, etc.) — нужны на свежей VPS.
 # apt install --yes только если что-то изменилось; ставим минимальный набор.
 if ! dpkg -l | grep -q "libnss3"; then
-  apt-get update -qq && apt-get install -y --no-install-recommends \
+  apt-get update -qq
+  # libasound2 переименован в libasound2t64 на Ubuntu 24.04 — пробуем оба.
+  apt-get install -y --no-install-recommends \
     libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libxrandr2 \
-    libxkbcommon0 libxdamage1 libpango-1.0-0 libcairo2 libasound2 \
-    fonts-liberation libgbm1 2>/dev/null || log "⚠ chromium libs install упал (можно поставить вручную позже)"
+    libxkbcommon0 libxdamage1 libpango-1.0-0 libcairo2 \
+    fonts-liberation libgbm1 2>/dev/null || log "⚠ часть chromium libs не встала"
+  apt-get install -y --no-install-recommends libasound2t64 2>/dev/null \
+    || apt-get install -y --no-install-recommends libasound2 2>/dev/null \
+    || log "⚠ libasound не встал (звук в Chromium не нужен — некритично)"
 fi
 
 # Auto-watermark: пробегаемся по public/models/uploads/ и вшиваем «ARdesign»

@@ -363,7 +363,7 @@ Return JSON with these exact fields:
 // Закрывает 80% случаев — большинство e-com сайтов публикуют это для Google.
 // БЕСПЛАТНО, мгновенно, без лимитов LLM, обходит geo-блок OpenAI для РБ.
 
-interface ExtractedProduct {
+export interface ExtractedProduct {
   name: string;
   price: number;
   category: string;
@@ -373,7 +373,7 @@ interface ExtractedProduct {
   height_mm: number | null;
 }
 
-function parseStructuredData(html: string, sourceUrl: string): ExtractedProduct {
+export function parseStructuredData(html: string, sourceUrl: string): ExtractedProduct {
   const out: ExtractedProduct = {
     name: "", price: 0, category: "interior",
     image_url: "", description: "", width_mm: null, height_mm: null,
@@ -480,6 +480,44 @@ function decodeHtml(s: string): string {
   return s
     .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"').replace(/&#039;/g, "'").replace(/&nbsp;/g, " ");
+}
+
+// ── Каталог: поиск ссылок на товары ────────────────────────────────────────
+// Собирает уникальные URL карточек товаров со страницы каталога. Эвристика:
+// ссылки, которые повторяют префикс пути каталога и содержат «глубже» сегмент.
+// Покрывает большинство e-com (включая Tilda Store, где карточки — /tovar/...
+// или /<catalog>/<slug>). Сознательно НЕ умный: точную фильтрацию мусора
+// делает уже извлечение (страница без name+image отбрасывается).
+export function findProductLinks(html: string, catalogUrl: string, max = 60): string[] {
+  let base: URL;
+  try { base = new URL(catalogUrl); } catch { return []; }
+  const out = new Set<string>();
+  const hrefs = html.matchAll(/<a\b[^>]*href=["']([^"'#?]+)[^"']*["']/gi);
+  // Сегмент-якорь: первый непустой кусок пути каталога (vhodnye-dveri и т.п.).
+  const catSeg = base.pathname.split("/").filter(Boolean)[0] ?? "";
+  for (const m of hrefs) {
+    let abs: URL;
+    try { abs = new URL(m[1], base); } catch { continue; }
+    if (abs.host !== base.host) continue;                  // только тот же домен
+    const segs = abs.pathname.split("/").filter(Boolean);
+    if (segs.length < 2) continue;                          // /x — слишком мелко (раздел)
+    // Карточка товара: путь глубже каталога ИЛИ содержит товарные маркеры.
+    const looksProduct =
+      (catSeg && segs[0] === catSeg && segs.length >= 2) ||
+      /\/(tovar|product|catalog|item|p)\//i.test(abs.pathname) ||
+      /\/(dver|divan|kreslo|svet|lustr|stol|shkaf)/i.test(abs.pathname);
+    // Исключаем явные не-товары
+    const isJunk = /\.(jpg|png|webp|pdf|svg|css|js)$/i.test(abs.pathname) ||
+      /(contacts?|about|delivery|dostavka|oplata|blog|news|cart|korzina|login|policy|privacy|tags?)/i.test(abs.pathname);
+    if (looksProduct && !isJunk) {
+      abs.search = ""; abs.hash = "";
+      out.add(abs.href.replace(/\/$/, ""));
+      if (out.size >= max) break;
+    }
+  }
+  // Не возвращаем сам каталог как «товар»
+  out.delete(catalogUrl.replace(/\/$/, ""));
+  return [...out];
 }
 
 // ── Meshy queue helper ─────────────────────────────────────────────────────
