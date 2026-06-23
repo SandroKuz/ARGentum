@@ -130,8 +130,10 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
   });
 
   // GET /api/admin/diag/product/:id — почему карточка пустая / GLB не открывается.
-  // Возвращает: запись в БД + наличие/размер файлов на диске + URL-проверка.
-  // Открываешь как админ — сразу видно «модель не на диске», «thumb 404», etc.
+  // Возвращает: запись в БД + наличие/размер файлов на диске + MIME через
+  // nginx + проверка GLB-заголовка + список расширений gltf. Покажет ровно
+  // почему Scene Viewer даёт белый экран (octet-stream MIME, DRACO без
+  // поддержки, KTX2-текстуры, слишком большой файл, etc.)
   router.get("/diag/product/:id", requireAdmin, async (req, res) => {
     const id = parseInt(req.params.id, 10);
     if (!Number.isFinite(id) || id <= 0) return res.status(400).json({ error: "bad id" });
@@ -143,7 +145,6 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
 
     async function fileInfo(urlPath: string | null): Promise<Record<string, unknown>> {
       if (!urlPath) return { url: null, status: "not-set" };
-      // url like "/models/uploads/foo.glb" → "public/models/uploads/foo.glb"
       const fsPath = path.join(process.cwd(), "public", urlPath.replace(/^\//, ""));
       try {
         const st = await stat(fsPath);
@@ -153,12 +154,56 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
       }
     }
 
+    // Scene Viewer ломается по 4 причинам: octet-stream MIME, DRACO/KTX2 без
+    // поддержки, >50MB, битый GLB-header. Проверяем все 4.
+    async function arDiag(urlPath: string | null): Promise<Record<string, unknown>> {
+      if (!urlPath || !urlPath.endsWith(".glb")) return { status: "not-a-glb" };
+      const fsPath = path.join(process.cwd(), "public", urlPath.replace(/^\//, ""));
+      const result: Record<string, unknown> = {};
+      try {
+        const buf = await (await import("fs/promises")).readFile(fsPath);
+        // 1. GLB magic: "glTF" в первых 4 байтах
+        result.glb_magic_ok = buf.subarray(0, 4).toString() === "glTF";
+        result.glb_version = buf.readUInt32LE(4);
+        result.file_size_mb = +(buf.length / 1024 / 1024).toFixed(2);
+        result.scene_viewer_size_ok = buf.length < 50 * 1024 * 1024;
+        // 2. JSON-chunk: extensionsUsed/extensionsRequired
+        const jsonChunkLen = buf.readUInt32LE(12);
+        const json = JSON.parse(buf.subarray(20, 20 + jsonChunkLen).toString("utf-8")) as {
+          extensionsUsed?: string[]; extensionsRequired?: string[];
+        };
+        result.extensions_used = json.extensionsUsed ?? [];
+        result.extensions_required = json.extensionsRequired ?? [];
+        // 3. Какие из них Scene Viewer НЕ поддерживает (полный список не публикуется,
+        //    но эти — частые причины белого экрана).
+        const PROBLEMATIC = ["KHR_draco_mesh_compression", "KHR_texture_basisu", "EXT_meshopt_compression", "EXT_texture_webp"];
+        const found = [...(json.extensionsUsed ?? []), ...(json.extensionsRequired ?? [])];
+        result.problematic_extensions = found.filter(e => PROBLEMATIC.includes(e));
+      } catch (e) { result.parse_error = (e as Error).message; }
+
+      // 4. MIME от nginx (через self-fetch)
+      const appUrl = process.env.APP_URL || "https://ardesign.by";
+      try {
+        const r = await fetch(`${appUrl}${urlPath}`, { method: "HEAD", signal: AbortSignal.timeout(5000) });
+        result.nginx_status = r.status;
+        result.nginx_content_type = r.headers.get("content-type");
+        result.nginx_mime_ok = (r.headers.get("content-type") || "").startsWith("model/gltf-binary");
+      } catch (e) { result.nginx_fetch_error = (e as Error).message; }
+
+      return result;
+    }
+
     res.json({
       product: p,
       model_file: await fileInfo(p.model_url),
       thumbnail_file: await fileInfo(p.thumbnail_url),
+      ar_diag: await arDiag(p.model_url),
       cwd: process.cwd(),
-      hint: "Если model_file.exists=false — файл не сохранился на сервере (права/диск). Если thumbnail_url=null — продавец не приложил фото при загрузке (в карточке покажется fallback категории).",
+      hint: "AR белый экран = одна из 4 причин в ar_diag: " +
+        "(а) nginx_mime_ok=false → MIME octet-stream вместо model/gltf-binary; " +
+        "(б) scene_viewer_size_ok=false → файл >50МБ; " +
+        "(в) problematic_extensions не пуст → DRACO/KTX2/meshopt не поддерживаются Scene Viewer; " +
+        "(г) glb_magic_ok=false → битый файл.",
     });
   });
 
