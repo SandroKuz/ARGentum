@@ -673,11 +673,12 @@ export function ModelPage() {
           auto-rotate-delay="0"
           rotation-per-second="22deg"
           interaction-prompt="none"
-          environment-image="neutral"
-          exposure="1.05"
-          shadow-intensity="1.2"
-          shadow-softness="1"
-          tone-mapping="neutral"
+          environment-image="/models/env/studio_small.hdr"
+          skybox-image=""
+          exposure="1.0"
+          shadow-intensity="1.5"
+          shadow-softness="0.8"
+          tone-mapping="aces"
           style={{ width: "100%", height: "60vh", minHeight: 360, backgroundColor: "#0b0e18" }}
         />
 
