@@ -224,6 +224,11 @@ NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
 ReadWritePaths=$APP_DIR
+# HOME внутрь APP_DIR: Playwright/Chromium пишут профиль и кеш в \$HOME/.cache.
+# Под ProtectSystem=strict только APP_DIR writable, поэтому /home/ardesign
+# read-only → Chromium не запускался («playwright returned null»). Теперь
+# браузер ставится в APP_DIR/.cache/ms-playwright и стартует под hardening.
+Environment=HOME=$APP_DIR
 LimitNOFILE=65536
 
 [Install]
