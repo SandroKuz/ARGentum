@@ -135,6 +135,44 @@ if [ -n "$NGINX_SITE" ] && ! grep -q 'location \^~ /models/' "$NGINX_SITE"; then
   fi
 fi
 
+# КРИТИЧНО: HTML-маршруты должны идти в Node, а не отдаваться статическим
+# dist/index.html. Иначе серверная SEO-инъекция (verification-метатеги,
+# per-product мета/JSON-LD, CLOSED_BETA заглушка) обходится nginx'ом —
+# краулер Yandex/Google видит голый index.html без метатегов («права не
+# подтверждены» хотя curl 127.0.0.1:3000 показывает тег). Переводим
+# `location /` на `try_files $uri @node`. Идемпотентно.
+if [ -n "$NGINX_SITE" ] && ! grep -q 'location @node' "$NGINX_SITE"; then
+  log "Перевожу nginx '/' на проксирование в Node (verification/SEO до краулера)..."
+  cp "$NGINX_SITE" "$NGINX_SITE.bak.node.$(date +%s)"
+  # Заменяем однострочный `location / { try_files ... /index.html; ... }` на
+  # try_files+@node. `$host` и т.п. внутри awk-строк литеральны (awk не
+  # раскрывает поля внутри строковых литералов).
+  awk '
+    /location \/ \{/ && /try_files/ && /index\.html/ {
+      print "    location / { try_files $uri @node; }"
+      print "    location @node {"
+      print "        proxy_pass         http://127.0.0.1:3000;"
+      print "        proxy_http_version 1.1;"
+      print "        proxy_set_header   Host $host;"
+      print "        proxy_set_header   X-Real-IP $remote_addr;"
+      print "        proxy_set_header   X-Forwarded-For $proxy_add_x_forwarded_for;"
+      print "        proxy_set_header   X-Forwarded-Proto $scheme;"
+      print "        proxy_read_timeout 30s;"
+      print "    }"
+      next
+    }
+    { print }
+  ' "$NGINX_SITE" > "$NGINX_SITE.tmp" && mv "$NGINX_SITE.tmp" "$NGINX_SITE"
+  if nginx -t >/dev/null 2>&1; then
+    systemctl reload nginx
+    log "✓ nginx: '/' → Node (verification-метатеги теперь доходят до краулера)"
+  else
+    echo "⚠ nginx -t не прошёл после правки '/' — откатываю"
+    LATEST_BAK=$(ls -t "$NGINX_SITE".bak.node.* 2>/dev/null | head -1)
+    [ -n "$LATEST_BAK" ] && cp "$LATEST_BAK" "$NGINX_SITE"
+  fi
+fi
+
 # Self-check: print the ACTUAL Content-Type nginx serves for a GLB. Scene Viewer
 # (AR) needs 'model/gltf-binary'; anything else (octet-stream) → white screen.
 SAMPLE_GLB=$(ls "$APP_DIR/public/models/"*.glb 2>/dev/null | head -1)

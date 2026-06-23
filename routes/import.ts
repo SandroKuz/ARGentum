@@ -228,20 +228,23 @@ export function importRouter({ db, authenticate, GEMINI_API_KEY, MESHY_API_KEY }
       }
 
       // Сначала — БЕСПЛАТНЫЙ парсинг через структурированные данные сайта
-      // (JSON-LD Product schema, OpenGraph, microdata). Магазины 2023+ почти
-      // все эти данные публикуют для Google. Если получили name+price+image
-      // достаточной полноты — возвращаем БЕЗ AI-вызовов. Экономит лимиты
-      // Gemini, обходит geo-блок OpenAI (403 unsupported_country для РБ),
-      // и быстрее (≈10мс vs 2с на LLM).
+      // (JSON-LD Product schema, OpenGraph, microdata, <h1>/<title>). Магазины
+      // 2023+ почти все эти данные публикуют для Google. Если получили
+      // name+price+image достаточной полноты — возвращаем БЕЗ AI-вызовов.
+      // Экономит лимиты Gemini, обходит geo-блок OpenAI (403 для РБ), быстрее.
       const structured = parseStructuredData(html, url);
-      if (structured.name && (structured.price > 0 || structured.image_url) && structured.image_url) {
-        console.log(`[import/url] extracted via structured-data: name="${structured.name.slice(0, 60)}" price=${structured.price} img=${!!structured.image_url}`);
+      // Картинку берём из структуры ИЛИ из playwright (best_image на странице).
+      const resolvedImage = structured.image_url || bestImageFromBrowser || "";
+      // «Достаточно данных»: есть имя И (цена ИЛИ картинка). steelline отдаёт
+      // имя в <h1>, цену в микроданных, картинку через JS (playwright).
+      if (structured.name && (structured.price > 0 || resolvedImage)) {
+        console.log(`[import/url] extracted via structured-data: name="${structured.name.slice(0, 60)}" price=${structured.price} img=${!!resolvedImage}`);
         return res.json({
           suggested: true,
           source_url: url,
           source: "structured-data",
           ...structured,
-          image_url: structured.image_url || bestImageFromBrowser || "",
+          image_url: resolvedImage,
         });
       }
 
@@ -452,6 +455,22 @@ export function parseStructuredData(html: string, sourceUrl: string): ExtractedP
       const n = parseFloat(raw);
       if (Number.isFinite(n) && n > 0) out.price = n;
     }
+  }
+
+  // 3b) Имя из <h1> → <title> (fallback, если нет в JSON-LD/OG). steelline
+  // именно так: имя товара в <h1>, а structured-данных нет. Чистим от хвостов
+  // вроде «— купить в Минске | Стальная линия».
+  if (!out.name) {
+    const h1 = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
+    let raw = h1 ? h1[1] : "";
+    if (!raw) {
+      const title = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+      raw = title ? title[1] : "";
+    }
+    raw = decodeHtml(raw.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim());
+    // отрезаем маркетинговый хвост после разделителей
+    raw = raw.split(/\s+[—|–·]\s+|\s+\|\s+/)[0].trim();
+    if (raw && raw.length >= 2 && raw.length <= 200) out.name = raw;
   }
 
   // 4) Эвристика категории по тексту (грубая, но достаточная для дефолта)
