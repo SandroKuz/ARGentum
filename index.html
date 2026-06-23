@@ -22,18 +22,10 @@
     <link rel="canonical" href="https://ardesign.by" />
 
     <!-- Yandex.Webmaster + Google Search Console verification.
-         Set VITE_YANDEX_VERIFY / VITE_GOOGLE_VERIFY in .env to inject. -->
-    <script>
-      (function(){
-        var y = "%VITE_YANDEX_VERIFY%", g = "%VITE_GOOGLE_VERIFY%";
-        if (y && y.indexOf("%") !== 0) {
-          var m = document.createElement("meta"); m.name = "yandex-verification"; m.content = y; document.head.appendChild(m);
-        }
-        if (g && g.indexOf("%") !== 0) {
-          var n = document.createElement("meta"); n.name = "google-site-verification"; n.content = g; document.head.appendChild(n);
-        }
-      })();
-    </script>
+         Метатеги инжектятся СЕРВЕРНО из process.env (server.ts SEO shell,
+         const verifyMetas) — краулеры верификации не исполняют JS, поэтому
+         JS-инъекция их не подтверждала. Значения: VITE_YANDEX_VERIFY /
+         VITE_GOOGLE_VERIFY в .env.production → systemctl restart ardesign. -->
 
     <!-- Open Graph -->
     <meta property="og:type"        content="website" />

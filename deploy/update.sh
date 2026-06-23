@@ -58,6 +58,43 @@ if [ -f /etc/nginx/mime.types ] && ! grep -q 'model/gltf-binary' /etc/nginx/mime
   if nginx -t >/dev/null 2>&1; then systemctl reload nginx; log "✓ nginx перезагружен с MIME для GLB"; else echo "⚠ nginx -t не прошёл, перезагрузку пропустил"; fi
 fi
 
+# КРИТИЧНО: location ^~ /models/ обслуживает И GLB, И загруженные в рантайме
+# .jpg-превью из public/models/uploads/. Старые деплои имели только regex
+# `location ~* \.glb$` → .jpg-превью падали в SPA-fallback (root dist) и
+# 404-ились, пока сборка не копировала public→dist («фото появлялось только
+# после деплоя»). Идемпотентно добавляем блок в живой конфиг, если его нет.
+NGINX_SITE=""
+for cand in /etc/nginx/sites-available/ardesign /etc/nginx/sites-enabled/ardesign; do
+  [ -f "$cand" ] && NGINX_SITE="$cand" && break
+done
+if [ -n "$NGINX_SITE" ] && ! grep -q 'location \^~ /models/' "$NGINX_SITE"; then
+  log "Добавляю nginx location ^~ /models/ (превью+GLB из public/, без деплоя) в $NGINX_SITE..."
+  cp "$NGINX_SITE" "$NGINX_SITE.bak.$(date +%s)"
+  # Вставляем блок перед КАЖДЫМ 'location / {' (на :80 и :443 server-блоках
+  # после certbot). root указываем на $APP_DIR/public.
+  awk -v dir="$APP_DIR" '
+    /location \/ \{/ {
+      print "    location ^~ /models/ {"
+      print "        root " dir "/public;"
+      print "        try_files $uri =404;"
+      print "        expires 30d;"
+      print "        add_header Cache-Control \"public, immutable\";"
+      print "        add_header Access-Control-Allow-Origin \"*\";"
+      print "        gzip off;"
+      print "    }"
+    }
+    { print }
+  ' "$NGINX_SITE" > "$NGINX_SITE.tmp" && mv "$NGINX_SITE.tmp" "$NGINX_SITE"
+  if nginx -t >/dev/null 2>&1; then
+    systemctl reload nginx
+    log "✓ nginx: location ^~ /models/ добавлен, превью теперь грузятся без деплоя"
+  else
+    echo "⚠ nginx -t не прошёл после правки /models/ — откатываю"
+    LATEST_BAK=$(ls -t "$NGINX_SITE".bak.* 2>/dev/null | head -1)
+    [ -n "$LATEST_BAK" ] && cp "$LATEST_BAK" "$NGINX_SITE"
+  fi
+fi
+
 # Self-check: print the ACTUAL Content-Type nginx serves for a GLB. Scene Viewer
 # (AR) needs 'model/gltf-binary'; anything else (octet-stream) → white screen.
 SAMPLE_GLB=$(ls "$APP_DIR/public/models/"*.glb 2>/dev/null | head -1)
