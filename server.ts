@@ -1079,6 +1079,14 @@ async function startServer() {
   // is gated on БелГИЭ confirmation arriving on paper — only then unset.
   const CLOSED_BETA = process.env.CLOSED_BETA === "1";
   const BETA_INVITE_CODE = process.env.CLOSED_BETA_INVITE_CODE || "";
+  // Verification-метатеги для Coming Soon заглушки: в CLOSED_BETA краулеры
+  // Yandex/Google видят ИМЕННО эту страницу (а не SPA SHELL), поэтому тег
+  // подтверждения прав должен быть и здесь — иначе «права не подтверждены»
+  // до самого публичного запуска.
+  const betaVerifyMeta = [
+    process.env.VITE_YANDEX_VERIFY ? `<meta name="yandex-verification" content="${String(process.env.VITE_YANDEX_VERIFY).replace(/"/g, "")}">` : "",
+    process.env.VITE_GOOGLE_VERIFY ? `<meta name="google-site-verification" content="${String(process.env.VITE_GOOGLE_VERIFY).replace(/"/g, "")}">` : "",
+  ].filter(Boolean).join("");
   if (CLOSED_BETA) {
     app.use((req, res, next) => {
       // Pass through: API, static assets, OG SVGs, sitemap, robots, WS
@@ -1099,6 +1107,7 @@ async function startServer() {
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ARdesign — Скоро / Сначала примерь. Потом купи.</title>
 <meta property="og:title" content="ARdesign — Сначала примерь. Потом купи."><meta property="og:description" content="WebAR-каталог мебели и дверей. Запуск этим летом.">
+${betaVerifyMeta}
 <style>
 *,*::before,*::after{box-sizing:border-box}html,body{margin:0;padding:0;background:#0a0e1a;color:#e6e8ee;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,sans-serif;line-height:1.55;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:32px;-webkit-font-smoothing:antialiased}
 .box{max-width:520px;text-align:center}
