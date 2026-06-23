@@ -267,6 +267,10 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
 
     // Non-blocking: email + Telegram + push notification to the seller
     const productName = name.trim();
+    // WebSocket-броадкаст подписанным вкладкам (см. useLiveCatalog) — новый
+    // товар появляется в каталоге у всех открытых страниц без F5.
+    const broadcast = req.app.locals.broadcast as ((e: { type: string; [k: string]: unknown }) => void) | undefined;
+    broadcast?.({ type: "catalog_update", productId, category: cat });
     sendSellerNewProduct(req.user!.email, { name: productName, id: productId }).catch(() => {});
     notifyNewProduct({ productName, productId, sellerEmail: req.user!.email }).catch(() => {});
     const push: PushPayload = {
@@ -654,6 +658,12 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
 
     const productId = result.lastInsertRowid as number;
     catalogCache.clear();
+    // WebSocket-броадкаст: открытые вкладки CatalogPage подписаны на /ws и
+    // делают reloadProducts() на это событие → новый товар появляется мгновенно
+    // без F5 (раньше «появляется только после деплоя» = после accidental
+    // page reload). См. useLiveCatalog.ts.
+    const broadcast = req.app.locals.broadcast as ((e: { type: string; [k: string]: unknown }) => void) | undefined;
+    broadcast?.({ type: "catalog_update", productId, category });
     notifyNewProduct({ productName: name, productId, sellerEmail: req.user!.email }).catch(() => {});
     res.json({ ok: true, id: productId, model_url: modelUrl });
   });

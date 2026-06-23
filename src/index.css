@@ -8445,10 +8445,12 @@ h1, h2, h3, h4, h5 {
 }
 .cx-card-img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .cx-card-media .lazy-img {
-  /* contain — товар виден целиком, не обрезается по краям (фидбек: «большое
-     фото не помещается, кнопки уезжают»). Лёгкий padding оставляет зазор. */
+  /* contain — товар виден целиком, не обрезается по краям. Нижний padding
+     = 64px — clearance под name overlay (top:bottom 12px + строки) + cta
+     (Ø36px @ bottom:12px). Раньше 28px → нижний край фото уезжал под
+     оранжевый круг «→». */
   object-fit: contain;
-  padding: 8px 8px 28px;  /* нижний больше — место под name overlay */
+  padding: 12px 12px 64px;
   transition: transform .55s cubic-bezier(.2,.7,.2,1);
 }
 .cx-card:hover .cx-card-media .lazy-img { transform: scale(1.06); }
