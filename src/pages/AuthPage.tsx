@@ -24,10 +24,14 @@ export function AuthPage() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState<"user" | "seller">("user");
   const [consent, setConsent] = useState(false);
-  const [inviteCode, setInviteCode] = useState("");
+  // Инвайт авто-подставляется из ?invite=КОД (ссылка из Telegram-заявки).
+  // Если код есть → регистрация продавца (сервер определяет роль по коду),
+  // иначе → покупатель. Тумблера роли НЕТ: продавец ТОЛЬКО по инвайту.
+  const [inviteCode, setInviteCode] = useState(() => (searchParams.get("invite") || "").toUpperCase());
   const [inviteValid, setInviteValid] = useState<boolean | null>(null);
+  // Раскрыть блок инвайта если код пришёл в URL ИЛИ юзер сам кликнул «я продавец».
+  const [showInvite, setShowInvite] = useState(() => !!searchParams.get("invite"));
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -46,7 +50,9 @@ export function AuthPage() {
     setLoading(true);
     try {
       const user = isRegister
-        ? await register(email, password, role, inviteCode.trim() || undefined, refCode)
+        // role="user" всегда — сервер сам апгрейдит до seller если инвайт
+        // валиден (routes/auth.ts: role = inviteRow ? "seller" : "user").
+        ? await register(email, password, "user", inviteCode.trim() || undefined, refCode)
         : await login(email, password);
       setUser(user);
       await refreshQuota();
@@ -137,31 +143,23 @@ export function AuthPage() {
             />
           </div>
 
-          {isRegister && (
-            <div className="auth-v2-field">
-              <label className="auth-v2-label">{t("auth.role_label")}</label>
-              <div className="auth-v2-role">
-                <button
-                  type="button"
-                  className={`auth-v2-role-btn ${role === "user" ? "active" : ""}`}
-                  onClick={() => setRole("user")}
-                >
-                  {t("auth.role_buyer")}
-                </button>
-                <button
-                  type="button"
-                  className={`auth-v2-role-btn ${role === "seller" ? "active" : ""}`}
-                  onClick={() => setRole("seller")}
-                >
-                  {t("auth.role_seller")}
-                </button>
-              </div>
-            </div>
+          {/* Регистрация = ПОКУПАТЕЛЬ по умолчанию. Продавец — ТОЛЬКО по
+              инвайт-коду (приходит магазину после заявки через /business).
+              Тумблера роли больше нет: он вводил в заблуждение (сервер всё
+              равно определял роль по наличию валидного кода). */}
+          {isRegister && !showInvite && (
+            <button
+              type="button"
+              className="auth-v2-seller-toggle"
+              onClick={() => setShowInvite(true)}
+            >
+              Я продавец — у меня есть код приглашения
+            </button>
           )}
 
-          {isRegister && role === "seller" && (
+          {isRegister && showInvite && (
             <div className="auth-v2-field">
-              <label className="auth-v2-label">Пригласительный код <span className="auth-v2-optional">(необязательно)</span></label>
+              <label className="auth-v2-label">Код приглашения продавца</label>
               <div className="auth-v2-invite-wrap">
                 <input
                   type="text"
@@ -188,8 +186,9 @@ export function AuthPage() {
                   </button>
                 )}
               </div>
-              {inviteValid === true && <p className="auth-v2-invite-hint auth-v2-invite-hint--ok">✓ Код действителен — пробный период активируется при регистрации</p>}
+              {inviteValid === true && <p className="auth-v2-invite-hint auth-v2-invite-hint--ok">✓ Код действителен — кабинет продавца + пробный период</p>}
               {inviteValid === false && <p className="auth-v2-invite-hint auth-v2-invite-hint--err">Код недействителен или устарел</p>}
+              <p className="auth-v2-invite-hint">Нет кода? Оставьте заявку на <Link to="/business">странице для бизнеса</Link> — пришлём персональный код.</p>
             </div>
           )}
 
