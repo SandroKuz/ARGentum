@@ -361,22 +361,27 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
   });
 
   // GET /api/seller/my-products
+  // Админ видит ВСЕ товары всех продавцов (модерация/обзор), продавец —
+  // только свои. Для админа добавляем seller_email чтобы было видно чьё.
   router.get("/my-products", authenticate, requireSeller, (req: AuthRequest, res) => {
+    const isAdmin = req.user!.role === "admin";
     const sellerId = req.user!.id;
-    // LEFT JOIN + GROUP BY avoids the N+1 subquery that ran once per product.
     const rows = db.prepare(`
       SELECT p.id, p.name, p.price, p.category, p.thumbnail_url, p.model_url,
              p.is_active, p.created_at,
-             COUNT(av.id) as ar_views
+             COUNT(av.id) as ar_views,
+             u.email as seller_email
       FROM products p
       LEFT JOIN ar_views av ON av.model_id = p.id
-      WHERE p.seller_id = ?
+      LEFT JOIN users u ON u.id = p.seller_id
+      ${isAdmin ? "" : "WHERE p.seller_id = ?"}
       GROUP BY p.id
       ORDER BY p.created_at DESC
-    `).all(sellerId) as {
+    `).all(...(isAdmin ? [] : [sellerId])) as {
       id: number; name: string; price: number; category: string;
       thumbnail_url: string | null; model_url: string | null;
       is_active: number; created_at: string; ar_views: number;
+      seller_email: string | null;
     }[];
     res.json(rows);
   });

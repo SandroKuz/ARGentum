@@ -91,6 +91,11 @@ export async function normalizeGlb(input: Uint8Array | Buffer): Promise<Normaliz
   };
 
   // Быстрая проверка JSON-чанка: есть ли проблемные расширения?
+  // Дополнительно: большой файл (>8МБ) тоже обрабатываем — сжимаем текстуры,
+  // иначе Scene Viewer/model-viewer не вытягивают 29МБ → «ошибка загрузки
+  // объекта» (фидбек: кресло 29МБ). Авто-уменьшение размера, как просили.
+  const LARGE_BYTES = 8 * 1024 * 1024;
+  const isLarge = buf.length > LARGE_BYTES;
   let hasBreaker = false;
   try {
     const jsonChunkLen = new DataView(buf.buffer, buf.byteOffset).getUint32(12, true);
@@ -99,7 +104,7 @@ export async function normalizeGlb(input: Uint8Array | Buffer): Promise<Normaliz
     };
     const exts = new Set([...(json.extensionsUsed ?? []), ...(json.extensionsRequired ?? [])]);
     hasBreaker = AR_BREAKERS.some(e => exts.has(e));
-    if (!hasBreaker) return result; // чистый GLB — пропускаем
+    if (!hasBreaker && !isLarge) return result; // чистый и лёгкий GLB — пропускаем
   } catch { /* битый header — пусть NodeIO решает */ }
 
   try {
@@ -112,12 +117,19 @@ export async function normalizeGlb(input: Uint8Array | Buffer): Promise<Normaliz
     // одной тени» в AR).
     const geomBefore = countGeometry(root);
 
-    // 1) Текстуры webp/ktx2 → PNG. textureCompress перекодирует ВСЕ текстуры
-    //    в png через sharp; webp-расширение после этого исчезает.
+    // 1) Текстуры: webp/ktx2 → PNG И/ИЛИ ресайз до 2048 для тяжёлых моделей.
+    //    textureCompress с resize режет 4К-текстуры (главная причина 20-30МБ)
+    //    до 2048 → размер падает в 3-8 раз. JPEG для не-alpha экономит ещё.
+    //    Всё это Scene-Viewer-совместимо (png/jpeg, не webp/ktx2).
     const usedBefore = root.listExtensionsUsed().map(e => e.extensionName);
-    if (usedBefore.includes("EXT_texture_webp") || usedBefore.includes("KHR_texture_basisu")) {
-      await doc.transform(textureCompress({ encoder: sharp, targetFormat: "png" }));
-      result.fixed.push("webp→png");
+    const hasWebp = usedBefore.includes("EXT_texture_webp") || usedBefore.includes("KHR_texture_basisu");
+    if (hasWebp || isLarge) {
+      await doc.transform(textureCompress({
+        encoder: sharp,
+        targetFormat: "png",            // Scene Viewer ест png; webp/ktx2 уходят
+        resize: [2048, 2048],           // даунскейл (НЕ апскейлит мелкие)
+      }));
+      result.fixed.push(hasWebp ? "webp→png+resize2k" : "resize2k");
     }
 
     // 2) Снять mesh-quantization (распаковать атрибуты в float32).

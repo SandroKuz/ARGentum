@@ -134,6 +134,12 @@ export function authRouter({ db, stmts, rotateSession, createAuthToken, authenti
         port: Number(process.env.SMTP_PORT) || 587,
         secure: Number(process.env.SMTP_PORT) === 465,
         auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+        // Короткие таймауты: если VPS блокирует исходящий 587 (частая защита
+        // от спама у хостеров), без них запрос висит до nginx 504. С ними —
+        // быстрый ETIMEDOUT с понятной подсказкой.
+        connectionTimeout: 8000,
+        greetingTimeout: 8000,
+        socketTimeout: 8000,
       });
       await transport.verify();
       const info = await transport.sendMail({
@@ -143,10 +149,13 @@ export function authRouter({ db, stmts, rotateSession, createAuthToken, authenti
       });
       res.json({ ok: true, config, messageId: info.messageId, accepted: info.accepted });
     } catch (e) {
-      res.json({ ok: false, config, error: (e as Error).message,
-        hint: /invalid login|authentication|535|534/i.test((e as Error).message)
-          ? "Gmail/Yandex требуют APP PASSWORD (специальный пароль для приложений), не обычный пароль аккаунта. Включите 2FA и сгенерируйте App Password."
-          : "Проверьте SMTP_HOST/PORT и сетевой доступ с сервера к smtp-серверу.",
+      const msg = (e as Error).message;
+      res.json({ ok: false, config, error: msg,
+        hint: /invalid login|authentication|535|534/i.test(msg)
+          ? "Gmail/Yandex требуют APP PASSWORD, не обычный пароль. Включите 2FA → сгенерируйте App Password."
+          : /timeout|etimedout|econnrefused|enotfound/i.test(msg)
+          ? "СОЕДИНЕНИЕ НЕ УСТАНОВЛЕНО. Скорее всего хостинг (cloudvps.by) блокирует исходящий порт 587/465 — частая защита от спама. Решения: (1) попросить хостинг открыть SMTP-порты, ИЛИ (2) перейти на HTTP email-API (Brevo/Resend) — порт 443 не блокируется. Пока работает аварийный MAGIC_CODE в журнале."
+          : "Проверьте SMTP_HOST/PORT/USER/PASS.",
       });
     }
   });
