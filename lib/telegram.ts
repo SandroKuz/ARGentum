@@ -285,6 +285,9 @@ export async function notifyNewLead(opts: {
   company_name?: string;
   unp?: string;
   duplicate?: boolean;
+  /** Персональный invite-URL — попадает отдельной строкой в сообщение,
+   *  founder одним копированием шлёт магазину. */
+  inviteUrl?: string;
 }): Promise<void> {
   if (!CHAT_ID) return;
 
@@ -308,6 +311,13 @@ export async function notifyNewLead(opts: {
   }
 
   lines.push(`⏰ ${new Date().toLocaleString("ru-RU", { timeZone: "Europe/Minsk" })}`);
+
+  // Персональный invite-URL — отдельная строка, кликабельная в Telegram.
+  // Founder одним копированием шлёт магазину «вот ваша персональная ссылка
+  // на закрытую бету».
+  if (opts.inviteUrl) {
+    lines.push(``, `🔑 <b>Персональный инвайт:</b>`, `<code>${escHtml(opts.inviteUrl)}</code>`);
+  }
 
   // Inline-кнопки для B2B-заявок (WhatsApp Business / CRM-паттерн): founder
   // обрабатывает заявку прямо в Telegram, не переключаясь в почту/CRM.

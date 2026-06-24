@@ -23,7 +23,7 @@ import multer from "multer";
 // мебельных GLB (текстуры baseColor/normal/roughness × 2K = ~15-25 MB).
 const glbUpload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 32 * 1024 * 1024 }, // 32 MB
+  limits: { fileSize: 64 * 1024 * 1024 }, // 64 MB — реальные GLB интерьерных моделей доходят до 50МБ
   fileFilter: (_req, file, cb) => {
     if (file.fieldname === "thumbnail") {
       const okThumb = /\.(jpe?g|png|webp)$/i.test(file.originalname);

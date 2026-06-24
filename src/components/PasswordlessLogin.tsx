@@ -63,7 +63,9 @@ export function PasswordlessLogin({ onSuccess, ref }: Props) {
   const codeRef = useRef<HTMLInputElement>(null);
 
   // Telegram widget — mount once on first switch to its tab (or on mount when
-  // it's the default tab).
+  // it's the default tab). С 5-сек таймаутом: если iframe не появился в слоте
+  // за это время — показываем фикс-инструкцию (обычно причина — не задан
+  // domain в @BotFather → /setdomain → ardesign.by).
   useEffect(() => {
     if (channel !== "telegram" || !TG_BOT_USERNAME) return;
     window.onTelegramAuth = async (user) => {
@@ -85,14 +87,23 @@ export function PasswordlessLogin({ onSuccess, ref }: Props) {
       s.setAttribute("data-radius", "100");
       s.setAttribute("data-onauth", "onTelegramAuth(user)");
       s.setAttribute("data-request-access", "write");
-      // onerror ловит только СЕТЕВОЙ сбой загрузки скрипта. «Bot domain invalid»
-      // рендерится Telegram'ом внутри cross-origin iframe — прочитать/детектить
-      // его из родителя нельзя (same-origin policy). Поэтому единственная
-      // надёжная защита — email-first дефолт (выше): виджет монтируется лишь
-      // по явному клику на таб. Полное устранение ошибки = настройка domain
-      // в @BotFather (см. docs/TELEGRAM-SETUP.md).
       s.onerror = () => { setTgUnavailable(true); setChannel("email"); };
       slot.appendChild(s);
+
+      // Таймаут: если за 5с в слоте не появился iframe виджета — Telegram
+      // вернул «Bot domain invalid» внутри cross-origin iframe (мы это не
+      // видим), либо скрипт не дошёл. Показываем фикс-инструкцию вместо
+      // молчания (раньше: «кнопка есть, при нажатии ничего не появляется»).
+      const timer = window.setTimeout(() => {
+        const iframe = slot.querySelector("iframe");
+        if (!iframe) {
+          setError(
+            "Виджет Telegram не загрузился. Скорее всего у бота не задан domain. " +
+            "В @BotFather: /setdomain → выберите бота → ardesign.by. После этого обновите страницу.",
+          );
+        }
+      }, 5000);
+      return () => { window.clearTimeout(timer); delete window.onTelegramAuth; };
     }
     return () => { delete window.onTelegramAuth; };
   }, [channel, onSuccess, ref]);
