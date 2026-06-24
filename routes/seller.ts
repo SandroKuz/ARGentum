@@ -585,23 +585,27 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
     // пользовательские модели удалялись → /model/14,15 «не найдено»).
     const modelsDir = path.join(process.cwd(), "public", "models", "uploads");
     if (!existsSync(modelsDir)) await mkdir(modelsDir, { recursive: true });
-    // Pipeline для GLB — ПО УМОЛЧАНИЮ ВЫКЛЮЧЕН (опыт показал что normalize
-    // и watermark ломают модели, которые Scene Viewer открывал до обработки).
-    // Включается явно через env:
-    //   ENABLE_GLB_NORMALIZE=1 — нормализация webp/quantization (рискованно)
-    //   ENABLE_GLB_WATERMARK=1 — водяной знак ARdesign (рискованно)
-    // Когда найдём корневую причину ломания — вернём по умолчанию.
+    // Pipeline для GLB:
+    //   normalize — ВКЛ по умолчанию. Доказано безопасен (гард геометрии
+    //     внутри: при потере вершин откатывает на оригинал) + чинит webp/
+    //     quantization — РЕАЛЬНУЮ причину белого экрана в Scene Viewer.
+    //     Выключить: DISABLE_GLB_NORMALIZE=1.
+    //   watermark — ВЫКЛ по умолчанию. На сложных реальных моделях давал
+    //     «модель из тени» — источник риска, а бренд-знак не критичен.
+    //     Включить (на свой риск): ENABLE_GLB_WATERMARK=1.
     const t0 = Date.now();
     let finalBuffer: Uint8Array | Buffer = file.buffer;
     let normalizedNote = "";
     if (isGlb) {
       let after: Uint8Array | Buffer = file.buffer;
-      if (process.env.ENABLE_GLB_NORMALIZE === "1") {
+      if (process.env.DISABLE_GLB_NORMALIZE === "1") {
+        normalizedNote = " normalize=OFF";
+      } else {
         const norm = await normalizeGlb(file.buffer);
         after = norm.buffer;
-        if (norm.changed) normalizedNote = ` normalized=[${norm.fixed.join(",")}] ${norm.originalSize}→${norm.finalSize}b`;
-      } else {
-        normalizedNote = " normalize=OFF";
+        normalizedNote = norm.changed
+          ? ` normalized=[${norm.fixed.join(",")}] ${norm.originalSize}→${norm.finalSize}b`
+          : " normalize=noop";
       }
       if (process.env.ENABLE_GLB_WATERMARK === "1") {
         finalBuffer = await watermarkGlb(after);

@@ -8852,12 +8852,18 @@ img.cx-compare-thumb { background: #eef0f4; }
    ═══════════════════════════════════════════════════════════════════════ */
 .hx-hero-copy .hx-title {
   font-family: var(--font-heading, "Outfit", sans-serif);
-  font-size: clamp(48px, 9.5vw, 136px);
+  /* Нижний предел 38px (был 48) + 8vw — «Сначала примерь.» помещается в
+     одну строку на 360px-телефоне без переноса. */
+  font-size: clamp(38px, 8vw, 136px);
   font-weight: 700;
   line-height: .94;
   letter-spacing: -.045em;
   margin: 0 0 24px;
   color: #fff;
+}
+.hx-hero-copy .hx-title .hx-title-line {
+  display: block;
+  white-space: nowrap;
   /* Subtle gradient on title — Linear-style polish without "decorative" feel. */
   background: linear-gradient(180deg, #fff 0%, rgba(255,255,255,.82) 100%);
   -webkit-background-clip: text;
@@ -8932,9 +8938,9 @@ img.cx-compare-thumb { background: #eef0f4; }
 .cc-hero {
   position: relative;
   width: 100%;
-  /* Раньше всегда >=540px высота → не помещалось на iPhone (фидбек:
-     «не влезает на одну страницу»). Теперь подстраивается под viewport. */
-  height: clamp(440px, 70vh, 720px);
+  /* Крупнее фото = сильнее визуальный захват (фидбек: «карусель больше,
+     картинка больше, чтоб бросалась в глаза»). Подняли нижний предел и vh. */
+  height: clamp(520px, 82vh, 820px);
   overflow: hidden;
   isolation: isolate;
   font-family: var(--font-body);
@@ -13588,8 +13594,8 @@ input, textarea, select { font-size: 16px; }
 
 /* На мобиле карусель чуть выше + крупнее заголовок категории. */
 @media (max-width: 559px) {
-  .cc-hero { height: clamp(500px, 78vh, 720px); }
-  .cc-title { font-size: clamp(26px, 6.4vw, 30px) !important; }
+  .cc-hero { height: clamp(560px, 86vh, 820px); }
+  .cc-title { font-size: clamp(28px, 7vw, 34px) !important; }
 }
 
 /* Settings: на мобиле счётчик примерок не должен выезжать за экран. */

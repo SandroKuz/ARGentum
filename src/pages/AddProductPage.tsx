@@ -469,10 +469,20 @@ export function AddProductPage() {
                 </Link>
               )}
               <button className="add-done-btn-secondary" onClick={() => {
+                // Полный сброс ВСЕХ полей — иначе при добавлении следующего
+                // товара оставались glb/фото/имя/размеры от предыдущего
+                // (фидбек). Чистим всё на «Добавить ещё».
                 setStep("upload");
                 setPreview(null);
                 setImageDataUrl(null);
                 setProductName("");
+                setMfrName("");
+                setGlbFile(null);
+                setThumbFile(null);
+                setWidthMm(900);
+                setHeightMm(2050);
+                setDepthMm(40);
+                setCategory("interior");
                 setPipelineStep(-1);
                 setNewProductId(null);
                 setError(null);

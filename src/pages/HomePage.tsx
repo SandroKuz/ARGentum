@@ -2,7 +2,6 @@ import React, { useEffect, useState, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import type { ModelViewerElement } from "@google/model-viewer";
 import { CategoryCarousel } from "../components/CategoryCarousel";
-import { DailyVibe } from "../components/DailyVibe";
 import { artForCategory } from "../lib/category-art";
 import { useSession } from "../hooks/useSession";
 import { useLocale } from "../hooks/useLocale";
@@ -482,7 +481,11 @@ export function HomePage() {
                 Apple-style. No tech jargon, no eyebrows, no social proof
                 with stock avatars. Type IS the UI. */}
             <h1 className="hx-title">
-              Сначала примерь.<br /><em>Потом купи.</em>
+              {/* Каждая строка — отдельный nowrap-span: «Сначала примерь.»
+                  всегда в одну строку, «Потом купи.» — во вторую, без
+                  переноса даже на узких экранах (фидбек). */}
+              <span className="hx-title-line">Сначала&nbsp;примерь.</span>
+              <span className="hx-title-line"><em>Потом&nbsp;купи.</em></span>
             </h1>
             <p className="hx-subtitle">
               Не угадывайте. Посмотрите, как двери, мебель и свет встанут именно
@@ -546,7 +549,9 @@ export function HomePage() {
       {/* Daily vibe — ротация стиля дня (Notion pattern). Возвращающиеся юзеры
           видят новое каждый день → +return rate. Без backend'а, выбор по
           new Date() seed. */}
-      <DailyVibe />
+      {/* DailyVibe («Сегодня примеряем») убран по фидбеку — закрывал слабую
+          боль (engagement-крючок), но добавлял шум на и без того длинной
+          главной. Приоритет — чистый путь к каталогу. */}
 
       {/* CONFIDENCE BAND — позиционирование «страховка от ошибки», не «AR».
           Продаём результат (уверенность), а не технологию. Без выдуманных
@@ -583,7 +588,6 @@ export function HomePage() {
 
       {/* ═══════════════ CATEGORIES ═══════════════ */}
       <section className="hx-cats hx-cats--carousel" id="catalog">
-        <p className="hx-carousel-top">Выбирай модель</p>
         <CategoryCarousel />
       </section>
 

@@ -53,6 +53,49 @@
    MIME, размер, problematic_extensions), `/api/admin/diag/seo`,
    `/api/admin/diag/errors`. Агент error-reporter шлёт 5xx в Telegram.
 
+## AR pipeline saga #2 — webp/quantization + watermark (June 24, 2026)
+
+ДЕДУКЦИЯ (зафиксировано чтобы не ходить по кругу):
+
+ФАКТЫ:
+- Двери (PNG-текстуры, 20-500KB) → работают в AR Scene Viewer.
+- Кресло/диван — `EXT_texture_webp` + `KHR_mesh_quantization` +
+  `KHR_materials_sheen`/`variants`. Scene Viewer НЕ рендерит webp-текстуры
+  → белый экран НЕЗАВИСИМО от нашей обработки (это причина №1).
+- Симптом «только тень+логотип, геометрии нет» = watermark-плэйн остался,
+  основная геометрия пропала. Симптом «висит в воздухе» = bbox изменился.
+- `.glb.bak` файлы ОКАЗАЛИСЬ БИТЫМИ (boksdor.bak=2856b — мусор). Циклы
+  watermark→restore→watermark перезаписали .bak испорченными версиями.
+  restore-glb-bak.ts вернул мусор как живой .glb → сделал хуже.
+
+ТЕСТЫ (синтетические, lib/normalize-glb + watermark-glb):
+- normalize на webp+quantization модели → геометрия ЦЕЛА, webp→png ✓
+- watermark на quantized модели → геометрия ЦЕЛА ✓
+- Т.е. по отдельности оба безопасны на синтетике. Реальное ломание —
+  от специфики (sheen/variants/scale), невоспроизводимо без файла.
+
+РЕШЕНИЕ (June 24):
+- normalize ВКЛ по умолчанию (DISABLE_GLB_NORMALIZE=1 чтобы выкл).
+  Чинит webp → AR работает. + ГАРД ГЕОМЕТРИИ внутри: считает вершины/
+  примитивы до и после; при потере → откат на оригинал. Защита от
+  неизвестных edge-cases.
+- watermark ВЫКЛ по умолчанию (ENABLE_GLB_WATERMARK=1 чтобы вкл). Источник
+  «модели из тени», бренд-знак не критичен.
+- Авто batch-обработка на деплое УБРАНА (restore + watermark-existing).
+  Обработка ТОЛЬКО при загрузке товара. Чистый путь для старых сломанных —
+  ПЕРЕЗАЛИТЬ через UI (создаёт свежий файл, обходит .bak-мусор).
+- Очистка диска: rm public/models/uploads/*.glb.bak *.glb.broken (мусор).
+
+СЛЕДУЮЩИЙ ШАГ ЕСЛИ ПЕРЕЗАЛИВ webp-МОДЕЛИ НЕ ОТКРОЕТСЯ В AR:
+- запросить сам .glb файл у пользователя, прогнать через normalize локально,
+  открыть результат в modelviewer.dev, найти что именно Scene Viewer не ест.
+- кандидаты: KHR_materials_sheen (Scene Viewer поддерживает?),
+  KHR_materials_variants (мог сбить default material).
+
+ВАЖНО ПРО PR-ПОТОК: коммиты, запушенные ПОСЛЕ мержа PR, НЕ попадают в main.
+Создавать НОВЫЙ PR для них. Пользователь мержит — проверять что HEAD main
+содержит нужный коммит (git log origin/main | grep <sha>).
+
 ## Last update: AR saga closed — June 3, 2026
 
 ## Current state of the project

@@ -107,6 +107,11 @@ export async function normalizeGlb(input: Uint8Array | Buffer): Promise<Normaliz
     const doc = await io.readBinary(buf);
     const root = doc.getRoot();
 
+    // Считаем геометрию ДО обработки — для гарда (если transform потеряет
+    // вершины/примитивы, откатимся на оригинал, чтобы не отдать «модель из
+    // одной тени» в AR).
+    const geomBefore = countGeometry(root);
+
     // 1) Текстуры webp/ktx2 → PNG. textureCompress перекодирует ВСЕ текстуры
     //    в png через sharp; webp-расширение после этого исчезает.
     const usedBefore = root.listExtensionsUsed().map(e => e.extensionName);
@@ -133,14 +138,36 @@ export async function normalizeGlb(input: Uint8Array | Buffer): Promise<Normaliz
 
     if (result.fixed.length === 0) return result; // нечего было править
 
+    // ГАРД ГЕОМЕТРИИ: если после обработки вершин/примитивов стало меньше —
+    // что-то пошло не так, отдаём ОРИГИНАЛ (лучше webp-модель, которая хотя
+    // бы корректна, чем «модель из тени»). Покрывает неизвестные edge-cases
+    // на сложных моделях (sheen/variants/...).
+    const geomAfter = countGeometry(root);
+    if (geomAfter.vertices < geomBefore.vertices || geomAfter.primitives < geomBefore.primitives) {
+      console.error(`[normalize-glb] ГАРД: геометрия потеряна (${geomBefore.vertices}→${geomAfter.vertices} верш, ${geomBefore.primitives}→${geomAfter.primitives} прим) — откат на оригинал`);
+      return { ...result, buffer: buf, changed: false, fixed: [], finalSize: buf.length };
+    }
+
     const out = await io.writeBinary(doc);
     result.buffer = out;
     result.changed = true;
     result.finalSize = out.length;
-    console.log(`[normalize-glb] fixed [${result.fixed.join(", ")}] (${result.originalSize}b → ${result.finalSize}b)`);
+    console.log(`[normalize-glb] fixed [${result.fixed.join(", ")}] (${result.originalSize}b → ${result.finalSize}b, верш ${geomBefore.vertices}→${geomAfter.vertices})`);
     return result;
   } catch (e) {
     console.error(`[normalize-glb] failed, returning original: ${(e as Error).message}`);
     return result;
   }
+}
+
+/** Суммарное число вершин и примитивов во всех мешах — для гарда геометрии. */
+function countGeometry(root: import("@gltf-transform/core").Root): { vertices: number; primitives: number } {
+  let vertices = 0, primitives = 0;
+  for (const mesh of root.listMeshes()) {
+    for (const prim of mesh.listPrimitives()) {
+      primitives++;
+      vertices += prim.getAttribute("POSITION")?.getCount() ?? 0;
+    }
+  }
+  return { vertices, primitives };
 }
