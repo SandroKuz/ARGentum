@@ -1102,6 +1102,16 @@ async function startServer() {
         return res.redirect(302, req.path);
       }
       if (req.cookies?.beta_invite === "1") return next();
+      // Bypass для залогиненных: если sid-cookie ведёт к сессии с user_id —
+      // это владелец/продавец/админ, пускаем в полный сайт. Гейт — только для
+      // анонимной публики. Так владелец не запирается в собственной бете.
+      try {
+        const sid = req.cookies?.[SESSION_COOKIE];
+        if (sid) {
+          const sess = stmts.getSession.get(sid) as { user_id?: number } | undefined;
+          if (sess?.user_id) return next();
+        }
+      } catch { /* gate fail-closed: показываем Coming Soon */ }
       // Render Coming Soon page
       res.setHeader("Cache-Control", "no-store").type("html").send(`<!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -1109,22 +1119,25 @@ async function startServer() {
 <meta property="og:title" content="ARdesign — Сначала примерь. Потом купи."><meta property="og:description" content="WebAR-каталог мебели и дверей. Запуск этим летом.">
 ${betaVerifyMeta}
 <style>
-*,*::before,*::after{box-sizing:border-box}html,body{margin:0;padding:0;background:#0a0e1a;color:#e6e8ee;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,sans-serif;line-height:1.55;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:32px;-webkit-font-smoothing:antialiased}
-.box{max-width:520px;text-align:center}
-.logo{font-size:13px;letter-spacing:.22em;color:#f97316;font-weight:600;margin-bottom:24px;text-transform:uppercase}
-h1{font-size:42px;letter-spacing:-.025em;line-height:1.1;margin:0 0 18px;color:#fff;font-weight:700}
-.sub{color:#8b94a9;font-size:17px;margin:0 0 36px}
-.form{display:flex;gap:8px;margin:0 auto 16px;max-width:380px}
-.form input{flex:1;background:#15192b;border:1px solid #1e2638;color:#fff;padding:14px 16px;border-radius:8px;font-size:15px;outline:none;font-family:inherit}
+*,*::before,*::after{box-sizing:border-box}html,body{margin:0;padding:0;background:radial-gradient(120% 80% at 50% 0%,#11182e 0%,#0a0e1a 60%);color:#e6e8ee;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,sans-serif;line-height:1.5;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:32px;-webkit-font-smoothing:antialiased}
+.box{max-width:600px;text-align:center}
+.brand{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:40px}
+.brand img{width:56px;height:56px;display:block}
+.brand .name{font-size:30px;font-weight:800;letter-spacing:-.02em;color:#fff}
+.brand .name b{color:#f97316;font-weight:800}
+h1{font-size:clamp(38px,7vw,64px);letter-spacing:-.03em;line-height:1.05;margin:0 0 22px;color:#fff;font-weight:800}
+.sub{color:#9aa3b8;font-size:clamp(16px,2.6vw,20px);margin:0 0 40px;max-width:460px;margin-left:auto;margin-right:auto}
+.form{display:flex;gap:10px;margin:0 auto 16px;max-width:440px}
+.form input{flex:1;background:#15192b;border:1px solid #232c42;color:#fff;padding:17px 18px;border-radius:12px;font-size:16px;outline:none;font-family:inherit}
 .form input:focus{border-color:#f97316}
-.form button{background:#f97316;color:#fff;border:0;padding:14px 22px;border-radius:8px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap}
+.form button{background:#f97316;color:#fff;border:0;padding:17px 28px;border-radius:12px;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;transition:background .15s}
 .form button:hover{background:#ea580c}
-.note{font-size:13px;color:#6b7384;margin-top:24px}
-.ok{color:#10b981;font-size:15px;margin-top:14px}
-.err{color:#ef4444;font-size:14px;margin-top:8px}
-footer{position:fixed;bottom:18px;left:0;right:0;text-align:center;color:#4b5363;font-size:11px}
+.note{font-size:14px;color:#6b7384;margin-top:28px}
+.ok{color:#10b981;font-size:16px;margin-top:14px}
+.err{color:#ef4444;font-size:15px;margin-top:8px}
+footer{position:fixed;bottom:18px;left:0;right:0;text-align:center;color:#4b5363;font-size:12px}
 </style></head><body><div class="box">
-<div class="logo">ARdesign</div>
+<div class="brand"><img src="/logo.svg" alt="ARdesign" width="56" height="56"><span class="name">AR<b>design</b></span></div>
 <h1>Сначала примерь.<br>Потом купи.</h1>
 <p class="sub">WebAR-каталог мебели и дверей для Беларуси.<br>Запуск этим летом. Оставь email — пригласим первыми.</p>
 <form class="form" id="f"><input type="email" name="email" placeholder="ваш@email.by" required autocomplete="email"><button type="submit">Жду</button></form>
