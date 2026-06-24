@@ -45,6 +45,14 @@ export function ImportPage() {
 
   const handleExtract = async () => {
     if (!urlInput.startsWith("http")) return;
+    // Защита от частой ошибки: пользователь вставляет URL нашего сайта
+    // (включая diag-эндпойнт /api/admin/diag/import) вместо URL товара
+    // на сайте магазина. Парсер тогда читает наш HTML/JSON и ничего не
+    // находит → fallback в AI → AI fail → непонятная ошибка.
+    if (/(^|\/\/)(www\.)?ardesign\.by/i.test(urlInput)) {
+      toast.error("Введите URL товара с сайта МАГАЗИНА (например steelline.by/...), а не наш сайт");
+      return;
+    }
     setExtracting(true); setExtracted(null);
     try {
       const data = await apiFetch<UrlExtracted>("/api/import/url", {
@@ -187,7 +195,9 @@ export function ImportPage() {
                     {extracting ? "Анализирую…" : "Извлечь данные"}
                   </button>
                 </div>
-                <span className="imp-field-hint">Любой сайт-каталог — мы разберём страницу за&nbsp;несколько секунд.</span>
+                <span className="imp-field-hint">
+                  Дайте ссылку на <b>страницу одного товара</b> (например <code>steelline.by/vhodnye-dveri/dver-atlantic-h-b-1-</code>), а не на нашу страницу импорта. Любой магазин — разберём за&nbsp;несколько секунд.
+                </span>
               </label>
 
               {extracted && (
