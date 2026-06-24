@@ -8435,7 +8435,8 @@ h1, h2, h3, h4, h5 {
   .cx-card:hover { transform: translateY(-2px); }
 }
 .cx-card.is-comparing { border-color: var(--hx-blue); box-shadow: 0 0 0 1px var(--hx-blue); }
-.cx-card-media { display: block; position: relative; aspect-ratio: 4 / 5; background: linear-gradient(160deg, #161b2b, #0b0e18); overflow: hidden; }
+.cx-card { min-width: 0; max-width: 100%; }
+.cx-card-media { display: block; position: relative; aspect-ratio: 4 / 5; background: linear-gradient(160deg, #161b2b, #0b0e18); overflow: hidden; width: 100%; max-width: 100%; }
 /* На мобиле — широкая immersive-карточка (3/2), большое имя/CTA. На ≥560px
    возвращаем портрет 4/5 (сеточный режим). */
 @media (max-width: 559px) {
@@ -8503,12 +8504,15 @@ h1, h2, h3, h4, h5 {
   opacity: .18;
   pointer-events: none;
 }
-.lazy-img-wrap { position: relative; }
+.lazy-img-wrap { position: relative; max-width: 100%; overflow: hidden; }
 /* Базовый sizing для самой <img>: без него object-fit: contain не работает
    (нечего fit-ить), и натуральный размер фото обрезается родительским
-   overflow:hidden — карточки каталога/мои товары показывали только кусок. */
-.lazy-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
-.lazy-img-blur { position: absolute; inset: 0; }
+   overflow:hidden — карточки каталога/мои товары показывали только кусок.
+   max-width/max-height — safety net: гарантирует что img ни при каких
+   обстоятельствах не вылезет за пределы wrap'а (фидбек: «фото залазят
+   за экран в каталоге»). */
+.lazy-img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: 100%; max-height: 100%; object-fit: cover; display: block; }
+.lazy-img-blur { position: absolute; inset: 0; max-width: 100%; max-height: 100%; }
 .cx-thumb-fallback { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,.16); background: radial-gradient(120% 90% at 50% 20%, rgba(59,130,246,.12), transparent 60%); }
 .cx-badge { position: absolute; top: 10px; left: 10px; padding: 4px 10px; border-radius: 100px; font-size: 11px; font-weight: 800; letter-spacing: .3px; backdrop-filter: blur(8px); }
 .cx-badge--hit { background: rgba(249,115,22,.92); color: #1a1206; }
@@ -12282,14 +12286,17 @@ img.cx-compare-thumb { background: #eef0f4; }
 /* ── Thumbnail — substantial media area. Aspect-ratio 4/5 (портрет) даёт
    ровные карточки в сетке и фото товара видно ЦЕЛИКОМ (object-fit: contain),
    без обрезки по краям как было раньше с cover. */
+.my-products-page--luxe .my-product-card { min-width: 0; max-width: 100%; }
 .my-products-page--luxe .my-product-thumb-wrap {
   width: 100%;
+  max-width: 100%;
   aspect-ratio: 4 / 5;
   height: auto;
   border-radius: 0;
   cursor: pointer;
   background: linear-gradient(160deg, rgba(255,255,255,.04) 0%, rgba(0,0,0,.18) 100%);
   flex-shrink: 0;
+  overflow: hidden;
 }
 .my-products-page--luxe .my-product-thumb {
   width: 100%;
