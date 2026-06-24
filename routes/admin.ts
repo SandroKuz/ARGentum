@@ -213,6 +213,31 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
     res.json({ count: peekErrors().length, errors: peekErrors() });
   });
 
+  // GET /api/admin/diag/telegram-login — почему «кнопка есть, не работает».
+  // Проверяет: задан ли VITE_TG_BOT_USERNAME, существует ли бот через getMe,
+  // и через getWebhookInfo показывает текущий webhook url. По этим данным
+  // видно: правильно ли указан domain в @BotFather (косвенно — webhook
+  // должен быть на ardesign.by), валиден ли токен, доступен ли бот.
+  router.get("/diag/telegram-login", requireAdmin, async (_req, res) => {
+    const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN ?? "";
+    const VITE_BOT = process.env.VITE_TG_BOT_USERNAME ?? "";
+    const APP_URL = process.env.APP_URL ?? "";
+    if (!BOT_TOKEN) return res.json({ ok: false, error: "TELEGRAM_BOT_TOKEN не задан в .env.production" });
+    if (!VITE_BOT) return res.json({ ok: false, error: "VITE_TG_BOT_USERNAME не задан в .env.production — фронт не покажет таб 'Telegram'" });
+    try {
+      const me = await (await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/getMe`, { signal: AbortSignal.timeout(5000) })).json();
+      const wh = await (await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/getWebhookInfo`, { signal: AbortSignal.timeout(5000) })).json();
+      res.json({
+        env: { VITE_TG_BOT_USERNAME: VITE_BOT, APP_URL, has_token: true },
+        getMe: me,
+        webhookInfo: wh,
+        hint: "Если getMe.result.username не совпадает с VITE_TG_BOT_USERNAME — фронт грузит виджет для другого бота. " +
+          "Если webhookInfo.result.url не содержит APP_URL — обновите webhook (рестарт сервиса). " +
+          "Если кнопка «Telegram» рендерится но при клике пусто — domain в @BotFather: /setdomain → " + VITE_BOT + " → " + (APP_URL.replace(/^https?:\/\//, "") || "ardesign.by"),
+      });
+    } catch (e) { res.json({ ok: false, error: (e as Error).message }); }
+  });
+
   // GET /api/admin/diag/import?url=... — рентген импорта. Показывает РОВНО что
   // и как достаётся со страницы: запустился ли Playwright (и ошибка если нет),
   // длина HTML raw-fetch vs rendered, найденные JSON-LD типы, OG-теги, сколько

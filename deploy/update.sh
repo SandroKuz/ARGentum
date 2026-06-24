@@ -143,6 +143,23 @@ if [ -n "$NGINX_SITE" ] && ! grep -q 'location \^~ /models/' "$NGINX_SITE"; then
   fi
 fi
 
+# КРИТИЧНО: client_max_body_size 64m для GLB-загрузок до 50МБ. Старый конфиг
+# был 20m → 413 Request Entity Too Large на моделях 29МБ (фидбек). Идемпотентно
+# bumpaeem все client_max_body_size до 64m через sed.
+if [ -n "$NGINX_SITE" ] && grep -qE "client_max_body_size +(10|20|32|40)m" "$NGINX_SITE"; then
+  log "Bump client_max_body_size до 64m в nginx (для загрузки больших GLB)..."
+  cp "$NGINX_SITE" "$NGINX_SITE.bak.bodysize.$(date +%s)"
+  sed -i -E 's/client_max_body_size +(10|20|32|40)m;/client_max_body_size 64m;/g' "$NGINX_SITE"
+  if nginx -t >/dev/null 2>&1; then
+    systemctl reload nginx
+    log "✓ nginx: client_max_body_size = 64m"
+  else
+    LATEST_BAK=$(ls -t "$NGINX_SITE".bak.bodysize.* 2>/dev/null | head -1)
+    [ -n "$LATEST_BAK" ] && cp "$LATEST_BAK" "$NGINX_SITE"
+    echo "⚠ nginx -t не прошёл после bump body size — откатил"
+  fi
+fi
+
 # КРИТИЧНО: HTML-маршруты должны идти в Node, а не отдаваться статическим
 # dist/index.html. Иначе серверная SEO-инъекция (verification-метатеги,
 # per-product мета/JSON-LD, CLOSED_BETA заглушка) обходится nginx'ом —

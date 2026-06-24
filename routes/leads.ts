@@ -77,9 +77,32 @@ export function leadsRouter({ db }: RouteDeps) {
       ip,
     });
 
+    // Авто-генерация персонального инвайт-кода под каждую B2B-заявку.
+    // Только для НОВЫХ (не duplicate) и только B2B. Код — 12 hex символов
+    // (64 бита энтропии, не угадываемо). Live-проверка bypass'a в server.ts:
+    // CLOSED_BETA middleware принимает любой code из validInviteCodes(db).
+    let inviteUrl: string | undefined;
+    if (isB2B && !isDuplicate) {
+      try {
+        const { randomBytes } = await import("crypto");
+        const code = randomBytes(6).toString("hex");
+        db.prepare(`
+          INSERT INTO invite_codes (code, email, source, created_at)
+          VALUES (?, ?, ?, datetime('now'))
+        `).run(code, data.email, data.source);
+        const appUrl = process.env.APP_URL || "https://ardesign.by";
+        inviteUrl = `${appUrl}/?invite=${code}`;
+      } catch (e) {
+        // таблица invite_codes может ещё не существовать (миграция) —
+        // не валим заявку, лид всё равно сохраняется + Telegram-нотификация.
+        console.warn("[leads] invite-code gen skipped:", (e as Error).message);
+      }
+    }
+
     // Telegram уведомление — fire-and-forget. Шлём ДАЖЕ на дубль с пометкой
     // «повторная попытка», чтобы founder видел упорство магазина и мог
-    // самому связаться вне очереди.
+    // самому связаться вне очереди. Для новых B2B-лидов вкладываем
+    // персональный инвайт — founder его сразу пересылает магазину.
     notifyNewLead({
       email:        data.email,
       source:       data.source,
@@ -87,10 +110,9 @@ export function leadsRouter({ db }: RouteDeps) {
       company_name: isB2B ? data.company_name : undefined,
       unp:          isB2B ? data.unp          : undefined,
       duplicate:    isDuplicate,
+      inviteUrl,
     }).catch(() => {});
 
-    // На дубль возвращаем 200 (idempotent), но с подсказкой в JSON — фронт
-    // может показать «вы уже подавали — мы свяжемся с вами в порядке очереди».
     res.status(200).json({ ok: true, duplicate: isDuplicate });
   });
 

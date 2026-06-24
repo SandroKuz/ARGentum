@@ -176,7 +176,7 @@ server {
         proxy_set_header   X-Forwarded-Proto \$scheme;
         proxy_read_timeout 30s;
         proxy_buffering    off;
-        client_max_body_size 20m;
+        client_max_body_size 64m;
     }
     location /ws { proxy_pass http://127.0.0.1:3000; proxy_http_version 1.1; proxy_set_header Upgrade \$http_upgrade; proxy_set_header Connection "upgrade"; proxy_set_header Host \$host; }
 
@@ -199,7 +199,7 @@ server {
 
     gzip on; gzip_vary on;
     gzip_types text/plain text/css application/json application/javascript text/xml application/xml image/svg+xml;
-    client_max_body_size 20m;
+    client_max_body_size 64m;
     access_log /var/log/nginx/ardesign-access.log;
     error_log  /var/log/nginx/ardesign-error.log;
 }

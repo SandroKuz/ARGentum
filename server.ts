@@ -347,6 +347,16 @@ db.exec(`
     UNIQUE(email, source)
   );
   CREATE INDEX IF NOT EXISTS idx_leads_source ON leads(source, created_at DESC);
+  -- Персональные invite-коды для CLOSED_BETA: автогенерируются на каждую
+  -- B2B-заявку, code попадает в Telegram-уведомление founder'у. Bypass-гейта
+  -- по этой таблице (validInviteCodes), used_at = когда впервые использовали.
+  CREATE TABLE IF NOT EXISTS invite_codes (
+    code       TEXT PRIMARY KEY,
+    email      TEXT,
+    source     TEXT,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    used_at    DATETIME
+  );
   CREATE TABLE IF NOT EXISTS push_subscriptions (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -1095,11 +1105,26 @@ async function startServer() {
           req.path === "/ws" || /\.[a-z0-9]{2,5}$/i.test(req.path)) {
         return next();
       }
-      // Bypass via ?invite=<code>
+      // Bypass via ?invite=<code> — принимаем либо общий CLOSED_BETA_INVITE_CODE,
+      // либо персональный код из таблицы invite_codes (автогенерируется на
+      // каждую B2B-заявку). Маркируем used_at при первом использовании.
       const invite = req.query.invite;
-      if (typeof invite === "string" && BETA_INVITE_CODE && invite === BETA_INVITE_CODE) {
-        res.cookie("beta_invite", "1", { httpOnly: true, sameSite: "lax", secure: isProd, maxAge: 90 * 24 * 60 * 60 * 1000 });
-        return res.redirect(302, req.path);
+      if (typeof invite === "string" && invite.length >= 6) {
+        const matchesShared = BETA_INVITE_CODE && invite === BETA_INVITE_CODE;
+        let matchesPersonal = false;
+        if (!matchesShared) {
+          try {
+            const row = db.prepare("SELECT code FROM invite_codes WHERE code = ?").get(invite) as { code?: string } | undefined;
+            if (row?.code) {
+              matchesPersonal = true;
+              db.prepare("UPDATE invite_codes SET used_at = COALESCE(used_at, datetime('now')) WHERE code = ?").run(invite);
+            }
+          } catch { /* table may not exist on cold install */ }
+        }
+        if (matchesShared || matchesPersonal) {
+          res.cookie("beta_invite", "1", { httpOnly: true, sameSite: "lax", secure: isProd, maxAge: 90 * 24 * 60 * 60 * 1000 });
+          return res.redirect(302, req.path);
+        }
       }
       if (req.cookies?.beta_invite === "1") return next();
       // Bypass для залогиненных: если sid-cookie ведёт к сессии с user_id —
