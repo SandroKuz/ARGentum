@@ -113,18 +113,21 @@ export async function sendInquiry(
  * Big numeric block in the body so iOS auto-suggests it from the lock screen.
  */
 export async function sendMagicCode(to: string, code: string): Promise<void> {
-  // АВАРИЙНЫЙ ПУТЬ: если SMTP не настроен, письмо не уйдёт и пользователь
-  // не сможет войти. Для CLOSED_BETA (один админ) логируем код в journalctl,
-  // чтобы владелец мог войти: journalctl -u ardesign | grep MAGIC_CODE.
-  // НЕ логируем когда SMTP настроен (код уходит письмом, в логах не нужен).
-  if (!process.env.SMTP_HOST) {
-    console.warn(`[auth] MAGIC_CODE для ${to} = ${code} (SMTP не настроен — код в журнале. Настройте SMTP_HOST для отправки писем.)`);
-    return;
+  // Лог в журнал — ВСЕГДА (даже при настроенном SMTP). Причина: если письмо
+  // не доходит (Gmail SMTP_PASS обычным паролем не работает — нужен App
+  // Password; провайдеры режут письма с нового домена и т.п.), владелец
+  // обязан иметь резервный способ войти. journalctl -u ardesign | grep
+  // MAGIC_CODE покажет код за секунды. Отключить можно env'ом
+  // SUPPRESS_MAGIC_LOG=1 когда уверены, что SMTP работает стабильно.
+  if (process.env.SUPPRESS_MAGIC_LOG !== "1") {
+    console.warn(`[auth] MAGIC_CODE для ${to} = ${code}`);
   }
-  await send({
-    to,
-    subject: `Ваш код входа: ${code} — ARdesign`,
-    html: `
+  if (!process.env.SMTP_HOST) return;
+  try {
+    await send({
+      to,
+      subject: `Ваш код входа: ${code} — ARdesign`,
+      html: `
       <div style="font-family:-apple-system,sans-serif;max-width:520px;margin:0 auto;padding:32px;background:#fff">
         <h1 style="color:#1a1a2e;font-size:22px;margin:0 0 6px">Вход в ARdesign</h1>
         <p style="color:#666;margin:0 0 28px">Введите этот код в окне входа. Он действителен 10 минут.</p>
@@ -137,7 +140,14 @@ export async function sendMagicCode(to: string, code: string): Promise<void> {
         <hr style="border:none;border-top:1px solid #eee;margin:22px 0">
         <p style="color:#999;font-size:11px;margin:0">ardesign.by — AR-примерка интерьера</p>
       </div>`,
-  });
+    });
+  } catch (e) {
+    // Громкий лог ошибки SMTP — обычно «Invalid login» (нужен App Password
+    // вместо обычного пароля Gmail) или «Connection timeout» (порт/host
+    // неправильный). MAGIC_CODE уже в журнале выше — войти можно, проблема
+    // только в доставке писем.
+    console.error(`[auth] SMTP send failed for ${to}: ${(e as Error).message} — см. MAGIC_CODE выше`);
+  }
 }
 
 export async function sendPlanUpgrade(to: string, planEndsAt: string): Promise<void> {
