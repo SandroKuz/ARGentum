@@ -104,6 +104,53 @@ export function authRouter({ db, stmts, rotateSession, createAuthToken, authenti
     res.json({ code, share_url: `${APP_URL}/register?ref=${code}` });
   });
 
+  // ────────────────────────────────────────────────────────────────────────
+  // GET /api/auth/smtp-test — диагностика SMTP без сессии.
+  // Защита: ?token=$JWT_SECRET (первые 16 hex). У владельца JWT_SECRET в
+  // .env.production уже есть, лишних секретов плодить не нужно. Шлёт
+  // тестовое письмо на ?to= и возвращает либо ok=true, либо точную ошибку
+  // (типа «Invalid login: 535-5.7.8 Username and Password not accepted» —
+  // верный сигнал что Gmail требует App Password, не обычный пароль).
+  // ────────────────────────────────────────────────────────────────────────
+  router.get("/smtp-test", async (req, res) => {
+    const expected = (process.env.JWT_SECRET ?? "").slice(0, 16);
+    if (!expected || req.query.token !== expected) {
+      return res.status(403).json({ error: "Forbidden — нужен ?token=<первые 16 hex JWT_SECRET>" });
+    }
+    const to = String(req.query.to ?? "");
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) return res.status(400).json({ error: "?to=<email>" });
+    const config = {
+      SMTP_HOST: process.env.SMTP_HOST ?? null,
+      SMTP_PORT: process.env.SMTP_PORT ?? "587 (default)",
+      SMTP_USER: process.env.SMTP_USER ?? null,
+      SMTP_PASS_set: !!process.env.SMTP_PASS,
+      SMTP_FROM: process.env.SMTP_FROM ?? "default",
+    };
+    if (!process.env.SMTP_HOST) return res.json({ ok: false, config, error: "SMTP_HOST не задан" });
+    try {
+      const nodemailer = await import("nodemailer");
+      const transport = nodemailer.createTransport({
+        host: process.env.SMTP_HOST,
+        port: Number(process.env.SMTP_PORT) || 587,
+        secure: Number(process.env.SMTP_PORT) === 465,
+        auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+      });
+      await transport.verify();
+      const info = await transport.sendMail({
+        from: process.env.SMTP_FROM ?? "ARdesign <noreply@ardesign.by>",
+        to, subject: "ARdesign SMTP test",
+        text: "Если вы это читаете — SMTP работает. Удалите письмо.",
+      });
+      res.json({ ok: true, config, messageId: info.messageId, accepted: info.accepted });
+    } catch (e) {
+      res.json({ ok: false, config, error: (e as Error).message,
+        hint: /invalid login|authentication|535|534/i.test((e as Error).message)
+          ? "Gmail/Yandex требуют APP PASSWORD (специальный пароль для приложений), не обычный пароль аккаунта. Включите 2FA и сгенерируйте App Password."
+          : "Проверьте SMTP_HOST/PORT и сетевой доступ с сервера к smtp-серверу.",
+      });
+    }
+  });
+
   router.post("/login", validate(schemas.login), async (req: AuthRequest, res) => {
     const { email, password } = req.body as { email: string; password: string };
     const ip = clientIp(req as Parameters<typeof clientIp>[0]);
