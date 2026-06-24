@@ -347,16 +347,6 @@ db.exec(`
     UNIQUE(email, source)
   );
   CREATE INDEX IF NOT EXISTS idx_leads_source ON leads(source, created_at DESC);
-  -- Персональные invite-коды для CLOSED_BETA: автогенерируются на каждую
-  -- B2B-заявку, code попадает в Telegram-уведомление founder'у. Bypass-гейта
-  -- по этой таблице (validInviteCodes), used_at = когда впервые использовали.
-  CREATE TABLE IF NOT EXISTS invite_codes (
-    code       TEXT PRIMARY KEY,
-    email      TEXT,
-    source     TEXT,
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    used_at    DATETIME
-  );
   CREATE TABLE IF NOT EXISTS push_subscriptions (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -1114,11 +1104,13 @@ async function startServer() {
         let matchesPersonal = false;
         if (!matchesShared) {
           try {
-            const row = db.prepare("SELECT code FROM invite_codes WHERE code = ?").get(invite) as { code?: string } | undefined;
-            if (row?.code) {
-              matchesPersonal = true;
-              db.prepare("UPDATE invite_codes SET used_at = COALESCE(used_at, datetime('now')) WHERE code = ?").run(invite);
-            }
+            // Персональный seller-инвайт (auto-сгенерированный на B2B-заявку)
+            // — пропускает в бету И при регистрации даёт роль seller. Один
+            // код, две функции. Case-insensitive (коды в UI uppercase).
+            const row = db.prepare(
+              "SELECT code FROM seller_invites WHERE code = ? AND (expires_at IS NULL OR expires_at > datetime('now')) AND used_count < max_uses",
+            ).get(invite.toUpperCase()) as { code?: string } | undefined;
+            if (row?.code) matchesPersonal = true;
           } catch { /* table may not exist on cold install */ }
         }
         if (matchesShared || matchesPersonal) {

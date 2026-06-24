@@ -1976,6 +1976,12 @@ h1, h2, h3, h4, h5 {
   border-top-color: #fff; border-radius: 50%;
   animation: spin .7s linear infinite;
 }
+.auth-v2-seller-toggle {
+  background: none; border: 1px dashed rgba(120,120,140,.4); border-radius: 12px;
+  width: 100%; padding: 12px; font-size: 13px; color: #6e6e73; cursor: pointer;
+  font-family: inherit; transition: border-color .15s, color .15s;
+}
+.auth-v2-seller-toggle:hover { border-color: #0a84ff; color: #0a84ff; }
 .auth-v2-switch { text-align: center; margin-top: 20px; font-size: 14px; color: #6e6e73; }
 .auth-v2-switch a { color: #0a84ff; font-weight: 600; text-decoration: none; }
 .auth-v2-consent { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; color: #6e6e73; cursor: pointer; margin-top: 4px; }

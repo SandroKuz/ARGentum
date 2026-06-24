@@ -113,6 +113,14 @@ export async function sendInquiry(
  * Big numeric block in the body so iOS auto-suggests it from the lock screen.
  */
 export async function sendMagicCode(to: string, code: string): Promise<void> {
+  // АВАРИЙНЫЙ ПУТЬ: если SMTP не настроен, письмо не уйдёт и пользователь
+  // не сможет войти. Для CLOSED_BETA (один админ) логируем код в journalctl,
+  // чтобы владелец мог войти: journalctl -u ardesign | grep MAGIC_CODE.
+  // НЕ логируем когда SMTP настроен (код уходит письмом, в логах не нужен).
+  if (!process.env.SMTP_HOST) {
+    console.warn(`[auth] MAGIC_CODE для ${to} = ${code} (SMTP не настроен — код в журнале. Настройте SMTP_HOST для отправки писем.)`);
+    return;
+  }
   await send({
     to,
     subject: `Ваш код входа: ${code} — ARdesign`,

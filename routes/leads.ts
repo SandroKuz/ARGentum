@@ -77,32 +77,30 @@ export function leadsRouter({ db }: RouteDeps) {
       ip,
     });
 
-    // Авто-генерация персонального инвайт-кода под каждую B2B-заявку.
-    // Только для НОВЫХ (не duplicate) и только B2B. Код — 12 hex символов
-    // (64 бита энтропии, не угадываемо). Live-проверка bypass'a в server.ts:
-    // CLOSED_BETA middleware принимает любой code из validInviteCodes(db).
+    // Авто-генерация персонального seller-инвайта под каждую B2B-заявку.
+    // Только для НОВЫХ (не duplicate) B2B. Пишем в seller_invites — ЭТА
+    // таблица одновременно: (1) даёт роль seller + триал при регистрации
+    // (routes/auth.ts register), (2) пропускает мимо CLOSED_BETA gate
+    // (server.ts проверяет обе таблицы). Один код = и в бету, и в продавцы.
     let inviteUrl: string | undefined;
     if (isB2B && !isDuplicate) {
       try {
         const { randomBytes } = await import("crypto");
-        const code = randomBytes(6).toString("hex");
+        const code = randomBytes(4).toString("hex").toUpperCase(); // 8 hex, как ждёт UI
         db.prepare(`
-          INSERT INTO invite_codes (code, email, source, created_at)
-          VALUES (?, ?, ?, datetime('now'))
-        `).run(code, data.email, data.source);
+          INSERT INTO seller_invites (code, trial_days, max_uses, note, expires_at)
+          VALUES (?, 30, 1, ?, datetime('now', '+90 days'))
+        `).run(code, `auto:b2b-lead:${data.email}`);
         const appUrl = process.env.APP_URL || "https://ardesign.by";
-        inviteUrl = `${appUrl}/?invite=${code}`;
+        inviteUrl = `${appUrl}/register?invite=${code}`;
       } catch (e) {
-        // таблица invite_codes может ещё не существовать (миграция) —
-        // не валим заявку, лид всё равно сохраняется + Telegram-нотификация.
-        console.warn("[leads] invite-code gen skipped:", (e as Error).message);
+        console.warn("[leads] seller-invite gen skipped:", (e as Error).message);
       }
     }
 
     // Telegram уведомление — fire-and-forget. Шлём ДАЖЕ на дубль с пометкой
-    // «повторная попытка», чтобы founder видел упорство магазина и мог
-    // самому связаться вне очереди. Для новых B2B-лидов вкладываем
-    // персональный инвайт — founder его сразу пересылает магазину.
+    // «повторная попытка». Для новых B2B-лидов вкладываем персональный
+    // seller-инвайт — founder его сразу пересылает магазину.
     notifyNewLead({
       email:        data.email,
       source:       data.source,
