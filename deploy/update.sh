@@ -83,21 +83,18 @@ if ! dpkg -l | grep -q "libnss3"; then
     || log "⚠ libasound не встал (звук в Chromium не нужен — некритично)"
 fi
 
-# Auto-restore: возвращаем .glb из .glb.bak для моделей, которые предыдущий
-# watermark/normalize цикл сломал (только тень/висят в воздухе у пользователя).
-# Идемпотентно, безопасно (rename, не delete; битые становятся .glb.broken).
-log "Восстанавливаю модели из .bak (если есть)..."
-sudo -u "$APP_USER" bash -lc "cd '$APP_DIR' && npx tsx scripts/restore-glb-bak.ts" || log "⚠ restore скрипт упал (некритично)"
-
-# Auto-watermark ОТКЛЮЧЁН по умолчанию (ломал ранее работавшие модели).
-# Включается явно env'ом ENABLE_WATERMARK_BATCH=1 для тех, кто готов
-# рискнуть. Лучше запускать руками после QA на одной модели:
-#   sudo -u ardesign bash -c "cd /var/www/ardesign && npx tsx scripts/watermark-existing.ts --dry"
+# Авто-обработка GLB на деплое ОТКЛЮЧЕНА. Опыт: batch watermark/normalize +
+# restore циклы испортили on-disk состояние (.bak оказались битыми, restore
+# возвращал мусор). Теперь обработка — ТОЛЬКО на загрузке нового товара
+# (seller.ts upload-glb: normalize ВКЛ с гардом геометрии, watermark ВЫКЛ).
+# Чистый путь для существующих сломанных моделей — перезалить через UI.
+#
+# ENABLE_WATERMARK_BATCH=1 — опт-ин для ручного batch (на свой риск, после QA):
 if [ "${ENABLE_WATERMARK_BATCH:-}" = "1" ]; then
   log "Применяю watermark к моделям (ENABLE_WATERMARK_BATCH=1)..."
   sudo -u "$APP_USER" bash -lc "cd '$APP_DIR' && npx tsx scripts/watermark-existing.ts" || log "⚠ watermark скрипт упал (некритично, продолжаем)"
 else
-  log "Авто-watermark ПРОПУЩЕН (по умолчанию выкл; ENABLE_WATERMARK_BATCH=1 чтобы включить)"
+  log "Авто-обработка GLB на деплое ПРОПУЩЕНА (обработка только при загрузке товара)"
 fi
 
 # GLB/USDZ MIME types — Android Scene Viewer (AR) requires model/gltf-binary;
