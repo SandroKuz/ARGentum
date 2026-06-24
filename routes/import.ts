@@ -357,6 +357,100 @@ Return JSON with these exact fields:
     }
   });
 
+  // POST /api/import/catalog  — массовый импорт раздела магазина.
+  // { url: "https://steelline.by/vhodnye-dveri/..." } → возвращает массив
+  // suggested-карточек по всем найденным товарам (без записи в БД — продавец
+  // увидит превью и подтвердит). Дифференциатор: ARIGAMI/Easyteka просят
+  // загружать вручную или CSV, у нас «дал ссылку → все товары».
+  //
+  // Ограничения: max 40 товаров за раз (защита от DOS на сервер магазина и
+  // от лимитов наших AI-fallback'ов). Конкурентность — 4 запроса параллельно.
+  router.post("/catalog", importLimiter, authenticate, requireSeller,
+    validate(schemas.importUrl), async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { url } = req.body as { url: string };
+      try { await assertPublicUrl(url); }
+      catch (e) { res.status(400).json({ error: (e as Error).message }); return; }
+
+      // Получаем страницу раздела через Playwright (или fetch).
+      let html = "";
+      let stage = "playwright";
+      try {
+        const { fetchRenderedHtml } = await import("../lib/render-html.js");
+        const r = await fetchRenderedHtml(url);
+        if (r) html = r.html;
+      } catch (e) { console.warn("[import/catalog] playwright:", (e as Error).message); }
+      if (!html) {
+        stage = "fetch";
+        try {
+          const r = await fetch(url, {
+            headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/121.0.0.0 Safari/537.36" },
+            signal: AbortSignal.timeout(15000),
+          });
+          if (r.ok) html = await r.text();
+        } catch { /* fallthrough */ }
+      }
+      if (!html) {
+        res.status(502).json({ error: `Раздел не открылся (stage=${stage}). Проверьте ссылку.` });
+        return;
+      }
+
+      const links = findProductLinks(html, url, 40);
+      if (links.length === 0) {
+        res.status(422).json({
+          error: "На странице не найдено ссылок на товары. Дайте ссылку на каталог-раздел, не на главную.",
+          hint: "Например для steelline: /vhodnye-dveri/teplye-dveri (раздел), не /vhodnye-dveri/dver-atlantic-h-b-1- (один товар) и не /vhodnye-dveri (это страница фильтров)",
+        });
+        return;
+      }
+      console.log(`[import/catalog] ${url} → ${links.length} товаров, парсю параллельно (concurrency=4)...`);
+
+      // Извлекаем каждый товар: Playwright → parseStructuredData. Параллельно
+      // по 4 (баланс между скоростью и нагрузкой на сервер магазина).
+      const CONCURRENCY = 4;
+      const products: Array<Record<string, unknown> & { source_url: string; error?: string }> = [];
+      let i = 0;
+      async function worker(): Promise<void> {
+        while (i < links.length) {
+          const idx = i++;
+          const link = links[idx];
+          try {
+            const { fetchRenderedHtml } = await import("../lib/render-html.js");
+            const rendered = await fetchRenderedHtml(link);
+            const pageHtml = rendered?.html ?? "";
+            const bestImg = rendered?.bestImage ?? null;
+            if (!pageHtml) {
+              products.push({ source_url: link, error: "page-empty" });
+              continue;
+            }
+            const ex = parseStructuredData(pageHtml, link);
+            const img = ex.image_url || bestImg || "";
+            if (!ex.name || (!ex.price && !img)) {
+              products.push({ source_url: link, error: "no-data", ...ex });
+              continue;
+            }
+            products.push({ source_url: link, ...ex, image_url: img });
+          } catch (e) {
+            products.push({ source_url: link, error: (e as Error).message });
+          }
+        }
+      }
+      await Promise.all(Array.from({ length: CONCURRENCY }, worker));
+
+      const good = products.filter(p => !p.error && p.name);
+      console.log(`[import/catalog] готово: ${good.length}/${products.length} товаров извлечено`);
+      res.json({
+        source_url: url,
+        total_links: links.length,
+        extracted: good.length,
+        failed: products.length - good.length,
+        products,
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
   return router;
 }
 
@@ -457,30 +551,52 @@ export function parseStructuredData(html: string, sourceUrl: string): ExtractedP
     }
   }
 
-  // 3b) Имя — каскад источников. У steelline JSON-LD/OG пусты, имя только
-  // в <h1>. У других сайтов может быть в itemprop=name или просто <title>.
-  // Берём первый непустой и чистим от маркетинговых хвостов.
+  // 3b) Имя — каскад источников. У steelline JSON-LD/OG пусты, имя «спрятано»:
+  // в <h1> сидит «Главная» (меню), а название модели — в начале описания
+  // («Модель «Атлантик» — теплая дверь...»). Парсим в порядке надёжности:
+  //   description («Модель «X» / «X» — описание»)
+  //   itemprop=name → h1 (с фильтром мусора) → og:title → URL-slug → title
+  // Plus blacklist общих слов (главная/каталог/контакты), которые часто
+  // попадают первым h1 (меню/breadcrumb), но точно не имя товара.
   if (!out.name) {
+    const NAME_JUNK = /^(главная|home|каталог|catalog|контакты|contacts?|корзина|cart|меню|menu|поиск|search|вход|login|войти|sign\s*in|регистрация|register)$/i;
     const candidates: string[] = [];
-    // itemprop=name (Schema.org microdata)
+
+    // 1) Из description: «Модель «Атлантик» — ...» / «"X" – ...» / «X – описание»
+    if (out.description) {
+      const quoted = out.description.match(/[«"„""']([^«»"„""']{2,80})[»"""']/);
+      if (quoted) candidates.push(quoted[1]);
+    }
+    // 2) itemprop=name (Schema.org microdata)
     const ip = html.match(/<[^>]+itemprop=["']name["'][^>]*>([\s\S]{1,200}?)<\//i);
     if (ip) candidates.push(ip[1]);
-    // h1 (самое популярное)
+    // 3) h1 (все, отфильтруем мусор после)
     for (const m of html.matchAll(/<h1[^>]*>([\s\S]{1,300}?)<\/h1>/gi)) {
       candidates.push(m[1]);
-      if (candidates.length > 4) break;
+      if (candidates.length > 6) break;
     }
-    // og:title как fallback (даже если он маркетинговый — лучше пустого)
+    // 4) og:title
     const og = html.match(/<meta\s+property=["']og:title["']\s+content=["']([^"']+)["']/i);
     if (og) candidates.push(og[1]);
-    // <title> — последняя надежда
+    // 5) URL-slug: /vhodnye-dveri/dver-atlantic-h-b-1- → «Atlantic H B 1»
+    try {
+      const lastSeg = new URL(sourceUrl).pathname.split("/").filter(Boolean).pop() ?? "";
+      const fromSlug = lastSeg
+        .replace(/^dver[-_]/i, "")          // отрезаем «двери-» из начала
+        .replace(/[-_]/g, " ").trim();
+      if (fromSlug) candidates.push(fromSlug);
+    } catch { /* invalid url */ }
+    // 6) <title> — последняя надежда
     const t = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
     if (t) candidates.push(t[1]);
 
     for (const c of candidates) {
       const cleaned = decodeHtml(c.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim())
         .split(/\s+[—|–·]\s+|\s+\|\s+/)[0].trim();
-      if (cleaned.length >= 2 && cleaned.length <= 200) { out.name = cleaned; break; }
+      if (cleaned.length >= 2 && cleaned.length <= 200 && !NAME_JUNK.test(cleaned)) {
+        out.name = cleaned;
+        break;
+      }
     }
   }
 
