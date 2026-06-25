@@ -548,6 +548,29 @@ export function authRouter({ db, stmts, rotateSession, createAuthToken, authenti
     res.json({ user: req.user });
   });
 
+  // POST /api/auth/change-password { current_password?, new_password }
+  // Если у юзера уже есть пароль — требуем current_password. Если аккаунт
+  // passwordless (Telegram/email-magic, sentinel hash) — current не нужен
+  // (это «установить пароль»). new_password >= 6 символов.
+  router.post("/change-password", authenticate, async (req: AuthRequest, res) => {
+    const { current_password, new_password } = req.body as { current_password?: string; new_password?: string };
+    if (!new_password || new_password.length < 6) {
+      return res.status(400).json({ error: "Новый пароль — минимум 6 символов" });
+    }
+    const row = db.prepare("SELECT password_hash FROM users WHERE id = ?").get(req.user!.id) as { password_hash?: string } | undefined;
+    if (!row) return res.status(404).json({ error: "Пользователь не найден" });
+    const hasPassword = !!row.password_hash && row.password_hash !== PASSWORDLESS_HASH;
+    if (hasPassword) {
+      if (!current_password) return res.status(400).json({ error: "Введите текущий пароль" });
+      const ok = await bcrypt.compare(current_password, row.password_hash!);
+      if (!ok) return res.status(403).json({ error: "Текущий пароль неверный" });
+    }
+    const newHash = await bcrypt.hash(new_password, 12);
+    db.prepare("UPDATE users SET password_hash = ? WHERE id = ?").run(newHash, req.user!.id);
+    audit(db, { userId: req.user!.id, action: "password_changed", ip: clientIp(req as Parameters<typeof clientIp>[0]), requestId: req.requestId });
+    res.json({ ok: true });
+  });
+
   // GET /api/auth/check-invite?code=XXX — validate invite code (public, no auth)
   router.get("/check-invite", (req, res) => {
     const code = String(req.query.code ?? "").toUpperCase().trim();

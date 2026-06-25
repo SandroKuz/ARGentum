@@ -346,6 +346,14 @@ export async function requestExtension(): Promise<void> {
   await request("/api/seller/billing/extend-request", { method: "POST" });
 }
 
+/** Сменить (или установить) пароль. current не нужен для passwordless. */
+export async function changePassword(newPassword: string, currentPassword?: string): Promise<void> {
+  await request("/api/auth/change-password", {
+    method: "POST",
+    body: JSON.stringify({ new_password: newPassword, current_password: currentPassword }),
+  });
+}
+
 export async function deleteMyProduct(id: number): Promise<void> {
   await request(`/api/seller/my-products/${id}`, { method: "DELETE" });
 }

@@ -11028,6 +11028,8 @@ img.cx-compare-thumb { background: #eef0f4; }
 }
 .bil-extend-btn:hover:not(:disabled) { background: #e8432f; }
 .bil-extend-btn:disabled { opacity: .6; cursor: default; }
+.settings-pw-form { display: flex; flex-direction: column; gap: 10px; padding: 4px 16px 16px; }
+.settings-pw-form .input { width: 100%; padding: 12px 14px; border-radius: 12px; font-size: 15px; }
 .bil-banner {
   display: flex; align-items: center; gap: 10px;
   padding: 12px 16px; border-radius: 12px;

@@ -8,7 +8,7 @@ import { toast } from "../hooks/useToast";
 import { MetaTags } from "../components/MetaTags";
 import { userDisplayName } from "../types";
 import { LanguageSwitcher } from "../components/LanguageSwitcher";
-import { apiFetch, deleteAccount } from "../lib/api";
+import { apiFetch, deleteAccount, changePassword, isApiError } from "../lib/api";
 
 // ── Push notification helpers ─────────────────────────────────────────────
 const PUSH_SUPPORTED = "serviceWorker" in navigator && "PushManager" in window;
@@ -53,6 +53,10 @@ export function SettingsPage() {
   const navigate = useNavigate();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [showPwForm, setShowPwForm] = useState(false);
+  const [curPw, setCurPw] = useState("");
+  const [newPw, setNewPw] = useState("");
+  const [pwBusy, setPwBusy] = useState(false);
 
   // Push notifications state
   const [pushEnabled, setPushEnabled] = useState(false);
@@ -97,8 +101,14 @@ export function SettingsPage() {
         setPushEnabled(true);
         toast.success("Уведомления включены!", "🔔");
       }
-    } catch {
-      toast.error("Не удалось изменить настройки уведомлений");
+    } catch (e) {
+      // Показываем РЕАЛЬНУЮ причину (раньше глоталось → невозможно
+      // диагностировать). Частые причины: VAPID-ключи не настроены на
+      // сервере (500 от /push/subscribe), service worker не зарегистрирован,
+      // или браузер блокирует push на http (нужен https — у нас есть).
+      const msg = (e as Error).message || "неизвестная ошибка";
+      toast.error(`Push: ${msg.slice(0, 80)}`);
+      console.error("[push] toggle failed:", e);
     } finally {
       setPushLoading(false);
     }
@@ -167,7 +177,7 @@ export function SettingsPage() {
             {!isTelegramAccount && (
               <>
                 <div className="settings-divider" />
-                <div className="settings-row settings-row-action">
+                <div className="settings-row settings-row-action" onClick={() => setShowPwForm(v => !v)} style={{ cursor: "pointer" }}>
                   <div className="settings-row-icon" style={{ background: "rgba(52,199,89,.12)", color: "#34c759" }}>
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       <rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" />
@@ -176,10 +186,26 @@ export function SettingsPage() {
                   <div className="settings-row-info">
                     <p className="settings-row-label">Сменить пароль</p>
                   </div>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ color: "#aeaeb2" }}>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ color: "#aeaeb2", transform: showPwForm ? "rotate(90deg)" : "none", transition: "transform .15s" }}>
                     <path d="M9 18l6-6-6-6" />
                   </svg>
                 </div>
+                {showPwForm && (
+                  <div className="settings-pw-form">
+                    <input className="input" type="password" placeholder="Текущий пароль (если есть)" value={curPw} onChange={e => setCurPw(e.target.value)} autoComplete="current-password" />
+                    <input className="input" type="password" placeholder="Новый пароль (мин. 6)" value={newPw} onChange={e => setNewPw(e.target.value)} autoComplete="new-password" />
+                    <button className="bil-extend-btn" disabled={pwBusy || newPw.length < 6} onClick={async () => {
+                      setPwBusy(true);
+                      try {
+                        await changePassword(newPw, curPw || undefined);
+                        toast.success("Пароль изменён");
+                        setShowPwForm(false); setCurPw(""); setNewPw("");
+                      } catch (e) {
+                        toast.error(isApiError(e) ? (e.body?.error as string) || e.message : "Не удалось сменить пароль");
+                      } finally { setPwBusy(false); }
+                    }}>{pwBusy ? "…" : "Сохранить пароль"}</button>
+                  </div>
+                )}
               </>
             )}
 
