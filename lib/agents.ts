@@ -236,6 +236,19 @@ function makeSubscriptionLifecycleAgent(db: Db) {
     FROM users
     WHERE plan = 'pro' AND plan_ends_at IS NOT NULL AND plan_ends_at < datetime('now')
   `);
+  // Предупреждение за 3 дня: продавцу мягкий nudge (он же видит кнопку
+  // «Продлить» в кабинете), founder'у — heads-up. Защита от спама: один
+  // alert на seller в окне (нет «remind_at» — берём audit как маркер).
+  const findExpiringSoon = db.prepare(`
+    SELECT u.id, u.email
+    FROM users u
+    WHERE u.plan = 'pro' AND u.plan_ends_at IS NOT NULL
+      AND u.plan_ends_at >= datetime('now') AND u.plan_ends_at < datetime('now', '+3 days')
+      AND NOT EXISTS (
+        SELECT 1 FROM audit_log a WHERE a.user_id = u.id AND a.action = 'subscription_expiry_warned'
+          AND a.created_at >= datetime('now', '-7 days')
+      )
+  `);
   const expireOne = db.prepare(`
     UPDATE users SET plan = 'free' WHERE id = ?
   `);
@@ -247,13 +260,17 @@ function makeSubscriptionLifecycleAgent(db: Db) {
     db, name: "subscription-lifecycle", intervalMs: 60 * 60 * 1000, // каждый час
     run: () => {
       const expired = findExpired.all() as { id: number; email: string; telegram_username: string | null }[];
-      if (expired.length === 0) return;
       for (const u of expired) {
         expireOne.run(u.id);
         try { auditLog.run(u.id, "subscription_expired", u.email); } catch { /* legacy schema */ }
       }
-      // Founder Telegram alert + email notifications — fire-and-forget.
-      void notifyExpiredSubscriptions(expired);
+      if (expired.length > 0) void notifyExpiredSubscriptions(expired);
+
+      const soon = findExpiringSoon.all() as { id: number; email: string }[];
+      for (const u of soon) {
+        try { auditLog.run(u.id, "subscription_expiry_warned", u.email); } catch { /* legacy */ }
+      }
+      if (soon.length > 0) void notifyExpiringSoon(soon);
     },
   });
 }
@@ -272,6 +289,19 @@ async function notifyExpiredSubscriptions(
         `Товары сохранены, продавцы получили soft-block (AR недоступен).`);
     }
   } catch (e) { console.error("[subscription-lifecycle] notify failed:", (e as Error).message); }
+}
+
+async function notifyExpiringSoon(users: { id: number; email: string }[]): Promise<void> {
+  if (users.length === 0) return;
+  try {
+    const { sendTelegram, founderChatId } = await import("./telegram.js");
+    const chat = founderChatId();
+    if (!chat) return;
+    const lines = users.map(u => `• ${u.email} (id ${u.id})`).join("\n");
+    await sendTelegram(chat,
+      `⏰ <b>Подписки истекают в ближайшие 3 дня</b>\n\n${lines}\n\n` +
+      `Когда продавец нажмёт «Продлить» в кабинете — придёт сообщение с кнопкой «✅ Продлить на 30 дней».`);
+  } catch (e) { console.error("[subscription-lifecycle] warn failed:", (e as Error).message); }
 }
 
 /* ─── Health monitor agent ──────────────────────────────────────────────

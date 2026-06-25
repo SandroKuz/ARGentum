@@ -73,6 +73,27 @@ export function telegramRouter(deps: RouteDeps) {
           esc(cb.message.text ?? "").replace(/^.*?\n/, ""); // отрезаем старую шапку-строку
         await editMessageText(cb.message.chat.id, cb.message.message_id, newText);
         await answerCallback(cb.id, "Отмечено: в работе");
+      } else if (data.startsWith("extend:") && cb.message) {
+        // «✅ Продлить на 30 дней» — нажимает только founder в Telegram.
+        // Защита: чек telegram_id отправителя callback == TELEGRAM_CHAT_ID.
+        const founderTgId = Number(process.env.TELEGRAM_CHAT_ID || 0);
+        if (founderTgId && cb.from?.id !== founderTgId) {
+          await answerCallback(cb.id, "Только founder может продлевать");
+        } else {
+          const sellerId = Number(data.split(":")[1]);
+          if (sellerId) {
+            const newEnd = new Date(Date.now() + 30 * 86400000).toISOString();
+            db.prepare("UPDATE users SET plan = 'pro', plan_ends_at = ? WHERE id = ?").run(newEnd, sellerId);
+            try { db.prepare("INSERT INTO audit_log (user_id, action, target) VALUES (?, ?, ?)").run(sellerId, "subscription_extended", `+30d by founder`); } catch { /* legacy */ }
+            const seller = db.prepare("SELECT email FROM users WHERE id = ?").get(sellerId) as { email?: string } | undefined;
+            const ends = new Date(newEnd).toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" });
+            const newText = `✅ <b>Подписка продлена</b> · ${esc(actor)}\n👤 ${esc(seller?.email ?? "?")}\n📅 До ${ends}`;
+            await editMessageText(cb.message.chat.id, cb.message.message_id, newText);
+            await answerCallback(cb.id, "Продлено на 30 дней");
+          } else {
+            await answerCallback(cb.id, "Не нашёл продавца");
+          }
+        }
       } else if (data === "menu:ask" && cb.message) {
         // Пользователь нажал «💬 Написать вопрос» в стартовом меню.
         // Подсказываем как написать + убираем кнопки чтобы не клик-спамил.
@@ -122,18 +143,33 @@ export function telegramRouter(deps: RouteDeps) {
           // вход через бота возвращает админ-доступ автоматически (фидбек
           // «раньше был админ через телеграм, сейчас не пускает»).
           const founderTgId = Number(process.env.TELEGRAM_CHAT_ID || 0);
+          const founderEmail = (process.env.FOUNDER_EMAIL ?? "").toLowerCase();
           const isFounder = !!founderTgId && Number(tgId) === founderTgId;
           const found = db.prepare("SELECT id, role FROM users WHERE telegram_id = ?").get(tgId) as { id?: number; role?: string } | undefined;
           let userId: number;
           if (found?.id) {
             userId = found.id;
-            // Если это founder, но роль не admin — поднимаем.
             if (isFounder && found.role !== "admin") {
               db.prepare("UPDATE users SET role = 'admin' WHERE id = ?").run(userId);
             }
+          } else if (isFounder && founderEmail) {
+            // Founder привязывает свой telegram_id к СУЩЕСТВУЮЩЕМУ email-
+            // аккаунту (вместо создания нового). Так asnizyk@gmail.com и
+            // Telegram = один кабинет: история, товары, аналитика общие.
+            const emailRow = db.prepare("SELECT id FROM users WHERE LOWER(email) = ?").get(founderEmail) as { id?: number } | undefined;
+            if (emailRow?.id) {
+              userId = emailRow.id;
+              db.prepare(
+                "UPDATE users SET telegram_id = ?, telegram_username = COALESCE(telegram_username, ?), role = 'admin' WHERE id = ?",
+              ).run(tgId, msg.from?.username ?? null, userId);
+            } else {
+              const fakeEmail = `tg-${tgId}@telegram.local`;
+              const ins = db.prepare(
+                "INSERT INTO users (email, password_hash, role, telegram_id, telegram_username, auth_method) VALUES (?, '', 'admin', ?, ?, 'telegram')",
+              ).run(fakeEmail, tgId, msg.from?.username ?? null);
+              userId = Number(ins.lastInsertRowid);
+            }
           } else {
-            // Создаём passwordless-пользователя (sentinel email, чтобы не
-            // ломать UNIQUE: tg-<id>@telegram.local). Founder → сразу admin.
             const fakeEmail = `tg-${tgId}@telegram.local`;
             const role = isFounder ? "admin" : "user";
             const ins = db.prepare(

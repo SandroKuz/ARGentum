@@ -207,6 +207,66 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
     });
   });
 
+  // POST /api/admin/users/merge — слить 2 user-записи в одну.
+  // Body: { keepId: <id-главного>, mergeId: <id-который-удалить> }
+  // Все товары, заявки, AR-просмотры, push-подписки, рефералы mergeId
+  // переходят на keepId. У keepId переносится telegram_id если у него
+  // ещё нет. mergeId удаляется. ИДЕМПОТЕНТНО: повторный вызов = no-op.
+  // Закрывает «у меня два аккаунта: email + telegram, объедини».
+  router.post("/users/merge", requireAdmin, (req, res) => {
+    const keepId = Number((req.body as { keepId?: number }).keepId);
+    const mergeId = Number((req.body as { mergeId?: number }).mergeId);
+    if (!keepId || !mergeId || keepId === mergeId) {
+      return res.status(400).json({ error: "keepId и mergeId обязательны и должны различаться" });
+    }
+    const keep = db.prepare("SELECT id, email, telegram_id, role FROM users WHERE id = ?").get(keepId) as { id?: number; email?: string; telegram_id?: number; role?: string } | undefined;
+    const merge = db.prepare("SELECT id, email, telegram_id FROM users WHERE id = ?").get(mergeId) as { id?: number; email?: string; telegram_id?: number } | undefined;
+    if (!keep || !merge) return res.status(404).json({ error: "user не найден" });
+
+    const moved: Record<string, number> = {};
+    const tx = db.transaction(() => {
+      // Если у keep ещё нет telegram_id, переносим с merge.
+      if (!keep.telegram_id && merge.telegram_id) {
+        db.prepare("UPDATE users SET telegram_id = ? WHERE id = ?").run(merge.telegram_id, keepId);
+      }
+      // Переносим всё что ссылается на user_id / seller_id mergeId.
+      // Перечень таблиц — те, что есть в schema (server.ts). Безопасный
+      // паттерн: UPDATE OR IGNORE для UNIQUE-таблиц (push_subscriptions),
+      // обычный UPDATE для остальных.
+      for (const [table, col] of [
+        ["products", "seller_id"], ["inquiries", "seller_id"], ["referral_links", "seller_id"],
+        ["ar_views", "user_id"], ["wishlist", "user_id"], ["sessions", "user_id"],
+        ["reviews", "user_id"], ["votes", "user_id"], ["audit_log", "user_id"],
+      ] as const) {
+        try {
+          const r = db.prepare(`UPDATE ${table} SET ${col} = ? WHERE ${col} = ?`).run(keepId, mergeId);
+          if (r.changes) moved[`${table}.${col}`] = r.changes;
+        } catch (e) { moved[`${table}.${col}_err`] = 0; void e; }
+      }
+      // push_subscriptions имеет UNIQUE(user_id, endpoint) — fail-safe.
+      try {
+        db.prepare("UPDATE OR IGNORE push_subscriptions SET user_id = ? WHERE user_id = ?").run(keepId, mergeId);
+        db.prepare("DELETE FROM push_subscriptions WHERE user_id = ?").run(mergeId);
+      } catch { /* table may not exist */ }
+      // Удаляем merge user.
+      db.prepare("DELETE FROM users WHERE id = ?").run(mergeId);
+    });
+    tx();
+    res.json({ ok: true, kept: { id: keepId, email: keep.email }, merged_from: mergeId, moved });
+  });
+
+  // GET /api/admin/users — список всех с агрегатами для merge.
+  router.get("/users", requireAdmin, (_req, res) => {
+    const rows = db.prepare(`
+      SELECT u.id, u.email, u.role, u.plan, u.telegram_id, u.telegram_username, u.created_at,
+             (SELECT COUNT(*) FROM products WHERE seller_id = u.id) as products_count,
+             (SELECT COUNT(*) FROM inquiries WHERE seller_id = u.id) as inquiries_count
+      FROM users u
+      ORDER BY u.created_at DESC
+    `).all();
+    res.json(rows);
+  });
+
   // GET /api/admin/diag/errors — содержимое error-sink буфера (что попадёт в
   // следующий Telegram-дайджест от агента error-reporter). Не очищает.
   router.get("/diag/errors", requireAdmin, (_req, res) => {

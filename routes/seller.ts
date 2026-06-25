@@ -391,22 +391,33 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
     const id = parseId(req.params.id);
     if (!id) return res.status(400).json({ error: "Invalid id" });
 
-    // Verify ownership
-    const existing = db.prepare(
-      "SELECT id FROM products WHERE id = ? AND seller_id = ?"
-    ).get(id, req.user!.id);
+    // Verify ownership (admin может править ЛЮБОЙ товар — обзор/модерация).
+    const isAdmin = req.user!.role === "admin";
+    const existing = isAdmin
+      ? db.prepare("SELECT id FROM products WHERE id = ?").get(id)
+      : db.prepare("SELECT id FROM products WHERE id = ? AND seller_id = ?").get(id, req.user!.id);
     if (!existing) return res.status(404).json({ error: "Product not found" });
 
     // Whitelist of patchable columns — keys never come from request body.
-    const ALLOWED = ["name", "price", "is_active"] as const;
+    // Расширено: размеры (width_mm/height_mm/depth_mm) для редактирования
+    // габаритов IKEA-style + thumbnail_url для замены фото (новый файл
+    // загружается через /upload-thumbnail/:id, возвращает URL, затем PATCH).
+    const ALLOWED = ["name", "price", "is_active", "width_mm", "height_mm", "depth_mm", "thumbnail_url", "category"] as const;
     type PatchKey = typeof ALLOWED[number];
     const fragments: string[] = [];
     const params: unknown[] = [];
 
+    const num = (v: unknown, min: number, max: number) =>
+      v !== undefined && Number.isFinite(Number(v)) && Number(v) >= min && Number(v) <= max ? Number(v) : undefined;
     const candidates: Partial<Record<PatchKey, unknown>> = {
-      name:      typeof req.body.name === "string" && req.body.name.trim() ? req.body.name.trim() : undefined,
-      price:     req.body.price !== undefined && Number(req.body.price) >= 0 ? Number(req.body.price) : undefined,
-      is_active: req.body.is_active !== undefined ? (req.body.is_active ? 1 : 0) : undefined,
+      name:          typeof req.body.name === "string" && req.body.name.trim() ? req.body.name.trim().slice(0, 200) : undefined,
+      price:         req.body.price !== undefined && Number(req.body.price) >= 0 ? Number(req.body.price) : undefined,
+      is_active:     req.body.is_active !== undefined ? (req.body.is_active ? 1 : 0) : undefined,
+      width_mm:      num(req.body.width_mm, 10, 10000),
+      height_mm:     num(req.body.height_mm, 10, 10000),
+      depth_mm:      num(req.body.depth_mm, 5, 10000),
+      thumbnail_url: typeof req.body.thumbnail_url === "string" && req.body.thumbnail_url.startsWith("/models/uploads/") ? req.body.thumbnail_url : undefined,
+      category:      typeof req.body.category === "string" && VALID_CATEGORIES.has(req.body.category) ? req.body.category : undefined,
     };
 
     for (const key of ALLOWED) {
@@ -425,6 +436,66 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
     res.json({ ok: true });
   });
 
+  // POST /api/seller/my-products/:id/thumbnail — заменить фото товара.
+  // Multipart: file = jpg/png/webp. Возвращает URL — кладёшь в PATCH.
+  // Admin может менять у любого товара. Старый файл оставляем на диске
+  // (не удаляем — на случай отката, диск дешёвый).
+  router.post("/my-products/:id/thumbnail", authenticate, requireSeller,
+    glbUpload.single("file"), async (req: AuthRequest, res) => {
+    const id = parseId(req.params.id);
+    if (!id) return res.status(400).json({ error: "Invalid id" });
+    const isAdmin = req.user!.role === "admin";
+    const existing = isAdmin
+      ? db.prepare("SELECT id FROM products WHERE id = ?").get(id)
+      : db.prepare("SELECT id FROM products WHERE id = ? AND seller_id = ?").get(id, req.user!.id);
+    if (!existing) return res.status(404).json({ error: "Product not found" });
+    const f = req.file;
+    if (!f) return res.status(400).json({ error: "Файл не передан (поле 'file')" });
+    if (!/\.(jpe?g|png|webp)$/i.test(f.originalname)) {
+      return res.status(400).json({ error: "Только jpg/png/webp" });
+    }
+    const ext = (f.originalname.match(/\.(jpe?g|png|webp)$/i)?.[1] || "jpg").toLowerCase();
+    const fname = `product-${id}-${randomUUID().split("-")[0]}-thumb.${ext === "jpeg" ? "jpg" : ext}`;
+    const modelsDir = path.join(process.cwd(), "public", "models", "uploads");
+    if (!existsSync(modelsDir)) await mkdir(modelsDir, { recursive: true });
+    const fullPath = path.join(modelsDir, fname);
+    await writeFile(fullPath, f.buffer);
+    const url = `/models/uploads/${fname}`;
+    // Сразу обновляем БД (одно действие — UI не делает второй PATCH).
+    db.prepare("UPDATE products SET thumbnail_url = ? WHERE id = ?").run(url, id);
+    catalogCache.del(`cat:product:${id}`);
+    catalogCache.delPrefix("cat:products:");
+    console.log(`[my-products/${id}/thumbnail] replaced → ${url} (${f.size}b)`);
+    res.json({ ok: true, thumbnail_url: url });
+  });
+
+  // POST /api/seller/billing/extend-request — продавец нажал «Продлить
+  // подписку». Шлём founder'у в Telegram сообщение с inline-кнопкой
+  // «✅ Продлить на 30 дней». Founder проверяет оплату → жмёт → callback
+  // в routes/telegram.ts ставит plan=pro + plan_ends_at = now+30d.
+  // Никаких BePaid пока (опт-ин позже), полу-ручной процесс — но в ОДИН клик.
+  router.post("/billing/extend-request", authenticate, requireSeller, async (req: AuthRequest, res) => {
+    const me = req.user!;
+    const row = db.prepare("SELECT email, plan, plan_ends_at FROM users WHERE id = ?").get(me.id) as { email?: string; plan?: string; plan_ends_at?: string } | undefined;
+    const { sendTelegram, founderChatId } = await import("../lib/telegram.js");
+    const chat = founderChatId();
+    if (chat) {
+      const endsLine = row?.plan_ends_at
+        ? `📅 Текущий срок: до ${new Date(row.plan_ends_at).toLocaleDateString("ru-RU")}`
+        : "📅 Подписка не активна";
+      await sendTelegram(chat,
+        `💳 <b>Запрос на продление</b>\n` +
+        `👤 ${row?.email ?? "?"}\n` +
+        `💼 План: ${row?.plan ?? "free"}\n` +
+        endsLine + "\n\n" +
+        `Проверьте оплату на расчётном счёте и нажмите кнопку — продавец будет разблокирован.`,
+        [[{ text: "✅ Продлить на 30 дней", callback_data: `extend:${me.id}` }]],
+      );
+    }
+    try { db.prepare("INSERT INTO audit_log (user_id, action, target) VALUES (?, ?, ?)").run(me.id, "subscription_extend_request", row?.email ?? ""); } catch { /* legacy */ }
+    res.json({ ok: true });
+  });
+
   // DELETE /api/seller/my-products/:id  (soft delete)
   router.delete("/my-products/:id", authenticate, requireSeller, (req: AuthRequest, res) => {
     const id = parseId(req.params.id);
@@ -434,15 +505,18 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
     // всплывал в «Скрытые»). Сносим строку + связанные цвета/рефералы + файл
     // загруженной модели. ar_views оставляем (исторический счётчик; JOIN с
     // products скрывает осиротевшие записи из публичных лент).
-    const row = db.prepare(
-      "SELECT id, model_url FROM products WHERE id = ? AND seller_id = ?"
-    ).get(id, req.user!.id) as { id: number; model_url: string | null } | undefined;
+    // Admin удаляет ЛЮБОЙ товар (модерация). Продавец — только свой.
+    const isAdmin = req.user!.role === "admin";
+    const row = isAdmin
+      ? db.prepare("SELECT id, model_url FROM products WHERE id = ?").get(id) as { id: number; model_url: string | null } | undefined
+      : db.prepare("SELECT id, model_url FROM products WHERE id = ? AND seller_id = ?").get(id, req.user!.id) as { id: number; model_url: string | null } | undefined;
     if (!row) return res.status(404).json({ error: "Product not found" });
 
     const del = db.transaction(() => {
       db.prepare("DELETE FROM product_colors WHERE product_id = ?").run(id);
       try { db.prepare("DELETE FROM referral_links WHERE model_id = ?").run(id); } catch { /* legacy schema — skip */ }
-      db.prepare("DELETE FROM products WHERE id = ? AND seller_id = ?").run(id, req.user!.id);
+      if (isAdmin) db.prepare("DELETE FROM products WHERE id = ?").run(id);
+      else db.prepare("DELETE FROM products WHERE id = ? AND seller_id = ?").run(id, req.user!.id);
     });
     del();
 
