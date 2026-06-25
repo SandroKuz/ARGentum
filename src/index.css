@@ -7849,11 +7849,12 @@ h1, h2, h3, h4, h5 {
   flex: 1; position: relative; overflow: hidden; min-height: 0;
 }
 .ph-photo {
-  /* contain (было cover) — фото товара видно ЦЕЛИКОМ, не обрезается сверху/
-     снизу, и все товары расположены ОДИНАКОВО по центру (фидбек: «диван
-     обрезает, все фото должны одинаково»). Лёгкий padding — воздух по краям. */
-  width: 100%; height: 100%; object-fit: contain; object-position: center;
-  display: block; padding: clamp(16px, 4vh, 48px);
+  /* cover + полное заполнение — фото товара во весь хирокран (фидбек:
+     «фото должно быть на всю страницу, лучше пусть немного обрезает»).
+     object-position смещаем чуть вверх — чтобы у мебели приоритет на
+     верх (диван/кресло читаются с подушек, не с пола). */
+  width: 100%; height: 100%; object-fit: cover; object-position: center 35%;
+  display: block;
 }
 /* «Проявка» — сгенерированное фото проявляется (fade + scale 1.02→1.0),
    как фотобумага. Quiet-luxury: не спиннер, а тактильное появление. */
@@ -8080,9 +8081,10 @@ h1, h2, h3, h4, h5 {
     border-inline: 1px solid rgba(255,255,255,.05);
   }
   .ph-photo-wrap { flex: 1; min-height: 0; }
-  /* Фото-рендеры дверей часто на тёмном фоне и портретные — contain держит
-     всю дверь по центру, без обрезки и без боковых пустот. */
-  .ph-photo { object-fit: contain; padding: clamp(24px, 5vh, 56px) 0; }
+  /* Mobile: фото на всю карточку. cover + смещение вверх — мебель/двери
+     читаются с верхней части (фидбек: «фото на всю страницу, лучше пусть
+     немного обрезает»). Десктоп-правило выше уже cover — оставляем. */
+  .ph-photo { object-fit: cover; object-position: center 30%; padding: 0; }
   .ph-photo-wrap::after {
     top: auto; bottom: 0; left: 0; right: 0; width: auto; height: 45%;
     background: linear-gradient(to top, #06070d 0%, rgba(6,7,13,.55) 50%, transparent 100%);

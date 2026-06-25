@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, type DragEvent } from "react";
+import React, { useState, useRef, useEffect, type DragEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 import { MetaTags } from "../components/MetaTags";
@@ -46,7 +46,18 @@ export function AddProductPage() {
   // Опциональное фото товара — попадает в карточку каталога + используется
   // Nano Banana как input для фотореалистичной перекраски в выбранные цвета.
   const [thumbFile, setThumbFile] = useState<File | null>(null);
-  const thumbPreview = thumbFile ? URL.createObjectURL(thumbFile) : null;
+  // ObjectURL пересоздаётся ТОЛЬКО при смене файла (не каждый render).
+  // Иначе preview-img re-фетчит blob → визуально пропадает первый раз
+  // (фидбек: «фото добавляется со второго раза»). useMemo + revoke в
+  // useEffect cleanup — нет утечек памяти.
+  const thumbPreview = React.useMemo(
+    () => thumbFile ? URL.createObjectURL(thumbFile) : null,
+    [thumbFile],
+  );
+  useEffect(() => {
+    if (!thumbPreview) return;
+    return () => URL.revokeObjectURL(thumbPreview);
+  }, [thumbPreview]);
   
   const [category, setCategory] = useState<Category>("interior");
   const [newProductId, setNewProductId] = useState<number | null>(null);
@@ -212,7 +223,7 @@ export function AddProductPage() {
                 </>
               )}
               <input ref={glbInputRef} type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json" style={{ display: "none" }}
-                onChange={e => { const f = e.target.files?.[0]; if (f) setGlbFile(f); }} />
+                onChange={e => { const f = e.target.files?.[0]; if (f) setGlbFile(f); e.target.value = ""; }} />
             </div>
 
             <div className="add-fields">
@@ -261,7 +272,13 @@ export function AddProductPage() {
                   </div>
                 )}
                 <input id="add-thumb-input" type="file" accept="image/jpeg,image/png,image/webp" style={{ display: "none" }}
-                  onChange={e => { const f = e.target.files?.[0]; if (f) setThumbFile(f); }} />
+                  onChange={e => {
+                    const f = e.target.files?.[0];
+                    if (f) setThumbFile(f);
+                    // Сброс value — иначе повторный выбор того же файла НЕ
+                    // триггерит onChange (браузер видит «то же значение»).
+                    e.target.value = "";
+                  }} />
               </label>
 
               <div className="add-field-row">
@@ -316,7 +333,7 @@ export function AddProductPage() {
                 </>
               )}
               <input ref={inputRef} type="file" accept="image/*" style={{ display: "none" }}
-                onChange={e => { const f = e.target.files?.[0]; if (f) handleFile(f); }} />
+                onChange={e => { const f = e.target.files?.[0]; if (f) handleFile(f); e.target.value = ""; }} />
             </div>
 
             {preview && (
