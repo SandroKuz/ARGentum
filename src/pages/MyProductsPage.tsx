@@ -4,9 +4,9 @@ import { useAuthGuard } from "../hooks/useAuthGuard";
 import { MetaTags } from "../components/MetaTags";
 import { EmptyState } from "../components/EmptyState";
 import { SellerColorManager } from "../components/SellerColorManager";
-import { getMyProducts, updateMyProduct, deleteMyProduct, isApiError } from "../lib/api";
+import { getMyProducts, updateMyProduct, deleteMyProduct, uploadProductThumbnail, isApiError } from "../lib/api";
 import { toast } from "../hooks/useToast";
-import { CATEGORY_SHORT_LABELS as CATEGORY_LABELS } from "../lib/categories";
+import { CATEGORY_SHORT_LABELS as CATEGORY_LABELS, ALL_CATEGORIES } from "../lib/categories";
 import type { SellerProduct } from "../lib/api";
 
 export function MyProductsPage() {
@@ -16,6 +16,11 @@ export function MyProductsPage() {
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editName, setEditName] = useState("");
+  const [editPrice, setEditPrice] = useState(0);
+  const [editCategory, setEditCategory] = useState("furniture");
+  const [editW, setEditW] = useState(0);
+  const [editH, setEditH] = useState(0);
+  const [editD, setEditD] = useState(0);
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
 
@@ -52,17 +57,45 @@ export function MyProductsPage() {
   const startEdit = (p: SellerProduct) => {
     setEditingId(p.id);
     setEditName(p.name);
+    setEditPrice(p.price || 0);
+    setEditCategory(p.category);
+    setEditW(p.width_mm || 0);
+    setEditH(p.height_mm || 0);
+    setEditD(p.depth_mm || 0);
   };
 
   const saveEdit = async (id: number) => {
     setSaving(true);
     try {
-      await updateMyProduct(id, { name: editName.trim() });
-      setProducts(ps => ps.map(p => p.id === id ? { ...p, name: editName.trim() } : p));
+      const patch = {
+        name: editName.trim(),
+        price: editPrice,
+        category: editCategory,
+        width_mm: editW || undefined,
+        height_mm: editH || undefined,
+        depth_mm: editD || undefined,
+      };
+      await updateMyProduct(id, patch);
+      setProducts(ps => ps.map(p => p.id === id ? { ...p, name: patch.name, price: editPrice, category: editCategory, width_mm: editW, height_mm: editH, depth_mm: editD } : p));
       setEditingId(null);
       toast.success("Сохранено");
     } catch {
       toast.error("Ошибка сохранения");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Замена фото в карточке: загружаем файл → сервер сразу обновляет
+  // thumbnail_url и возвращает новый URL → обновляем локально.
+  const replacePhoto = async (id: number, file: File) => {
+    setSaving(true);
+    try {
+      const { thumbnail_url } = await uploadProductThumbnail(id, file);
+      setProducts(ps => ps.map(p => p.id === id ? { ...p, thumbnail_url } : p));
+      toast.success("Фото обновлено");
+    } catch {
+      toast.error("Не удалось загрузить фото");
     } finally {
       setSaving(false);
     }
@@ -91,6 +124,26 @@ export function MyProductsPage() {
 
   const active = products.filter(p => p.is_active);
   const hidden = products.filter(p => !p.is_active);
+
+  // Единый билдер пропсов карточки — чтобы не дублировать ~20 строк в active
+  // и hidden секциях. Все edit-поля + сеттеры передаются сюда.
+  const mkCardProps = (p: SellerProduct): CardProps => ({
+    product: p,
+    isEditing: editingId === p.id,
+    saving,
+    edit: { name: editName, price: editPrice, category: editCategory, w: editW, h: editH, d: editD },
+    setEdit: { name: setEditName, price: setEditPrice, category: setEditCategory, w: setEditW, h: setEditH, d: setEditD },
+    onStartEdit: () => startEdit(p),
+    onSave: () => saveEdit(p.id),
+    onCancel: () => setEditingId(null),
+    onReplacePhoto: (f: File) => replacePhoto(p.id, f),
+    onToggle: () => toggleActive(p),
+    onDelete: () => setConfirmDelete(p.id),
+    onView: () => navigate(`/model/${p.id}`),
+    confirmingDelete: confirmDelete === p.id,
+    onConfirmDelete: () => confirmAndDelete(p.id),
+    onCancelDelete: () => setConfirmDelete(null),
+  });
 
   return (
     <div className="page my-products-page my-products-page--luxe">
@@ -125,25 +178,7 @@ export function MyProductsPage() {
           <section className="my-products-section">
             <h2 className="my-products-section-title">Опубликованы ({active.length})</h2>
             <div className="my-products-list">
-              {active.map(p => (
-                <ProductCard
-                  key={p.id}
-                  product={p}
-                  isEditing={editingId === p.id}
-                  editName={editName}
-                  saving={saving}
-                  onEditName={setEditName}
-                  onStartEdit={() => startEdit(p)}
-                  onSave={() => saveEdit(p.id)}
-                  onCancel={() => setEditingId(null)}
-                  onToggle={() => toggleActive(p)}
-                  onDelete={() => setConfirmDelete(p.id)}
-                  onView={() => navigate(`/model/${p.id}`)}
-                  confirmingDelete={confirmDelete === p.id}
-                  onConfirmDelete={() => confirmAndDelete(p.id)}
-                  onCancelDelete={() => setConfirmDelete(null)}
-                />
-              ))}
+              {active.map(p => <ProductCard key={p.id} {...mkCardProps(p)} />)}
             </div>
           </section>
         )}
@@ -152,25 +187,7 @@ export function MyProductsPage() {
           <section className="my-products-section">
             <h2 className="my-products-section-title my-products-section-title--hidden">Скрытые ({hidden.length})</h2>
             <div className="my-products-list">
-              {hidden.map(p => (
-                <ProductCard
-                  key={p.id}
-                  product={p}
-                  isEditing={editingId === p.id}
-                  editName={editName}
-                  saving={saving}
-                  onEditName={setEditName}
-                  onStartEdit={() => startEdit(p)}
-                  onSave={() => saveEdit(p.id)}
-                  onCancel={() => setEditingId(null)}
-                  onToggle={() => toggleActive(p)}
-                  onDelete={() => setConfirmDelete(p.id)}
-                  onView={() => navigate(`/model/${p.id}`)}
-                  confirmingDelete={confirmDelete === p.id}
-                  onConfirmDelete={() => confirmAndDelete(p.id)}
-                  onCancelDelete={() => setConfirmDelete(null)}
-                />
-              ))}
+              {hidden.map(p => <ProductCard key={p.id} {...mkCardProps(p)} />)}
             </div>
           </section>
         )}
@@ -181,15 +198,20 @@ export function MyProductsPage() {
 
 interface CardProps {
   product: SellerProduct;
-  isEditing: boolean; editName: string; saving: boolean;
-  onEditName: (v: string) => void;
+  isEditing: boolean; saving: boolean;
+  edit: { name: string; price: number; category: string; w: number; h: number; d: number };
+  setEdit: {
+    name: (v: string) => void; price: (v: number) => void; category: (v: string) => void;
+    w: (v: number) => void; h: (v: number) => void; d: (v: number) => void;
+  };
   onStartEdit: () => void; onSave: () => void; onCancel: () => void;
+  onReplacePhoto: (f: File) => void;
   onToggle: () => void; onDelete: () => void; onView: () => void;
   confirmingDelete: boolean; onConfirmDelete: () => void; onCancelDelete: () => void;
 }
 
-function ProductCard({ product: p, isEditing, editName, saving,
-  onEditName, onStartEdit, onSave, onCancel,
+function ProductCard({ product: p, isEditing, saving,
+  edit, setEdit, onStartEdit, onSave, onCancel, onReplacePhoto,
   onToggle, onDelete, onView,
   confirmingDelete, onConfirmDelete, onCancelDelete,
 }: CardProps) {
@@ -217,8 +239,23 @@ function ProductCard({ product: p, isEditing, editName, saving,
       <div className="my-product-body">
         {isEditing ? (
           <div className="my-product-edit-form">
-            <input className="input" value={editName} onChange={e => onEditName(e.target.value)}
+            <input className="input mp-edit-input" value={edit.name} onChange={e => setEdit.name(e.target.value)}
               placeholder="Название" autoFocus />
+            <select className="input mp-edit-input" value={edit.category} onChange={e => setEdit.category(e.target.value)}>
+              {ALL_CATEGORIES.map(c => <option key={c.slug} value={c.slug}>{c.ru}</option>)}
+            </select>
+            <input className="input mp-edit-input" type="number" min={0} value={edit.price || ""}
+              onChange={e => setEdit.price(parseInt(e.target.value) || 0)} placeholder="Цена, BYN (0 = договорная)" />
+            <div className="mp-edit-dims">
+              <input className="input" type="number" min={0} value={edit.w || ""} onChange={e => setEdit.w(parseInt(e.target.value) || 0)} placeholder="Ширина, мм" />
+              <input className="input" type="number" min={0} value={edit.h || ""} onChange={e => setEdit.h(parseInt(e.target.value) || 0)} placeholder="Высота, мм" />
+              <input className="input" type="number" min={0} value={edit.d || ""} onChange={e => setEdit.d(parseInt(e.target.value) || 0)} placeholder="Глубина, мм" />
+            </div>
+            <label className="mp-edit-photo">
+              <input type="file" accept="image/jpeg,image/png,image/webp" style={{ display: "none" }}
+                onChange={e => { const f = e.target.files?.[0]; if (f) onReplacePhoto(f); e.target.value = ""; }} />
+              📷 Заменить фото
+            </label>
             <div className="my-product-edit-actions">
               <button className="btn-primary my-product-save-btn" onClick={onSave} disabled={saving}>
                 {saving ? "..." : "Сохранить"}

@@ -11013,6 +11013,21 @@ img.cx-compare-thumb { background: #eef0f4; }
 .ref-empty-sub { font-size: 13.5px; color: #8e8e93; margin: 0 auto; max-width: 320px; line-height: 1.5; }
 
 /* ── BILLING ─────────────────────────────────────────────────────────── */
+.bil-extend {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 18px 20px; border-radius: 16px; margin-bottom: 20px;
+  background: linear-gradient(135deg, rgba(255,111,97,.12), rgba(255,111,97,.04));
+  border: 1px solid rgba(255,111,97,.25);
+}
+.bil-extend-title { font-weight: 700; font-size: 16px; margin: 0 0 4px; color: #1a1a2e; }
+.bil-extend-sub { font-size: 13px; color: #6e6e73; margin: 0; }
+.bil-extend-btn {
+  background: #ff6f61; color: #fff; border: 0; border-radius: 12px;
+  padding: 13px 22px; font-size: 15px; font-weight: 700; cursor: pointer;
+  white-space: nowrap; flex-shrink: 0; transition: background .15s;
+}
+.bil-extend-btn:hover:not(:disabled) { background: #e8432f; }
+.bil-extend-btn:disabled { opacity: .6; cursor: default; }
 .bil-banner {
   display: flex; align-items: center; gap: 10px;
   padding: 12px 16px; border-radius: 12px;
@@ -12470,7 +12485,15 @@ img.cx-compare-thumb { background: #eef0f4; }
   background: rgba(255,255,255,.06);
   border-color: rgba(255,255,255,.15);
   color: #e8ecf5;
+  width: 100%;
 }
+.mp-edit-dims { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+.mp-edit-dims .input { font-size: 13px; padding: 8px; }
+.mp-edit-photo {
+  display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  font-size: 14px; color: #ff8a7e; padding: 8px 0;
+}
+.mp-edit-photo:hover { color: #ffb0a6; }
 .my-products-page--luxe .my-product-save-btn {
   font-size: 14px;
   padding: 9px 18px;

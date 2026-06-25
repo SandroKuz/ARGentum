@@ -259,10 +259,13 @@ export function AddProductPage() {
                 {thumbPreview ? (
                   <div className="add-thumb-preview">
                     <img src={thumbPreview} alt="" />
-                    <button type="button" className="add-thumb-clear" onClick={() => setThumbFile(null)} aria-label="Убрать фото">×</button>
+                    <button type="button" className="add-thumb-clear" onClick={(e) => { e.preventDefault(); e.stopPropagation(); setThumbFile(null); }} aria-label="Убрать фото">×</button>
                   </div>
                 ) : (
-                  <div className="add-thumb-picker" onClick={() => document.getElementById("add-thumb-input")?.click()}>
+                  /* picker внутри <label> — клик по нему уже открывает input
+                     НАТИВНО. Ручной .click() убран: он давал ВТОРОЙ диалог,
+                     первый выбор отменялся → «фото добавляется со 2-го раза». */
+                  <div className="add-thumb-picker">
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                       <rect x="3" y="3" width="18" height="18" rx="2" />
                       <circle cx="8.5" cy="8.5" r="1.5" fill="currentColor" />

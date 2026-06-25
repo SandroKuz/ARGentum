@@ -4,7 +4,7 @@ import { useSession } from "../hooks/useSession";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 import { toast } from "../hooks/useToast";
 import { MetaTags } from "../components/MetaTags";
-import { apiFetch, getCreditPacks, buyCredits } from "../lib/api";
+import { apiFetch, getCreditPacks, buyCredits, requestExtension } from "../lib/api";
 import type { CreditPack } from "../lib/api";
 
 /**
@@ -21,7 +21,27 @@ export function BillingPage() {
   const [searchParams] = useSearchParams();
   const [buying, setBuying] = useState<string | null>(null);
   const [packs, setPacks] = useState<CreditPack[]>([]);
+  const [extendBusy, setExtendBusy] = useState(false);
+  const [extendSent, setExtendSent] = useState(false);
   const currentPlan = quota?.plan ?? "free";
+
+  // plan_ends_at приходит в quota (если есть). Форматируем для подписи.
+  const planEndsLabel = quota?.plan_ends_at
+    ? new Date(quota.plan_ends_at).toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" })
+    : null;
+
+  const onExtend = async () => {
+    setExtendBusy(true);
+    try {
+      await requestExtension();
+      setExtendSent(true);
+      toast.success("Запрос отправлен — мы продлим после проверки оплаты");
+    } catch {
+      toast.error("Не удалось отправить запрос");
+    } finally {
+      setExtendBusy(false);
+    }
+  };
 
   const paySuccess = searchParams.get("success");
   const payError   = searchParams.get("error") === "1";
@@ -72,6 +92,23 @@ export function BillingPage() {
       </header>
 
       <main className="page-body bil-body">
+        {/* Продление подписки продавца (для seller/admin). Полу-ручной
+            процесс: жмём → founder получает кнопку в Telegram → одобряет.
+            BePaid-автосписание подключим позже (опт-ин). */}
+        {(user?.role === "seller" || user?.role === "admin") && (
+          <div className="bil-extend">
+            <div className="bil-extend-info">
+              <p className="bil-extend-title">Подписка продавца</p>
+              <p className="bil-extend-sub">
+                {planEndsLabel ? `Активна до ${planEndsLabel}` : "Продлите доступ к публикации товаров и AR"}
+              </p>
+            </div>
+            <button className="bil-extend-btn" onClick={onExtend} disabled={extendBusy}>
+              {extendBusy ? "Отправляю…" : extendSent ? "✓ Запрос отправлен" : "Продлить на 30 дней"}
+            </button>
+          </div>
+        )}
+
         {/* Banners */}
         {paySuccess === "credits" && creditsN && (
           <div className="bil-banner bil-banner--ok">
