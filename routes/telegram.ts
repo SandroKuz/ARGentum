@@ -73,6 +73,27 @@ export function telegramRouter(deps: RouteDeps) {
           esc(cb.message.text ?? "").replace(/^.*?\n/, ""); // отрезаем старую шапку-строку
         await editMessageText(cb.message.chat.id, cb.message.message_id, newText);
         await answerCallback(cb.id, "Отмечено: в работе");
+      } else if (data.startsWith("extend:") && cb.message) {
+        // «✅ Продлить на 30 дней» — нажимает только founder в Telegram.
+        // Защита: чек telegram_id отправителя callback == TELEGRAM_CHAT_ID.
+        const founderTgId = Number(process.env.TELEGRAM_CHAT_ID || 0);
+        if (founderTgId && cb.from?.id !== founderTgId) {
+          await answerCallback(cb.id, "Только founder может продлевать");
+        } else {
+          const sellerId = Number(data.split(":")[1]);
+          if (sellerId) {
+            const newEnd = new Date(Date.now() + 30 * 86400000).toISOString();
+            db.prepare("UPDATE users SET plan = 'pro', plan_ends_at = ? WHERE id = ?").run(newEnd, sellerId);
+            try { db.prepare("INSERT INTO audit_log (user_id, action, target) VALUES (?, ?, ?)").run(sellerId, "subscription_extended", `+30d by founder`); } catch { /* legacy */ }
+            const seller = db.prepare("SELECT email FROM users WHERE id = ?").get(sellerId) as { email?: string } | undefined;
+            const ends = new Date(newEnd).toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" });
+            const newText = `✅ <b>Подписка продлена</b> · ${esc(actor)}\n👤 ${esc(seller?.email ?? "?")}\n📅 До ${ends}`;
+            await editMessageText(cb.message.chat.id, cb.message.message_id, newText);
+            await answerCallback(cb.id, "Продлено на 30 дней");
+          } else {
+            await answerCallback(cb.id, "Не нашёл продавца");
+          }
+        }
       } else if (data === "menu:ask" && cb.message) {
         // Пользователь нажал «💬 Написать вопрос» в стартовом меню.
         // Подсказываем как написать + убираем кнопки чтобы не клик-спамил.
