@@ -347,6 +347,19 @@ db.exec(`
     UNIQUE(email, source)
   );
   CREATE INDEX IF NOT EXISTS idx_leads_source ON leads(source, created_at DESC);
+  -- Telegram bot-login: deep-link через t.me/<bot>?start=login_<token>.
+  -- Создаётся ПЕРЕД походом в Telegram, заполняется sid_to_set в webhook
+  -- после /start login_TOKEN (мы узнаём telegram_id отправителя, находим/
+  -- создаём user, выписываем сессию, кладём sid сюда). UI пуллит этот sid
+  -- по token, ставит cookie → залогинен. Работает БЕЗ widget'а и /setdomain.
+  CREATE TABLE IF NOT EXISTS telegram_login_tokens (
+    token       TEXT PRIMARY KEY,
+    sid_to_set  TEXT,
+    user_id     INTEGER,
+    created_at  DATETIME DEFAULT CURRENT_TIMESTAMP,
+    expires_at  DATETIME NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_tgtok_expires ON telegram_login_tokens(expires_at);
   CREATE TABLE IF NOT EXISTS push_subscriptions (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,

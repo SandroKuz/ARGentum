@@ -46,7 +46,8 @@ function esc(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
-export function telegramRouter(_deps: RouteDeps) {
+export function telegramRouter(deps: RouteDeps) {
+  const { db } = deps;
   const router = Router();
 
   // POST /api/telegram/webhook — Telegram шлёт сюда каждый апдейт бота.
@@ -98,6 +99,51 @@ export function telegramRouter(_deps: RouteDeps) {
     // Покупатель сразу видит «куда идти», без необходимости печатать.
     // URL-кнопки = глубокие ссылки → SPA откроется на нужной странице.
     const cmd = msg.text.trim().toLowerCase();
+    // /start login_<token> — bot-login deep-link (fallback к виджету).
+    // Веб инициализировал token, открыл t.me/<bot>?start=login_TOKEN. Telegram
+    // подставляет всё после /start как payload. Идентифицируем юзера по
+    // telegram_id, создаём/находим user, выписываем sid, кладём в токен —
+    // браузер запулит и поставит cookie.
+    if (cmd.startsWith("/start login_")) {
+      const token = msg.text.trim().split(/\s+/)[1]?.replace(/^login_/, "") ?? "";
+      if (/^[0-9a-f]{32}$/.test(token)) {
+        try {
+          const row = db.prepare(
+            "SELECT token, expires_at FROM telegram_login_tokens WHERE token = ?",
+          ).get(token) as { token?: string; expires_at?: string } | undefined;
+          if (!row || (row.expires_at && new Date(row.expires_at).getTime() < Date.now())) {
+            await sendTelegram(senderChatId, "⏰ Ссылка для входа устарела. Вернитесь на сайт и нажмите «Войти через бота» ещё раз.");
+            return res.sendStatus(200);
+          }
+          const tgId = msg.from?.id;
+          if (!tgId) { await sendTelegram(senderChatId, "❌ Не удалось определить пользователя."); return res.sendStatus(200); }
+          // Находим/создаём user по telegram_id
+          const found = db.prepare("SELECT id FROM users WHERE telegram_id = ?").get(tgId) as { id?: number } | undefined;
+          let userId: number;
+          if (found?.id) {
+            userId = found.id;
+          } else {
+            // Создаём passwordless-пользователя (sentinel email, чтобы не
+            // ломать UNIQUE: tg-<id>@telegram.local).
+            const fakeEmail = `tg-${tgId}@telegram.local`;
+            const ins = db.prepare(
+              "INSERT INTO users (email, password_hash, role, telegram_id, telegram_username, auth_method) VALUES (?, '', 'user', ?, ?, 'telegram')",
+            ).run(fakeEmail, tgId, msg.from?.username ?? null);
+            userId = Number(ins.lastInsertRowid);
+          }
+          // Выписываем sid: вставляем в sessions + кладём в токен (web запулит).
+          const { randomBytes } = await import("crypto");
+          const sid = randomBytes(16).toString("hex");
+          db.prepare("INSERT INTO sessions (id, user_id) VALUES (?, ?)").run(sid, userId);
+          db.prepare("UPDATE telegram_login_tokens SET sid_to_set = ?, user_id = ? WHERE token = ?").run(sid, userId, token);
+          await sendTelegram(senderChatId, "✅ Вход подтверждён. Вернитесь на сайт ardesign.by — вы уже залогинены.");
+        } catch (e) {
+          console.error("[telegram] bot-login error:", (e as Error).message);
+          await sendTelegram(senderChatId, "❌ Что-то пошло не так. Попробуйте ещё раз.");
+        }
+        return res.sendStatus(200);
+      }
+    }
     if (cmd.startsWith("/start")) {
       await sendTelegram(senderChatId,
         `👋 Привет, <b>${esc(msg.from?.first_name ?? "друг")}</b>!\n\n` +

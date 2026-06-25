@@ -41,18 +41,16 @@ declare global {
 }
 
 export function PasswordlessLogin({ onSuccess, ref }: Props) {
-  // tgUnavailable — виджет Telegram грузится, но bot domain не сматчен (Bot
-  // domain invalid). Это server-side config на стороне @BotFather, не код.
-  // Чтобы не пугать пользователя tech-ошибкой, скрываем таб и переключаем
-  // на email при детекте ошибки рендера (или таймаута).
-  const [tgUnavailable, setTgUnavailable] = useState(false);
-  const tgEnabled = !!TG_BOT_USERNAME && !tgUnavailable;
-
   // Default tab — ВСЕГДА email. Telegram-виджет рендерит «Bot domain invalid»
   // прямо в свой cross-origin iframe (текст оттуда мы прочитать не можем),
   // поэтому если domain в @BotFather не совпадает — ошибку видел бы КАЖДЫЙ
   // посетитель на дефолтном табе. Email-first = ноль риска: Telegram-виджет
   // монтируется только когда пользователь сам кликнет таб (blast radius ↓).
+  const tgEnabled = !!TG_BOT_USERNAME;
+  // tgError — конкретный текст ошибки виджета (раньше тут скрывали саму
+  // кнопку и переключали на email — пользователь жаловался «кнопка пропадает
+  // при клике»). Теперь кнопка ВИДНА, рядом — fallback «вход через бота».
+  const [tgError, setTgError] = useState<string | null>(null);
   const [channel, setChannel] = useState<Channel>("email");
   const [step, setStep]   = useState<"id" | "code">("id");
   const [id, setId]       = useState("");    // email OR phone — depends on channel
@@ -62,10 +60,11 @@ export function PasswordlessLogin({ onSuccess, ref }: Props) {
   const [info, setInfo]   = useState("");
   const codeRef = useRef<HTMLInputElement>(null);
 
-  // Telegram widget — mount once on first switch to its tab (or on mount when
-  // it's the default tab). С 5-сек таймаутом: если iframe не появился в слоте
-  // за это время — показываем фикс-инструкцию (обычно причина — не задан
-  // domain в @BotFather → /setdomain → ardesign.by).
+  // Telegram widget mount. Логика: НЕ прячем кнопку при ошибке (раньше
+  // setTgUnavailable=true делал её невидимой — пользователь жаловался
+  // «нажимаю → пропадает»). Вместо этого пишем понятную ошибку в tgError
+  // и показываем fallback «вход через бота» (работает БЕЗ виджета и
+  // настройки /setdomain — через t.me/<bot>?start=login_<token>).
   useEffect(() => {
     if (channel !== "telegram" || !TG_BOT_USERNAME) return;
     window.onTelegramAuth = async (user) => {
@@ -87,20 +86,16 @@ export function PasswordlessLogin({ onSuccess, ref }: Props) {
       s.setAttribute("data-radius", "100");
       s.setAttribute("data-onauth", "onTelegramAuth(user)");
       s.setAttribute("data-request-access", "write");
-      s.onerror = () => { setTgUnavailable(true); setChannel("email"); };
+      // НЕ прячем — только помечаем ошибку. Bot-fallback всё равно покажется.
+      s.onerror = () => setTgError("Скрипт виджета Telegram не загрузился (возможно сеть). Используйте «вход через бота» ниже.");
       slot.appendChild(s);
 
-      // Таймаут: если за 5с в слоте не появился iframe виджета — Telegram
-      // вернул «Bot domain invalid» внутри cross-origin iframe (мы это не
-      // видим), либо скрипт не дошёл. Показываем фикс-инструкцию вместо
-      // молчания (раньше: «кнопка есть, при нажатии ничего не появляется»).
+      // Таймаут: если за 5с в слоте не появился iframe — пишем подсказку
+      // про /setdomain в @BotFather (НЕ прячем кнопку).
       const timer = window.setTimeout(() => {
         const iframe = slot.querySelector("iframe");
         if (!iframe) {
-          setError(
-            "Виджет Telegram не загрузился. Скорее всего у бота не задан domain. " +
-            "В @BotFather: /setdomain → выберите бота → ardesign.by. После этого обновите страницу.",
-          );
+          setTgError("Виджет не отрисовался. В @BotFather задайте /setdomain → ardesign.by. Пока используйте «вход через бота» ниже.");
         }
       }, 5000);
       return () => { window.clearTimeout(timer); delete window.onTelegramAuth; };
@@ -167,15 +162,58 @@ export function PasswordlessLogin({ onSuccess, ref }: Props) {
       {channel === "telegram" && tgEnabled && (
         <div className="pwl-tg-row">
           <div id="tg-login-slot" />
+          {tgError && <div className="pwl-tg-error" role="alert"><span>{tgError}</span></div>}
           {error && (
             <div className="pwl-tg-error" role="alert">
               <strong>Вход через Telegram не удался.</strong>
               <span>{error}</span>
-              <span className="pwl-tg-hint">
-                Попробуй вход по Email — кнопка справа.
-              </span>
             </div>
           )}
+          {/* Bot-fallback: работает БЕЗ виджета и /setdomain. Кликаем →
+              сервер генерит one-time login-token → открываем
+              t.me/<bot>?start=login_<token> → бот идентифицирует юзера и
+              создаёт сессию через webhook (см. routes/telegram.ts /start). */}
+          <button
+            type="button"
+            className="pwl-cta pwl-cta--tg-bot"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true); setError(""); setTgError(null); setInfo("");
+              try {
+                const r = await fetch("/api/auth/telegram-bot/start", { method: "POST" });
+                if (!r.ok) throw new Error(`HTTP ${r.status}`);
+                const { url } = await r.json() as { url: string };
+                const token = url.split("login_")[1];
+                // Открываем t.me — мобильный Telegram перехватит deeplink.
+                window.open(url, "_blank", "noopener");
+                setInfo("Откройте Telegram, нажмите «Start» в чате с ботом — мы автоматически зайдём.");
+                // Поллинг каждые 2с в течение 5 мин: как только webhook
+                // проставит sid в токене → /poll вернёт ok+user, ставим cookie.
+                const started = Date.now();
+                const poll = async () => {
+                  if (Date.now() - started > 5 * 60 * 1000) {
+                    setError("Время вышло. Попробуйте ещё раз.");
+                    setBusy(false); return;
+                  }
+                  try {
+                    const pr = await fetch(`/api/auth/telegram-bot/poll?token=${token}`);
+                    if (pr.status === 410) { setError("Ссылка устарела."); setBusy(false); return; }
+                    if (pr.ok) {
+                      const d = await pr.json() as { ok: boolean; user?: User };
+                      if (d.ok && d.user) { onSuccess(d.user); return; }
+                    }
+                  } catch { /* network blip — продолжим */ }
+                  window.setTimeout(poll, 2000);
+                };
+                window.setTimeout(poll, 2000);
+              } catch (e) {
+                setError("Не удалось создать сессию: " + (e as Error).message);
+                setBusy(false);
+              }
+            }}
+          >
+            Войти через бота @{TG_BOT_USERNAME}
+          </button>
         </div>
       )}
 

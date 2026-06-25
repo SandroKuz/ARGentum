@@ -160,6 +160,55 @@ export function authRouter({ db, stmts, rotateSession, createAuthToken, authenti
     }
   });
 
+  // ────────────────────────────────────────────────────────────────────────
+  // Telegram bot-login (deep-link fallback, без widget'а и /setdomain).
+  // POST /api/auth/telegram-bot/start  → { url: t.me/<bot>?start=login_TOKEN }
+  // GET  /api/auth/telegram-bot/poll?token=X
+  //   200 { ok: true } + cookie sid  (если webhook успел проставить sid_to_set)
+  //   200 { ok: false } (ждать дальше)
+  //   410 (expired)
+  // Сам обработчик /start login_X — в routes/telegram.ts.
+  // ────────────────────────────────────────────────────────────────────────
+  router.post("/telegram-bot/start", (req: AuthRequest, res) => {
+    const VITE_BOT = process.env.VITE_TG_BOT_USERNAME;
+    if (!VITE_BOT) return res.status(503).json({ error: "Telegram bot не настроен" });
+    const token = crypto.randomBytes(16).toString("hex");
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+    db.prepare(
+      "INSERT INTO telegram_login_tokens (token, expires_at) VALUES (?, ?)",
+    ).run(token, expiresAt);
+    audit(db, { action: "tg_botlogin_start", target: token.slice(0, 8), ip: clientIp(req as Parameters<typeof clientIp>[0]), requestId: req.requestId });
+    res.json({ url: `https://t.me/${VITE_BOT}?start=login_${token}` });
+  });
+
+  router.get("/telegram-bot/poll", (req: AuthRequest, res) => {
+    const token = String(req.query.token ?? "");
+    if (!/^[0-9a-f]{32}$/.test(token)) return res.status(400).json({ error: "bad token" });
+    const row = db.prepare(
+      "SELECT sid_to_set, user_id, expires_at FROM telegram_login_tokens WHERE token = ?",
+    ).get(token) as { sid_to_set: string | null; user_id: number | null; expires_at: string } | undefined;
+    if (!row) return res.status(404).json({ error: "not found" });
+    if (new Date(row.expires_at).getTime() < Date.now()) {
+      db.prepare("DELETE FROM telegram_login_tokens WHERE token = ?").run(token);
+      return res.status(410).json({ error: "expired" });
+    }
+    if (!row.sid_to_set || !row.user_id) return res.json({ ok: false });
+    // Готов — ставим cookie и удаляем токен (одноразовый). Имя cookie и
+    // опции дублируем здесь намеренно — это уже устоявшийся контракт
+    // (server.ts SESSION_COOKIE = "sid", cookieOpts: httpOnly+lax+secure).
+    const isProd = process.env.NODE_ENV === "production";
+    const cookieSecure = process.env.COOKIE_SECURE === "0" ? false
+      : process.env.COOKIE_SECURE === "1" ? true : isProd;
+    res.cookie("sid", row.sid_to_set, {
+      httpOnly: true, sameSite: "lax", secure: cookieSecure,
+      maxAge: 90 * 24 * 60 * 60 * 1000,
+    });
+    db.prepare("DELETE FROM telegram_login_tokens WHERE token = ?").run(token);
+    const user = stmts.getUserById.get(row.user_id);
+    audit(db, { userId: row.user_id, action: "tg_botlogin_complete", ip: clientIp(req as Parameters<typeof clientIp>[0]), requestId: req.requestId });
+    res.json({ ok: true, user });
+  });
+
   router.post("/login", validate(schemas.login), async (req: AuthRequest, res) => {
     const { email, password } = req.body as { email: string; password: string };
     const ip = clientIp(req as Parameters<typeof clientIp>[0]);
