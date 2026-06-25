@@ -63,14 +63,9 @@ export function OnboardingPage() {
                 </div>
                 {role === "buyer" && <span className="onboard-role-check" aria-hidden>✓</span>}
               </button>
-              <button className={`onboard-role-card ${role === "seller" ? "selected" : ""}`} onClick={() => setRole("seller")}>
-                <span className="onboard-role-icon"><IStore /></span>
-                <div className="onboard-role-body">
-                  <p className="onboard-role-title">Я магазин / мастер</p>
-                  <p className="onboard-role-desc">Хочу показывать товары покупателям в AR</p>
-                </div>
-                {role === "seller" && <span className="onboard-role-check" aria-hidden>✓</span>}
-              </button>
+              {/* Карточка «Я магазин» убрана: продавцом становятся ТОЛЬКО по
+                  инвайт-коду (регистрация /register), а onboarding — для
+                  покупателя. Кто пришёл по инвайту, уже в /dashboard. */}
             </div>
           </div>
         )}

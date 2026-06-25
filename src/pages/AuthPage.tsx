@@ -24,6 +24,7 @@ export function AuthPage() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPass, setShowPass] = useState(false);
   const [consent, setConsent] = useState(false);
   // Инвайт авто-подставляется из ?invite=КОД (ссылка из Telegram-заявки).
   // Если код есть → регистрация продавца (сервер определяет роль по коду),
@@ -131,16 +132,32 @@ export function AuthPage() {
 
           <div className="auth-v2-field">
             <label className="auth-v2-label">{t("auth.password")}</label>
-            <input
-              type="password"
-              className="auth-v2-input"
-              placeholder={isRegister ? t("auth.password_hint") : "••••••••"}
-              value={password}
-              onChange={e => setPassword(e.target.value)}
-              required
-              minLength={6}
-              autoComplete={isRegister ? "new-password" : "current-password"}
-            />
+            <div className="auth-v2-pass-wrap">
+              <input
+                type={showPass ? "text" : "password"}
+                className="auth-v2-input auth-v2-input--pass"
+                placeholder={isRegister ? t("auth.password_hint") : "••••••••"}
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+                required
+                minLength={6}
+                autoComplete={isRegister ? "new-password" : "current-password"}
+              />
+              <button type="button" className="auth-v2-pass-eye"
+                onClick={() => setShowPass(v => !v)}
+                aria-label={showPass ? "Скрыть пароль" : "Показать пароль"}>
+                {showPass ? (
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" /><line x1="1" y1="1" x2="23" y2="23" /></svg>
+                ) : (
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg>
+                )}
+              </button>
+            </div>
+            {!isRegister && (
+              <p className="auth-v2-forgot">
+                Забыли пароль? Войдите без него — через <b>Telegram</b> или <b>код на почту</b> (вкладки выше ↑).
+              </p>
+            )}
           </div>
 
           {/* Регистрация = ПОКУПАТЕЛЬ по умолчанию. Продавец — ТОЛЬКО по

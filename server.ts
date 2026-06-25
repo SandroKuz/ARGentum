@@ -1146,7 +1146,7 @@ async function startServer() {
       res.setHeader("Cache-Control", "no-store").type("html").send(`<!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ARdesign — Скоро / Сначала примерь. Потом купи.</title>
-<meta property="og:title" content="ARdesign — Сначала примерь. Потом купи."><meta property="og:description" content="WebAR-каталог мебели и дверей. Запуск этим летом.">
+<meta property="og:title" content="ARdesign — Сначала примерь. Потом купи."><meta property="og:description" content="WebAR-каталог мебели и дверей для Беларуси.">
 ${betaVerifyMeta}
 <style>
 *,*::before,*::after{box-sizing:border-box}html,body{margin:0;padding:0;background:radial-gradient(120% 80% at 50% 0%,#11182e 0%,#0a0e1a 60%);color:#e6e8ee;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,sans-serif;line-height:1.5;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:32px;-webkit-font-smoothing:antialiased}
@@ -1169,7 +1169,7 @@ footer{position:fixed;bottom:18px;left:0;right:0;text-align:center;color:#4b5363
 </style></head><body><div class="box">
 <div class="brand"><img src="/logo.svg" alt="ARdesign" width="56" height="56"><span class="name">AR<b>design</b></span></div>
 <h1>Сначала примерь.<br>Потом купи.</h1>
-<p class="sub">WebAR-каталог мебели и дверей для Беларуси.<br>Запуск этим летом. Оставь email — пригласим первыми.</p>
+<p class="sub">WebAR-каталог мебели и дверей для Беларуси.<br>Оставь email — пригласим первыми.</p>
 <form class="form" id="f"><input type="email" name="email" placeholder="ваш@email.by" required autocomplete="email"><button type="submit">Жду</button></form>
 <div id="msg"></div>
 <p class="note">ardesign.by · ООО «АйСоур», УНП 291943813, г. Брест</p>

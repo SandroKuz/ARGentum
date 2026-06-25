@@ -118,17 +118,27 @@ export function telegramRouter(deps: RouteDeps) {
           const tgId = msg.from?.id;
           if (!tgId) { await sendTelegram(senderChatId, "❌ Не удалось определить пользователя."); return res.sendStatus(200); }
           // Находим/создаём user по telegram_id
-          const found = db.prepare("SELECT id FROM users WHERE telegram_id = ?").get(tgId) as { id?: number } | undefined;
+          // Founder (его telegram_id = TELEGRAM_CHAT_ID) ВСЕГДА админ —
+          // вход через бота возвращает админ-доступ автоматически (фидбек
+          // «раньше был админ через телеграм, сейчас не пускает»).
+          const founderTgId = Number(process.env.TELEGRAM_CHAT_ID || 0);
+          const isFounder = !!founderTgId && Number(tgId) === founderTgId;
+          const found = db.prepare("SELECT id, role FROM users WHERE telegram_id = ?").get(tgId) as { id?: number; role?: string } | undefined;
           let userId: number;
           if (found?.id) {
             userId = found.id;
+            // Если это founder, но роль не admin — поднимаем.
+            if (isFounder && found.role !== "admin") {
+              db.prepare("UPDATE users SET role = 'admin' WHERE id = ?").run(userId);
+            }
           } else {
             // Создаём passwordless-пользователя (sentinel email, чтобы не
-            // ломать UNIQUE: tg-<id>@telegram.local).
+            // ломать UNIQUE: tg-<id>@telegram.local). Founder → сразу admin.
             const fakeEmail = `tg-${tgId}@telegram.local`;
+            const role = isFounder ? "admin" : "user";
             const ins = db.prepare(
-              "INSERT INTO users (email, password_hash, role, telegram_id, telegram_username, auth_method) VALUES (?, '', 'user', ?, ?, 'telegram')",
-            ).run(fakeEmail, tgId, msg.from?.username ?? null);
+              "INSERT INTO users (email, password_hash, role, telegram_id, telegram_username, auth_method) VALUES (?, '', ?, ?, ?, 'telegram')",
+            ).run(fakeEmail, role, tgId, msg.from?.username ?? null);
             userId = Number(ins.lastInsertRowid);
           }
           // Выписываем sid: вставляем в sessions + кладём в токен (web запулит).

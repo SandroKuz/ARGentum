@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" fill="none" role="img" aria-label="Лестницы">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2a1c38"/>
+      <stop offset="100%" stop-color="#0e0a14"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="30%" r="60%">
+      <stop offset="0%" stop-color="#ff6f61" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#ff6f61" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="1000" fill="url(#bg)"/>
+  <rect width="800" height="1000" fill="url(#glow)"/>
+  <text x="400" y="500" text-anchor="middle" font-family="Inter, sans-serif" font-size="56" font-weight="800" fill="#ffffff" opacity="0.92">Лестницы</text>
+  <text x="400" y="560" text-anchor="middle" font-family="Inter, sans-serif" font-size="24" font-weight="600" fill="#ff6f61" letter-spacing="3">ARDESIGN</text>
+</svg>
