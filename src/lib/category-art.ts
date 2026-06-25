@@ -63,20 +63,30 @@ function entry(slug: string, label: string, sub: string, bg: string): CategoryAr
   return { slug, label, sub, bg, hero: src, card: src, thumb: src };
 }
 
+// Все 14 категорий каталога (синхронно с ALL_CATEGORIES в categories.ts).
+// Для slug'ов без фото cover() отдаёт .svg-заглушку (COVER_EXT по умолчанию
+// "svg") — карусель не пустует, при добавлении public/categories/<slug>.jpg
+// просто флипнуть COVER_EXT в "jpg".
 export const CATEGORY_ART: CategoryArt[] = [
-  entry("entrance",  "Двери",            "Входные · межкомнатные",      "#140a06"),
-  entry("furniture", "Мягкая мебель",    "Диваны · кресла · пуфы",       "#0b0f1c"),
-  entry("bedroom",   "Корпусная мебель", "Шкафы · комоды · стеллажи",    "#150f08"),
-  entry("office",    "Столы и стулья",   "Обеденные · рабочие · барные", "#08130f"),
-  entry("outdoor",   "Уличная мебель",   "Сад · терраса · беседка",      "#0a1207"),
-  entry("decor",     "Свет и декор",     "Лампы · вазы · картины",       "#120c1a"),
+  entry("entrance",  "Входные двери",     "Металлические · уличные",      "#140a06"),
+  entry("interior",  "Межкомнатные",      "Распашные · купе · стекло",    "#16100a"),
+  entry("furniture", "Мягкая мебель",     "Диваны · кресла · пуфы",       "#0b0f1c"),
+  entry("kitchen",   "Кухни",             "Гарнитуры · фасады · острова", "#0f1310"),
+  entry("bedroom",   "Спальня",           "Шкафы · комоды · кровати",     "#150f08"),
+  entry("office",    "Столы и стулья",    "Обеденные · рабочие · барные", "#08130f"),
+  entry("lighting",  "Освещение",         "Люстры · бра · торшеры",       "#12100a"),
+  entry("bathroom",  "Сантехника",        "Ванны · раковины · душевые",   "#0a1014"),
+  entry("decor",     "Декор",             "Вазы · картины · зеркала",     "#120c1a"),
+  entry("outdoor",   "Садовая мебель",    "Сад · терраса · беседка",      "#0a1207"),
+  entry("stairs",    "Лестницы",          "Маршевые · винтовые",          "#0e0a14"),
+  entry("fence",     "Заборы",            "Сварные · кованые · еврозабор","#0c1208"),
+  entry("windows",   "Окна",              "Пластиковые · деревянные",     "#0a1216"),
+  entry("gate",      "Ворота",            "Откатные · распашные · секц.", "#100c0a"),
 ];
 
 const BY_SLUG = new Map<string, CategoryArt>(CATEGORY_ART.map(c => [c.slug, c]));
-// Aliases that show up in the product catalog data but share visuals with a
-// canonical category (interior doors → entrance photo, lighting → decor).
-BY_SLUG.set("interior", BY_SLUG.get("entrance")!);
-BY_SLUG.set("lighting", BY_SLUG.get("decor")!);
+// interior и lighting теперь собственные записи в CATEGORY_ART — алиасы
+// больше не нужны. Оставлен только safety-fallback в artForCategory.
 
 export function artForCategory(slug: string | undefined | null): CategoryArt {
   if (slug && BY_SLUG.has(slug)) return BY_SLUG.get(slug)!;

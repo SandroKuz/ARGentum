@@ -47,10 +47,9 @@ export function PasswordlessLogin({ onSuccess, ref }: Props) {
   // посетитель на дефолтном табе. Email-first = ноль риска: Telegram-виджет
   // монтируется только когда пользователь сам кликнет таб (blast radius ↓).
   const tgEnabled = !!TG_BOT_USERNAME;
-  // tgError — конкретный текст ошибки виджета (раньше тут скрывали саму
-  // кнопку и переключали на email — пользователь жаловался «кнопка пропадает
-  // при клике»). Теперь кнопка ВИДНА, рядом — fallback «вход через бота».
-  const [tgError, setTgError] = useState<string | null>(null);
+  // Виджет Telegram опционален: основной путь — bot-login (кнопка ниже),
+  // работает без widget'а и /setdomain. Ошибки виджета больше НЕ показываем
+  // (раньше прятали кнопку → жалоба «пропадает»).
   const [channel, setChannel] = useState<Channel>("email");
   const [step, setStep]   = useState<"id" | "code">("id");
   const [id, setId]       = useState("");    // email OR phone — depends on channel
@@ -87,7 +86,7 @@ export function PasswordlessLogin({ onSuccess, ref }: Props) {
       s.setAttribute("data-onauth", "onTelegramAuth(user)");
       s.setAttribute("data-request-access", "write");
       // НЕ прячем — только помечаем ошибку. Bot-fallback всё равно покажется.
-      s.onerror = () => setTgError("Скрипт виджета Telegram не загрузился (возможно сеть). Используйте «вход через бота» ниже.");
+      s.onerror = () => { /* виджет опционален, bot-login работает всегда */ };
       slot.appendChild(s);
 
       // Таймаут: если за 5с в слоте не появился iframe — пишем подсказку
@@ -95,7 +94,7 @@ export function PasswordlessLogin({ onSuccess, ref }: Props) {
       const timer = window.setTimeout(() => {
         const iframe = slot.querySelector("iframe");
         if (!iframe) {
-          setTgError("Виджет не отрисовался. В @BotFather задайте /setdomain → ardesign.by. Пока используйте «вход через бота» ниже.");
+          /* виджет опционален — bot-login ниже */;
         }
       }, 5000);
       return () => { window.clearTimeout(timer); delete window.onTelegramAuth; };
@@ -162,23 +161,21 @@ export function PasswordlessLogin({ onSuccess, ref }: Props) {
       {channel === "telegram" && tgEnabled && (
         <div className="pwl-tg-row">
           <div id="tg-login-slot" />
-          {tgError && <div className="pwl-tg-error" role="alert"><span>{tgError}</span></div>}
+          {/* Красные надписи об ошибке виджета убраны — bot-login работает
+              всегда, виджет опционален. Показываем только реальную ошибку
+              входа (не «виджет не отрисовался»). */}
           {error && (
-            <div className="pwl-tg-error" role="alert">
-              <strong>Вход через Telegram не удался.</strong>
-              <span>{error}</span>
-            </div>
+            <div className="pwl-tg-error" role="alert"><span>{error}</span></div>
           )}
-          {/* Bot-fallback: работает БЕЗ виджета и /setdomain. Кликаем →
-              сервер генерит one-time login-token → открываем
-              t.me/<bot>?start=login_<token> → бот идентифицирует юзера и
-              создаёт сессию через webhook (см. routes/telegram.ts /start). */}
+          <p className="pwl-hint" style={{ textAlign: "center", marginTop: 4 }}>
+            Войдите одним нажатием через Telegram:
+          </p>
           <button
             type="button"
             className="pwl-cta pwl-cta--tg-bot"
             disabled={busy}
             onClick={async () => {
-              setBusy(true); setError(""); setTgError(null); setInfo("");
+              setBusy(true); setError(""); setInfo("");
               try {
                 const r = await fetch("/api/auth/telegram-bot/start", { method: "POST" });
                 if (!r.ok) throw new Error(`HTTP ${r.status}`);
