@@ -743,7 +743,15 @@ async function startServer() {
   });
 
   app.use("/api/", RL_DISABLED ? noopLimiter : rateLimit({ windowMs: 15 * 60 * 1000, max: 300, standardHeaders: true, legacyHeaders: false, message: { error: "Too many requests" }, skip: (req) => req.path === "/health" }));
-  app.use("/api/auth/", RL_DISABLED ? noopLimiter : rateLimit({ windowMs: 15 * 60 * 1000, max: 20, message: { error: "Too many login attempts, try again later" } }));
+  // Auth rate-limit: 20 попыток/15мин на BRUTE-FORCE ручки (/login, /register,
+   // /change-password). НЕ применяем к /telegram-bot/* (там нет brute-force —
+  // start генерит токен, poll читает таблицу) и /passwordless/* (там свой
+  // cooldown). Иначе пользователь, кликающий «Войти через бота», ловит 429.
+  app.use("/api/auth/", RL_DISABLED ? noopLimiter : rateLimit({
+    windowMs: 15 * 60 * 1000, max: 20,
+    message: { error: "Too many login attempts, try again later" },
+    skip: (req) => /^\/(telegram-bot|passwordless|me|check-invite|my-ref-link|smtp-test|telegram-callback)/.test(req.path),
+  }));
   const readLimiter = RL_DISABLED ? noopLimiter : rateLimit({ windowMs: 60 * 1000, max: 60, message: { error: "Too many requests" } });
 
   // ── Session middleware ───────────────────────────────────────────────────
