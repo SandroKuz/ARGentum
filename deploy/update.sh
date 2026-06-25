@@ -24,6 +24,7 @@ rsync -a --delete \
   --exclude='*.db' --exclude='*.db-*' \
   --exclude='public/models/uploads' \
   --exclude='public/models/env' \
+  --exclude='.cache' \
   "$REPO_DIR/" "$APP_DIR/"
 chown -R "$APP_USER:$APP_USER" "$APP_DIR"
 
@@ -68,7 +69,14 @@ EOF
   systemctl daemon-reload
 fi
 log "Playwright Chromium (в APP_DIR/.cache, для импорта JS-сайтов)..."
-sudo -u "$APP_USER" env HOME="$APP_DIR" bash -c "cd '$APP_DIR' && npx playwright install chromium" || log "⚠ playwright install упал (некритично)"
+# Скачиваем ТОЛЬКО если chromium ещё нет в APP_DIR/.cache (rsync теперь
+# исключает .cache, поэтому браузер переживает деплой — больше не качается
+# заново каждый раз, фидбек «почему каждый деплой 170МБ»).
+if ! ls "$APP_DIR/.cache/ms-playwright/chromium-"*/ >/dev/null 2>&1; then
+  sudo -u "$APP_USER" env HOME="$APP_DIR" bash -c "cd '$APP_DIR' && npx playwright install chromium" || log "⚠ playwright install упал (некритично)"
+else
+  log "Playwright Chromium уже установлен (пропуск загрузки)"
+fi
 # Системные либы Chromium (libnss, fontconfig, etc.) — нужны на свежей VPS.
 # apt install --yes только если что-то изменилось; ставим минимальный набор.
 if ! dpkg -l | grep -q "libnss3"; then

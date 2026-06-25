@@ -318,14 +318,40 @@ export interface SellerProduct {
   id: number; name: string; price: number; category: string;
   thumbnail_url: string | null; model_url: string | null;
   is_active: number; created_at: string; ar_views: number;
+  width_mm?: number; height_mm?: number; depth_mm?: number;
+  seller_email?: string | null;
 }
 
 export async function getMyProducts(): Promise<SellerProduct[]> {
   return request("/api/seller/my-products");
 }
 
-export async function updateMyProduct(id: number, data: Partial<{ name: string; price: number; is_active: boolean }>): Promise<void> {
+export async function updateMyProduct(id: number, data: Partial<{
+  name: string; price: number; is_active: boolean;
+  width_mm: number; height_mm: number; depth_mm: number;
+  category: string; thumbnail_url: string;
+}>): Promise<void> {
   await request(`/api/seller/my-products/${id}`, { method: "PATCH", body: JSON.stringify(data) });
+}
+
+/** Заменить фото товара. Возвращает новый thumbnail_url. */
+export async function uploadProductThumbnail(id: number, file: File): Promise<{ thumbnail_url: string }> {
+  const fd = new FormData();
+  fd.append("file", file);
+  return request(`/api/seller/my-products/${id}/thumbnail`, { method: "POST", body: fd });
+}
+
+/** Продавец просит продление — founder получает кнопку в Telegram. */
+export async function requestExtension(): Promise<void> {
+  await request("/api/seller/billing/extend-request", { method: "POST" });
+}
+
+/** Сменить (или установить) пароль. current не нужен для passwordless. */
+export async function changePassword(newPassword: string, currentPassword?: string): Promise<void> {
+  await request("/api/auth/change-password", {
+    method: "POST",
+    body: JSON.stringify({ new_password: newPassword, current_password: currentPassword }),
+  });
 }
 
 export async function deleteMyProduct(id: number): Promise<void> {

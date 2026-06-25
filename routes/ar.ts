@@ -79,7 +79,7 @@ export function arRouter({ db, stmts, optionalAuth, authenticate, parseId, count
     // Pro-план ИЛИ персонал (admin/seller) — безлимит. Продавцу и админу
     // нелепо считать «бесплатные примерки» собственного каталога.
     if (user?.plan === "pro" || user?.role === "admin" || user?.role === "seller") {
-      return res.json({ plan: "pro", used: 0, limit: null, remaining: null });
+      return res.json({ plan: "pro", used: 0, limit: null, remaining: null, plan_ends_at: user?.plan_ends_at ?? null });
     }
     const used = countArViews(user ?? null, req.sessionId!);
     const credits = user?.ar_credits ?? 0;

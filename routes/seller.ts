@@ -368,7 +368,7 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
     const sellerId = req.user!.id;
     const rows = db.prepare(`
       SELECT p.id, p.name, p.price, p.category, p.thumbnail_url, p.model_url,
-             p.is_active, p.created_at,
+             p.is_active, p.created_at, p.width_mm, p.height_mm, p.depth_mm,
              COUNT(av.id) as ar_views,
              u.email as seller_email
       FROM products p
@@ -381,6 +381,7 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
       id: number; name: string; price: number; category: string;
       thumbnail_url: string | null; model_url: string | null;
       is_active: number; created_at: string; ar_views: number;
+      width_mm: number; height_mm: number; depth_mm: number;
       seller_email: string | null;
     }[];
     res.json(rows);
