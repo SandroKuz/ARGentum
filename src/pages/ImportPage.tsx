@@ -9,7 +9,7 @@ import { useState, useRef, type DragEvent } from "react";
 import { Link } from "react-router-dom";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 import { MetaTags } from "../components/MetaTags";
-import { apiFetch } from "../lib/api";
+import { apiFetch, isApiError } from "../lib/api";
 import { toast } from "../hooks/useToast";
 import { ALL_CATEGORIES } from "../lib/categories";
 
@@ -40,6 +40,11 @@ export function ImportPage() {
   const [extracted, setExtracted] = useState<UrlExtracted | null>(null);
   const [editName, setEditName] = useState("");
   const [editPrice, setEditPrice] = useState("");
+  // Catalog flow — массовый импорт всего раздела магазина
+  const [catBusy, setCatBusy] = useState(false);
+  const [catProgress, setCatProgress] = useState("");
+  const [catProducts, setCatProducts] = useState<Array<{ source_url: string; name?: string; price?: number; image_url?: string; category?: string; error?: string }>>([]);
+  const [catSelected, setCatSelected] = useState<Set<number>>(new Set());
   const [editCategory, setEditCategory] = useState("interior");
   const [creating, setCreating] = useState(false);
 
@@ -63,6 +68,55 @@ export function ImportPage() {
       toast.success("Данные о товаре получены");
     } catch (e) { toast.error((e as Error).message || "Не удалось извлечь данные"); }
     finally { setExtracting(false); }
+  };
+
+  const handleExtractCatalog = async () => {
+    if (!urlInput.startsWith("http")) return;
+    if (/(^|\/\/)(www\.)?ardesign\.by/i.test(urlInput)) {
+      toast.error("Введите URL раздела магазина, не наш сайт");
+      return;
+    }
+    setCatBusy(true); setCatProducts([]); setCatSelected(new Set()); setCatProgress("ищу товары…");
+    try {
+      const r = await apiFetch<{ extracted: number; total_links: number; failed: number; products: Array<{ source_url: string; name?: string; price?: number; image_url?: string; category?: string; error?: string }> }>(
+        "/api/import/catalog", { method: "POST", body: JSON.stringify({ url: urlInput }) }
+      );
+      const good = r.products.filter(p => p.name && !p.error);
+      setCatProducts(good);
+      setCatSelected(new Set(good.map((_, i) => i))); // по умолчанию все выбраны
+      setCatProgress("");
+      toast.success(`Найдено ${good.length} из ${r.total_links} ссылок`);
+    } catch (e) {
+      toast.error(isApiError(e) ? (e.body?.error as string) || e.message : "Не получилось");
+      setCatProgress("");
+    } finally { setCatBusy(false); }
+  };
+
+  const handleCreateCatalog = async () => {
+    if (!catProducts.length) return;
+    setCatBusy(true);
+    let ok = 0; let fail = 0;
+    try {
+      for (let i = 0; i < catProducts.length; i++) {
+        if (!catSelected.has(i)) continue;
+        const p = catProducts[i];
+        setCatProgress(`${ok + fail + 1} / ${catSelected.size}`);
+        try {
+          await apiFetch("/api/seller/products", {
+            method: "POST",
+            body: JSON.stringify({
+              name: p.name, price: p.price || 0,
+              category: p.category || "interior",
+              model_url: p.image_url || "/models/placeholder.glb",
+              thumbnail_url: p.image_url || null,
+            }),
+          });
+          ok++;
+        } catch { fail++; }
+      }
+      toast.success(`Залито ${ok}${fail ? `, ошибок ${fail}` : ""}`);
+      setCatProducts([]); setCatSelected(new Set()); setUrlInput("");
+    } finally { setCatBusy(false); setCatProgress(""); }
   };
 
   const handleCreateFromUrl = async () => {
@@ -189,10 +243,18 @@ export function ImportPage() {
                   />
                   <button
                     className="imp-cta"
-                    disabled={!urlInput.startsWith("http") || extracting}
+                    disabled={!urlInput.startsWith("http") || extracting || catBusy}
                     onClick={handleExtract}
                   >
-                    {extracting ? "Анализирую…" : "Извлечь данные"}
+                    {extracting ? "Анализирую…" : "Извлечь один товар"}
+                  </button>
+                  <button
+                    className="imp-cta imp-cta--secondary"
+                    disabled={!urlInput.startsWith("http") || extracting || catBusy}
+                    onClick={handleExtractCatalog}
+                    title="Дать ссылку на раздел магазина — извлечём все товары пачкой"
+                  >
+                    {catBusy ? `Раздел… ${catProgress}` : "Загрузить весь раздел"}
                   </button>
                 </div>
                 <span className="imp-field-hint">
@@ -241,6 +303,39 @@ export function ImportPage() {
                     onClick={handleCreateFromUrl}
                   >
                     {creating ? "Создаём товар…" : "Создать товар и запустить 3D"}
+                  </button>
+                </div>
+              )}
+
+              {/* Превью catalog-импорта: чекбоксы + кнопка «Залить выбранные».
+                  Закрывает «дай ссылку на раздел → загрузи всё пачкой». */}
+              {catProducts.length > 0 && (
+                <div className="imp-catalog">
+                  <div className="imp-catalog-head">
+                    <p className="imp-catalog-title">Найдено {catProducts.length} товаров — выберите что залить</p>
+                    <div className="imp-catalog-bulk">
+                      <button className="imp-mini-link" onClick={() => setCatSelected(new Set(catProducts.map((_, i) => i)))}>Все</button>
+                      <button className="imp-mini-link" onClick={() => setCatSelected(new Set())}>Ничего</button>
+                    </div>
+                  </div>
+                  <div className="imp-catalog-grid">
+                    {catProducts.map((p, i) => (
+                      <label key={i} className={`imp-catalog-card ${catSelected.has(i) ? "imp-catalog-card--on" : ""}`}>
+                        <input type="checkbox" checked={catSelected.has(i)} onChange={() => {
+                          const ns = new Set(catSelected);
+                          if (ns.has(i)) ns.delete(i); else ns.add(i);
+                          setCatSelected(ns);
+                        }} />
+                        {p.image_url && <img src={p.image_url} alt="" className="imp-catalog-thumb" />}
+                        <div className="imp-catalog-info">
+                          <p className="imp-catalog-name">{p.name}</p>
+                          <p className="imp-catalog-meta">{p.price ? `${p.price} BYN` : "—"} · {p.category}</p>
+                        </div>
+                      </label>
+                    ))}
+                  </div>
+                  <button className="imp-cta imp-cta--full" disabled={catBusy || catSelected.size === 0} onClick={handleCreateCatalog}>
+                    {catBusy ? `Заливаю ${catProgress}` : `Залить ${catSelected.size} товаров`}
                   </button>
                 </div>
               )}

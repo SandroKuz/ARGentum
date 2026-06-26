@@ -63,8 +63,13 @@ export function AuthPage() {
       } else if (from) {
         navigate(from, { replace: true });
       } else {
-        // Role-based redirect: sellers go to dashboard, buyers to catalog
-        navigate(user.role === "seller" ? "/dashboard" : "/entrance");
+        // Role-based redirect:
+        //   admin   → /admin (единый кабинет управления — фидбек «не переключать»)
+        //   seller  → /dashboard
+        //   buyer   → /entrance
+        navigate(user.role === "admin" ? "/admin"
+          : user.role === "seller" ? "/dashboard"
+          : "/entrance");
       }
     } catch (err: unknown) {
       const msg = isApiError(err) ? (err.body?.error as string | undefined) ?? err.message : (err instanceof Error ? err.message : t("auth.error_generic"));
@@ -108,7 +113,11 @@ export function AuthPage() {
                 // user=null (SessionContext не успел обновиться), сработает
                 // useAuthGuard → редирект назад на /login.
                 if (me) setUser(me);
-                navigate(searchParams.get("from") || (me?.role === "seller" ? "/dashboard" : "/"), { replace: true });
+                navigate(searchParams.get("from") || (
+                  me?.role === "admin" ? "/admin"
+                  : me?.role === "seller" ? "/dashboard"
+                  : "/"
+                ), { replace: true });
               }}
               ref={refCode}
             />
