@@ -11399,6 +11399,39 @@ img.cx-compare-thumb { background: #eef0f4; }
 }
 .adm-tabs::-webkit-scrollbar { display: none; }
 
+/* ── Admin Cockpit: Users / Invites tables ────────────────────────── */
+.adm-section { padding: 20px 24px; }
+.adm-section-head { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
+.adm-section-title { font-size: 22px; font-weight: 800; color: #fff; margin: 0; }
+.adm-search, .adm-input { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); color: #fff; padding: 10px 14px; border-radius: 10px; font-size: 14px; outline: none; }
+.adm-search { flex: 1; max-width: 360px; }
+.adm-input { flex: 1; }
+.adm-search:focus, .adm-input:focus { border-color: #ff6f61; }
+.adm-mini-input { width: 60px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); color: #fff; padding: 8px 10px; border-radius: 8px; font-size: 13px; text-align: center; }
+.adm-mini-select { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.15); color: #fff; padding: 4px 6px; border-radius: 6px; font-size: 12px; margin-right: 6px; }
+.adm-mini-btn { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.15); color: #fff; padding: 4px 10px; border-radius: 6px; font-size: 12px; cursor: pointer; margin-right: 4px; transition: background .15s; }
+.adm-mini-btn:hover:not(:disabled) { background: rgba(255,111,97,.2); }
+.adm-mini-btn--danger { color: #ff6f61; }
+.adm-mini-btn--danger:hover { background: rgba(255,111,97,.2); }
+.adm-create-btn { background: #ff6f61; color: #fff; border: 0; padding: 10px 18px; border-radius: 10px; font-weight: 700; cursor: pointer; }
+.adm-create-btn:hover:not(:disabled) { background: #e8432f; }
+.adm-create-btn:disabled { opacity: .6; }
+.adm-table-wrap { overflow-x: auto; border-radius: 12px; background: rgba(255,255,255,.03); }
+.adm-table { width: 100%; border-collapse: collapse; font-size: 14px; color: #e8ecf5; }
+.adm-table th { text-align: left; padding: 12px 14px; font-weight: 600; color: rgba(232,236,245,.55); border-bottom: 1px solid rgba(255,255,255,.08); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+.adm-table td { padding: 12px 14px; border-bottom: 1px solid rgba(255,255,255,.04); vertical-align: middle; }
+.adm-table tr:hover td { background: rgba(255,255,255,.02); }
+.adm-dim { color: rgba(232,236,245,.5); font-size: 13px; }
+.adm-id { color: rgba(232,236,245,.35); font-size: 11px; margin-left: 4px; }
+.adm-badge { display: inline-block; padding: 3px 9px; border-radius: 6px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.adm-badge--admin { background: rgba(255,111,97,.18); color: #ff8a7e; }
+.adm-badge--seller { background: rgba(99,179,237,.18); color: #63b3ed; }
+.adm-badge--user { background: rgba(160,174,192,.15); color: #a0aec0; }
+.adm-badge--pro { background: rgba(56,178,89,.18); color: #38b259; }
+.adm-badge--free { background: rgba(160,174,192,.12); color: #a0aec0; }
+.adm-invite-form { display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: rgba(255,255,255,.03); border-radius: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+.adm-row--used { opacity: 0.5; }
+.adm-row--used td code { text-decoration: line-through; }
 .adm-tab {
   padding: 14px 18px; font-size: 13px; font-weight: 600;
   color: rgba(232,236,245,.52);
