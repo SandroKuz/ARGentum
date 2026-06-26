@@ -151,6 +151,38 @@ if [ -n "$NGINX_SITE" ] && ! grep -q 'location \^~ /models/' "$NGINX_SITE"; then
   fi
 fi
 
+# /api/import/ долгий таймаут 120с (catalog-парсинг). Идемпотентно: если
+# нет location /api/import/ — добавляем перед location /api/.
+if [ -n "$NGINX_SITE" ] && ! grep -q 'location /api/import/' "$NGINX_SITE"; then
+  log "Добавляю nginx location /api/import/ (таймаут 120с для catalog-импорта)..."
+  cp "$NGINX_SITE" "$NGINX_SITE.bak.import.$(date +%s)"
+  awk '
+    /location \/api\/ \{/ && !done {
+      print "    location /api/import/ {"
+      print "        proxy_pass         http://127.0.0.1:3000;"
+      print "        proxy_set_header   Host $host;"
+      print "        proxy_set_header   X-Real-IP $remote_addr;"
+      print "        proxy_set_header   X-Forwarded-For $proxy_add_x_forwarded_for;"
+      print "        proxy_set_header   X-Forwarded-Proto $scheme;"
+      print "        proxy_read_timeout 120s;"
+      print "        proxy_buffering    off;"
+      print "        client_max_body_size 64m;"
+      print "    }"
+      print ""
+      done=1
+    }
+    { print }
+  ' "$NGINX_SITE" > "$NGINX_SITE.tmp" && mv "$NGINX_SITE.tmp" "$NGINX_SITE"
+  if nginx -t >/dev/null 2>&1; then
+    systemctl reload nginx
+    log "✓ nginx: /api/import/ таймаут 120с"
+  else
+    LATEST=$(ls -t "$NGINX_SITE".bak.import.* 2>/dev/null | head -1)
+    [ -n "$LATEST" ] && cp "$LATEST" "$NGINX_SITE"
+    echo "⚠ nginx -t не прошёл после /api/import/ — откатил"
+  fi
+fi
+
 # КРИТИЧНО: client_max_body_size 64m для GLB-загрузок до 50МБ. Старый конфиг
 # был 20m → 413 Request Entity Too Large на моделях 29МБ (фидбек). Идемпотентно
 # bumpaeem все client_max_body_size до 64m через sed.

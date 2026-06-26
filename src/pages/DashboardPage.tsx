@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { RoiCalculator } from "../components/RoiCalculator";
 import { useSession } from "../hooks/useSession";
 import { useAuthGuard } from "../hooks/useAuthGuard";
@@ -123,6 +123,13 @@ function ConversionFunnel({ stats }: { stats: SellerStats | null }) {
 export function DashboardPage() {
   useAuthGuard(["seller","admin"]);
   const { user, logout, quota } = useSession();
+  const navigate = useNavigate();
+  // Единый кабинет: админ ВСЕГДА управляет из /admin (фидбек «не хочу
+  // переключать /admin ↔ /dashboard»). Если админ попал на /dashboard
+  // (ссылка/кнопка «назад») — сразу уводим в /admin. Продавец остаётся тут.
+  useEffect(() => {
+    if (user?.role === "admin") navigate("/admin", { replace: true });
+  }, [user, navigate]);
   const [copiedId, setCopiedId] = useState<number | null>(null);
   const [myProducts, setMyProducts] = useState<Product[]>([]);
   const [sellerStats, setSellerStats] = useState<SellerStats | null>(null);

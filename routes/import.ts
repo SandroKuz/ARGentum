@@ -403,36 +403,50 @@ Return JSON with these exact fields:
         });
         return;
       }
-      console.log(`[import/catalog] ${url} → ${links.length} товаров, парсю параллельно (concurrency=4)...`);
+      // Cap 25 товаров за раз — иначе не уложимся в таймаут (даже на raw fetch).
+      // Больше — пусть продавец сделает 2 захода (разные подразделы).
+      const capped = links.slice(0, 25);
+      console.log(`[import/catalog] ${url} → ${capped.length}/${links.length} товаров, raw-fetch (concurrency=8)...`);
 
-      // Извлекаем каждый товар: Playwright → parseStructuredData. Параллельно
-      // по 4 (баланс между скоростью и нагрузкой на сервер магазина).
-      const CONCURRENCY = 4;
+      // Извлекаем каждый товар: СНАЧАЛА raw fetch (≈300мс, лёгкий) — у
+      // большинства магазинов структурные данные есть в сыром HTML
+      // (steelline: имя в <h1>/description, цена в микроданных). Playwright
+      // (≈3с) — только fallback если raw пустой. Это в 10× быстрее, успеваем
+      // в таймаут даже на 25 товарах. Concurrency 8 (raw fetch лёгкий).
+      const CONCURRENCY = 8;
       const products: Array<Record<string, unknown> & { source_url: string; error?: string }> = [];
       let i = 0;
-      async function worker(): Promise<void> {
-        while (i < links.length) {
-          const idx = i++;
-          const link = links[idx];
+      async function extractOne(link: string): Promise<void> {
+        let pageHtml = "";
+        let bestImg: string | null = null;
+        // 1) raw fetch с Chrome UA
+        try {
+          const r = await fetch(link, {
+            headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/121.0.0.0 Safari/537.36" },
+            signal: AbortSignal.timeout(8000),
+          });
+          if (r.ok) pageHtml = await r.text();
+        } catch { /* fallthrough */ }
+        // 2) Playwright только если raw пустой/без товара
+        const looksThin = !pageHtml || pageHtml.length < 3000 || !/руб|byn|цена|price|h1/i.test(pageHtml);
+        if (looksThin) {
           try {
             const { fetchRenderedHtml } = await import("../lib/render-html.js");
             const rendered = await fetchRenderedHtml(link);
-            const pageHtml = rendered?.html ?? "";
-            const bestImg = rendered?.bestImage ?? null;
-            if (!pageHtml) {
-              products.push({ source_url: link, error: "page-empty" });
-              continue;
-            }
-            const ex = parseStructuredData(pageHtml, link);
-            const img = ex.image_url || bestImg || "";
-            if (!ex.name || (!ex.price && !img)) {
-              products.push({ source_url: link, error: "no-data", ...ex });
-              continue;
-            }
-            products.push({ source_url: link, ...ex, image_url: img });
-          } catch (e) {
-            products.push({ source_url: link, error: (e as Error).message });
-          }
+            if (rendered?.html) { pageHtml = rendered.html; bestImg = rendered.bestImage; }
+          } catch { /* keep raw */ }
+        }
+        if (!pageHtml) { products.push({ source_url: link, error: "page-empty" }); return; }
+        const ex = parseStructuredData(pageHtml, link);
+        const img = ex.image_url || bestImg || "";
+        if (!ex.name || (!ex.price && !img)) { products.push({ source_url: link, error: "no-data", ...ex }); return; }
+        products.push({ source_url: link, ...ex, image_url: img });
+      }
+      async function worker(): Promise<void> {
+        while (i < capped.length) {
+          const link = capped[i++];
+          try { await extractOne(link); }
+          catch (e) { products.push({ source_url: link, error: (e as Error).message }); }
         }
       }
       await Promise.all(Array.from({ length: CONCURRENCY }, worker));
