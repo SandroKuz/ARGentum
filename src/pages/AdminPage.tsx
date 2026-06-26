@@ -497,9 +497,14 @@ export function AdminPage() {
           <span className="dash-topbar-title">Администратор</span>
         </Link>
         <div className="dash-topbar-actions">
-          <Link to="/dashboard" className="dash-topbar-link">
-            <span>Кабинет</span>
-          </Link>
+          {/* Быстрые переходы в продавец-разделы — админ ведёт ВСЕ роли
+              в одном месте, не переключая интерфейсы. */}
+          <Link to="/my-products" className="dash-topbar-link">Товары</Link>
+          <Link to="/inquiries" className="dash-topbar-link">Заявки</Link>
+          <Link to="/analytics" className="dash-topbar-link">Аналитика</Link>
+          <Link to="/add-product" className="dash-topbar-link">+ Товар</Link>
+          <Link to="/" className="dash-topbar-link">На сайт</Link>
+          <Link to="/settings" className="dash-topbar-link">⚙</Link>
           <span className="dash-topbar-avatar adm-admin-avatar" aria-hidden="true">A</span>
         </div>
       </header>
