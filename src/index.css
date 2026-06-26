@@ -2275,6 +2275,30 @@ h1, h2, h3, h4, h5 {
   background: rgba(255,255,255,.06); color: #fff;
   border-color: rgba(255,255,255,.08);
 }
+/* ── Admin topbar: компактный wrap + скрываем текст на мобильных, иконки
+   остаются. CTA-кнопка «+Товар» — коралловая (главное действие). */
+.adm-topbar-actions { flex-wrap: wrap; gap: 6px; }
+.adm-topbar-text { display: inline; margin-left: 4px; }
+@media (max-width: 720px) {
+  .adm-topbar-text { display: none; }
+  .dash-page--luxe .dash-topbar-link { padding: 0 8px; font-size: 16px; height: 36px; }
+}
+.dash-page--luxe .dash-topbar-link--cta {
+  background: linear-gradient(135deg, #ff8a7e, #ff6f61); color: #fff;
+  border-color: transparent; font-weight: 700;
+}
+.dash-page--luxe .dash-topbar-link--cta:hover { background: linear-gradient(135deg, #ff6f61, #e8432f); color: #fff; border-color: transparent; }
+/* ── KPI clickable: курсор + hover-подсветка ── */
+.dash-kpi--clickable {
+  cursor: pointer; transition: background .15s, transform .15s, border-color .15s;
+}
+.dash-kpi--clickable:hover {
+  background: rgba(255,111,97,.06);
+  border-color: rgba(255,111,97,.25);
+  transform: translateY(-2px);
+}
+.dash-kpi--clickable:active { transform: translateY(0); }
+.dash-kpi--clickable:focus-visible { outline: 2px solid #ff6f61; outline-offset: 2px; }
 .dash-page--luxe .dash-topbar-avatar {
   background: linear-gradient(135deg, #ff6f61 0%, #e8432f 100%);
   color: #fff;

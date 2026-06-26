@@ -81,14 +81,22 @@ interface PainAnalysis {
 
 /* ─── Вспомогательные компоненты ──────────────────────────────────────── */
 
-/** Карточка KPI в стиле dark-luxe (reuses .dash-kpi) */
+/** Карточка KPI в стиле dark-luxe (reuses .dash-kpi). Если onClick задан —
+ *  карточка кликабельная (cursor:pointer + hover). Фидбек: «все кнопки
+ *  должны быть активны — Пользователи / Продавцы / AR за 7 дн / Заявки». */
 function KpiCard({
-  label, value, sub, accent = false,
+  label, value, sub, accent = false, onClick,
 }: {
   label: string; value: string | number; sub?: string; accent?: boolean;
+  onClick?: () => void;
 }) {
   return (
-    <div className="dash-kpi">
+    <div
+      className={`dash-kpi ${onClick ? "dash-kpi--clickable" : ""}`}
+      onClick={onClick}
+      role={onClick ? "button" : undefined}
+      tabIndex={onClick ? 0 : undefined}
+    >
       <p className="dash-kpi-label">{label}</p>
       <div className="dash-kpi-row">
         <p
@@ -496,15 +504,26 @@ export function AdminPage() {
           <span className="dash-topbar-divider" aria-hidden="true" />
           <span className="dash-topbar-title">Администратор</span>
         </Link>
-        <div className="dash-topbar-actions">
-          {/* Быстрые переходы в продавец-разделы — админ ведёт ВСЕ роли
-              в одном месте, не переключая интерфейсы. */}
-          <Link to="/my-products" className="dash-topbar-link">Товары</Link>
-          <Link to="/inquiries" className="dash-topbar-link">Заявки</Link>
-          <Link to="/analytics" className="dash-topbar-link">Аналитика</Link>
-          <Link to="/add-product" className="dash-topbar-link">+ Товар</Link>
-          <Link to="/" className="dash-topbar-link">На сайт</Link>
-          <Link to="/settings" className="dash-topbar-link">⚙</Link>
+        <div className="dash-topbar-actions adm-topbar-actions">
+          {/* Quick-links на seller-разделы (админ ведёт всё из одного места).
+              Иконка + текст: на мобиле текст скрывается через .adm-topbar-text,
+              иконка остаётся — компактный и читаемый topbar. */}
+          <Link to="/my-products" className="dash-topbar-link" title="Товары">
+            <span aria-hidden>📦</span><span className="adm-topbar-text">Товары</span>
+          </Link>
+          <Link to="/inquiries" className="dash-topbar-link" title="Заявки">
+            <span aria-hidden>📥</span><span className="adm-topbar-text">Заявки</span>
+          </Link>
+          <Link to="/analytics" className="dash-topbar-link" title="Аналитика">
+            <span aria-hidden>📊</span><span className="adm-topbar-text">Аналитика</span>
+          </Link>
+          <Link to="/add-product" className="dash-topbar-link dash-topbar-link--cta" title="Добавить товар">
+            <span aria-hidden>＋</span><span className="adm-topbar-text">Товар</span>
+          </Link>
+          <Link to="/" className="dash-topbar-link" title="На сайт">
+            <span aria-hidden>🌐</span><span className="adm-topbar-text">Сайт</span>
+          </Link>
+          <Link to="/settings" className="dash-topbar-link" title="Настройки">⚙</Link>
           <span className="dash-topbar-avatar adm-admin-avatar" aria-hidden="true">A</span>
         </div>
       </header>
@@ -534,34 +553,40 @@ export function AdminPage() {
               label="Пользователи"
               value={overview?.total_users ?? "—"}
               sub={`из них продавцов: ${overview?.sellers ?? 0}`}
+              onClick={() => setTab("users")}
             />
             <KpiCard
               label="Продавцы"
               value={overview?.sellers ?? "—"}
-              sub="зарегистрировано"
+              sub="зарегистрировано · клик → список"
+              onClick={() => setTab("users")}
             />
             <KpiCard
               label="Товары (активных)"
               value={overview ? `${overview.active_products} / ${overview.total_products}` : "—"}
-              sub="активные / всего"
+              sub="активные / всего · клик → товары"
+              onClick={() => setTab("products")}
             />
             <KpiCard
               label="Просмотры в AR за 7 дн."
               value={overview?.ar_views_7d ?? "—"}
-              sub={`всего: ${(overview?.ar_views_total ?? 0).toLocaleString("ru-RU")}`}
+              sub={`всего: ${(overview?.ar_views_total ?? 0).toLocaleString("ru-RU")} · клик → AR Scout`}
               accent
+              onClick={() => setTab("scout")}
             />
             <KpiCard
               label="Заявки за 7 дн."
               value={overview?.inquiries_7d ?? "—"}
-              sub={`всего заявок: ${overview?.inquiries_total ?? 0}`}
+              sub={`всего заявок: ${overview?.inquiries_total ?? 0} · клик → /inquiries`}
               accent
+              onClick={() => navigate("/inquiries")}
             />
             <KpiCard
               label="Выручка за 7 дн., BYN"
               value={overview ? overview.revenue_byn_7d.toLocaleString("ru-RU", { minimumFractionDigits: 2 }) : "—"}
-              sub={`оплаченных заказов: ${overview?.paid_orders_total ?? 0}`}
+              sub={`оплаченных заказов: ${overview?.paid_orders_total ?? 0} · клик → журнал`}
               accent
+              onClick={() => { setTab("audit"); setAuditAction("payment_success"); }}
             />
           </section>
 
