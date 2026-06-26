@@ -46,6 +46,14 @@ export interface CategoryArt {
 // их сотрёт. Если jpg не загрузится — компоненты падают на .svg через onError.
 const COVER_EXT: Record<string, "svg" | "jpg"> = {
   entrance:  "jpg",
+  interior:  "jpg",
+  lighting:  "jpg",
+  bathroom:  "jpg",
+  kitchen:   "jpg",
+  stairs:    "jpg",
+  fence:     "jpg",
+  windows:   "jpg",
+  gate:      "jpg",
   furniture: "jpg",
   bedroom:   "jpg",
   office:    "jpg",
