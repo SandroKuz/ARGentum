@@ -434,6 +434,13 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
     db.prepare(`UPDATE products SET ${fragments.join(", ")} WHERE id = ?`).run(...params);
     catalogCache.del(`cat:product:${id}`);
     catalogCache.delPrefix("cat:products:");
+    // Audit: какие поля изменил этот юзер (для admin-журнала «кто что менял»).
+    try {
+      const changed = Object.fromEntries(ALLOWED.filter(k => candidates[k] !== undefined).map(k => [k, candidates[k]]));
+      db.prepare("INSERT INTO audit_log (user_id, action, target) VALUES (?, ?, ?)").run(
+        req.user!.id, isAdmin ? "admin_product_edit" : "product_edit", `${id}: ${JSON.stringify(changed).slice(0, 200)}`,
+      );
+    } catch { /* legacy */ }
     res.json({ ok: true });
   });
 
@@ -518,6 +525,12 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
       try { db.prepare("DELETE FROM referral_links WHERE model_id = ?").run(id); } catch { /* legacy schema — skip */ }
       if (isAdmin) db.prepare("DELETE FROM products WHERE id = ?").run(id);
       else db.prepare("DELETE FROM products WHERE id = ? AND seller_id = ?").run(id, req.user!.id);
+      // Audit удаления — критично для админ-журнала «кто удалил».
+      try {
+        db.prepare("INSERT INTO audit_log (user_id, action, target) VALUES (?, ?, ?)").run(
+          req.user!.id, isAdmin ? "admin_product_delete" : "product_delete", String(id),
+        );
+      } catch { /* legacy */ }
     });
     del();
 

@@ -354,6 +354,43 @@ export async function changePassword(newPassword: string, currentPassword?: stri
   });
 }
 
+// ── Admin Cockpit ──────────────────────────────────────────────────────
+export interface AdminUser {
+  id: number; email: string; role: string; plan: string;
+  telegram_id: number | null; telegram_username: string | null;
+  created_at: string; products_count: number; inquiries_count: number;
+  plan_ends_at?: string | null;
+}
+export interface AdminAuditRow {
+  id: number; created_at: string; action: string; target: string | null;
+  ip: string | null; user_id: number | null;
+  user_email: string | null; user_role: string | null;
+}
+export interface AdminInvite {
+  id: number; code: string; trial_days: number; max_uses: number;
+  used_count: number; note: string | null; expires_at: string | null;
+  created_at: string; created_by_email: string | null;
+}
+
+export const adminApi = {
+  users:        (): Promise<AdminUser[]> => request("/api/admin/users"),
+  patchUser:    (id: number, data: { role?: string; plan?: string; plan_ends_at?: string | null }) =>
+    request(`/api/admin/users/${id}`, { method: "PATCH", body: JSON.stringify(data) }) as Promise<{ ok: boolean }>,
+  mergeUsers:   (keepId: number, mergeId: number) =>
+    request("/api/admin/users/merge", { method: "POST", body: JSON.stringify({ keepId, mergeId }) }) as Promise<{ ok: boolean }>,
+  audit:        (filters: { action?: string; user_id?: number; since?: string; q?: string; limit?: number } = {}): Promise<AdminAuditRow[]> => {
+    const qs = new URLSearchParams();
+    for (const [k, v] of Object.entries(filters)) if (v !== undefined && v !== "") qs.set(k, String(v));
+    return request(`/api/admin/audit?${qs}`);
+  },
+  auditActions: (): Promise<Array<{ action: string; count: number }>> => request("/api/admin/audit/actions"),
+  invites:      (): Promise<AdminInvite[]> => request("/api/admin/invites"),
+  createInvite: (data: { trial_days?: number; max_uses?: number; note?: string; expires_days?: number } = {}) =>
+    request("/api/admin/invites", { method: "POST", body: JSON.stringify(data) }) as Promise<{ ok: boolean; code: string; url: string }>,
+  deleteInvite: (id: number) =>
+    request(`/api/admin/invites/${id}`, { method: "DELETE" }) as Promise<{ ok: boolean }>,
+};
+
 export async function deleteMyProduct(id: number): Promise<void> {
   await request(`/api/seller/my-products/${id}`, { method: "DELETE" });
 }

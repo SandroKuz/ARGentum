@@ -13,7 +13,7 @@ import { useSession } from "../hooks/useSession";
 import { Logo } from "../components/Logo";
 import { toast } from "../hooks/useToast";
 import { MetaTags } from "../components/MetaTags";
-import { apiFetch } from "../lib/api";
+import { apiFetch, isApiError, adminApi, type AdminUser, type AdminInvite } from "../lib/api";
 import {
   getAdminOverview,
   getAdminTimeline,
@@ -163,12 +163,139 @@ function HitRate({ hits, misses }: { hits: number; misses: number }) {
 type Tab =
   | "overview"
   | "products"
+  | "users"
+  | "invites"
   | "audit"
   | "cache"
   | "security"
   | "scout"
   | "health"
   | "pain";
+
+// ── Юзеры ───────────────────────────────────────────────────────────────
+function UsersTab() {
+  const [rows, setRows] = useState<AdminUser[]>([]);
+  const [busy, setBusy] = useState<number | null>(null);
+  const [search, setSearch] = useState("");
+  useEffect(() => { void adminApi.users().then(setRows).catch(() => {}); }, []);
+  const fmtDate = (s: string) => new Date(s).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" });
+  const filtered = search ? rows.filter(u => u.email.toLowerCase().includes(search.toLowerCase())) : rows;
+  const setRole = async (u: AdminUser, role: string) => {
+    setBusy(u.id);
+    try { await adminApi.patchUser(u.id, { role }); setRows(rs => rs.map(r => r.id === u.id ? { ...r, role } : r)); toast.success(`${u.email}: ${role}`); }
+    catch (e) { toast.error(isApiError(e) ? (e.body?.error as string) || e.message : "Ошибка"); }
+    finally { setBusy(null); }
+  };
+  const setPlan = async (u: AdminUser, plan: "free" | "pro") => {
+    setBusy(u.id);
+    try {
+      const plan_ends_at = plan === "pro" ? new Date(Date.now() + 30 * 86400000).toISOString() : null;
+      await adminApi.patchUser(u.id, { plan, plan_ends_at });
+      setRows(rs => rs.map(r => r.id === u.id ? { ...r, plan, plan_ends_at } : r));
+      toast.success(`${u.email}: ${plan === "pro" ? "Pro +30д" : "free"}`);
+    } catch (e) { toast.error(isApiError(e) ? (e.body?.error as string) || e.message : "Ошибка"); }
+    finally { setBusy(null); }
+  };
+  return (
+    <section className="adm-section">
+      <div className="adm-section-head">
+        <h2 className="adm-section-title">Юзеры ({filtered.length})</h2>
+        <input className="adm-search" placeholder="Поиск по email..." value={search} onChange={e => setSearch(e.target.value)} />
+      </div>
+      <div className="adm-table-wrap">
+        <table className="adm-table">
+          <thead><tr><th>Email</th><th>Роль</th><th>План</th><th>Telegram</th><th>Товары</th><th>Заявки</th><th>Регистрация</th><th>Действия</th></tr></thead>
+          <tbody>
+            {filtered.map(u => (
+              <tr key={u.id}>
+                <td><strong>{u.email}</strong> <span className="adm-id">#{u.id}</span></td>
+                <td><span className={`adm-badge adm-badge--${u.role}`}>{u.role}</span></td>
+                <td><span className={`adm-badge adm-badge--${u.plan}`}>{u.plan}</span></td>
+                <td>{u.telegram_username ? `@${u.telegram_username}` : (u.telegram_id ?? "—")}</td>
+                <td>{u.products_count}</td>
+                <td>{u.inquiries_count}</td>
+                <td className="adm-dim">{fmtDate(u.created_at)}</td>
+                <td>
+                  <select disabled={busy === u.id} value={u.role} onChange={e => setRole(u, e.target.value)} className="adm-mini-select">
+                    <option value="user">user</option>
+                    <option value="seller">seller</option>
+                    <option value="admin">admin</option>
+                  </select>
+                  <button disabled={busy === u.id} className="adm-mini-btn" onClick={() => setPlan(u, u.plan === "pro" ? "free" : "pro")}>
+                    {u.plan === "pro" ? "→ free" : "+ Pro 30д"}
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+// ── Инвайты ─────────────────────────────────────────────────────────────
+function InvitesTab() {
+  const [rows, setRows] = useState<AdminInvite[]>([]);
+  const [trial, setTrial] = useState(30);
+  const [note, setNote] = useState("");
+  const [creating, setCreating] = useState(false);
+  const load = () => void adminApi.invites().then(setRows).catch(() => {});
+  useEffect(() => { load(); }, []);
+  const fmtDate = (s: string | null) => s ? new Date(s).toLocaleDateString("ru-RU") : "—";
+  const create = async () => {
+    setCreating(true);
+    try {
+      const r = await adminApi.createInvite({ trial_days: trial, note: note || undefined });
+      await navigator.clipboard.writeText(r.url).catch(() => {});
+      toast.success(`Создан ${r.code} — ссылка скопирована`);
+      setNote(""); load();
+    } catch (e) { toast.error(isApiError(e) ? (e.body?.error as string) || e.message : "Ошибка"); }
+    finally { setCreating(false); }
+  };
+  const revoke = async (id: number) => {
+    if (!confirm("Удалить инвайт? Уже использованные регистрации останутся.")) return;
+    try { await adminApi.deleteInvite(id); load(); toast.success("Удалён"); }
+    catch (e) { toast.error(isApiError(e) ? (e.body?.error as string) || e.message : "Ошибка"); }
+  };
+  return (
+    <section className="adm-section">
+      <div className="adm-section-head">
+        <h2 className="adm-section-title">Инвайт-коды продавцов</h2>
+      </div>
+      <div className="adm-invite-form">
+        <input type="number" min={1} max={365} value={trial} onChange={e => setTrial(Number(e.target.value) || 30)} className="adm-mini-input" />
+        <span className="adm-dim">дней триал</span>
+        <input placeholder="Заметка (для кого, опционально)" value={note} onChange={e => setNote(e.target.value)} className="adm-input" />
+        <button disabled={creating} className="adm-create-btn" onClick={create}>{creating ? "..." : "+ Создать инвайт"}</button>
+      </div>
+      <div className="adm-table-wrap">
+        <table className="adm-table">
+          <thead><tr><th>Код</th><th>Триал</th><th>Использован</th><th>Истекает</th><th>Заметка</th><th>Кем создан</th><th></th></tr></thead>
+          <tbody>
+            {rows.map(i => (
+              <tr key={i.id} className={i.used_count >= i.max_uses ? "adm-row--used" : ""}>
+                <td><code>{i.code}</code></td>
+                <td>{i.trial_days}д</td>
+                <td>{i.used_count}/{i.max_uses}</td>
+                <td className="adm-dim">{fmtDate(i.expires_at)}</td>
+                <td>{i.note || "—"}</td>
+                <td className="adm-dim">{i.created_by_email || "—"}</td>
+                <td>
+                  <button className="adm-mini-btn" onClick={() => {
+                    navigator.clipboard.writeText(`${window.location.origin}/register?invite=${i.code}`);
+                    toast.success("Ссылка скопирована");
+                  }}>📋</button>
+                  <button className="adm-mini-btn adm-mini-btn--danger" onClick={() => revoke(i.id)}>×</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
 
 export function AdminPage() {
   const { user, loading } = useSession();
@@ -345,7 +472,9 @@ export function AdminPage() {
   const TABS: { key: Tab; label: string }[] = [
     { key: "overview",  label: "Обзор"         },
     { key: "products",  label: `Товары (${products.length})` },
-    { key: "audit",     label: "Лог"            },
+    { key: "users",     label: "Юзеры"          },
+    { key: "invites",   label: "Инвайты"        },
+    { key: "audit",     label: "Журнал"         },
     { key: "cache",     label: "Кэш"            },
     { key: "security",  label: "Безопасность"   },
     { key: "scout",     label: "AR Scout"       },
@@ -673,6 +802,9 @@ export function AdminPage() {
           </div>
         </div>
       )}
+
+      {tab === "users" && <UsersTab />}
+      {tab === "invites" && <InvitesTab />}
 
       {/* ════════════════════════════════════════════════════════
           ЛОГ ДЕЙСТВИЙ

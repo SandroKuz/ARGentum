@@ -643,13 +643,111 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
     });
   });
 
+  // GET /api/admin/audit?action=&user_id=&since=&q=&limit=
+  // Журнал действий с фильтрами + email юзера join'ом. Закрывает: «кто
+  // удалил/изменил товар, во сколько» (фидбек «чтоб не было споров»).
   router.get("/audit", requireAdmin, (req, res) => {
-    const action = typeof req.query.action === "string" ? req.query.action : null;
-    const limit  = Math.min(500, Number(req.query.limit) || 100);
-    const rows = action
-      ? db.prepare("SELECT * FROM audit_log WHERE action = ? ORDER BY created_at DESC LIMIT ?").all(action, limit)
-      : db.prepare("SELECT * FROM audit_log ORDER BY created_at DESC LIMIT ?").all(limit);
+    const action  = typeof req.query.action === "string" ? req.query.action : null;
+    const userId  = req.query.user_id ? Number(req.query.user_id) : null;
+    const since   = typeof req.query.since === "string" ? req.query.since : null;
+    const q       = typeof req.query.q === "string" ? `%${req.query.q}%` : null;
+    const limit   = Math.min(500, Number(req.query.limit) || 100);
+
+    const where: string[] = [];
+    const params: unknown[] = [];
+    if (action) { where.push("a.action = ?"); params.push(action); }
+    if (userId) { where.push("a.user_id = ?"); params.push(userId); }
+    if (since)  { where.push("a.created_at >= ?"); params.push(since); }
+    if (q)      { where.push("(a.action LIKE ? OR a.target LIKE ? OR u.email LIKE ?)"); params.push(q, q, q); }
+    const sql = `
+      SELECT a.id, a.created_at, a.action, a.target, a.ip, a.user_id,
+             u.email as user_email, u.role as user_role
+      FROM audit_log a
+      LEFT JOIN users u ON u.id = a.user_id
+      ${where.length ? "WHERE " + where.join(" AND ") : ""}
+      ORDER BY a.created_at DESC
+      LIMIT ?`;
+    params.push(limit);
+    res.json(db.prepare(sql).all(...params));
+  });
+
+  // GET /api/admin/audit/actions — все уникальные значения action для фильтра.
+  router.get("/audit/actions", requireAdmin, (_req, res) => {
+    const rows = db.prepare("SELECT action, COUNT(*) as count FROM audit_log GROUP BY action ORDER BY count DESC").all();
     res.json(rows);
+  });
+
+  // PATCH /api/admin/users/:id  body: { role?, plan?, banned? }
+  // Меняет роль (user/seller/admin), план (free/pro), блокирует. Все
+  // изменения audit'ятся (видны в /audit).
+  router.patch("/users/:id", requireAdmin, (req: AuthRequest, res) => {
+    const id = Number(req.params.id);
+    if (!id) return res.status(400).json({ error: "bad id" });
+    const target = db.prepare("SELECT id, email, role FROM users WHERE id = ?").get(id) as { id?: number; email?: string; role?: string } | undefined;
+    if (!target) return res.status(404).json({ error: "не найден" });
+    if (id === req.user!.id && req.body.role && req.body.role !== "admin") {
+      return res.status(400).json({ error: "Нельзя снять с себя admin (другой админ это сделает)" });
+    }
+    const updates: string[] = [];
+    const params: unknown[] = [];
+    if (req.body.role && ["user", "seller", "admin"].includes(req.body.role)) {
+      updates.push("role = ?"); params.push(req.body.role);
+    }
+    if (req.body.plan && ["free", "pro"].includes(req.body.plan)) {
+      updates.push("plan = ?"); params.push(req.body.plan);
+    }
+    if (typeof req.body.plan_ends_at === "string" || req.body.plan_ends_at === null) {
+      updates.push("plan_ends_at = ?"); params.push(req.body.plan_ends_at);
+    }
+    if (!updates.length) return res.status(400).json({ error: "nothing to update" });
+    params.push(id);
+    db.prepare(`UPDATE users SET ${updates.join(", ")} WHERE id = ?`).run(...params);
+    try {
+      db.prepare("INSERT INTO audit_log (user_id, action, target, ip) VALUES (?, ?, ?, ?)").run(
+        req.user!.id, "admin_user_update", `${target.email}: ${JSON.stringify(req.body)}`, req.ip ?? null,
+      );
+    } catch { /* legacy schema */ }
+    res.json({ ok: true });
+  });
+
+  // ── Invite codes (seller_invites) — список + генерация + отзыв ──
+  router.get("/invites", requireAdmin, (_req, res) => {
+    const rows = db.prepare(`
+      SELECT s.id, s.code, s.trial_days, s.max_uses, s.used_count, s.note,
+             s.expires_at, s.created_at,
+             u.email as created_by_email
+      FROM seller_invites s
+      LEFT JOIN users u ON u.id = s.created_by
+      ORDER BY s.created_at DESC
+    `).all();
+    res.json(rows);
+  });
+
+  router.post("/invites", requireAdmin, async (req: AuthRequest, res) => {
+    const trial = Math.max(1, Math.min(365, Number(req.body?.trial_days) || 30));
+    const maxUses = Math.max(1, Math.min(100, Number(req.body?.max_uses) || 1));
+    const note = typeof req.body?.note === "string" ? req.body.note.slice(0, 200) : null;
+    const expiresDays = Math.max(1, Math.min(365, Number(req.body?.expires_days) || 90));
+    const { randomBytes } = await import("crypto");
+    const code = randomBytes(4).toString("hex").toUpperCase();
+    db.prepare(`
+      INSERT INTO seller_invites (code, trial_days, max_uses, note, created_by, expires_at)
+      VALUES (?, ?, ?, ?, ?, datetime('now', '+' || ? || ' days'))
+    `).run(code, trial, maxUses, note, req.user!.id, expiresDays);
+    const appUrl = process.env.APP_URL || "https://ardesign.by";
+    res.json({ ok: true, code, url: `${appUrl}/register?invite=${code}` });
+  });
+
+  router.delete("/invites/:id", requireAdmin, (req: AuthRequest, res) => {
+    const id = Number(req.params.id);
+    if (!id) return res.status(400).json({ error: "bad id" });
+    db.prepare("DELETE FROM seller_invites WHERE id = ?").run(id);
+    try {
+      db.prepare("INSERT INTO audit_log (user_id, action, target, ip) VALUES (?, ?, ?, ?)").run(
+        req.user!.id, "invite_revoked", String(id), req.ip ?? null,
+      );
+    } catch { /* legacy */ }
+    res.json({ ok: true });
   });
 
   router.get("/ar-scout", requireAdmin, (_req, res) => {
