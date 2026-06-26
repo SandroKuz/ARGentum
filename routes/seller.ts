@@ -36,6 +36,18 @@ const glbUpload = multer({
   },
 });
 
+/** Отдельный загрузчик для замены фото у существующего товара (только image).
+ *  glbUpload отклонял jpg в поле 'file' (ждал .glb) → «Не удалось загрузить
+ *  фото». Этот принимает любой image в любом поле, лимит 10 МБ. */
+const photoUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10 MB — обычные фото товаров
+  fileFilter: (_req, file, cb) => {
+    if (/\.(jpe?g|png|webp)$/i.test(file.originalname)) cb(null, true);
+    else cb(new Error("Только jpg / png / webp"));
+  },
+});
+
 /** Проверка magic-bytes для binary glTF (.glb): первые 4 байта = 'glTF'.
  *  Защита от подделки расширения (злоумышленник переименовал .exe в .glb). */
 function isValidGlb(buf: Buffer): boolean {
@@ -449,7 +461,7 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
   // Admin может менять у любого товара. Старый файл оставляем на диске
   // (не удаляем — на случай отката, диск дешёвый).
   router.post("/my-products/:id/thumbnail", authenticate, requireSeller,
-    glbUpload.single("file"), async (req: AuthRequest, res) => {
+    photoUpload.single("file"), async (req: AuthRequest, res) => {
     const id = parseId(req.params.id);
     if (!id) return res.status(400).json({ error: "Invalid id" });
     const isAdmin = req.user!.role === "admin";

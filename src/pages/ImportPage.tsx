@@ -85,7 +85,16 @@ export function ImportPage() {
       setCatProducts(good);
       setCatSelected(new Set(good.map((_, i) => i))); // по умолчанию все выбраны
       setCatProgress("");
-      toast.success(`Найдено ${good.length} из ${r.total_links} ссылок`);
+      if (good.length === 0 && r.total_links > 0) {
+        // Найдены ссылки, но ни одного товара — обычно это страница
+        // подкатегорий/фильтров (как steelline.by/vhodnye-dveri). Подсказка
+        // что ввести: глубже на 1 уровень или прямо ссылку на товар.
+        toast.error(`Найдено ${r.total_links} ссылок, но это разделы/фильтры (не товары). Откройте конкретную дверь на сайте магазина и вставьте её URL.`);
+      } else if (good.length === 0) {
+        toast.error("На странице не нашли ни одного товара. Дайте ссылку на раздел с карточками или одну дверь.");
+      } else {
+        toast.success(`Найдено ${good.length} товаров${r.total_links > good.length ? ` из ${r.total_links} ссылок` : ""}`);
+      }
     } catch (e) {
       toast.error(isApiError(e) ? (e.body?.error as string) || e.message : "Не получилось");
       setCatProgress("");

@@ -218,14 +218,20 @@ function ProductCard({ product: p, isEditing, saving,
   return (
     <div className={`my-product-card ${!p.is_active ? "my-product-card--hidden" : ""}`}>
       <div className="my-product-thumb-wrap" onClick={onView}>
-        {p.thumbnail_url
-          ? <img src={p.thumbnail_url} alt={p.name} className="my-product-thumb" />
-          : <div className="my-product-thumb-placeholder">
-              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="rgba(232,236,245,.22)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="3" y="2" width="18" height="20" rx="2" /><path d="M9 22V2" /><circle cx="15" cy="12" r="1" />
-              </svg>
-            </div>
-        }
+        {/* Fallback на cover категории — раньше старые товары без фото
+            показывали пустой чёрный квадрат («не подгрузилось»). Теперь
+            падаем на /categories/<slug>.jpg, а если и его нет — на .svg
+            через onError. Никогда не остаёмся с пустым местом. */}
+        <img
+          src={p.thumbnail_url || `/categories/${p.category}.jpg`}
+          alt={p.name}
+          className="my-product-thumb"
+          onError={(e) => {
+            const img = e.currentTarget;
+            if (img.src.endsWith(".jpg")) img.src = img.src.replace(/\.jpg$/, ".svg");
+            else if (img.src.endsWith(".svg")) img.src = "/categories/decor.svg";
+          }}
+        />
         {p.model_url?.startsWith("pending:")
           ? <div className="my-product-ar-badge my-product-ar-badge--pending">
               <span className="my-product-ar-spinner" />
