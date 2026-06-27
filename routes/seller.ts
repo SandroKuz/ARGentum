@@ -717,6 +717,12 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
     //   watermark — ВЫКЛ по умолчанию. На сложных реальных моделях давал
     //     «модель из тени» — источник риска, а бренд-знак не критичен.
     //     Включить (на свой риск): ENABLE_GLB_WATERMARK=1.
+    // Размеры (мм) — берём из формы, fallback 900×2050×40 (типичная дверь).
+    // Нужны и для масштаба модели в пайплайне ниже, и для записи в БД.
+    const wmm = Math.max(50, Math.min(5000, parseInt(String(req.body?.width_mm  || "900"),  10) || 900));
+    const hmm = Math.max(50, Math.min(5000, parseInt(String(req.body?.height_mm || "2050"), 10) || 2050));
+    const dmm = Math.max(5,  Math.min(5000, parseInt(String(req.body?.depth_mm  || "40"),   10) || 40));
+
     const t0 = Date.now();
     let finalBuffer: Uint8Array | Buffer = file.buffer;
     let normalizedNote = "";
@@ -730,6 +736,21 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
         normalizedNote = norm.changed
           ? ` normalized=[${norm.fixed.join(",")}] ${norm.originalSize}→${norm.finalSize}b`
           : " normalize=noop";
+      }
+      // Авто-масштаб под введённые Ш×В×Г — модели из Meshy/Blender приходят в
+      // условных единицах → в AR неверный размер. Ставим bbox = реальным мм.
+      // Выключить: DISABLE_GLB_AUTOSCALE=1.
+      if (process.env.DISABLE_GLB_AUTOSCALE !== "1") {
+        try {
+          const { scaleGlbToDimensions } = await import("../lib/normalize-glb.js");
+          const scaled = await scaleGlbToDimensions(after, { width_mm: wmm, height_mm: hmm, depth_mm: dmm });
+          if (scaled.changed) {
+            after = scaled.buffer;
+            normalizedNote += ` autoscaled=${wmm}×${hmm}×${dmm}мм`;
+          }
+        } catch (e) {
+          console.warn(`[upload-glb] autoscale skip: ${(e as Error).message}`);
+        }
       }
       if (process.env.ENABLE_GLB_WATERMARK === "1") {
         finalBuffer = await watermarkGlb(after);
@@ -790,12 +811,6 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
         ? existing.id
         : Number(db.prepare("INSERT INTO manufacturers (name, slug) VALUES (?, ?)").run(mfrName, mfrSlug).lastInsertRowid);
     }
-
-    // Размеры (мм) — берём из формы, fallback 900×2050×40 (типичная дверь).
-    // Реальные размеры нужны для масштаба в AR.
-    const wmm = Math.max(50, Math.min(5000, parseInt(String(req.body?.width_mm  || "900"),  10) || 900));
-    const hmm = Math.max(50, Math.min(5000, parseInt(String(req.body?.height_mm || "2050"), 10) || 2050));
-    const dmm = Math.max(5,  Math.min(5000, parseInt(String(req.body?.depth_mm  || "40"),   10) || 40));
 
     // Создаём товар. price=0 (модель ARdesign — цена договорная).
     // КРИТИЧНО: thumbnail_url биндим из загруженного файла (был bug — стояла
