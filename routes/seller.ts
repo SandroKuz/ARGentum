@@ -859,11 +859,26 @@ async function optimizeGlbInBackground(
   const { optimizeGlb } = await import("../lib/glb-optimizer.js");
   const { buffer, stats } = await optimizeGlb(inputBuffer, { simplifyRatio: 0.8 });
 
+  // Авто-масштаб под габариты товара (фото→AI/Meshy модели приходят в условных
+  // единицах). Берём размеры из БД (заданы при создании товара).
+  let finalBuffer: Uint8Array = buffer;
+  if (process.env.DISABLE_GLB_AUTOSCALE !== "1") {
+    const dims = db.prepare("SELECT width_mm, height_mm, depth_mm FROM products WHERE id = ?")
+      .get(productId) as { width_mm: number; height_mm: number; depth_mm: number } | undefined;
+    if (dims && dims.width_mm > 0 && dims.height_mm > 0 && dims.depth_mm > 0) {
+      try {
+        const { scaleGlbToDimensions } = await import("../lib/normalize-glb.js");
+        const scaled = await scaleGlbToDimensions(buffer, dims);
+        if (scaled.changed) finalBuffer = scaled.buffer;
+      } catch (e) { console.warn(`[glb-optimizer] autoscale skip product ${productId}: ${(e as Error).message}`); }
+    }
+  }
+
   // Write optimized file
   if (!existsSync(MODELS_DIR)) await mkdir(MODELS_DIR, { recursive: true });
   const filename = `product_${productId}_opt.glb`;
   const outPath = path.join(MODELS_DIR, filename);
-  await writeFile(outPath, buffer);
+  await writeFile(outPath, finalBuffer);
 
   const newUrl = `/models/optimized/${filename}`;
   db.prepare("UPDATE products SET model_url = ? WHERE id = ?").run(newUrl, productId);
