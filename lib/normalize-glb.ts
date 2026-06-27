@@ -23,7 +23,7 @@
  * Всё через @gltf-transform + sharp (оба уже в зависимостях). Fault-tolerant:
  * при любой ошибке возвращает оригинал, чтобы не блокировать загрузку.
  */
-import { NodeIO } from "@gltf-transform/core";
+import { NodeIO, getBounds } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import { textureCompress, dequantize } from "@gltf-transform/functions";
 // sharp ships .d.ts за package.json "exports" — резолвится по-разному
@@ -169,6 +169,86 @@ export async function normalizeGlb(input: Uint8Array | Buffer): Promise<Normaliz
   } catch (e) {
     console.error(`[normalize-glb] failed, returning original: ${(e as Error).message}`);
     return result;
+  }
+}
+
+export interface ScaleResult {
+  buffer: Uint8Array;
+  changed: boolean;
+  /** Габариты модели В МЕТРАХ до масштабирования (bbox сцены). */
+  before: { x: number; y: number; z: number };
+  /** Целевые габариты В МЕТРАХ (из введённых мм). */
+  target: { x: number; y: number; z: number };
+}
+
+/**
+ * Авто-масштабирование GLB под реальные габариты Ш×В×Г (мм), которые продавец
+ * вводит в кабинете (IKEA-style). Scene Viewer/Quick Look ставят модель в её
+ * «родном» масштабе (метры). Модели из Meshy (photo→GLB) приходят в условных
+ * единицах ~1 → в AR двери выходят размером со спичечный коробок или с дом.
+ *
+ * Решение: считаем bbox сцены, оборачиваем все корневые ноды в один node со
+ * scale = target/current по каждой оси, чтобы итоговый bbox = Ш×В×Г.
+ * glTF — Y-up: X=ширина, Y=высота, Z=глубина.
+ *
+ * Fault-tolerant: при любой ошибке/нулевом bbox возвращает оригинал.
+ */
+export async function scaleGlbToDimensions(
+  input: Uint8Array | Buffer,
+  dims: { width_mm: number; height_mm: number; depth_mm: number },
+): Promise<ScaleResult> {
+  const buf = input instanceof Buffer ? new Uint8Array(input) : input;
+  const target = {
+    x: dims.width_mm  / 1000,
+    y: dims.height_mm / 1000,
+    z: dims.depth_mm  / 1000,
+  };
+  const fallback: ScaleResult = {
+    buffer: buf, changed: false,
+    before: { x: 0, y: 0, z: 0 }, target,
+  };
+  if (!(target.x > 0 && target.y > 0 && target.z > 0)) return fallback;
+
+  try {
+    const io = await getIO();
+    const doc = await io.readBinary(buf);
+    const root = doc.getRoot();
+    const scene = root.getDefaultScene() ?? root.listScenes()[0];
+    if (!scene) return fallback;
+
+    const bounds = getBounds(scene);
+    const before = {
+      x: bounds.max[0] - bounds.min[0],
+      y: bounds.max[1] - bounds.min[1],
+      z: bounds.max[2] - bounds.min[2],
+    };
+    // Защита от деления на ~0 (плоская модель по какой-то оси → не трогаем ось).
+    const EPS = 1e-4;
+    const sx = before.x > EPS ? target.x / before.x : 1;
+    const sy = before.y > EPS ? target.y / before.y : 1;
+    const sz = before.z > EPS ? target.z / before.z : 1;
+
+    // Уже совпадает (в пределах 1%) — не переписываем файл.
+    const near = (a: number, b: number) => Math.abs(a - b) <= b * 0.01;
+    if (near(before.x, target.x) && near(before.y, target.y) && near(before.z, target.z)) {
+      return { ...fallback, before };
+    }
+
+    // Оборачиваем корневые ноды в общий контейнер со scale — так трансформация
+    // применяется ко всему поддереву разом (включая позиции дочерних нод).
+    const wrapper = doc.createNode("ardesign_ar_scale").setScale([sx, sy, sz]);
+    for (const child of scene.listChildren()) {
+      scene.removeChild(child);
+      wrapper.addChild(child);
+    }
+    scene.addChild(wrapper);
+
+    const out = await io.writeBinary(doc);
+    console.log(`[scale-glb] ${before.x.toFixed(3)}×${before.y.toFixed(3)}×${before.z.toFixed(3)}m → ${target.x}×${target.y}×${target.z}m (s=${sx.toFixed(2)},${sy.toFixed(2)},${sz.toFixed(2)})`);
+    return { buffer: out, changed: true, before, target };
+  } catch (e) {
+    console.error(`[scale-glb] failed, returning original: ${(e as Error).message}`);
+    return fallback;
   }
 }
 

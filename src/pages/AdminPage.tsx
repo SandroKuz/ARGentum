@@ -7,13 +7,13 @@
  *  - Таб «Обзор»: KPI-сетка, график активности, топ-продавцы, лента событий
  *  - Все прочие вкладки (Товары, Лог, Кэш, Безопасность, AR Scout, Health, Боли) сохранены
  */
-import { useEffect, useState } from "react";
+import { useEffect, useState, Fragment } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useSession } from "../hooks/useSession";
 import { Logo } from "../components/Logo";
 import { toast } from "../hooks/useToast";
 import { MetaTags } from "../components/MetaTags";
-import { apiFetch, isApiError, adminApi, type AdminUser, type AdminInvite } from "../lib/api";
+import { apiFetch, isApiError, adminApi, type AdminUser, type AdminInvite, type AdminAuditRow } from "../lib/api";
 import {
   getAdminOverview,
   getAdminTimeline,
@@ -180,14 +180,53 @@ type Tab =
   | "health"
   | "pain";
 
-// ── Юзеры ───────────────────────────────────────────────────────────────
+// ── Телефон из синтетического email телефонного аккаунта ──────────────────
+// Телефонные регистрации хранятся как tel-<digits>@phone.local (см. auth.ts).
+function phoneFromEmail(email: string): string | null {
+  const m = /^tel-(\d+)@phone\.local$/.exec(email);
+  if (!m) return null;
+  const d = m[1];
+  // +375 (29) 123-45-67 — белорусский формат, если 12 цифр.
+  if (d.length === 12 && d.startsWith("375")) {
+    return `+${d.slice(0, 3)} (${d.slice(3, 5)}) ${d.slice(5, 8)}-${d.slice(8, 10)}-${d.slice(10)}`;
+  }
+  return `+${d}`;
+}
+
+// ── Юзеры + аналитика по продавцам ────────────────────────────────────────
+// Колонки: телефон / контакты / подписка / оплачено / последний вход +
+// разворачивающийся журнал действий по конкретному юзеру (журнал-группировка).
 function UsersTab() {
   const [rows, setRows] = useState<AdminUser[]>([]);
   const [busy, setBusy] = useState<number | null>(null);
   const [search, setSearch] = useState("");
+  const [roleFilter, setRoleFilter] = useState<"all" | "seller" | "user" | "admin">("all");
+  const [journalFor, setJournalFor] = useState<number | null>(null);
+  const [journal, setJournal] = useState<AdminAuditRow[]>([]);
+  const [journalLoading, setJournalLoading] = useState(false);
+
   useEffect(() => { void adminApi.users().then(setRows).catch(() => {}); }, []);
-  const fmtDate = (s: string) => new Date(s).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" });
-  const filtered = search ? rows.filter(u => u.email.toLowerCase().includes(search.toLowerCase())) : rows;
+
+  const fmtDate = (s: string | null | undefined) =>
+    s ? new Date(s).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—";
+  const fmtAgo = (s: string | null | undefined) => {
+    if (!s) return "—";
+    const diff = Date.now() - new Date(s).getTime();
+    const d = Math.floor(diff / 86400000);
+    if (d === 0) return "сегодня";
+    if (d === 1) return "вчера";
+    if (d < 30) return `${d} дн. назад`;
+    return fmtDate(s);
+  };
+
+  const filtered = rows
+    .filter(u => roleFilter === "all" ? true : u.role === roleFilter)
+    .filter(u => {
+      if (!search) return true;
+      const q = search.toLowerCase();
+      return u.email.toLowerCase().includes(q) || (phoneFromEmail(u.email) ?? "").includes(q) || (u.telegram_username ?? "").toLowerCase().includes(q);
+    });
+
   const setRole = async (u: AdminUser, role: string) => {
     setBusy(u.id);
     try { await adminApi.patchUser(u.id, { role }); setRows(rs => rs.map(r => r.id === u.id ? { ...r, role } : r)); toast.success(`${u.email}: ${role}`); }
@@ -204,37 +243,119 @@ function UsersTab() {
     } catch (e) { toast.error(isApiError(e) ? (e.body?.error as string) || e.message : "Ошибка"); }
     finally { setBusy(null); }
   };
+  const openJournal = async (u: AdminUser) => {
+    if (journalFor === u.id) { setJournalFor(null); return; }
+    setJournalFor(u.id); setJournal([]); setJournalLoading(true);
+    try { setJournal(await adminApi.audit({ user_id: u.id, limit: 50 })); }
+    catch { toast.error("Ошибка загрузки журнала"); }
+    finally { setJournalLoading(false); }
+  };
+
+  // Статус подписки по plan_ends_at (для продавцов: триал/Pro/истёк).
+  const subStatus = (u: AdminUser): { text: string; cls: string } => {
+    if (u.plan === "pro") {
+      if (!u.plan_ends_at) return { text: "Pro", cls: "adm-badge--pro" };
+      const left = Math.ceil((new Date(u.plan_ends_at).getTime() - Date.now()) / 86400000);
+      if (left < 0)  return { text: "истёк", cls: "adm-badge--free" };
+      if (left <= 5) return { text: `Pro · ${left}д`, cls: "adm-badge--seller" };
+      return { text: `Pro · ${left}д`, cls: "adm-badge--pro" };
+    }
+    return { text: "free", cls: "adm-badge--free" };
+  };
+
+  const roleTabs: { k: typeof roleFilter; label: string }[] = [
+    { k: "all", label: "Все" },
+    { k: "seller", label: "Продавцы" },
+    { k: "user", label: "Покупатели" },
+    { k: "admin", label: "Админы" },
+  ];
+
   return (
     <section className="adm-section">
       <div className="adm-section-head">
-        <h2 className="adm-section-title">Юзеры ({filtered.length})</h2>
-        <input className="adm-search" placeholder="Поиск по email..." value={search} onChange={e => setSearch(e.target.value)} />
+        <h2 className="adm-section-title">Продавцы и юзеры ({filtered.length})</h2>
+        <input className="adm-search" placeholder="Поиск: email / телефон / @telegram" value={search} onChange={e => setSearch(e.target.value)} />
+      </div>
+      <div className="adm-filter-tabs" style={{ marginBottom: 14 }}>
+        {roleTabs.map(t => (
+          <button key={t.k} className={`admin-filter-tab ${roleFilter === t.k ? "admin-filter-tab--active" : ""}`} onClick={() => setRoleFilter(t.k)}>
+            {t.label}
+          </button>
+        ))}
       </div>
       <div className="adm-table-wrap">
         <table className="adm-table">
-          <thead><tr><th>Email</th><th>Роль</th><th>План</th><th>Telegram</th><th>Товары</th><th>Заявки</th><th>Регистрация</th><th>Действия</th></tr></thead>
+          <thead><tr>
+            <th>Контакты</th><th>Роль</th><th>Подписка</th><th>Оплачено</th>
+            <th>Товары</th><th>Заявки</th><th>Посл. вход</th><th>Регистрация</th><th>Действия</th>
+          </tr></thead>
           <tbody>
-            {filtered.map(u => (
-              <tr key={u.id}>
-                <td><strong>{u.email}</strong> <span className="adm-id">#{u.id}</span></td>
-                <td><span className={`adm-badge adm-badge--${u.role}`}>{u.role}</span></td>
-                <td><span className={`adm-badge adm-badge--${u.plan}`}>{u.plan}</span></td>
-                <td>{u.telegram_username ? `@${u.telegram_username}` : (u.telegram_id ?? "—")}</td>
-                <td>{u.products_count}</td>
-                <td>{u.inquiries_count}</td>
-                <td className="adm-dim">{fmtDate(u.created_at)}</td>
-                <td>
-                  <select disabled={busy === u.id} value={u.role} onChange={e => setRole(u, e.target.value)} className="adm-mini-select">
-                    <option value="user">user</option>
-                    <option value="seller">seller</option>
-                    <option value="admin">admin</option>
-                  </select>
-                  <button disabled={busy === u.id} className="adm-mini-btn" onClick={() => setPlan(u, u.plan === "pro" ? "free" : "pro")}>
-                    {u.plan === "pro" ? "→ free" : "+ Pro 30д"}
-                  </button>
-                </td>
-              </tr>
-            ))}
+            {filtered.map(u => {
+              const phone = phoneFromEmail(u.email);
+              const sub = subStatus(u);
+              const paid = (u.paid_total_kopecks ?? 0) / 100;
+              return (
+                <Fragment key={u.id}>
+                  <tr>
+                    <td>
+                      {phone
+                        ? <strong>{phone}</strong>
+                        : <strong>{u.email}</strong>}
+                      <span className="adm-id">#{u.id}</span>
+                      {u.telegram_username && <div className="adm-dim">@{u.telegram_username}</div>}
+                      {phone && <div className="adm-dim">{u.email}</div>}
+                    </td>
+                    <td><span className={`adm-badge adm-badge--${u.role}`}>{u.role}</span></td>
+                    <td>
+                      <span className={`adm-badge ${sub.cls}`}>{sub.text}</span>
+                      {u.plan === "pro" && u.plan_ends_at && <div className="adm-dim">до {fmtDate(u.plan_ends_at)}</div>}
+                    </td>
+                    <td>{paid > 0 ? <strong>{paid.toLocaleString("ru-RU")} BYN</strong> : <span className="adm-dim">—</span>}
+                      {u.last_payment_at && <div className="adm-dim">{fmtAgo(u.last_payment_at)}</div>}
+                    </td>
+                    <td>{u.products_count}</td>
+                    <td>{u.inquiries_count}</td>
+                    <td className="adm-dim" title={fmtDate(u.last_login)}>{fmtAgo(u.last_login)}</td>
+                    <td className="adm-dim">{fmtDate(u.created_at)}</td>
+                    <td>
+                      <select disabled={busy === u.id} value={u.role} onChange={e => setRole(u, e.target.value)} className="adm-mini-select">
+                        <option value="user">user</option>
+                        <option value="seller">seller</option>
+                        <option value="admin">admin</option>
+                      </select>
+                      <button disabled={busy === u.id} className="adm-mini-btn" onClick={() => setPlan(u, u.plan === "pro" ? "free" : "pro")}>
+                        {u.plan === "pro" ? "→ free" : "+ Pro 30д"}
+                      </button>
+                      <button className="adm-mini-btn" onClick={() => openJournal(u)} title="Журнал действий">
+                        {journalFor === u.id ? "▲ журнал" : "📜 журнал"}
+                      </button>
+                    </td>
+                  </tr>
+                  {journalFor === u.id && (
+                    <tr className="adm-journal-row">
+                      <td colSpan={9}>
+                        {journalLoading ? (
+                          <div className="loading-spinner" style={{ margin: "12px auto" }} />
+                        ) : journal.length === 0 ? (
+                          <p className="adm-dim" style={{ padding: "8px 4px" }}>Нет записей в журнале</p>
+                        ) : (
+                          <div className="adm-journal-list">
+                            {journal.map(j => (
+                              <div key={j.id} className="adm-journal-item">
+                                <span className="adm-journal-time">{fmtDate(j.created_at)}</span>
+                                <span className="adm-journal-action">{j.action}</span>
+                                <span className="adm-journal-target" title={j.target ?? ""}>{j.target ? j.target.slice(0, 60) : "—"}</span>
+                                <span className="adm-journal-ip">{j.ip ?? "—"}</span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
+              );
+            })}
           </tbody>
         </table>
       </div>
@@ -477,17 +598,25 @@ export function AdminPage() {
     );
   }
 
-  const TABS: { key: Tab; label: string }[] = [
-    { key: "overview",  label: "Обзор"         },
-    { key: "products",  label: `Товары (${products.length})` },
-    { key: "users",     label: "Юзеры"          },
-    { key: "invites",   label: "Инвайты"        },
-    { key: "audit",     label: "Журнал"         },
-    { key: "cache",     label: "Кэш"            },
-    { key: "security",  label: "Безопасность"   },
-    { key: "scout",     label: "AR Scout"       },
-    { key: "health",    label: "Health"         },
-    { key: "pain",      label: "Боли"           },
+  // Табы с группировкой: сначала бизнес-разделы, потом тех/ops. `to` —
+  // навигация на отдельную страницу (Заявки/Аналитика/Импорт — богатые
+  // страницы, их back-кнопка возвращает в /admin). Без `to` — внутренний таб.
+  type NavTab = { key: string; label: string; icon: string; to: string };
+  type InnerTab = { key: Tab; label: string; icon: string; to?: undefined };
+  const TABS: (NavTab | InnerTab)[] = [
+    { key: "overview",  label: "Обзор",        icon: "📊" },
+    { key: "users",     label: "Продавцы и юзеры", icon: "👥" },
+    { key: "products",  label: `Товары (${products.length})`, icon: "📦" },
+    { key: "inquiries-nav", label: "Заявки",   icon: "📥", to: "/inquiries?from=admin" },
+    { key: "analytics-nav", label: "Аналитика", icon: "📈", to: "/analytics?from=admin" },
+    { key: "import-nav",    label: "Импорт",   icon: "🔗", to: "/import?from=admin" },
+    { key: "invites",   label: "Инвайты",      icon: "🎟" },
+    { key: "audit",     label: "Журнал",       icon: "📜" },
+    { key: "scout",     label: "AR Scout",     icon: "🔭" },
+    { key: "security",  label: "Безопасность", icon: "🛡" },
+    { key: "health",    label: "Health",       icon: "❤" },
+    { key: "cache",     label: "Кэш",          icon: "⚡" },
+    { key: "pain",      label: "Боли",         icon: "🩹" },
   ];
 
   return (
@@ -505,39 +634,41 @@ export function AdminPage() {
           <span className="dash-topbar-title">Администратор</span>
         </Link>
         <div className="dash-topbar-actions adm-topbar-actions">
-          {/* Quick-links на seller-разделы (админ ведёт всё из одного места).
-              Иконка + текст: на мобиле текст скрывается через .adm-topbar-text,
-              иконка остаётся — компактный и читаемый topbar. */}
-          <Link to="/my-products" className="dash-topbar-link" title="Товары">
-            <span aria-hidden>📦</span><span className="adm-topbar-text">Товары</span>
-          </Link>
-          <Link to="/inquiries" className="dash-topbar-link" title="Заявки">
-            <span aria-hidden>📥</span><span className="adm-topbar-text">Заявки</span>
-          </Link>
-          <Link to="/analytics" className="dash-topbar-link" title="Аналитика">
-            <span aria-hidden>📊</span><span className="adm-topbar-text">Аналитика</span>
-          </Link>
+          {/* Topbar минимальный: главное действие (+Товар) + выход на сайт +
+              аватар. ВСЯ навигация по разделам — в табах ниже (единый CRM-
+              паттерн, работает на всех экранах). */}
           <Link to="/add-product" className="dash-topbar-link dash-topbar-link--cta" title="Добавить товар">
             <span aria-hidden>＋</span><span className="adm-topbar-text">Товар</span>
           </Link>
           <Link to="/" className="dash-topbar-link" title="На сайт">
-            <span aria-hidden>🌐</span><span className="adm-topbar-text">Сайт</span>
+            <span aria-hidden>🌐</span><span className="adm-topbar-text">На сайт</span>
           </Link>
-          <Link to="/settings" className="dash-topbar-link" title="Настройки">⚙</Link>
           <span className="dash-topbar-avatar adm-admin-avatar" aria-hidden="true">A</span>
         </div>
       </header>
 
-      {/* ── Вкладки ── */}
+      {/* ── Вкладки (горизонтальный скролл-бар, sticky на мобиле) ── */}
       <div className="adm-tabs">
         {TABS.map(t => (
-          <button
-            key={t.key}
-            className={`adm-tab ${tab === t.key ? "adm-tab--active" : ""}`}
-            onClick={() => setTab(t.key)}
-          >
-            {t.label}
-          </button>
+          t.to ? (
+            <Link
+              key={t.key}
+              to={t.to}
+              className="adm-tab adm-tab--nav"
+            >
+              <span className="adm-tab-icon" aria-hidden>{t.icon}</span>
+              <span className="adm-tab-label">{t.label}</span>
+            </Link>
+          ) : (
+            <button
+              key={t.key}
+              className={`adm-tab ${tab === t.key ? "adm-tab--active" : ""}`}
+              onClick={() => setTab(t.key as Tab)}
+            >
+              <span className="adm-tab-icon" aria-hidden>{t.icon}</span>
+              <span className="adm-tab-label">{t.label}</span>
+            </button>
+          )
         ))}
       </div>
 
@@ -678,28 +809,20 @@ export function AdminPage() {
             }
           </section>
 
-          {/* ── Лента последних событий ── */}
+          {/* ── Лента последних событий (заявки + оплаты; регистрации —
+              в разделе «Продавцы и юзеры», здесь не дублируем) ── */}
           {recent && (
             <section className="dash-card adm-recent-card">
               <div className="dash-card-head">
                 <h3 className="dash-card-title-sm">Последние события</h3>
+                <button
+                  className="dash-card-link dash-card-link-muted"
+                  onClick={() => setTab("users")}
+                  style={{ background: "none", border: "none", cursor: "pointer" }}
+                >
+                  регистрации → Продавцы и юзеры
+                </button>
               </div>
-
-              {/* Новые пользователи */}
-              {recent.users.length > 0 && (
-                <div className="adm-recent-section">
-                  <p className="adm-recent-section-title">Регистрации</p>
-                  {recent.users.slice(0, 8).map(u => (
-                    <div key={u.id} className="adm-recent-row">
-                      <span className="adm-recent-icon adm-icon-user">U</span>
-                      <div className="adm-recent-text">
-                        <p className="adm-recent-name">{u.display_name}</p>
-                        <p className="adm-recent-meta">{u.role} · {fmtTime(u.created_at)}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
 
               {/* Последние заявки */}
               {recent.inquiries.length > 0 && (
@@ -737,8 +860,8 @@ export function AdminPage() {
                 </div>
               )}
 
-              {!recent.users.length && !recent.inquiries.length && !recent.payments.length && (
-                <div className="adm-empty-row"><p>Нет данных</p></div>
+              {!recent.inquiries.length && !recent.payments.length && (
+                <div className="adm-empty-row"><p>Пока нет заявок и оплат</p></div>
               )}
             </section>
           )}

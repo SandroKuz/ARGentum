@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 import { MetaTags } from "../components/MetaTags";
 import { toast } from "../hooks/useToast";
@@ -12,6 +12,8 @@ import { getSellerInquiries, convertInquiry, type SellerInquiry } from "../lib/a
  */
 export function InquiriesPage() {
   useAuthGuard(["seller","admin"]);
+  const [params] = useSearchParams();
+  const backTo = params.get("from") === "admin" ? "/admin" : "/dashboard";
   const [items, setItems] = useState<SellerInquiry[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<number | null>(null);
@@ -45,7 +47,7 @@ export function InquiriesPage() {
     <div className="page inq-page--luxe">
       <MetaTags title="Заявки — ARdesign" description="Входящие заявки покупателей" />
       <header className="page-header">
-        <Link to="/dashboard" className="back-btn" aria-label="Назад">
+        <Link to={backTo} className="back-btn" aria-label="Назад">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
             <path d="M15 18l-6-6 6-6" />
           </svg>

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 import { MetaTags } from "../components/MetaTags";
 import { getSellerAnalytics } from "../lib/api";
@@ -58,6 +58,8 @@ function dayLabel(dateStr: string, totalDays: number): string {
 
 export function AnalyticsPage() {
   useAuthGuard(["seller","admin"]);
+  const [params] = useSearchParams();
+  const backTo = params.get("from") === "admin" ? "/admin" : "/dashboard";
   const [period, setPeriod] = useState<"7d" | "30d" | "90d">("7d");
   const [data, setData] = useState<AnalyticsData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -89,7 +91,7 @@ export function AnalyticsPage() {
     <div className="page analytics-page analytics-page--luxe">
       <MetaTags title="Аналитика — ARdesign" description="Статистика AR просмотров ваших товаров" />
       <header className="page-header">
-        <Link to="/dashboard" className="back-btn" aria-label="Назад">
+        <Link to={backTo} className="back-btn" aria-label="Назад">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
             <path d="M15 18l-6-6 6-6" />
           </svg>

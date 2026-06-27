@@ -255,12 +255,20 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
     res.json({ ok: true, kept: { id: keepId, email: keep.email }, merged_from: mergeId, moved });
   });
 
-  // GET /api/admin/users — список всех с агрегатами для merge.
+  // GET /api/admin/users — список всех с агрегатами + аналитика по продавцам:
+  // последний вход (из журнала login), статус подписки (plan_ends_at), оплаты
+  // (payment_orders). «Аналитика по продавцам» из фидбека: телефоны/дата/
+  // оплата/last_login. Телефон достаётся на клиенте из синтетического email
+  // tel-<digits>@phone.local (телефонные аккаунты).
   router.get("/users", requireAdmin, (_req, res) => {
     const rows = db.prepare(`
-      SELECT u.id, u.email, u.role, u.plan, u.telegram_id, u.telegram_username, u.created_at,
+      SELECT u.id, u.email, u.role, u.plan, u.plan_ends_at,
+             u.telegram_id, u.telegram_username, u.created_at,
              (SELECT COUNT(*) FROM products WHERE seller_id = u.id) as products_count,
-             (SELECT COUNT(*) FROM inquiries WHERE seller_id = u.id) as inquiries_count
+             (SELECT COUNT(*) FROM inquiries WHERE seller_id = u.id) as inquiries_count,
+             (SELECT MAX(created_at) FROM audit_log WHERE user_id = u.id AND action = 'login') as last_login,
+             (SELECT MAX(paid_at) FROM payment_orders WHERE user_id = u.id AND status = 'paid') as last_payment_at,
+             (SELECT COALESCE(SUM(amount), 0) FROM payment_orders WHERE user_id = u.id AND status = 'paid') as paid_total_kopecks
       FROM users u
       ORDER BY u.created_at DESC
     `).all();

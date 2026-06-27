@@ -406,9 +406,10 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
 
     // Verify ownership (admin может править ЛЮБОЙ товар — обзор/модерация).
     const isAdmin = req.user!.role === "admin";
-    const existing = isAdmin
-      ? db.prepare("SELECT id FROM products WHERE id = ?").get(id)
-      : db.prepare("SELECT id FROM products WHERE id = ? AND seller_id = ?").get(id, req.user!.id);
+    const existing = (isAdmin
+      ? db.prepare("SELECT id, model_url, width_mm, height_mm, depth_mm FROM products WHERE id = ?").get(id)
+      : db.prepare("SELECT id, model_url, width_mm, height_mm, depth_mm FROM products WHERE id = ? AND seller_id = ?").get(id, req.user!.id)
+    ) as { id: number; model_url: string | null; width_mm: number; height_mm: number; depth_mm: number } | undefined;
     if (!existing) return res.status(404).json({ error: "Product not found" });
 
     // Whitelist of patchable columns — keys never come from request body.
@@ -453,6 +454,24 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
         req.user!.id, isAdmin ? "admin_product_edit" : "product_edit", `${id}: ${JSON.stringify(changed).slice(0, 200)}`,
       );
     } catch { /* legacy */ }
+
+    // Авто-масштабирование GLB под новые габариты Ш×В×Г. Запускаем в фоне
+    // (тяжёлая операция), только для локально-загруженных моделей и если
+    // размеры реально изменились. Внешние https-GLB не трогаем (read-only).
+    const finalW = (candidates.width_mm  as number | undefined) ?? existing.width_mm;
+    const finalH = (candidates.height_mm as number | undefined) ?? existing.height_mm;
+    const finalD = (candidates.depth_mm  as number | undefined) ?? existing.depth_mm;
+    const dimsChanged =
+      candidates.width_mm !== undefined ||
+      candidates.height_mm !== undefined ||
+      candidates.depth_mm !== undefined;
+    const isLocalUpload = !!existing.model_url && existing.model_url.startsWith("/models/uploads/");
+    if (dimsChanged && isLocalUpload && finalW > 0 && finalH > 0 && finalD > 0) {
+      void rescaleGlbInBackground(db, id, existing.model_url!, {
+        width_mm: finalW, height_mm: finalH, depth_mm: finalD,
+      }).catch(e => console.error(`[scale-glb] product ${id}:`, (e as Error).message));
+    }
+
     res.json({ ok: true });
   });
 
@@ -842,4 +861,29 @@ async function optimizeGlbInBackground(
     `[glb-optimizer] product ${productId}: ${stats.inputBytes}B → ${stats.outputBytes}B` +
     ` (${Math.round(stats.compressionRatio * 100)}%, saved ${stats.savedKb}KB) → ${newUrl}`
   );
+}
+
+// ── GLB авто-масштабирование под габариты (фон) ───────────────────────────
+// Перезаписывает локальный файл модели так, чтобы её bbox = введённым Ш×В×Г.
+// Работает только с /models/uploads/* (наши файлы); внешние URL не трогаем.
+async function rescaleGlbInBackground(
+  db: import("better-sqlite3").Database,
+  productId: number,
+  modelUrl: string,
+  dims: { width_mm: number; height_mm: number; depth_mm: number },
+): Promise<void> {
+  if (!modelUrl.startsWith("/models/uploads/")) return;
+  const localPath = path.resolve("public" + modelUrl);
+  if (!existsSync(localPath)) return;
+
+  const input = new Uint8Array(await readFile(localPath));
+  const { scaleGlbToDimensions } = await import("../lib/normalize-glb.js");
+  const result = await scaleGlbToDimensions(input, dims);
+  if (!result.changed) return;
+
+  await writeFile(localPath, result.buffer);
+  // Bust caches — FE/Scene Viewer должны увидеть перемасштабированный файл.
+  catalogCache.del(`cat:product:${productId}`);
+  catalogCache.delPrefix("cat:products:");
+  console.log(`[scale-glb] product ${productId}: rescaled to ${dims.width_mm}×${dims.height_mm}×${dims.depth_mm}мм → ${modelUrl}`);
 }

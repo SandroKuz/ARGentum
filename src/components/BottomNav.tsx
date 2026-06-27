@@ -3,7 +3,7 @@
  * Only renders for authenticated users (sellers) or on buyer-facing pages.
  */
 import { Link, useLocation } from "react-router-dom";
-import { Home, Heart, User, LayoutGrid, Plus, BarChart2, Search, type LucideIcon } from "lucide-react";
+import { Home, Heart, User, Plus, BarChart2, Search, Inbox, type LucideIcon } from "lucide-react";
 import { useSession } from "../hooks/useSession";
 import { useWishlist } from "../hooks/useWishlist";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
@@ -52,7 +52,13 @@ export function BottomNav({ onSearchOpen }: BottomNavProps = {}) {
     pathname.startsWith("/model/") || pathname.startsWith("/m/") || pathname.startsWith("/s/") ||
     ["/login", "/register", "/onboarding"].includes(pathname);
 
-  const isSeller = user?.role === "seller";
+  // Бизнес-роль = продавец ИЛИ админ. Раньше админ проваливался в buyerTabs
+  // и не мог попасть в /admin с телефона — теперь у обоих CRM-навигация.
+  const isBusiness = user?.role === "seller" || user?.role === "admin";
+  const cabinetPath = user?.role === "admin" ? "/admin" : "/dashboard";
+  // Заявки/Аналитика — отдельные страницы; для админа добавляем ?from=admin,
+  // чтобы их кнопка «назад» возвращала в /admin (а не в /dashboard).
+  const fromQ = user?.role === "admin" ? "?from=admin" : "";
 
   const buyerTabs: NavTab[] = [
     { to: "/", label: "Главная", active: pathname === "/", icon: Home },
@@ -61,18 +67,22 @@ export function BottomNav({ onSearchOpen }: BottomNavProps = {}) {
     // «Комнаты» убраны (фидбек 18.06): избранное + скриншоты закрывают эту
     // потребность. Сама страница /rooms жива на случай deep-link, но из нав
     // её не открывают.
+    // Покупатель: профиль → личные настройки/аккаунт.
     { to: user ? "/settings" : "/login", label: user ? "Профиль" : "Войти", active: pathname === "/settings" || pathname === "/login", icon: User },
   ];
 
-  const sellerTabs: NavTab[] = [
-    { to: "/dashboard", label: "Дашборд", active: pathname === "/dashboard", icon: LayoutGrid },
+  // Продавец/админ: профиль (User-иконка) ведёт в ЛИЧНЫЙ КАБИНЕТ, а не в
+  // настройки (фидбек: «при нажатии на профиль — в кабинет»). Настройки теперь
+  // пункт внутри кабинета, а не отдельная шестерёнка.
+  const businessTabs: NavTab[] = [
     { to: "/catalog", label: "Каталог", active: pathname.startsWith("/doors") || pathname === "/catalog", icon: DoorIcon },
+    { to: `/analytics${fromQ}`, label: "Аналитика", active: pathname === "/analytics", icon: BarChart2 },
     { to: "/add-product", label: "Добавить", active: pathname === "/add-product", primary: true, icon: Plus },
-    { to: "/analytics", label: "Аналитика", active: pathname === "/analytics", icon: BarChart2 },
-    { to: "/settings", label: "Профиль", active: pathname === "/settings", icon: User },
+    { to: `/inquiries${fromQ}`, label: "Заявки", active: pathname === "/inquiries", icon: Inbox },
+    { to: cabinetPath, label: "Кабинет", active: pathname === cabinetPath, icon: User },
   ];
 
-  const tabs = isSeller ? sellerTabs : buyerTabs;
+  const tabs = isBusiness ? businessTabs : buyerTabs;
 
   // iPhone 17 Pro vibe — liquid-pill индикатор, скользящий за активным табом.
   const navRef = useRef<HTMLElement | null>(null);
