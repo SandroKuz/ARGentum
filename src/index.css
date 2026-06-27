@@ -11473,19 +11473,51 @@ img.cx-compare-thumb { background: #eef0f4; }
 .adm-invite-form { display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: rgba(255,255,255,.03); border-radius: 12px; margin-bottom: 16px; flex-wrap: wrap; }
 .adm-row--used { opacity: 0.5; }
 .adm-row--used td code { text-decoration: line-through; }
+/* Журнал действий по юзеру (разворачивается под строкой) */
+.adm-journal-row td { background: rgba(0,0,0,.25); padding: 8px 14px 14px; }
+.adm-journal-list { display: flex; flex-direction: column; gap: 2px; }
+.adm-journal-item {
+  display: grid; grid-template-columns: 130px 150px 1fr 110px; gap: 10px;
+  padding: 6px 10px; border-radius: 6px; font-size: 12px;
+  color: rgba(232,236,245,.75); background: rgba(255,255,255,.025);
+}
+.adm-journal-item:hover { background: rgba(255,255,255,.05); }
+.adm-journal-time { color: rgba(232,236,245,.5); }
+.adm-journal-action { color: #ff8a7e; font-weight: 600; }
+.adm-journal-target { color: rgba(232,236,245,.7); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adm-journal-ip { color: rgba(232,236,245,.4); font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) {
+  .adm-journal-item { grid-template-columns: 1fr 1fr; }
+  .adm-journal-target, .adm-journal-ip { grid-column: 1 / -1; }
+}
 .adm-tab {
-  padding: 14px 18px; font-size: 13px; font-weight: 600;
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 14px 16px; font-size: 13px; font-weight: 600;
   color: rgba(232,236,245,.52);
   border: none; background: transparent; cursor: pointer;
   border-bottom: 2px solid transparent; margin-bottom: -1px;
-  white-space: nowrap;
-  transition: color .15s, border-color .15s;
+  white-space: nowrap; text-decoration: none;
+  transition: color .15s, border-color .15s, background .15s;
   flex-shrink: 0;
 }
 .adm-tab:hover { color: rgba(232,236,245,.85); }
 .adm-tab--active {
   color: #ff8a7e;
   border-bottom-color: #ff8a7e;
+}
+/* Навигационные табы (Заявки/Аналитика/Импорт) — ведут на отдельные
+   страницы, помечаем точкой-стрелкой чтобы отличить от внутренних */
+.adm-tab--nav::after {
+  content: "↗"; font-size: 11px; opacity: .5; margin-left: -2px;
+}
+.adm-tab--nav:hover { color: #ff8a7e; }
+.adm-tab-icon { font-size: 15px; line-height: 1; }
+
+/* ── Mobile: табы крупнее, тач-френдли, иконки всегда видны ──────────── */
+@media (max-width: 640px) {
+  .adm-tabs { padding: 0 8px; top: 50px; gap: 2px; }
+  .adm-tab { padding: 13px 12px; font-size: 12px; gap: 5px; }
+  .adm-tab-icon { font-size: 17px; }
 }
 
 /* KPI-сетка: 2 кол. → 3 → 6 */

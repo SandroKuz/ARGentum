@@ -24,6 +24,21 @@ const STATUS_TO_STEP: Record<string, number> = {
   pending: 1, processing: 3, succeeded: 5,
 };
 
+// Типовые габариты по категории (мм) — чтобы авто-масштаб GLB не применял
+// дверные 900×2050×40 к креслу. Подставляются при выборе категории; продавец
+// затем уточняет под свой товар. Fallback — средний предмет мебели.
+const CATEGORY_DIMS: Record<string, [number, number, number]> = {
+  entrance:  [900, 2050, 70],   interior: [800, 2000, 40],
+  furniture: [1400, 850, 700],  lighting: [400, 500, 400],
+  bathroom:  [600, 850, 500],   kitchen:  [600, 850, 600],
+  bedroom:   [1600, 1000, 2000], office:  [1200, 750, 600],
+  decor:     [300, 400, 300],   outdoor:  [1400, 800, 700],
+  stairs:    [1000, 2800, 3000], fence:   [2000, 1800, 50],
+  windows:   [1300, 1400, 70],  gate:     [3000, 2000, 100],
+};
+const dimsForCategory = (slug: string): [number, number, number] =>
+  CATEGORY_DIMS[slug] ?? [800, 800, 800];
+
 export function AddProductPage() {
   useAuthGuard(["seller","admin"]);
   const navigate = useNavigate();
@@ -43,6 +58,9 @@ export function AddProductPage() {
   const [widthMm, setWidthMm]   = useState(900);
   const [heightMm, setHeightMm] = useState(2050);
   const [depthMm, setDepthMm]   = useState(40);
+  // Продавец вручную правил габариты? Если нет — смена категории подставляет
+  // типовые размеры (чтобы авто-масштаб не применил дверные мм к мебели).
+  const dimsEditedRef = useRef(false);
   // Опциональное фото товара — попадает в карточку каталога + используется
   // Nano Banana как input для фотореалистичной перекраски в выбранные цвета.
   const [thumbFile, setThumbFile] = useState<File | null>(null);
@@ -62,6 +80,19 @@ export function AddProductPage() {
   const [category, setCategory] = useState<Category>("interior");
   const [newProductId, setNewProductId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // Смена категории: подставляем типовые габариты, пока продавец сам их не
+  // правил. Так чаще всего размеры уже близки к реальным до ручной подгонки.
+  const selectCategory = (slug: Category) => {
+    setCategory(slug);
+    if (!dimsEditedRef.current) {
+      const [w, h, d] = dimsForCategory(slug);
+      setWidthMm(w); setHeightMm(h); setDepthMm(d);
+    }
+  };
+  const editWidth  = (v: number) => { dimsEditedRef.current = true; setWidthMm(v); };
+  const editHeight = (v: number) => { dimsEditedRef.current = true; setHeightMm(v); };
+  const editDepth  = (v: number) => { dimsEditedRef.current = true; setDepthMm(v); };
 
   // Stop polling on unmount
   useEffect(() => () => { if (pollRef.current) clearInterval(pollRef.current); }, []);
@@ -235,7 +266,7 @@ export function AddProductPage() {
               <label className="add-field">
                 <span className="add-field-label">Категория товара</span>
                 <div className="add-select-wrap">
-                  <select className="add-field-select" value={category} onChange={e => setCategory(e.target.value as Category)}>
+                  <select className="add-field-select" value={category} onChange={e => selectCategory(e.target.value as Category)}>
                     {ALL_CATEGORIES.map(c => (
                       <option key={c.slug} value={c.slug}>{c.emoji ? `${c.emoji}  ` : ""}{c.ru}</option>
                     ))}
@@ -288,17 +319,17 @@ export function AddProductPage() {
                 <label className="add-field">
                   <span className="add-field-label">Ширина, мм</span>
                   <input className="add-field-input" type="number" min={50} max={5000}
-                    value={widthMm} onChange={e => setWidthMm(parseInt(e.target.value) || 0)} />
+                    value={widthMm} onChange={e => editWidth(parseInt(e.target.value) || 0)} />
                 </label>
                 <label className="add-field">
                   <span className="add-field-label">Высота, мм</span>
                   <input className="add-field-input" type="number" min={50} max={5000}
-                    value={heightMm} onChange={e => setHeightMm(parseInt(e.target.value) || 0)} />
+                    value={heightMm} onChange={e => editHeight(parseInt(e.target.value) || 0)} />
                 </label>
                 <label className="add-field">
                   <span className="add-field-label">Глубина, мм</span>
                   <input className="add-field-input" type="number" min={5} max={5000}
-                    value={depthMm} onChange={e => setDepthMm(parseInt(e.target.value) || 0)} />
+                    value={depthMm} onChange={e => editDepth(parseInt(e.target.value) || 0)} />
                 </label>
               </div>
               <p className="add-field-hint">
@@ -364,7 +395,7 @@ export function AddProductPage() {
                   <select
                     className="add-field-select"
                     value={category}
-                    onChange={e => setCategory(e.target.value as Category)}
+                    onChange={e => selectCategory(e.target.value as Category)}
                   >
                     {ALL_CATEGORIES.map(c => (
                       <option key={c.slug} value={c.slug}>
@@ -386,17 +417,17 @@ export function AddProductPage() {
                 <label className="add-field">
                   <span className="add-field-label">Ширина, мм</span>
                   <input className="add-field-input" type="number" min={50} max={5000}
-                    value={widthMm} onChange={e => setWidthMm(parseInt(e.target.value) || 0)} />
+                    value={widthMm} onChange={e => editWidth(parseInt(e.target.value) || 0)} />
                 </label>
                 <label className="add-field">
                   <span className="add-field-label">Высота, мм</span>
                   <input className="add-field-input" type="number" min={50} max={5000}
-                    value={heightMm} onChange={e => setHeightMm(parseInt(e.target.value) || 0)} />
+                    value={heightMm} onChange={e => editHeight(parseInt(e.target.value) || 0)} />
                 </label>
                 <label className="add-field">
                   <span className="add-field-label">Глубина, мм</span>
                   <input className="add-field-input" type="number" min={5} max={5000}
-                    value={depthMm} onChange={e => setDepthMm(parseInt(e.target.value) || 0)} />
+                    value={depthMm} onChange={e => editDepth(parseInt(e.target.value) || 0)} />
                 </label>
               </div>
               <p className="add-field-hint">

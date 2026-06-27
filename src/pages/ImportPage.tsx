@@ -6,7 +6,7 @@
  * полный сегментированный flow с явным CTA. Generous space, coral accents.
  */
 import { useState, useRef, type DragEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 import { MetaTags } from "../components/MetaTags";
 import { apiFetch, isApiError } from "../lib/api";
@@ -32,6 +32,8 @@ interface CsvResult { queued: number; total: number; jobs: CsvJob[] }
 
 export function ImportPage() {
   useAuthGuard(["seller","admin"]);
+  const [params] = useSearchParams();
+  const backTo = params.get("from") === "admin" ? "/admin" : "/dashboard";
   const [mode, setMode] = useState<Mode>("url");
 
   // URL flow
@@ -178,7 +180,7 @@ export function ImportPage() {
       <MetaTags title="Импорт каталога — ARdesign" description="Импортируйте товары из URL или CSV файла" />
 
       <header className="page-header">
-        <Link to="/dashboard" className="back-btn" aria-label="Назад">
+        <Link to={backTo} className="back-btn" aria-label="Назад">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
             <path d="M15 18l-6-6 6-6" />
           </svg>

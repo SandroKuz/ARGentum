@@ -360,6 +360,9 @@ export interface AdminUser {
   telegram_id: number | null; telegram_username: string | null;
   created_at: string; products_count: number; inquiries_count: number;
   plan_ends_at?: string | null;
+  last_login?: string | null;
+  last_payment_at?: string | null;
+  paid_total_kopecks?: number;
 }
 export interface AdminAuditRow {
   id: number; created_at: string; action: string; target: string | null;

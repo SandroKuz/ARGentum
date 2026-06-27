@@ -75,10 +75,16 @@ export function MyProductsPage() {
         height_mm: editH || undefined,
         depth_mm: editD || undefined,
       };
+      const orig = products.find(p => p.id === id);
+      const dimsChanged = !!orig && (orig.width_mm !== editW || orig.height_mm !== editH || orig.depth_mm !== editD);
       await updateMyProduct(id, patch);
       setProducts(ps => ps.map(p => p.id === id ? { ...p, name: patch.name, price: editPrice, category: editCategory, width_mm: editW, height_mm: editH, depth_mm: editD } : p));
       setEditingId(null);
-      toast.success("Сохранено");
+      // При смене габаритов сервер пересчитывает масштаб 3D-модели в фоне —
+      // в AR объект встанет в реальный размер. Предупреждаем о задержке.
+      toast.success(dimsChanged
+        ? "Сохранено. Модель масштабируется под новые размеры — обновите через минуту"
+        : "Сохранено");
     } catch {
       toast.error("Ошибка сохранения");
     } finally {

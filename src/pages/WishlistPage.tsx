@@ -49,7 +49,7 @@ function ratioFor(id: number) {
 }
 
 export function WishlistPage() {
-  const { ids, count, clear } = useWishlist();
+  const { ids, count, clear, reconcile } = useWishlist();
   const { user } = useSession();
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
@@ -67,8 +67,13 @@ export function WishlistPage() {
       : Promise.all(ALL_CATEGORIES.map(c => getProducts(c.slug)))
           .then(lists => lists.flat().filter(p => ids.includes(p.id)));
 
-    load.catch(() => [] as Product[])
-      .then(setProducts)
+    load
+      .then(list => {
+        setProducts(list);
+        // Чистим «мёртвые» id (товар удалён) → бейдж перестаёт врать.
+        reconcile(list.map(p => p.id));
+      })
+      .catch(() => setProducts([]))
       .finally(() => setLoading(false));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ids.length, user?.id]);
