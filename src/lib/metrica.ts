@@ -3,13 +3,17 @@
  *
  * Loaded LAZILY only after the user grants analytics consent
  * (Закон РБ № 99-З «О защите персональных данных», ст. 5). Until then
- * `init()` is a no-op and every metrica.* call buffers harmlessly into the
- * `ym` shim defined in index.html.
+ * `init()` is a no-op and every metrica.* call is a harmless no-op.
  *
  * Lifecycle:
- *   1. index.html plants `window.ym` queue shim (no network requests).
- *   2. CookieBanner saves consent → calls `metrica.init()` once.
- *   3. init() injects mc.yandex.ru/metrika/tag.js + flushes the queued calls.
+ *   1. CookieBanner saves consent → calls `metrica.init()` once.
+ *   2. init() plants the `window.ym` queue stub, injects tag.js and queues
+ *      `init`; tag.js flushes the queue once it loads.
+ *
+ * Раньше stub жил inline-скриптом в index.html, но CSP (script-src без
+ * 'unsafe-inline') его блокировал → `window.ym?.(ID,"init")` молча не
+ * выполнялся и Метрика не работала вовсе. Теперь stub ставится здесь, и
+ * только ПОСЛЕ согласия — до него не копится ни одного события (99-З).
  */
 
 declare global {
@@ -31,6 +35,12 @@ export function initMetrica(): void {
     // Tag already present (e.g. HMR), just init.
     window.ym?.(ID, "init", { clickmap: true, trackLinks: true, accurateTrackBounce: true, ecommerce: "dataLayer" });
     return;
+  }
+  // Стандартный stub Яндекса: копит вызовы до загрузки tag.js.
+  if (typeof window.ym !== "function") {
+    const stub = ((...args: unknown[]) => { (stub.a = stub.a || []).push(args); }) as NonNullable<Window["ym"]>;
+    stub.l = Date.now();
+    window.ym = stub;
   }
   const script = document.createElement("script");
   script.async = true;

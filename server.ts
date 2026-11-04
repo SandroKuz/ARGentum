@@ -1250,6 +1250,14 @@ document.getElementById("f").addEventListener("submit",async e=>{
     };
     const CAT_FALLBACK_DESC = "ARdesign — WebAR-каталог для интерьера и экстерьера в Беларуси. Примерьте любой предмет в дополненной реальности прямо в браузере телефона — без установки приложения. Работает на iOS (Quick Look) и Android (Scene Viewer). Цены в BYN.";
 
+    // Отсутствующий ФАЙЛ (модель, картинка, HDR, бандл) → честный 404, а не
+    // SPA-шелл с кодом 200. Иначе загрузчик получает HTML вместо файла и
+    // падает непонятно: так /models/env/studio_small.hdr (его не было в репо)
+    // ронял ВСЕ 3D-модели на главной и странице товара. Только расширения
+    // ассетов — у SPA-маршрутов расширений нет.
+    const MISSING_ASSET = /\.(glb|gltf|usdz|hdr|bin|ktx2|jpe?g|png|webp|avif|gif|svg|ico|mp4|webm|woff2?|ttf|js|css|map)$/i;
+    app.get(MISSING_ASSET, (_req, res) => { res.status(404).type("text/plain").send("Not found"); });
+
     app.get("*", (req, res) => {
       // ── City + category page: /c/:city/doors/:category ──────────────────
       const mcc = req.path.match(CITY_CAT_PATH);

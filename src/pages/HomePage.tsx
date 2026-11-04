@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import type { ModelViewerElement } from "@google/model-viewer";
 import { CategoryCarousel } from "../components/CategoryCarousel";
@@ -8,11 +8,10 @@ import { useLocale } from "../hooks/useLocale";
 import { getTrendingProducts } from "../lib/api";
 import { Logo } from "../components/Logo";
 import { MetaTags } from "../components/MetaTags";
-import { ParticleField } from "../components/ParticleField";
-import { HeroCinemaBg } from "../components/HeroCinemaBg";
 import { VideoTestimonials } from "../components/VideoTestimonials";
 import { SocialProofWall } from "../components/SocialProofWall";
 import { BusinessLeadForm } from "../components/BusinessLeadForm";
+import { DimensionOverlay } from "../components/DimensionOverlay";
 import type { Product } from "../types";
 
 /* ────────────────────────────────────────────────────────────────────────
@@ -40,18 +39,6 @@ const IconRuler = ({ s }: IconProps) => (
     <path d="M7 9.5 8.5 11M10 6.5 12 8.5M13 9.5 14.5 11M9.5 13 11 14.5" />
   </svg>
 );
-const IconSpark = ({ s }: IconProps) => (
-  <svg {...stroke(s)}>
-    <path d="M12 3c.4 3.6 1.4 4.6 5 5-3.6.4-4.6 1.4-5 5-.4-3.6-1.4-4.6-5-5 3.6-.4 4.6-1.4 5-5Z" />
-    <path d="M18.5 14c.2 1.6.7 2.1 2.3 2.3-1.6.2-2.1.7-2.3 2.3-.2-1.6-.7-2.1-2.3-2.3 1.6-.2 2.1-.7 2.3-2.3Z" />
-  </svg>
-);
-const IconScan = ({ s }: IconProps) => (
-  <svg {...stroke(s)}>
-    <path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" />
-    <circle cx="12" cy="12" r="3" />
-  </svg>
-);
 const IconCamera = ({ s }: IconProps) => (
   <svg {...stroke(s)}>
     <path d="M4 8h2.5l1.2-2h8.6l1.2 2H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z" />
@@ -67,45 +54,17 @@ const IconCube = ({ s }: IconProps) => (
 const IconCheck = ({ s }: IconProps) => (
   <svg {...stroke(s)}><path d="m4 12.5 5 5L20 6.5" /></svg>
 );
-const IconArrowDown = ({ s }: IconProps) => (
-  <svg {...stroke(s)}><path d="M12 5v14M6 13l6 6 6-6" /></svg>
-);
 
-const PAIN_POINTS = [
-  { Icon: IconPalette, pain: "Взяли не тот цвет?",        fix: "Видите цвет в своём интерьере ещё до покупки" },
-  { Icon: IconRuler,   pain: "Не вписалось по размеру?",  fix: "AR показывает точные габариты прямо в комнате" },
-  { Icon: IconSpark,   pain: "Сомневаетесь в стиле?",     fix: "AI-дизайнер подбирает под ваш интерьер" },
-];
-
-const STEPS = [
-  { num: "01", Icon: IconCube,   title: "Выберите предмет", desc: "Двери, мебель, свет, экстерьер — или загрузите свой по фото" },
-  { num: "02", Icon: IconScan,   title: "Наведите камеру",  desc: "Укажите смартфоном на пол или стену в комнате" },
-  { num: "03", Icon: IconCamera, title: "Смотрите и делитесь", desc: "Фотографируйте, сравнивайте, отправляйте близким" },
-];
-
-// Live hero carousel — real GLBs (decoder-free), proving "примерь любой предмет".
+// Предметы на «поворотном столе» героя. Только модели с реальным масштабом
+// (проверено по bbox GLB): размерные линии показывают настоящие мм.
+// hero-door.glb не берём — он лежит боком (185 мм «ширины»).
+// spin=false: дверь читается только почти анфас — при вращении её ловит
+// ребром и линия ширины схлопывается. Она стоит в ¾, крутится пальцем.
 const HERO_MODELS = [
-  { src: "/models/hero-door.glb", label: "Входная дверь" },
-  { src: "/models/sofa.glb",      label: "Диван" },
-  { src: "/models/chair.glb",     label: "Кресло" },
+  { src: "/models/russian_entrance_door.glb", label: "Дверь",  spin: false, orbit: "-22deg 84deg 104%" },
+  { src: "/models/sofa.glb",                  label: "Диван",  spin: true,  orbit: "-28deg 74deg 104%" },
+  { src: "/models/chair.glb",                 label: "Кресло", spin: true,  orbit: "-28deg 74deg 108%" },
 ];
-
-// Animated counter — memo prevents re-mounting on parent re-renders
-const Counter = React.memo(function Counter({ end, suffix = "" }: { end: number; suffix?: string }) {
-  const [count, setCount] = useState(0);
-  useEffect(() => {
-    const step = Math.ceil(end / 40);
-    const timer = setInterval(() => {
-      setCount(c => {
-        if (c + step >= end) { clearInterval(timer); return end; }
-        return c + step;
-      });
-    }, 30);
-    return () => clearInterval(timer);
-  }, [end]);
-  return <>{count.toLocaleString("ru-RU")}{suffix}</>;
-});
-
 
 // Live activity notification — real data from /api/ar/recent
 interface ArRecentItem { product_name: string; category: string; minutes_ago: number; }
@@ -150,18 +109,19 @@ function LiveNotification() {
   );
 }
 
-/* ── Live 3D hero stage — a rotating carousel of real GLBs (door → sofa →
-   chair), proving "примерь любой предмет". model-viewer (≈290 KB gzip) loads
-   lazily AFTER first paint; a styled poster holds the space until ready. ─── */
+/* ── Hero stage — «поворотный стол»: реальный предмет крутится в студийном
+   свете, вокруг него живые размерные линии в мм (из bbox модели). Сегментный
+   переключатель: Дверь · Диван · Кресло. Авто-смена каждые 7 с, пока человек
+   сам не тронул сцену. model-viewer грузится в idle после первого кадра. ── */
 function HeroStage() {
-  const [mvLoaded, setMvLoaded] = useState(false);  // custom element registered
-  const [modelReady, setModelReady] = useState(false); // current GLB rendered
-  const [idx, setIdx] = useState(0);                // which model is showing
+  const [mvLoaded, setMvLoaded] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [idx, setIdx] = useState(0);
+  const [touched, setTouched] = useState(false);
   const mvRef = useRef<ModelViewerElement | null>(null);
 
   useEffect(() => {
     let alive = true;
-    // Defer to idle so it never competes with first paint / interactivity.
     const start = () => { import("@google/model-viewer").then(() => { if (alive) setMvLoaded(true); }).catch(() => {}); };
     const useIdle = "requestIdleCallback" in window;
     const id = useIdle ? window.requestIdleCallback(start) : window.setTimeout(start, 200);
@@ -171,62 +131,76 @@ function HeroStage() {
     };
   }, []);
 
-  // React's `onLoad` is unreliable on custom elements — listen to the real
-  // event. Persists across src swaps; fires once per model load.
+  // React onLoad ненадёжен на custom elements — слушаем настоящее событие.
   useEffect(() => {
     if (!mvLoaded) return;
     const el = mvRef.current;
     if (!el) return;
-    const onLoad = () => setModelReady(true);
-    if (el.loaded) setModelReady(true);
+    const onLoad = () => setReady(true);
+    if (el.loaded) setReady(true);
     el.addEventListener("load", onLoad);
     return () => el.removeEventListener("load", onLoad);
   }, [mvLoaded]);
 
-  // Cycle through the objects once the viewer is live.
+  // Авто-смена отсчитывается ТОЛЬКО от момента, когда модель показана.
+  // Раньше фиксированный интервал менял предмет до окончания загрузки — на
+  // медленном мобильном интернете человек не видел ни одной модели.
   useEffect(() => {
-    if (!mvLoaded) return;
-    const id = window.setInterval(() => {
-      setModelReady(false);                            // fade out during swap
-      setIdx(i => (i + 1) % HERO_MODELS.length);
-    }, 5200);
-    return () => clearInterval(id);
-  }, [mvLoaded]);
+    if (!ready || touched) return;
+    const id = window.setTimeout(() => select((idx + 1) % HERO_MODELS.length), 6500);
+    return () => clearTimeout(id);
+  }, [ready, touched, idx]);
+
+  function select(i: number) {
+    if (i === idx) return;
+    setReady(false);
+    setIdx(i);
+  }
 
   const current = HERO_MODELS[idx];
   return (
-    <div className={`hx-stage ${modelReady ? "is-ready" : ""}`}>
-      <div className="hx-stage-glow" aria-hidden />
-      <div className="hx-stage-ring" aria-hidden />
-      {!modelReady && (
-        <div className="hx-stage-poster" aria-hidden>
-          <IconCube s={88} />
-        </div>
-      )}
-      {mvLoaded && (
-        <model-viewer
-          ref={mvRef}
-          src={current.src}
-          camera-controls=""
-          auto-rotate=""
-          auto-rotate-delay="0"
-          rotation-per-second="18deg"
-          interaction-prompt="none"
-          disable-zoom=""
-          disable-tap=""
-          shadow-intensity="1.5"
-          shadow-softness="0.8"
-          environment-image="/models/env/studio_small.hdr"
-          exposure="1.0"
-          tone-mapping="aces"
-          loading="eager"
-          camera-orbit="25deg 80deg 105%"
-          field-of-view="28deg"
-          style={{ width: "100%", height: "100%", background: "transparent" }}
-          aria-label={`Модель: ${current.label}`}
-        />
-      )}
-      <div className="hx-stage-base" aria-hidden />
+    <div className="sr-stage-wrap">
+      <div className={`sr-stage ${ready ? "is-ready" : ""}`} onPointerDown={() => setTouched(true)}>
+        <div className="sr-stage-poster" aria-hidden><IconCube s={72} /></div>
+        {mvLoaded && (
+          <model-viewer
+            ref={mvRef}
+            src={current.src}
+            camera-controls=""
+            auto-rotate={current.spin ? "" : undefined}
+            auto-rotate-delay="1200"
+            rotation-per-second="14deg"
+            interaction-prompt="none"
+            disable-zoom=""
+            disable-tap=""
+            shadow-intensity="1.2"
+            shadow-softness="0.9"
+            environment-image="neutral"
+            exposure="1.05"
+            tone-mapping="aces"
+            loading="eager"
+            camera-orbit={current.orbit}
+            field-of-view="26deg"
+            aria-label={`3D-модель: ${current.label}. Покрутите пальцем.`}
+          >
+            <DimensionOverlay mv={mvRef} ready={ready} />
+          </model-viewer>
+        )}
+      </div>
+      <div className="sr-seg" role="group" aria-label="Какой предмет показать">
+        {HERO_MODELS.map((m, i) => (
+          <button
+            key={m.src}
+            type="button"
+            className="sr-seg-btn"
+            aria-pressed={i === idx}
+            onClick={() => { setTouched(true); select(i); }}
+          >
+            {m.label}
+          </button>
+        ))}
+      </div>
+      <p className="sr-stage-caption">Покрутите пальцем. <b>Размеры — настоящие</b>, прямо из 3D-модели.</p>
     </div>
   );
 }
@@ -272,13 +246,10 @@ function TyoPreview() {
   }, [mvLoaded]);
 
   return (
-    <div className={`tyo-preview ${ready ? "is-ready" : ""}`} ref={wrapRef} aria-hidden>
-      <div className="tyo-preview-glow" />
-      {/* Photo chip morphing into the spinning model — visual «фото → 3D» */}
-      <div className="tyo-preview-photo">
-        <IconCamera s={26} />
-      </div>
-      {!ready && <div className="tyo-preview-poster"><IconCube s={64} /></div>}
+    <div className={`sr-tyo-stage ${ready ? "is-ready" : ""}`} ref={wrapRef} aria-hidden>
+      {/* Чип «фото → 3D»: читается как «было фото — стала модель». */}
+      <span className="sr-tyo-chip"><IconCamera s={16} /> Фото → 3D за ~1 минуту</span>
+      {!ready && <div className="sr-stage-poster"><IconCube s={64} /></div>}
       {mvLoaded && (
         <model-viewer
           ref={mvRef}
@@ -289,14 +260,13 @@ function TyoPreview() {
           interaction-prompt="none"
           disable-zoom=""
           disable-tap=""
-          shadow-intensity="1.3"
-          environment-image="/models/env/studio_small.hdr"
-          exposure="1.0"
+          shadow-intensity="1.2"
+          environment-image="neutral"
+          exposure="1.05"
           tone-mapping="aces"
           loading="eager"
-          camera-orbit="25deg 80deg 110%"
-          field-of-view="30deg"
-          style={{ width: "100%", height: "100%", background: "transparent" }}
+          camera-orbit="25deg 78deg 110%"
+          field-of-view="28deg"
         />
       )}
     </div>
@@ -314,35 +284,30 @@ function TrendingRow() {
   }, []);
   if (!items.length) return null;
   return (
-    <section className="hx-trending">
-      <div className="hx-trending-head">
-        <h2 className="hx-trending-title">{t("home.trending_title")}</h2>
-        <span className="hx-trending-sub">{t("home.trending_sub")}</span>
+    <section className="sr-rail-sec" aria-labelledby="sr-trending-title">
+      <div className="sr-rail-head sr-reveal">
+        <h2 id="sr-trending-title" className="sr-h2">{t("home.trending_title")}</h2>
+        <p>{t("home.trending_sub")}</p>
       </div>
-      <div className="hx-trending-rail">
+      <div className="sr-rail">
         {items.map(p => (
-          <Link key={p.id} to={`/model/${p.id}`} className="hx-trending-card">
-            <div className="hx-trending-media">
-              {/* Если у товара нет своего фото (продавец залил только GLB) —
-                  показываем обложку категории, чтобы не было пустого квадрата. */}
+          <Link key={p.id} to={`/model/${p.id}`} className="sr-card">
+            <div className="sr-card-media">
+              {/* Нет своего фото (продавец залил только GLB) → обложка категории. */}
               <img
                 src={p.thumbnail_url || artForCategory(p.category).thumb}
                 alt={p.name}
-                className="hx-trending-thumb"
                 loading="lazy"
+                decoding="async"
                 onError={(e) => {
                   const el = e.currentTarget;
                   if (!el.src.endsWith(".svg")) el.src = artForCategory(p.category).thumb.replace(/\.jpg$/, ".svg");
                 }}
               />
-              <span className="hx-trending-veil" aria-hidden />
-              <span className="hx-trending-name">{p.name}</span>
-              <span className="hx-trending-cta" aria-hidden>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M5 12h14M12 5l7 7-7 7" />
-                </svg>
-              </span>
+              <span className="sr-card-badge">AR</span>
             </div>
+            <p className="sr-card-name">{p.name}</p>
+            <span className="sr-card-cta">Примерить у себя ›</span>
           </Link>
         ))}
       </div>
@@ -353,9 +318,6 @@ function TrendingRow() {
 export function HomePage() {
   const { user, logout } = useSession();
   const { t } = useLocale();
-  // Stable random value — no re-init on re-renders
-  const viewCount = useRef(1240 + Math.floor(Math.random() * 30)).current;
-  const heroRef = useRef<HTMLElement>(null);
 
   // Надёжный скролл к секции (#catalog / #business). Снимаем фокус, чтобы на
   // мобайле не требовался второй тап, и скроллим к точному элементу.
@@ -368,30 +330,8 @@ export function HomePage() {
 
   const navigate = useNavigate();
 
-  // Cursor parallax — sets --px/--py (-1..1) on the hero; CSS drifts the mesh,
-  // particles and tilts the 3D stage for depth. Desktop pointer only.
-  useEffect(() => {
-    const el = heroRef.current;
-    if (!el) return;
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    if (!window.matchMedia?.("(pointer: fine)").matches) return;
-    let raf = 0;
-    const onMove = (e: PointerEvent) => {
-      const r = el.getBoundingClientRect();
-      const px = ((e.clientX - r.left) / r.width - 0.5) * 2;
-      const py = ((e.clientY - r.top) / r.height - 0.5) * 2;
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => {
-        el.style.setProperty("--px", px.toFixed(3));
-        el.style.setProperty("--py", py.toFixed(3));
-      });
-    };
-    el.addEventListener("pointermove", onMove);
-    return () => { el.removeEventListener("pointermove", onMove); cancelAnimationFrame(raf); };
-  }, []);
-
   return (
-    <div className="home-v3">
+    <div className="home-v3 sr">
       <MetaTags
         title="ARdesign — примерь интерьер в AR до покупки"
         description="Примерьте мебель, двери, освещение и любой предмет интерьера или экстерьера в своём пространстве через камеру телефона — без приложений, прямо в браузере."
@@ -422,50 +362,34 @@ export function HomePage() {
         ]}
       />
 
-      {/* ═══════════════ HERO — cinematic spatial showroom ═══════════════
-          Layered, back-to-front:
-            1. HeroCinemaBg  — cross-fading premium interior photos (master-prompt 2)
-            2. hx-hero-mesh / blob3 / grid-floor  — brand colour wash on top
-            3. ParticleField + grain  — kinetic noise so the photo doesn't feel flat
-            4. nav / copy / HeroStage  — content
-       */}
-      <section className="hx-hero" ref={heroRef}>
-        <HeroCinemaBg />
-        <div className="hx-hero-mesh" aria-hidden />
-        <div className="hx-hero-blob3" aria-hidden />
-        <div className="hx-grid-floor" aria-hidden />
-        <ParticleField className="hx-particles" />
-        <div className="hx-hero-grain" aria-hidden />
+      {/* ═══════════════ HERO — «Шоурум» ═══════════════
+          Apple-принцип: продукт — герой. Одна мысль, одна кнопка, предмет на
+          поворотном столе с живыми размерами. Без звёзд/частиц/сеток. */}
+      <section className="sr-hero">
+        <nav className="sr-nav">
+          <Link to="/" className="sr-nav-logo" aria-label="ARdesign — на главную"><Logo size={30} withText layout="horizontal" /></Link>
 
-        <nav className="hx-nav">
-          <Link to="/" className="hx-nav-logo"><Logo size={38} withText dark layout="horizontal" /></Link>
-
-          {/* Desktop-only menu (≥960px). Mobile сохраняет app-like flow:
-              avatar-chip справа + bottom-nav. Adaptive нужен потому что
-              B2B/инвестор открывает с десктопа и ждёт классическую шапку,
-              а покупатель — мобайл-пользователь без шапки. */}
-          <div className="hx-nav-menu" role="navigation" aria-label="Основная навигация">
-            {/* JS-scroll вместо #hash — нативный hash-jump прятал секцию под
-                sticky-шапкой и на части устройств скроллил не туда. */}
-            <button type="button" className="hx-nav-menu-link" onClick={() => scrollToSection("catalog")}>Каталог</button>
-            <button type="button" className="hx-nav-menu-link" onClick={() => scrollToSection("business")}>Для бизнеса</button>
-            <Link to="/legal/contacts" className="hx-nav-menu-link">Контакты</Link>
+          {/* Desktop-only меню (≥960px). Mobile — app-like: аватар + bottom-nav.
+              JS-скролл вместо #hash: нативный hash-jump прятал секцию под шапкой. */}
+          <div className="sr-nav-menu" role="navigation" aria-label="Основная навигация">
+            <button type="button" className="sr-nav-menu-link" onClick={() => scrollToSection("catalog")}>Каталог</button>
+            <button type="button" className="sr-nav-menu-link" onClick={() => scrollToSection("business")}>Для бизнеса</button>
+            <Link to="/legal/contacts" className="sr-nav-menu-link">Контакты</Link>
           </div>
 
-          <div className="hx-nav-actions">
+          <div className="sr-nav-actions">
             {user ? (
               <>
                 {(user.role === "seller" || user.role === "admin")
-                  ? <Link to="/dashboard" className="hx-nav-link">{t("nav.dashboard")}</Link>
-                  : <Link to="/settings" className="hx-nav-link">Профиль</Link>}
-                <button className="hx-nav-link" onClick={logout}>{t("nav.logout")}</button>
+                  ? <Link to="/dashboard" className="sr-nav-link">{t("nav.dashboard")}</Link>
+                  : <Link to="/settings" className="sr-nav-link">Профиль</Link>}
+                <button className="sr-nav-link" onClick={logout}>{t("nav.logout")}</button>
               </>
             ) : (
-              // Buyer never sees signup CTA (master-prompt: «Регистрация только
-              // по инвайту для продавцов»). Login becomes a quiet round avatar
-              // chip — minimal, brand-coral, doesn't compete with the hero.
-              <Link to="/login" className="hx-nav-avatar" aria-label={t("nav.login")}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              // Покупатель не видит регистрацию (master-prompt: только по инвайту
+              // для продавцов). Вход — тихий круглый чип.
+              <Link to="/login" className="sr-nav-avatar" aria-label={t("nav.login")}>
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
                 </svg>
               </Link>
@@ -475,30 +399,21 @@ export function HomePage() {
 
         <LiveNotification />
 
-        <div className="hx-hero-body">
-          <div className="hx-hero-copy">
-            {/* BRUTALIST HERO — one thought, one action, oversized type.
-                Apple-style. No tech jargon, no eyebrows, no social proof
-                with stock avatars. Type IS the UI. */}
-            <h1 className="hx-title">
-              {/* Каждая строка — отдельный nowrap-span: «Сначала примерь.»
-                  всегда в одну строку, «Потом купи.» — во вторую, без
-                  переноса даже на узких экранах (фидбек). */}
-              <span className="hx-title-line">Сначала&nbsp;примерь.</span>
-              <span className="hx-title-line"><em>Потом&nbsp;купи.</em></span>
-            </h1>
-            <p className="hx-subtitle">
-              Не угадывайте. Посмотрите, как двери, мебель и свет встанут именно
-              у&nbsp;вас дома — ещё до оплаты. Без риска ошибиться.
-            </p>
-
-            <div className="hx-ctas">
-              {/* ONE primary CTA. ▶ icon per master-prompt 2 — reads as
-                  "Launch" not "Submit". Buyer lands on the 6-tile category
-                  hub via #catalog anchor → no detours. */}
+        <div className="sr-hero-copy">
+          <h1 className="sr-display">
+            {/* Каждая строка nowrap: «Сначала примерь.» всегда одной строкой (фидбек). */}
+            <span className="sr-line">Сначала&nbsp;примерь.</span>
+            <span className="sr-line sr-line--accent">Потом&nbsp;купи.</span>
+          </h1>
+          <p className="sr-lede">
+            Посмотрите, как двери, мебель и свет встанут именно у&nbsp;вас дома —
+            в&nbsp;настоящем размере, ещё до оплаты.
+          </p>
+          <div className="sr-hero-ctas">
+            {/* ONE primary CTA (master-prompt 2). ▶ — «запуск», не «отправка». */}
               <button
                 type="button"
-                className="hx-cta-primary"
+                className="sr-btn sr-btn--primary"
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
@@ -522,91 +437,72 @@ export function HomePage() {
                   tryScroll();
                 }}
               >
-                <svg className="hx-cta-icon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+                <svg className="sr-btn-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
                   <path d="M8 5v14l11-7z" />
                 </svg>
                 Попробовать сейчас
               </button>
-            </div>
-            <p className="hx-hint">Бесплатно. Без приложений.</p>
           </div>
-
-          <div className="hx-stage-tilt" style={{ position: "relative" }}>
-            <div className="hx-scan-tl" aria-hidden />
-            <div className="hx-scan-tr" aria-hidden />
-            <div className="hx-scan-bl" aria-hidden />
-            <div className="hx-scan-br" aria-hidden />
-            <div className="hx-scan-line" aria-hidden />
-            <HeroStage />
-          </div>
+          <p className="sr-hero-hint">Бесплатно. Без приложений.</p>
         </div>
 
-        <a href="#own" className="hx-scroll-cue" aria-label="Листай вниз">
-          <span>листай</span><IconArrowDown s={16} />
-        </a>
+        <HeroStage />
       </section>
 
-      {/* Daily vibe — ротация стиля дня (Notion pattern). Возвращающиеся юзеры
-          видят новое каждый день → +return rate. Без backend'а, выбор по
-          new Date() seed. */}
-      {/* DailyVibe («Сегодня примеряем») убран по фидбеку — закрывал слабую
-          боль (engagement-крючок), но добавлял шум на и без того длинной
-          главной. Приоритет — чистый путь к каталогу. */}
-
-      {/* CONFIDENCE BAND — позиционирование «страховка от ошибки», не «AR».
-          Продаём результат (уверенность), а не технологию. Без выдуманных
-          процентов (МАРТ/99-З), только качественные формулировки. */}
-      <section className="hx-confband" aria-label="Зачем это нужно">
-        <p className="hx-confband-lead">Мебель и двери — это надолго и дорого.<br />Ошибиться с размером или цветом — обидно.</p>
-        <div className="hx-confband-row">
-          <div className="hx-confband-item">
-            <span className="hx-confband-q">Влезет по размеру?</span>
-            <span className="hx-confband-a">Видно в реальном масштабе у вас в комнате</span>
-          </div>
-          <div className="hx-confband-item">
-            <span className="hx-confband-q">Подойдёт цвет?</span>
-            <span className="hx-confband-a">Смотрите на своём фоне, при своём свете</span>
-          </div>
-          <div className="hx-confband-item">
-            <span className="hx-confband-q">А вдруг пожалею?</span>
-            <span className="hx-confband-a">Решение принято до оплаты — без возвратов</span>
-          </div>
+      {/* ═══════════════ ЗАЧЕМ — страховка от ошибки ═══════════════
+          Продаём уверенность, а не технологию. Без выдуманных процентов (МАРТ/99-З). */}
+      <section className="sr-proof" aria-labelledby="sr-proof-title">
+        <h2 id="sr-proof-title" className="sr-h2 sr-reveal">
+          Мебель и&nbsp;двери — это надолго. <span className="sr-quiet">Ошибиться с&nbsp;размером или&nbsp;цветом — обидно.</span>
+        </h2>
+        <div className="sr-tiles">
+          <article className="sr-tile sr-reveal">
+            <span className="sr-tile-icon"><IconRuler s={22} /></span>
+            <h3 className="sr-tile-q">Влезет по размеру?</h3>
+            <p className="sr-tile-a">Предмет встаёт у вас в комнате в реальном масштабе — до сантиметра.</p>
+          </article>
+          <article className="sr-tile sr-reveal">
+            <span className="sr-tile-icon"><IconPalette s={22} /></span>
+            <h3 className="sr-tile-q">Подойдёт цвет?</h3>
+            <p className="sr-tile-a">Смотрите на своём фоне и при своём свете, а не на студийном фото.</p>
+          </article>
+          <article className="sr-tile sr-reveal">
+            <span className="sr-tile-icon"><IconCheck s={22} /></span>
+            <h3 className="sr-tile-q">А вдруг пожалею?</h3>
+            <p className="sr-tile-a">Решение принято до оплаты — без возвратов и лишних поездок.</p>
+          </article>
         </div>
-        <p className="hx-confband-foot">ARdesign убирает риск ошибки за 30 секунд — бесплатно, без приложений.</p>
+        <p className="sr-proof-foot sr-reveal">ARdesign убирает риск ошибки за 30 секунд — бесплатно и без приложений.</p>
       </section>
 
       {/* BENEFITS stat band removed (founder field-test): "бесполезно".
-          Replaced by VideoTestimonials — короткие ролики довольных клиентов,
-          которые примерили у себя дома. Renders nothing until clips exist, so
-          no dead space on the page. */}
+          VideoTestimonials рендерит пусто, пока нет роликов. */}
       <VideoTestimonials />
 
-      {/* ═══════════════ TRENDING ═══════════════ */}
       <TrendingRow />
 
       {/* BEFORE / AFTER strip removed (founder field-test: "не смотрится"). */}
 
-      {/* ═══════════════ CATEGORIES ═══════════════ */}
-      <section className="hx-cats hx-cats--carousel" id="catalog">
-        <CategoryCarousel />
-      </section>
+      {/* ═══════════════ КАТЕГОРИИ — тёмный «момент» ═══════════════
+          Полноэкранная фото-карусель задумана тёмной: даём ей свою полосу. */}
+      <div className="sr-dark">
+        <section className="hx-cats hx-cats--carousel" id="catalog">
+          <CategoryCarousel />
+        </section>
+      </div>
 
-      {/* ═══════════════ ЗАГРУЗИ СВОЁ ФОТО → 3D → AR ═══════════════
-          Hero-сила продукта: своё фото превращается в AR-модель. Ведёт на /try
-          (за регистрацией). Master-prompt: «загрузи фото — Meshy делает 3D». */}
-      <section className="tyo">
-        <div className="tyo-card">
-          <div className="tyo-body">
-            <p className="tyo-eyebrow">Вашего предмета нет в каталоге?</p>
-            <h2 className="tyo-title">Сфоткайте — и оно оживёт в 3D</h2>
-            <p className="tyo-sub">
-              Наведите камеру на любую вещь — дверь, диван, лампу. Через минуту
-              она закружится в 3D, как вживую, и вы примерите её у себя дома.
+      {/* ═══════════════ СВОЁ ФОТО → 3D → AR ═══════════════ */}
+      <section className="sr-tyo" style={{ paddingTop: "clamp(80px, 11vw, 140px)" }}>
+        <div className="sr-tyo-card sr-reveal">
+          <div className="sr-tyo-body">
+            <p className="sr-tyo-eyebrow">Вашего предмета нет в каталоге?</p>
+            <h2 className="sr-h2">Сфоткайте — и&nbsp;оно оживёт в&nbsp;3D.</h2>
+            <p className="sr-lede">
+              Наведите камеру на любую вещь — дверь, диван, лампу. Через минуту она
+              закружится в 3D, и вы примерите её у себя дома.
             </p>
-            <Link to="/try" className="tyo-cta">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M4 8h2.5l1.2-2h8.6l1.2 2H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z" /><circle cx="12" cy="13" r="3.2" />
-              </svg>
+            <Link to="/try" className="sr-btn sr-btn--primary">
+              <IconCamera s={18} />
               Навести камеру
             </Link>
           </div>
@@ -614,56 +510,46 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* ═══════════════ SOCIAL PROOF — реальные истории (Master-Prompt 2) ═══════
-          Replaces the old templated "Истории покупателей" (Марина К. / Алексей В.
-          / Светлана П. — hardcoded). Now drop-in: probes /social-proof/{slug}-face.jpg
-          and only renders entries with real photos. Zero entries → "Будь первым"
-          CTA, never fake content. */}
-      <SocialProofWall />
-
-      {/* ═══════════════ B2B — лидген для подключения магазинов ═══════════════
-          Не противоречит master-prompt (регистрация продавца по инвайту):
-          форма НЕ создаёт seller-аккаунт. Это только сбор email в /api/leads
-          source=b2b-seller, дальше admin@ardesign.by вручную проверяет и
-          высылает инвайт. Покупатель скроллит дальше без шума, B2B-посетитель
-          и инвестор видят бизнес-track. */}
-      <BusinessLeadForm />
+      {/* SOCIAL PROOF (только реальные фото) + B2B-лидген — тёмный «момент». */}
+      <div className="sr-dark">
+        <SocialProofWall />
+        <BusinessLeadForm />
+      </div>
 
       {/* ═══════════════ FOOTER ═══════════════ */}
-      <footer className="hx-footer">
-        <div className="hx-footer-top">
-          <Logo size={28} withText dark layout="horizontal" />
-          <p className="hx-footer-tagline">{t("footer.tagline")}</p>
+      <footer className="sr-footer">
+        <div className="sr-footer-in">
+          <div className="sr-footer-top">
+            <Logo size={24} withText layout="horizontal" />
+            <p className="sr-footer-tagline">{t("footer.tagline")}</p>
+          </div>
+          <div className="sr-footer-cols">
+            <div className="sr-footer-col">
+              <h3>Покупателям</h3>
+              <Link to="/catalog">Каталог</Link>
+              <Link to="/try">Своё фото → 3D</Link>
+              <Link to="/wishlist">Избранное</Link>
+            </div>
+            <div className="sr-footer-col">
+              <h3>Магазинам</h3>
+              <Link to="/business">Для магазинов</Link>
+              <a href="mailto:admin@ardesign.by">admin@ardesign.by</a>
+              <a href="https://t.me/ARdesign_by" target="_blank" rel="noopener noreferrer">Telegram</a>
+              <Link to="/login">{t("footer.login")}</Link>
+            </div>
+            <div className="sr-footer-col">
+              <h3>Документы</h3>
+              <Link to="/legal/oferta">{t("footer.terms")}</Link>
+              <Link to="/legal/privacy">{t("footer.privacy")}</Link>
+              <Link to="/legal/cookies">Cookie</Link>
+              <Link to="/legal/refund">Возврат средств</Link>
+            </div>
+          </div>
+          {/* Реквизиты обязательны для сайта юрлица РБ. Фейк-телефона нет:
+              он вреднее отсутствия — добавим реальный, когда появится. */}
+          <address className="sr-footer-legal">ООО «АйСоур» · УНП 291943813 · г. Брест, Республика Беларусь</address>
+          <p className="sr-footer-copy">&copy; 2026 ARdesign. {t("footer.rights")} {t("footer.payments")}</p>
         </div>
-        <div className="hx-footer-links">
-          <Link to="/legal/oferta">{t("footer.terms")}</Link>
-          <Link to="/legal/privacy">{t("footer.privacy")}</Link>
-          <Link to="/legal/cookies">Cookie</Link>
-          <Link to="/legal/refund">Возврат средств</Link>
-          <Link to="/business">Для магазинов</Link>
-          <Link to="/login">{t("footer.login")}</Link>
-        </div>
-        {/* Прямые контакты в подвал — мастер-промт «инвесторы и клиенты должны
-            видеть, что за сайтом стоят люди». Телефон-плейсхолдер убран:
-            фейк-номер вреднее отсутствия. Когда появится реальный — заменим. */}
-        <div className="hx-footer-contacts">
-          <a className="hx-footer-contact" href="mailto:admin@ardesign.by">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22 6 12 13 2 6"/></svg>
-            admin@ardesign.by
-          </a>
-          <a className="hx-footer-contact" href="https://t.me/ARdesign_by" target="_blank" rel="noopener noreferrer">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0Zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212-.07-.062-.174-.041-.249-.024-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635Z"/></svg>
-            t.me/ARdesign_by
-          </a>
-          <a className="hx-footer-contact" href="mailto:admin@ardesign.by">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4"/></svg>
-            Для магазинов: admin@ardesign.by
-          </a>
-        </div>
-        <address className="hx-footer-legal">
-          ООО «АйСоур» · УНП 291943813 · г. Брест, Республика Беларусь
-        </address>
-        <p className="hx-footer-copy">&copy; 2026 ARdesign. {t("footer.rights")}<br />{t("footer.payments")}</p>
       </footer>
     </div>
   );
