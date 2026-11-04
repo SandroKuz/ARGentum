@@ -68,7 +68,10 @@ jobs:
 
   api-tests:
     name: API Tests (Playwright)
-    runs-on: ubuntu-latest
+    # ubuntu-latest стал 26.04 — Playwright 1.59 там не ставит Chromium
+    # («does not support chromium on ubuntu26.04-x64»), тесты не запускались.
+    # Пин на 24.04 до выхода Playwright с поддержкой 26.04.
+    runs-on: ubuntu-24.04
     needs: typecheck
     env:
       NODE_ENV: test
