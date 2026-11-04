@@ -25,7 +25,7 @@ ARdesign:          "Вот ваша дверь в вашей квартире, �
 
 | Слой | Технология |
 |------|-----------|
-| Frontend | React 19 + TypeScript + Vite + Tailwind 4 |
+| Frontend | React 19 + TypeScript + Vite + hand-written CSS |
 | Backend | Express.js + SQLite (better-sqlite3) |
 | AR | @google/model-viewer (WebAR, без приложения) |
 | Auth | JWT HS256 + bcrypt(12) + HttpOnly cookies |

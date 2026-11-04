@@ -225,9 +225,44 @@ npm run scan:security
 
 ---
 
-## 9. Бэкап базы данных
+## 9. Бэкап и восстановление (БД + 3D-модели)
+
+`deploy/backup.sh` ставится в cron (03:00) скриптами `setup-hoster-by.sh` и
+`update.sh`. Каждую ночь: онлайн-снимок SQLite + архив `public/models/uploads`
+(модели и фото продавцов), хранение 14 дней в `/var/backups/ardesign/`.
+
+> Урок 2026: прежний бэкап копировал только БД и на тот же сервер — при
+> остановке сервера загруженные модели пропали. **Держите копию вне сервера.**
 
 ```bash
-# Ежедневный бэкап (добавить в crontab)
-0 3 * * * cp /var/www/ardesign/data/ardesign.db /var/backups/ardesign/ardesign-$(date +%Y%m%d).db
+# Ручной запуск + проверка
+sudo bash /var/www/ardesign/deploy/backup.sh && tail -3 /var/log/ardesign-backup.log
+
+# Забрать бэкапы к себе (раз в неделю минимум)
+scp -r root@<IP>:/var/backups/ardesign ./ardesign-backups
+
+# Авто-копия вне сервера: установить rclone, настроить remote и указать его
+echo 'BACKUP_RCLONE_REMOTE=myremote:ardesign-backups' | sudo tee /etc/default/ardesign-backup
+```
+
+### Восстановление из бэкапа
+
+```bash
+sudo systemctl stop ardesign
+cd /var/www/ardesign
+gunzip -c /var/backups/ardesign/db_YYYYMMDD_HHMM.sqlite.gz > database.db
+rm -f database.db-wal database.db-shm
+tar -xzf /var/backups/ardesign/uploads_YYYYMMDD_HHMM.tar.gz -C public/models
+chown -R ardesign:ardesign database.db public/models/uploads
+sudo systemctl start ardesign && curl -s localhost:3000/api/health
+```
+
+### Перенос со старого сервера (если он ещё доступен)
+
+```bash
+# на СТАРОМ сервере
+sudo bash /var/www/ardesign/deploy/backup.sh     # или вручную:
+#   sqlite3 /var/www/ardesign/database.db ".backup /root/db.sqlite"
+#   tar -czf /root/uploads.tar.gz -C /var/www/ardesign/public/models uploads
+# затем scp на новый сервер и шаги «Восстановление» выше
 ```

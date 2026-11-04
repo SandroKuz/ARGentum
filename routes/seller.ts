@@ -759,7 +759,9 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
         normalizedNote += " watermark=OFF";
       }
     }
-    const watermarkOk = isGlb && finalBuffer.length !== file.buffer.length;
+    // Раньше «watermark=yes» выводилось по факту смены размера файла — а его
+    // меняет и normalize, и авто-масштаб. Лог врал при выключенном watermark.
+    const watermarkOk = isGlb && process.env.ENABLE_GLB_WATERMARK === "1";
     const fullPath = path.join(modelsDir, filename);
     try {
       await writeFile(fullPath, finalBuffer);

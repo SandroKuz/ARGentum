@@ -255,6 +255,14 @@ if [ -n "$SAMPLE_GLB" ]; then
   log "════════════════════════════════════════════════"
 fi
 
+# Бэкап БД + uploads (идемпотентно: старые серверы получают новый cron с
+# бэкапом моделей, а не только БД). Старый скрипт-копию удаляем.
+command -v sqlite3 >/dev/null 2>&1 || apt-get install -y sqlite3 >/dev/null 2>&1 || true
+touch /etc/default/ardesign-backup
+echo "0 3 * * * root set -a; . /etc/default/ardesign-backup; set +a; APP_DIR=$APP_DIR bash $APP_DIR/deploy/backup.sh" > /etc/cron.d/ardesign-backup
+rm -f /usr/local/bin/ardesign-backup.sh
+log "Бэкап: cron 03:00 → deploy/backup.sh (БД + uploads)"
+
 log "Рестарт сервиса (перечитает свежий dist/index.html)..."
 systemctl restart "$SERVICE"
 sleep 3
