@@ -96,7 +96,37 @@
 Создавать НОВЫЙ PR для них. Пользователь мержит — проверять что HEAD main
 содержит нужный коммит (git log origin/main | grep <sha>).
 
-## Last update: AR saga closed — June 3, 2026
+## Last update: launch audit — November 4, 2026
+
+**Где мы:** весь код из прошлых сессий в `main` (PR #206). Ветка работы —
+`claude/catalog-rooms-ar` (на origin `claude/continue-session-E1ypC` — чужая
+ветка БЕЗ общего предка с main; туда не пушить, force = потеря 253 коммитов).
+
+**Ключевые факты аудита (не перепроверять):**
+- `ar-gentum.vercel.app` — Vercel собрал ТОЛЬКО статику Vite (нет vercel.json/
+  api/) → Express, SQLite, /api/*, загрузки не работают. Плюс Указ №60: сайт
+  продающего юрлица РБ должен быть на хостинге в РБ. Vercel = только витрина.
+- «Пропали 3D-модели»: uploads (`public/models/uploads`) никогда не были в git
+  и не бэкапились; бэкап БД лежал на том же сервере. Вернуть можно только с
+  диска старого cloudvps.by (если сервер/снапшот жив). Исправлено: deploy/backup.sh.
+- npm audit prod: 0 (было 19, вкл. critical proxy-addr). nodemailer 10, express 4.22.3.
+- normalize-glb теперь JPEG (PNG только альфа): диван 3.08 МБ → 652 КБ.
+- Категории 32 МБ → 1.95 МБ. Tailwind удалён (не использовался, CSS рукописный).
+- Docker daemon в среде Claude не запущен — Dockerfile проверен запуском того
+  же набора файлов, не реальной сборкой образа.
+- Конкуренты: `docs/COMPETITORS-2026.md` — сайты были заблокированы сетью
+  среды, данные из веб-поиска (помечены [поиск]).
+
+**Next steps (блокеры запуска — решения за владельцем):**
+1. BY-хостинг (cloudvps.by / hoster.by / becloud) → `setup-hoster-by.sh` → DNS
+   A-запись ardesign.by → certbot.
+2. Если старый сервер жив — забрать БД + uploads (DEPLOY.md § 9 «Перенос»).
+3. Off-site копия бэкапов (BACKUP_RCLONE_REMOTE или scp к себе).
+4. Из топ-12 конкурентного разбора уже есть: авто-масштаб (#2), embed.js (#11),
+   частично AR-аналитика (#5). Первые к постройке: размерные линии в 3D (#1),
+   «3D из одного фото» для дверей/зеркал/панелей (#3), заявка из AR (#4).
+
+## Previous update: AR saga closed — June 3, 2026
 
 ## Current state of the project
 
