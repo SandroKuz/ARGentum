@@ -744,17 +744,17 @@ async function startServer() {
     next();
   });
 
-  app.use("/api/", RL_DISABLED ? noopLimiter : rateLimit({ windowMs: 15 * 60 * 1000, max: 300, standardHeaders: true, legacyHeaders: false, message: { error: "Too many requests" }, skip: (req) => req.path === "/health" }));
+  app.use("/api/", RL_DISABLED ? noopLimiter : rateLimit({ windowMs: 15 * 60 * 1000, max: 300, standardHeaders: true, legacyHeaders: false, message: { error: "Слишком много запросов — подождите немного" }, skip: (req) => req.path === "/health" }));
   // Auth rate-limit: 20 попыток/15мин на BRUTE-FORCE ручки (/login, /register,
    // /change-password). НЕ применяем к /telegram-bot/* (там нет brute-force —
   // start генерит токен, poll читает таблицу) и /passwordless/* (там свой
   // cooldown). Иначе пользователь, кликающий «Войти через бота», ловит 429.
   app.use("/api/auth/", RL_DISABLED ? noopLimiter : rateLimit({
     windowMs: 15 * 60 * 1000, max: 20,
-    message: { error: "Too many login attempts, try again later" },
+    message: { error: "Слишком много попыток входа — попробуйте позже" },
     skip: (req) => /^\/(telegram-bot|passwordless|me|check-invite|my-ref-link|smtp-test|telegram-callback)/.test(req.path),
   }));
-  const readLimiter = RL_DISABLED ? noopLimiter : rateLimit({ windowMs: 60 * 1000, max: 60, message: { error: "Too many requests" } });
+  const readLimiter = RL_DISABLED ? noopLimiter : rateLimit({ windowMs: 60 * 1000, max: 60, message: { error: "Слишком много запросов — подождите немного" } });
 
   // ── Session middleware ───────────────────────────────────────────────────
   const SESSION_MAX_AGE = 90 * 24 * 60 * 60 * 1000;
@@ -796,11 +796,11 @@ async function startServer() {
       try {
         const decoded = jwt.verify(token, JWT_SECRET, { algorithms: [JWT_ALGO] }) as JwtPayload;
         const user = stmts.getUserById.get(decoded.id);
-        if (!user) return res.status(401).json({ error: "Unauthorized" });
+        if (!user) return res.status(401).json({ error: "Войдите в аккаунт" });
         req.user = user as SafeUserRow;
         return next();
       } catch {
-        return res.status(401).json({ error: "Unauthorized" });
+        return res.status(401).json({ error: "Войдите в аккаунт" });
       }
     }
     // Fallback: session cookie → user_id linked via linkSessionUser
@@ -815,7 +815,7 @@ async function startServer() {
         }
       }
     }
-    return res.status(401).json({ error: "Unauthorized" });
+    return res.status(401).json({ error: "Войдите в аккаунт" });
   }
 
   function optionalAuth(req: AuthRequest, _res: express.Response, next: express.NextFunction) {
@@ -831,7 +831,7 @@ async function startServer() {
 
   function requireAdmin(req: AuthRequest, res: express.Response, next: express.NextFunction) {
     authenticate(req, res, () => {
-      if (req.user?.role !== "admin") return res.status(403).json({ error: "Forbidden" });
+      if (req.user?.role !== "admin") return res.status(403).json({ error: "Нет доступа" });
       next();
     });
   }

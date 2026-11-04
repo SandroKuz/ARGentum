@@ -72,7 +72,7 @@ test.describe("Auth API", () => {
     });
     expect(resp.status()).toBe(401);
     const body = await resp.json();
-    expect(body.error).toBe("Invalid credentials");
+    expect(body.error).toBe("Неверная почта или пароль");
   });
 
   test("full register → me → logout → me cycle", async ({ request }) => {

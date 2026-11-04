@@ -54,7 +54,7 @@ def check(label, path, method="GET", body=None, token=None, expect=200):
         return None, None
     if code == expect:
         ok(f"{label} (HTTP {code})")
-    elif isinstance(resp, dict) and "Too many" in str(resp.get("error", "")):
+    elif code == 429:  # rate limit — по коду, а не по тексту сообщения (оно локализовано)
         warn(f"{label} — rate limited (HTTP {code})")
     else:
         fail(f"{label} — expected HTTP {expect}, got {code}: {str(resp)[:100]}")

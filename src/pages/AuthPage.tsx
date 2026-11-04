@@ -35,6 +35,10 @@ export function AuthPage() {
   const [showInvite, setShowInvite] = useState(() => !!searchParams.get("invite"));
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  // Вход: основной путь — код (Telegram / почта / телефон). Пароль — по
+  // раскрытию: раньше на экране было ДВА поля email и три способа сразу.
+  // Регистрация — форма открыта всегда.
+  const [pwOpen, setPwOpen] = useState(isRegister);
 
   // Support redirect-back after auth guard: /login?from=/dashboard
   // Security: validate redirect path is same-origin (must start with / and not contain ://)
@@ -80,7 +84,7 @@ export function AuthPage() {
   };
 
   return (
-    <div className="auth-v2-page">
+    <div className="auth-v2-page sr sr-auth">
       <MetaTags
         title={isRegister ? t("auth.meta_register") : t("auth.meta_login")}
         description={t("auth.meta_desc")}
@@ -113,7 +117,9 @@ export function AuthPage() {
                 // user=null (SessionContext не успел обновиться), сработает
                 // useAuthGuard → редирект назад на /login.
                 if (me) setUser(me);
-                navigate(searchParams.get("from") || (
+                // `from` — уже проверенный same-origin путь (см. выше). Раньше
+                // здесь брался сырой ?from= без проверки.
+                navigate(from || (
                   me?.role === "admin" ? "/admin"
                   : me?.role === "seller" ? "/dashboard"
                   : "/"
@@ -121,10 +127,16 @@ export function AuthPage() {
               }}
               ref={refCode}
             />
-            <div className="auth-v2-divider"><span>или почта + пароль</span></div>
+            {!pwOpen && (
+              <button type="button" className="sr-auth-pw-toggle" onClick={() => setPwOpen(true)} aria-expanded={false}>
+                Войти с паролем
+              </button>
+            )}
+            {pwOpen && <div className="auth-v2-divider"><span>или почта + пароль</span></div>}
           </>
         )}
 
+        {pwOpen && (
         <form className="auth-v2-form" onSubmit={handleSubmit}>
           <div className="auth-v2-field">
             <label className="auth-v2-label">{t("auth.email")}</label>
@@ -149,7 +161,7 @@ export function AuthPage() {
                 value={password}
                 onChange={e => setPassword(e.target.value)}
                 required
-                minLength={6}
+                minLength={isRegister ? 8 : 1}
                 autoComplete={isRegister ? "new-password" : "current-password"}
               />
               <button type="button" className="auth-v2-pass-eye"
@@ -164,7 +176,7 @@ export function AuthPage() {
             </div>
             {!isRegister && (
               <p className="auth-v2-forgot">
-                Забыли пароль? Войдите без него — через <b>Telegram</b> или <b>код на почту</b> (вкладки выше ↑).
+                Забыли пароль? Войдите кодом — через Telegram, почту или телефон выше.
               </p>
             )}
           </div>
@@ -251,6 +263,7 @@ export function AuthPage() {
             )}
           </button>
         </form>
+        )}
 
         <p className="auth-v2-switch">
           {isRegister ? (
