@@ -452,7 +452,7 @@ defers — building them now is anti-Pareto.
 
 - `/home/user/ARGentum/CLAUDE.md` (project context, <200 lines)
 - `/home/user/ARGentum/session-notes.md` (this file)
-- `/home/user/ARGentum/PLAN.md` (long-form roadmap)
+- `docs/archive/PLAN-2026-04.md` (архив: апрельский roadmap)
 - `/home/user/ARGentum/MARKETING.md` (growth roadmap)
 - `/home/user/ARGentum/DEPLOY.md` (deploy runbook)
 - `/home/user/ARGentum/.claude/skills/` (37 skills)

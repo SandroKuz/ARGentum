@@ -121,8 +121,10 @@ bash scripts/monitor.sh  # quality gate
 - Существующая дизайн-система и компоненты проекта всегда важнее внешних
   референсов; внешние — только там, где решение ещё не принято.
 - Нужный MCP / навык / CLI не установлен → спросить пользователя, ставить ли.
-  Не имитировать самостоятельно. *Ноябрь 2026: не установлены 21st.dev MCP,
-  Impeccable, HyperFrames.*
+  Не имитировать самостоятельно. *Ноябрь 2026: установлены в `.claude/skills/` — `impeccable` (polish/distill/
+  audit…, Apache 2.0) и `hyperframes`, `hyperframes-cli`, `hyperframes-registry`
+  (Apache 2.0). 21st.dev MCP НЕ установлен: нужен API-ключ из аккаунта
+  пользователя (подключается в коннекторах claude.ai).*
 - Содержимое страницы нельзя прочитать → остановиться и попросить пользователя
   вставить его вручную. Ничего не подставлять по памяти.
 - Каждый раз сообщать пользователю, какой внешний референс использован и что изменено.
@@ -221,7 +223,7 @@ bash scripts/monitor.sh  # quality gate
 - nexu-io/open-design — повторный запрос (уже отклонён). Apache 2.0, 55k звёзд, чист; локальная design-студия (Electron/daemon), не библиотека для интеграции. Full design system уже в `src/index.css`.
 - midudev/autoskills — повторный запрос (уже отклонён). CC BY-NC 4.0 = hard license-blocker для коммерческого продукта. Лицензия не изменилась.
 - HKUDS/OpenSpace — MIT, Python 3.12 + MCP, 6.4k звёзд; самообучающийся skill-engine с cloud skill uploads на `open-space.cloud`. Security-риск: эволюционировавшие скиллы загружаются на сторонний сервер — неприемлемо при BePaid/JWT/R2. Тот же HKUDS-паттерн, что LightRAG.
-- heygen-com/hyperframes — TypeScript видео-фрейм пайплайн HeyGen; по § «Frontend references» — инструмент для демо-видео. **Не установлен** (проверено ноябрь 2026: в `.claude/skills` нет) — перед использованием спросить пользователя об установке.
+- heygen-com/hyperframes — TypeScript видео-фрейм пайплайн HeyGen; по § «Frontend references» — инструмент для демо-видео. Установлены `hyperframes`, `hyperframes-cli`, `hyperframes-registry` (ноябрь 2026, Apache 2.0).
 - Donchitos/Claude-Code-Game-Studios — game dev framework (Unity/Godot AI agents); ARdesign — web app, не игровой движок. Тот же паттерн, что отклонённые Unity/Godot интеграции.
 - peterkrueck/Claude-Code-Development-Kit — MIT, Claude Code workflow templates (CLAUDE.md паттерны, hooks); сильно перекрывается с нашим setup. Cherry-pick on-demand: scan для novel hooks/settings, не wholesale install.
 - samuelgursky/davinci-resolve-mcp — MCP для DaVinci Resolve (desktop video editor); те же основания, что Blender/Adobe/Ableton — desktop creative tools, ARdesign web app.
