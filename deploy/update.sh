@@ -31,25 +31,9 @@ chown -R "$APP_USER:$APP_USER" "$APP_DIR"
 log "Зависимости (если менялись) + сборка + USDZ + watermark..."
 sudo -u "$APP_USER" bash -lc "cd '$APP_DIR' && npm ci --include=dev && npm run build && npm run convert:usdz"
 
-# HDRI для реалистичного освещения в model-viewer (studio_small_08 от Poly
-# Haven, CC0). Заметно качественнее «neutral»-плоского света: дверь/мебель
-# получают живые блики и отражения. ~1MB, грузится один раз и кешируется
-# браузером на 30 дней (см. nginx /models/ + immutable). Идемпотентно.
-HDRI_DIR="$APP_DIR/public/models/env"
-HDRI_FILE="$HDRI_DIR/studio_small.hdr"
-if [ ! -f "$HDRI_FILE" ]; then
-  log "Скачиваю HDRI (Poly Haven CC0 studio_small_08 1k) для реалистичного AR-освещения..."
-  sudo -u "$APP_USER" mkdir -p "$HDRI_DIR"
-  if sudo -u "$APP_USER" curl -fsSL --max-time 30 \
-      -o "$HDRI_FILE.tmp" \
-      "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/studio_small_08_1k.hdr"; then
-    sudo -u "$APP_USER" mv "$HDRI_FILE.tmp" "$HDRI_FILE"
-    log "✓ HDRI скачан ($(du -h "$HDRI_FILE" | cut -f1))"
-  else
-    rm -f "$HDRI_FILE.tmp" 2>/dev/null || true
-    log "⚠ HDRI не скачался (не критично — model-viewer упадёт на дефолтный свет)"
-  fi
-fi
+# HDRI больше не скачиваем: model-viewer использует встроенный environment
+# "neutral" (студийный свет для товаров, 0 байт). Файл существовал только на
+# старом сервере — на новых/Vercel его не было и все 3D-модели падали.
 
 # Playwright Chromium для headless-парсинга JS-сайтов в /api/import/url.
 # ВАЖНО: ставим в APP_DIR/.cache (HOME=APP_DIR), т.к. под ProtectSystem=strict
@@ -254,6 +238,14 @@ if [ -n "$SAMPLE_GLB" ]; then
   log "  ожидаем: model/gltf-binary|200|<размер>. Если text/html или 403/503 — Cloudflare режет загрузку для AR (Bot Fight Mode)."
   log "════════════════════════════════════════════════"
 fi
+
+# Бэкап БД + uploads (идемпотентно: старые серверы получают новый cron с
+# бэкапом моделей, а не только БД). Старый скрипт-копию удаляем.
+command -v sqlite3 >/dev/null 2>&1 || apt-get install -y sqlite3 >/dev/null 2>&1 || true
+touch /etc/default/ardesign-backup
+echo "0 3 * * * root set -a; . /etc/default/ardesign-backup; set +a; APP_DIR=$APP_DIR bash $APP_DIR/deploy/backup.sh" > /etc/cron.d/ardesign-backup
+rm -f /usr/local/bin/ardesign-backup.sh
+log "Бэкап: cron 03:00 → deploy/backup.sh (БД + uploads)"
 
 log "Рестарт сервиса (перечитает свежий dist/index.html)..."
 systemctl restart "$SERVICE"

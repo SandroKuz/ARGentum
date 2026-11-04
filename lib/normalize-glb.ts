@@ -124,12 +124,27 @@ export async function normalizeGlb(input: Uint8Array | Buffer): Promise<Normaliz
     const usedBefore = root.listExtensionsUsed().map(e => e.extensionName);
     const hasWebp = usedBefore.includes("EXT_texture_webp") || usedBefore.includes("KHR_texture_basisu");
     if (hasWebp || isLarge) {
+      // JPEG для всего, кроме baseColor у материалов с прозрачностью (там
+      // нужен альфа-канал → PNG). Раньше всё уходило в PNG: lossless-текстуры
+      // раздували модель в 6× (диван 478 КБ → 3.1 МБ) — долгая загрузка AR
+      // на мобильном интернете. Scene Viewer и Quick Look читают оба формата.
+      const hasAlpha = root.listMaterials().some(m => m.getAlphaMode() !== "OPAQUE");
       await doc.transform(textureCompress({
         encoder: sharp,
-        targetFormat: "png",            // Scene Viewer ест png; webp/ktx2 уходят
+        targetFormat: "jpeg",
+        quality: 85,
         resize: [2048, 2048],           // даунскейл (НЕ апскейлит мелкие)
+        ...(hasAlpha ? { slots: /^(?!baseColorTexture$).*/ } : {}),
       }));
-      result.fixed.push(hasWebp ? "webp→png+resize2k" : "resize2k");
+      if (hasAlpha) {
+        await doc.transform(textureCompress({
+          encoder: sharp,
+          targetFormat: "png",
+          resize: [2048, 2048],
+          slots: /^baseColorTexture$/,
+        }));
+      }
+      result.fixed.push(`${hasWebp ? "webp→" : ""}jpeg${hasAlpha ? "+png(alpha)" : ""}+resize2k`);
     }
 
     // 2) Снять mesh-quantization (распаковать атрибуты в float32).

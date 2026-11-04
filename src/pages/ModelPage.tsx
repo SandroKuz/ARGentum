@@ -115,11 +115,11 @@ function LongPressBack({ backUrl }: { backUrl: string }) {
 }
 
 function PhotoHero({
-  product, backUrl, onTryAR, similar,
+  product, backUrl, onTryAR, onInquiry, similar,
   aiState, aiRec, onAiDesigner, onAiReset,
   colorHex, onColor, sellerColors,
 }: {
-  product: Product; backUrl: string; onTryAR: () => void; similar: Product[];
+  product: Product; backUrl: string; onTryAR: () => void; onInquiry: () => void; similar: Product[];
   aiState: "idle" | "thinking" | "done";
   aiRec: AiRecommendation | null;
   onAiDesigner: () => void;
@@ -239,6 +239,9 @@ function PhotoHero({
         </div>
 
         <div className="ph-photo-wrap">
+          {/* Десктоп: размытая копия фото заполняет широкую сцену, а само фото
+              стоит целиком по центру — портрет двери не режется в «ленту». */}
+          <img src={recolorImg || photo} alt="" aria-hidden className="ph-photo-backdrop" />
           <img
             key={recolorImg || photo}
             src={recolorImg || photo}
@@ -345,6 +348,25 @@ function PhotoHero({
             </div>
           </div>
         )}
+
+        {/* Габариты + путь к продавцу. Раньше InquiryModal рендерился, но его
+            НИКТО не открывал (setSheet("inquiry") не вызывался) — у покупателя
+            не было способа связаться с продавцом со страницы товара. Цена — по
+            решению основателя только через заявку продавцу, не цифрой. */}
+        <div className="ph-spec">
+          {product.width_mm > 0 && product.height_mm > 0 && (
+            <span className="ph-spec-dims" title="Габариты: ширина × высота × глубина">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M3 8.5 8.5 3 21 15.5 15.5 21Z" /><path d="M7 9.5 8.5 11M10 6.5 12 8.5M13 9.5 14.5 11M9.5 13 11 14.5" />
+              </svg>
+              {product.width_mm} × {product.height_mm}{product.depth_mm > 0 ? ` × ${product.depth_mm}` : ""} мм
+            </span>
+          )}
+          <button type="button" className="ph-inquiry" onClick={onInquiry}>
+            Узнать цену и наличие
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m9 6 6 6-6 6" /></svg>
+          </button>
+        </div>
 
         <div className="ph-cta-row">
           <button className="ph-cta-primary" onClick={onTryAR}>
@@ -629,6 +651,7 @@ export function ModelPage() {
           product={product}
           backUrl={backUrl}
           onTryAR={handleArStart}
+          onInquiry={() => setSheet("inquiry")}
           similar={similarProducts}
           aiState={aiState}
           aiRec={aiRec}
@@ -673,7 +696,7 @@ export function ModelPage() {
           auto-rotate-delay="0"
           rotation-per-second="22deg"
           interaction-prompt="none"
-          environment-image="/models/env/studio_small.hdr"
+          environment-image="neutral"
           skybox-image=""
           exposure="1.0"
           shadow-intensity="1.5"

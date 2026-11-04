@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import App from "./App";
 import "./index.css";
+import "./styles/showroom.css";
 
 // Defence-in-depth: refuse to let known third-party WebView / browser-helper
 // injection errors take down the whole React tree. The first cause we saw in

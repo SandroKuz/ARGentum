@@ -110,21 +110,16 @@
     <meta name="theme-color" content="#ff6f61" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#06070d" media="(prefers-color-scheme: dark)" />
 
-    <!-- Yandex Metrica — initialised lazily by src/lib/metrica.ts ONLY after the
-         user grants analytics consent (Закон РБ № 99-З, ст. 5). The bootstrap
-         shim below buffers calls so events fire correctly once the tag loads. -->
-    <script type="text/javascript">
-      window.ym = window.ym || function(){(window.ym.a = window.ym.a || []).push(arguments)};
-      window.ym.l = 1 * new Date();
-    </script>
+    <!-- Yandex Metrica — подключается src/lib/metrica.ts ТОЛЬКО после согласия
+         на аналитику (Закон РБ № 99-З, ст. 5). Inline-stub здесь не нужен:
+         CSP его блокировал, stub ставится в initMetrica(). -->
     <!-- Performance: dns-prefetch + preconnect for external services -->
     <link rel="preconnect"   href="https://fonts.googleapis.com" />
     <link rel="preconnect"   href="https://fonts.gstatic.com" crossorigin />
-    <!-- Outfit (headings) + Inter (body) + Anton (motion-hero) + Fraunces (premium serif: цены, magic numbers).
-         Inter[opsz,wght] = variable, оптические размеры для idea-to-shipping чёткости.
-         Fraunces — Modern Roman 2021 (Frere-Jones traditions), SOFT axis для luxury softness, OPSZ для display tuning.
-         display=swap критично для LCP — браузер отдаёт fallback пока шрифт грузится. -->
-    <link rel="stylesheet"   href="https://fonts.googleapis.com/css2?family=Anton&family=Outfit:wght@400;500;600;700;800;900&family=Inter:opsz,wght@14..32,300..700&family=Fraunces:opsz,wght,SOFT@9..144,400..900,0..100&display=swap" />
+    <!-- Одна гарнитура на весь продукт — Onest (variable 300–800, создан под
+         кириллицу). Раньше грузилось 4 семейства (Outfit/Inter/Anton/Fraunces):
+         разнобой голосов + лишние запросы на мобильном. display=swap — для LCP. -->
+    <link rel="stylesheet"   href="https://fonts.googleapis.com/css2?family=Onest:wght@300..800&display=swap" />
     <link rel="preconnect"   href="https://pub-ar-r2.r2.dev" crossorigin />
     <link rel="dns-prefetch" href="https://api.meshy.ai" />
     <link rel="dns-prefetch" href="https://generativelanguage.googleapis.com" />

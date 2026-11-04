@@ -60,17 +60,15 @@
   --r-xl:        24px;
   --r-2xl:       32px;
 
-  /* Typography — единственный источник истины.
-     Никаких literal 'Outfit,Inter,sans-serif' в коде — всегда через var.
-     Inter: variable opsz/wght → автоматическая тонкая подстройка кёрнинга при крупных размерах.
-     Outfit: geometric premium sans, наш main brand-face для headings.
-     Fraunces: serif только для цен/чисел/magic-numbers — Patek Philippe / Mercedes vibe.
-     Display: alias на heading + reserved для XL hero — позволяет в будущем менять hero-font
-              без сноса всей системы. */
-  --font-heading: 'Outfit', -apple-system, 'Helvetica Neue', sans-serif;
-  --font-body:    'Inter', -apple-system, 'Helvetica Neue', 'Segoe UI', sans-serif;
-  --font-display: 'Outfit', -apple-system, 'Helvetica Neue', sans-serif;
-  --font-serif:   'Fraunces', 'Playfair Display', Georgia, serif;
+  /* Typography — единственный источник истины. Одна гарнитура Onest
+     (variable 300–800, кириллица) для всего: заголовки, текст, цифры.
+     Никаких literal font-family в коде — всегда через var. */
+  --font-heading: 'Onest', -apple-system, 'Helvetica Neue', sans-serif;
+  --font-body:    'Onest', -apple-system, 'Helvetica Neue', 'Segoe UI', sans-serif;
+  --font-display: 'Onest', -apple-system, 'Helvetica Neue', sans-serif;
+  /* Бывший serif (Fraunces) для цен — теперь та же гарнитура с табличными
+     цифрами: одна система вместо четырёх голосов. */
+  --font-serif:   'Onest', -apple-system, 'Helvetica Neue', sans-serif;
   --font-mono:    'SF Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
@@ -7343,7 +7341,7 @@ h1, h2, h3, h4, h5 {
 .vt { background: var(--hx-bg); padding: clamp(40px, 9vw, 92px) clamp(16px, 5vw, 28px); }
 .vt-head { max-width: 980px; margin: 0 auto clamp(20px, 4vw, 36px); text-align: center; }
 .vt-eyebrow {
-  margin: 0 0 8px; font-family: 'Anton', var(--font-heading);
+  margin: 0 0 8px; font-family: var(--font-heading);
   font-size: 11px; letter-spacing: .28em; text-transform: uppercase; color: #ff6f61;
 }
 .vt-title {
@@ -7459,7 +7457,7 @@ h1, h2, h3, h4, h5 {
 }
 @media (min-width: 760px) { .tyo-card { grid-template-columns: 1.3fr 1fr; } }
 .tyo-eyebrow {
-  margin: 0 0 8px; font-family: 'Anton', var(--font-heading);
+  margin: 0 0 8px; font-family: var(--font-heading);
   font-size: 11px; letter-spacing: .26em; text-transform: uppercase; color: #ff8a7e;
 }
 .tyo-title {
@@ -7568,7 +7566,7 @@ h1, h2, h3, h4, h5 {
 .spw { background: var(--hx-bg-2); padding: clamp(40px, 9vw, 92px) clamp(16px, 5vw, 28px); }
 .spw-head { max-width: 980px; margin: 0 auto clamp(24px, 4vw, 40px); text-align: center; }
 .spw-eyebrow {
-  margin: 0 0 10px; font-family: 'Anton', var(--font-heading);
+  margin: 0 0 10px; font-family: var(--font-heading);
   font-size: 11px; letter-spacing: .28em; text-transform: uppercase; color: #ff6f61;
 }
 .spw-title {
@@ -7615,7 +7613,7 @@ h1, h2, h3, h4, h5 {
 .spw-result-tag {
   position: absolute; top: 8px; right: 8px;
   padding: 4px 10px; border-radius: 100px;
-  font-family: 'Anton', var(--font-heading);
+  font-family: var(--font-heading);
   font-size: 10px; letter-spacing: .22em; text-transform: uppercase;
   background: rgba(255,111,97,.92); color: #fff;
   pointer-events: none;
@@ -9014,7 +9012,7 @@ img.cx-compare-thumb { background: #eef0f4; }
   inset-inline: 0; top: 14%;
   display: flex; align-items: center; justify-content: center;
   pointer-events: none; user-select: none;
-  font-family: 'Anton', var(--font-heading);
+  font-family: var(--font-heading);
   font-weight: 400;
   /* На мобиле уменьшаем шрифт, чтобы «ПРИМЕРЬ» помещалось целиком (раньше
      обрезалось до «ПРИМЕР» из-за слишком крупного clamp). */
@@ -9283,7 +9281,7 @@ img.cx-compare-thumb { background: #eef0f4; }
   bottom: 24px; right: 22px;
   z-index: 60;
   display: inline-flex; align-items: center; gap: 10px;
-  font-family: 'Anton', var(--font-heading);
+  font-family: var(--font-heading);
   font-weight: 400;
   font-size: clamp(22px, 4.2vw, 54px);
   letter-spacing: -.02em;
@@ -9371,7 +9369,7 @@ img.cx-compare-thumb { background: #eef0f4; }
 
 .sts-head { margin: 4px 6px 16px; }
 .sts-eyebrow {
-  margin: 0 0 4px; font-family: 'Anton', var(--font-heading);
+  margin: 0 0 4px; font-family: var(--font-heading);
   font-size: 10px; letter-spacing: .22em; text-transform: uppercase;
   color: #ff6f61;
 }
@@ -9673,7 +9671,7 @@ img.cx-compare-thumb { background: #eef0f4; }
 }
 .ach-toast-body { min-width: 0; flex: 1; }
 .ach-toast-eyebrow {
-  margin: 0 0 2px; font-family: 'Anton', var(--font-heading);
+  margin: 0 0 2px; font-family: var(--font-heading);
   font-size: 10px; letter-spacing: .22em; text-transform: uppercase;
   color: #ff6f61;
 }
@@ -9737,7 +9735,7 @@ img.cx-compare-thumb { background: #eef0f4; }
 }
 .syi-head { padding: 0 clamp(16px, 5vw, 24px); display: flex; flex-direction: column; gap: 4px; }
 .syi-eyebrow {
-  margin: 0; font-family: 'Anton', var(--font-heading);
+  margin: 0; font-family: var(--font-heading);
   font-size: 11px; letter-spacing: .22em; text-transform: uppercase;
   color: #ff6f61;
 }
@@ -9845,7 +9843,7 @@ img.cx-compare-thumb { background: #eef0f4; }
 }
 .cnn-body { position: relative; z-index: 1; min-width: 0; }
 .cnn-eyebrow {
-  margin: 0 0 4px; font-family: 'Anton', var(--font-heading);
+  margin: 0 0 4px; font-family: var(--font-heading);
   font-size: 11px; letter-spacing: .22em; text-transform: uppercase;
   color: #ff6f61;
 }
@@ -10465,7 +10463,7 @@ img.cx-compare-thumb { background: #eef0f4; }
 }
 @media (min-width: 760px) { .hbiz-card { grid-template-columns: 1.4fr 1fr; gap: 36px; align-items: center; } }
 .hbiz-eyebrow {
-  margin: 0 0 10px; font-family: 'Anton', var(--font-heading);
+  margin: 0 0 10px; font-family: var(--font-heading);
   font-size: 11px; letter-spacing: .26em; text-transform: uppercase;
   color: #d4af37;
 }

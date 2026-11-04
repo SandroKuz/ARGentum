@@ -14,13 +14,21 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci --omit=dev
 
-# Copy built frontend and server
+# Copy built frontend + server sources. server.ts imports routes/, lib/ and
+# shared src/lib/* (categories, pricing, cities) — раньше копировался только
+# server.ts, и контейнер падал на первом import.
 COPY --from=builder /app/dist ./dist
-COPY server.ts ./
-COPY tsconfig.json ./
+COPY server.ts tsconfig.json ./
+COPY routes ./routes
+COPY lib ./lib
+COPY src/lib ./src/lib
+COPY src/types.ts ./src/types.ts
+COPY public ./public
+# tsx — devDependency; ставим явно, чтобы рантайм не качал его через npx.
+RUN npm install --no-save tsx@4
 
 # SQLite data directory (mount as volume in production!)
-RUN mkdir -p /data && chown node:node /data
+RUN mkdir -p /data public/models/uploads && chown -R node:node /data public/models/uploads
 ENV DATABASE_URL=/data/ardesign.db
 ENV NODE_ENV=production
 ENV PORT=3000

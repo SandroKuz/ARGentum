@@ -15,7 +15,7 @@
 - GitHub → SandroKuz/ARGentum (только repo name, не бренд)
 
 ## Stack
-- React 19 + TS + Vite 6 + Tailwind 4
+- React 19 + TS + Vite 6 + hand-written CSS (`src/index.css`)
 - Express + SQLite (better-sqlite3 WAL) + JWT HS256 + bcrypt(12) + HttpOnly cookies
 - @google/model-viewer 4.x · Meshy AI photo→GLB · Cloudflare R2
 - Gemini 2.0 Flash (AI design) · BePaid (HMAC-SHA256) · web-push (VAPID)

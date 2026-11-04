@@ -273,18 +273,13 @@ cat > /etc/logrotate.d/ardesign <<'EOF'
     postrotate [ -f /var/run/nginx.pid ] && kill -USR1 $(cat /var/run/nginx.pid); endscript
 }
 EOF
+# Бэкап БД + загруженных моделей (deploy/backup.sh — версионируется в репо).
+# Раньше копировалась только БД и на тот же сервер → модели терялись вместе
+# с сервером. Off-site: задайте BACKUP_RCLONE_REMOTE в /etc/default/ardesign-backup.
 mkdir -p /var/backups/ardesign
-cat > /usr/local/bin/ardesign-backup.sh <<EOF
-#!/bin/bash
-BACKUP_DIR=/var/backups/ardesign
-DB_FILE=$APP_DIR/database.db
-DATE=\$(date +%Y%m%d_%H%M)
-[ -f "\$DB_FILE" ] && sqlite3 "\$DB_FILE" ".backup '\$BACKUP_DIR/db_\$DATE.sqlite'"
-find "\$BACKUP_DIR" -name "*.sqlite" -mtime +30 -delete
-echo "[\$DATE] backup ok" >> /var/log/ardesign-backup.log
-EOF
-chmod +x /usr/local/bin/ardesign-backup.sh
-echo "0 3 * * * root /usr/local/bin/ardesign-backup.sh" > /etc/cron.d/ardesign-backup
+command -v sqlite3 >/dev/null 2>&1 || apt-get install -y sqlite3
+touch /etc/default/ardesign-backup
+echo "0 3 * * * root set -a; . /etc/default/ardesign-backup; set +a; APP_DIR=$APP_DIR bash $APP_DIR/deploy/backup.sh" > /etc/cron.d/ardesign-backup
 
 # ── 13. Smoke ────────────────────────────────────────────────────
 log "Проверка сервиса..."
