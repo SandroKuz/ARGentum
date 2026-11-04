@@ -24,7 +24,6 @@ import { ArOnboarding } from "../components/ArOnboarding";
 import { MaterialFactsSheet } from "../components/MaterialFactsSheet";
 import { ArPushNudge } from "../components/ArPushNudge";
 import { ModelHeader } from "../components/ModelViewer/ModelHeader";
-import { ModelSheet } from "../components/ModelViewer/ModelSheet";
 import { ArPlacedBar } from "../components/ModelViewer/ArPlacedBar";
 import { CategoryNextNudge } from "../components/CategoryNextNudge";
 import { SuitsYourInterior } from "../components/SuitsYourInterior";

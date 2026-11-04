@@ -56,7 +56,6 @@ export interface Quota {
 
 export interface Discount {
   percent: number;
-  seller_email: string;
 }
 
 export type DoorCategory = "entrance" | "interior";

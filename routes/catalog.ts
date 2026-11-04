@@ -54,12 +54,15 @@ export function catalogRouter({ db, stmts, optionalAuth, parseId }: RouteDeps) {
     const { category, manufacturer, seller } = req.query;
     const cat = typeof category === "string" && VALID_CATS.has(category) ? category : null;
 
-    // Seller-specific lists are not cached (personalised)
-    if (seller) {
+    // Seller-specific lists are not cached (personalised).
+    // Только строка разумной длины (defense-in-depth: дубли параметров уже
+    // схлопывает hpp() в server.ts, но не полагаемся на один слой).
+    if (seller !== undefined) {
+      if (typeof seller !== "string" || seller.length > 120) return res.status(400).json({ error: "Invalid seller" });
       return res.json(stmts.getProductsBySellerSlug.all(seller));
     }
 
-    const mfrSlug = typeof manufacturer === "string" ? manufacturer : null;
+    const mfrSlug = typeof manufacturer === "string" && manufacturer.length <= 80 ? manufacturer : null;
 
     const VALID_SORTS: Record<string, string> = {
       price_asc:  "p.price ASC",
@@ -106,7 +109,7 @@ export function catalogRouter({ db, stmts, optionalAuth, parseId }: RouteDeps) {
   // GET /api/products/trending?limit=8
   // Top products by AR views in last 7 days — "what's hot this week"
   router.get("/products/trending", (req, res) => {
-    const limit = Math.min(20, Number(req.query.limit) || 8);
+    const limit = Math.min(20, Math.max(1, Math.trunc(Number(req.query.limit)) || 8)); // LIMIT -1 в SQLite = без лимита
     const key = `cat:trending:${limit}`;
     const cached = cacheGet(key);
     if (cached) return sendCached(res, cached, 300);
@@ -131,7 +134,7 @@ export function catalogRouter({ db, stmts, optionalAuth, parseId }: RouteDeps) {
   router.get("/products/search", searchLimiter, (req, res) => {
     const q = typeof req.query.q === "string" ? req.query.q.trim() : "";
     if (!q || q.length < 2) return res.json([]);
-    const limit = Math.min(50, Number(req.query.limit) || 20);
+    const limit = Math.min(50, Math.max(1, Math.trunc(Number(req.query.limit)) || 20)); // LIMIT -1 в SQLite = без лимита
     const pattern = `%${q.replace(/[%_]/g, "\\$&")}%`;
     const rows = db.prepare(`
       SELECT p.id, p.name, p.price, p.category, p.thumbnail_url, p.model_url, p.is_active,
@@ -166,7 +169,9 @@ export function catalogRouter({ db, stmts, optionalAuth, parseId }: RouteDeps) {
     if (ref && typeof ref === "string" && /^[a-z0-9]{6,32}$/i.test(ref)) {
       const refLink = stmts.getReferralBySlug.get(ref) as ReferralRow | undefined;
       if (refLink && refLink.model_id === product.id) {
-        discount = { percent: refLink.discount_percent, seller_email: refLink.seller_email };
+        // seller_email НЕ отдаём: это персональные данные продавца (99-З), а
+        // клиенту нужен только процент скидки.
+        discount = { percent: refLink.discount_percent };
         db.prepare("UPDATE sessions SET ref_seller_id = ? WHERE id = ?")
           .run(refLink.seller_id, req.sessionId);
       }
