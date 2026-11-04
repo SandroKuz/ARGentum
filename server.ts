@@ -674,9 +674,11 @@ async function startServer() {
       directives: {
         defaultSrc:  ["'self'"],
         // Dev: Vite HMR requires 'unsafe-inline' for injected bootstrap scripts
-        scriptSrc:   ["'self'", "'wasm-unsafe-eval'", "unpkg.com", "cdn.jsdelivr.net",
+        // Публичные CDN (unpkg/jsdelivr) убраны: приложение их не использует, а
+        // они отдают ЛЮБОЙ npm-пакет — при HTML-инъекции это обход CSP.
+        scriptSrc:   ["'self'", "'wasm-unsafe-eval'",
                       ...(!isProd ? ["'unsafe-inline'"] : [])],
-        // fonts.googleapis.com — stylesheet for Outfit/Inter/Anton (loaded
+        // fonts.googleapis.com — stylesheet for Onest (loaded
         // from <link rel="stylesheet"> in index.html). Without this the page
         // falls back to the system sans-serif and the brutalist hero/ghost
         // type renders wrong.

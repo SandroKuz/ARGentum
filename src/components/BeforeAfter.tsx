@@ -8,7 +8,7 @@
  * Works with mouse, touch, and keyboard (← →).
  *
  * Usage:
- *   <BeforeAfter modelUrl="/models/box-door.glb" thumbnail={null} />
+ *   <BeforeAfter modelUrl="/models/door_723.glb" thumbnail={null} />
  */
 import { useEffect, useRef, useState, useCallback } from "react";
 import "@google/model-viewer";

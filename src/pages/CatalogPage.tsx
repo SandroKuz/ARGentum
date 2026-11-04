@@ -17,12 +17,10 @@ import type { Product } from "../types";
 
 function SkeletonCard() {
   return (
-    <div className="cx-card cx-card--skeleton">
-      <div className="cx-skel cx-skel-thumb" />
-      <div className="cx-card-info">
-        <div className="cx-skel cx-skel-line" style={{ width: "70%" }} />
-        <div className="cx-skel cx-skel-line" style={{ width: "40%", marginTop: 8 }} />
-      </div>
+    <div className="sr-pcard sr-pcard--skeleton" aria-hidden>
+      <div className="sr-pcard-media sr-skel" />
+      <div className="sr-skel sr-skel-line" style={{ width: "70%" }} />
+      <div className="sr-skel sr-skel-line" style={{ width: "40%" }} />
     </div>
   );
 }
@@ -128,40 +126,12 @@ export function CatalogPage() {
   const railRef = useRef<HTMLDivElement | null>(null);
   const pausedRef = useRef(false);
 
-  // Spatial Hover (3D-tilt по курсору) на десктопе — Apple/Linear vibe.
-  useEffect(() => {
-    const root = railRef.current;
-    if (!root) return;
-    if (window.matchMedia("(hover: none)").matches) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const onMove = (e: PointerEvent) => {
-      const t = (e.target as Element).closest(".cx-card") as HTMLElement | null;
-      if (!t || !root.contains(t)) return;
-      const r = t.getBoundingClientRect();
-      const x = ((e.clientX - r.left) / r.width)  * 2 - 1;
-      const y = ((e.clientY - r.top)  / r.height) * 2 - 1;
-      t.style.setProperty("--tx", x.toFixed(2));
-      t.style.setProperty("--ty", y.toFixed(2));
-      t.classList.add("is-tilted");
-    };
-    const onLeave = (e: PointerEvent) => {
-      const t = (e.target as Element).closest(".cx-card") as HTMLElement | null;
-      if (t) { t.style.removeProperty("--tx"); t.style.removeProperty("--ty"); t.classList.remove("is-tilted"); }
-    };
-    root.addEventListener("pointermove", onMove);
-    root.addEventListener("pointerleave", onLeave, true);
-    return () => {
-      root.removeEventListener("pointermove", onMove);
-      root.removeEventListener("pointerleave", onLeave, true);
-    };
-  }, []);
-
   const advanceRail = useCallback((dir: 1 | -1 = 1) => {
     const el = railRef.current;
     if (!el) return;
     // Шаг = ширина первой карточки + gap.
-    const first = el.querySelector<HTMLElement>(".cx-card");
-    const step = first ? first.offsetWidth + 14 : el.clientWidth * 0.86;
+    const first = el.querySelector<HTMLElement>(".sr-pcard");
+    const step = first ? first.offsetWidth + 16 : el.clientWidth * 0.86;
     const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 8;
     if (dir === 1 && atEnd) el.scrollTo({ left: 0, behavior: "smooth" });
     else el.scrollBy({ left: step * dir, behavior: "smooth" });
@@ -187,8 +157,10 @@ export function CatalogPage() {
     };
   }, [filtered.length, advanceRail]);
 
+  const countLabel = loading ? "" : `${filtered.length} ${plural(filtered.length, ["модель", "модели", "моделей"])}`;
+
   return (
-    <div className="catalog-v3">
+    <div className="catalog-v3 sr sr-cat">
       <MetaTags
         title={`${title} — примерь в AR | ARdesign`}
         description={city
@@ -199,45 +171,41 @@ export function CatalogPage() {
         jsonLd={combinedLd}
       />
 
-      {/* Sticky glass header */}
-      <header className="cx-header">
-        <Link to="/" className="cx-icon-btn" aria-label={t("catalog.back")}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
+      {/* Липкая стеклянная панель: назад · название · избранное */}
+      <header className="sr-bar">
+        <Link to="/catalog" className="sr-bar-btn" aria-label={t("catalog.back")}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
         </Link>
-        <div className="cx-title-wrap">
-          {city && category && (
-            <nav className="cx-breadcrumbs" aria-label="Хлебные крошки">
-              <Link to="/" className="cx-breadcrumb-link">Главная</Link>
-              <span className="cx-breadcrumb-sep" aria-hidden>›</span>
-              <Link to={`/${category}`} className="cx-breadcrumb-link">{baseTitle}</Link>
-              <span className="cx-breadcrumb-sep" aria-hidden>›</span>
-              <span className="cx-breadcrumb-current" aria-current="page">{city.ru}</span>
-            </nav>
-          )}
-          <h1 className="cx-title">{title}</h1>
-        </div>
-        <Link to="/wishlist" className="cx-icon-btn" aria-label={t("catalog.wishlist")}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" /></svg>
-          {wishlistIds.length > 0 && <span className="cx-wishlist-badge">{wishlistIds.length}</span>}
+        <span className="sr-bar-title" aria-hidden>{title}</span>
+        <Link to="/wishlist" className="sr-bar-btn" aria-label={t("catalog.wishlist")}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" /></svg>
+          {wishlistIds.length > 0 && <span className="sr-bar-badge">{wishlistIds.length}</span>}
         </Link>
       </header>
 
-      {/* Ряд категорий убран по фидбеку: внутри страницы категории — только
-          фильтр по бренду. Смена категории — через нижнюю нав «Каталог» → /catalog. */}
+      <div className="sr-cat-in">
+        <div className="sr-cat-intro">
+          {city && category && (
+            <nav className="sr-crumbs" aria-label="Хлебные крошки">
+              <Link to="/">Главная</Link><span aria-hidden>›</span>
+              <Link to={`/${category}`}>{baseTitle}</Link><span aria-hidden>›</span>
+              <span aria-current="page">{city.ru}</span>
+            </nav>
+          )}
+          <h1 className="sr-h1">{title}</h1>
+          <p className="sr-cat-sub">
+            {countLabel && <><b>{countLabel}</b> · </>}примерьте у себя в&nbsp;реальном размере
+          </p>
+        </div>
 
-      {/* Производители — показываем ВСЕГДА (фидбек: «Бренд виден только в
-          дверях, в остальных пропадает»). Если у категории брендов ещё нет —
-          оставляем только пункт «Все», чтобы пользователь видел, что фильтр
-          есть и категория просто пока без брендированных позиций. */}
-      {category && (
-        <>
-          {/* Mobile — native <select>, премиум-обёртка */}
-          <div className="cx-mfr-select-wrap">
-            <label htmlFor="cx-mfr-select" className="cx-mfr-select-label">Бренд</label>
-            <div className="cx-mfr-select-pill">
+        {/* Бренд — виден ВСЕГДА (фидбек: «бренд пропадал вне дверей»).
+            Телефон — нативный select, планшет/десктоп — сегмент-чипы. */}
+        {category && (
+          <>
+            <div className="sr-brand-select">
+              <label htmlFor="sr-mfr-select">Бренд</label>
               <select
-                id="cx-mfr-select"
-                className="cx-mfr-select"
+                id="sr-mfr-select"
                 value={manufacturerSlug ?? ""}
                 onChange={(e) => {
                   const v = e.target.value;
@@ -245,45 +213,22 @@ export function CatalogPage() {
                 }}
               >
                 <option value="">Все бренды</option>
-                {manufacturers.map(m => (
-                  <option key={m.id} value={m.slug}>{m.name}</option>
-                ))}
+                {manufacturers.map(m => <option key={m.id} value={m.slug}>{m.name}</option>)}
               </select>
-              <svg className="cx-mfr-select-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                <path d="m6 9 6 6 6-6" />
-              </svg>
             </div>
-          </div>
+            <nav className="sr-brands" aria-label="Производители">
+              <Link to={`/${category ?? ""}`} className="sr-brand" aria-current={!manufacturerSlug ? "page" : undefined}>Все</Link>
+              {manufacturers.map(m => (
+                <Link key={m.id} to={`/${category ?? ""}/${m.slug}`} className="sr-brand" aria-current={m.slug === manufacturerSlug ? "page" : undefined}>
+                  {m.name}
+                </Link>
+              ))}
+            </nav>
+          </>
+        )}
 
-          {/* Desktop / tablet — чип-рейл */}
-          <nav className="cx-cats cx-mfr-rail" aria-label="Производители">
-            <span className="cx-mfr-label" aria-hidden>Бренд</span>
-            <Link
-              to={`/${category ?? ""}`}
-              className={`cx-cat cx-mfr-chip ${!manufacturerSlug ? "cx-cat--active" : ""}`}
-            >
-              Все
-            </Link>
-            {manufacturers.map(m => (
-              <Link
-                key={m.id}
-                to={`/${category ?? ""}/${m.slug}`}
-                className={`cx-cat cx-mfr-chip ${m.slug === manufacturerSlug ? "cx-cat--active" : ""}`}
-              >
-                {m.name}
-              </Link>
-            ))}
-          </nav>
-        </>
-      )}
-
-      {/* Поиск убран из каталога по фидбеку — глобальный поиск есть в нижней
-          навигации. Здесь фильтр идёт по категориям и брендам. */}
-
-      {/* Streak chip — only after the buyer has tried at least one category.
-          Returns visitors see the quest state immediately on the catalog. */}
       {triedCount > 0 && (
-        <div className="cx-streak" role="status" aria-live="polite">
+        <div className="sr-streak" role="status" aria-live="polite">
           {triedThis ? (
             <>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#16a34a" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
@@ -291,73 +236,67 @@ export function CatalogPage() {
             </>
           ) : (
             <>
-              <span className="cx-streak-count">{triedCount}/{TOTAL_CATEGORIES}</span>
+              <span className="sr-streak-count">{triedCount}/{TOTAL_CATEGORIES}</span>
               <span>Примерено категорий — давай ещё одну</span>
             </>
           )}
         </div>
       )}
 
-      {/* Товары — горизонтальный свайп-рейл на мобайле (≤559px),
-          обычная сетка на планшете и десктопе. */}
-      <main className="cx-body">
-        {loading ? (
-          /* Скелетон: используем cx-rail на мобайле через класс cx-products-wrap */
-          <div className="cx-products-wrap">
-            {Array.from({ length: 8 }).map((_, i) => <SkeletonCard key={i} />)}
-          </div>
-        ) : filtered.length === 0 ? (
-          <div className="cx-empty">
-            <p>{t("catalog.no_models")}</p>
-          </div>
-        ) : (
-          /* cx-products-wrap: горизонтальный рейл на мобайле (авто-листание +
-             стрелка справа), grid на ≥560px. */
-          <div className="cx-rail-wrap">
-          <div className="cx-products-wrap" ref={railRef}>
-            {filtered.map((p) => (
-              <article key={p.id} className="cx-card">
-                <Link to={`/model/${p.id}`} className="cx-card-media">
-                  <LazyImg
-                    src={p.thumbnail_url || art.thumb}
-                    alt={p.name}
-                    className="cx-card-img"
-                    aspect="4 / 5"
-                  />
-                  {/* Bottom gradient overlay with name — Pinterest pattern.
-                      Reads as editorial moodboard, not a checkout grid. */}
-                  <span className="cx-card-veil" aria-hidden />
-                  <span className="cx-card-name-overlay">{p.name}</span>
-                </Link>
-
-                <WishlistBtn productId={p.id} className="cx-wishlist" />
-
-                <Link to={`/model/${p.id}`} className="cx-card-cta-floating" aria-label={`Открыть «${p.name}»`}>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M5 12h14M12 5l7 7-7 7" />
-                  </svg>
-                </Link>
-              </article>
-            ))}
-          </div>
-          {/* Стрелка справа — ручное перелистывание (рейл также листается сам
-              каждые 3.5с). Видна только в горизонтальном режиме (≤559px). */}
-          {filtered.length > 1 && (
-            <button
-              type="button"
-              className="cx-rail-arrow"
-              onClick={() => { pausedRef.current = true; advanceRail(1); }}
-              aria-label="Следующая модель"
-            >
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M9 6l6 6-6 6" />
-              </svg>
-            </button>
+        {/* Товары: телефон — свайп-рейл с авто-листанием (решение основателя),
+            следующая карточка выглядывает; планшет/десктоп — сетка. */}
+        <main className="sr-cat-body">
+          {loading ? (
+            <div className="sr-pgrid">
+              {Array.from({ length: 8 }).map((_, i) => <SkeletonCard key={i} />)}
+            </div>
+          ) : filtered.length === 0 ? (
+            <div className="sr-empty">
+              <p className="sr-empty-title">{t("catalog.no_models")}</p>
+              <Link to="/catalog" className="sr-link">Другие категории ›</Link>
+            </div>
+          ) : (
+            <div className="sr-rail-wrap">
+              <div className="sr-pgrid" ref={railRef}>
+                {filtered.map((p) => (
+                  <article key={p.id} className="sr-pcard">
+                    <Link to={`/model/${p.id}`} className="sr-pcard-link">
+                      <span className="sr-pcard-media">
+                        <LazyImg src={p.thumbnail_url || art.thumb} alt={p.name} className="sr-pcard-img" aspect="4 / 5" />
+                        <span className="sr-card-badge">AR</span>
+                      </span>
+                      <span className="sr-pcard-name">{p.name}</span>
+                      {p.width_mm > 0 && p.height_mm > 0 && (
+                        <span className="sr-pcard-dims">{p.width_mm} × {p.height_mm}{p.depth_mm > 0 ? ` × ${p.depth_mm}` : ""} мм</span>
+                      )}
+                      <span className="sr-pcard-cta">Примерить у себя ›</span>
+                    </Link>
+                    <WishlistBtn productId={p.id} className="sr-pcard-heart" />
+                  </article>
+                ))}
+              </div>
+              {filtered.length > 1 && (
+                <button
+                  type="button"
+                  className="sr-rail-next"
+                  onClick={() => { pausedRef.current = true; advanceRail(1); }}
+                  aria-label="Следующая модель"
+                >
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 6l6 6-6 6" /></svg>
+                </button>
+              )}
+            </div>
           )}
-          </div>
-        )}
-      </main>
-
+        </main>
+      </div>
     </div>
   );
+}
+
+/** «1 модель / 2 модели / 5 моделей» */
+function plural(n: number, [one, few, many]: [string, string, string]) {
+  const m10 = n % 10, m100 = n % 100;
+  if (m10 === 1 && m100 !== 11) return one;
+  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
+  return many;
 }
