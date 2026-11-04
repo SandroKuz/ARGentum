@@ -95,10 +95,43 @@ bash scripts/monitor.sh  # quality gate
 **System:** `update-config`, `init`, `loop`, `stop-slop`, `frontend-design`,
 `skill-creator`
 
+## Frontend references
+Дизайн-система проекта (импорт — цвета, типографика, отступы следуют ей):
+@DESIGN.md
+
+Использовать этот раздел только в трёх случаях: создаётся новая страница,
+пользователь говорит, что что-то выглядит плохо, или пользователь называет один
+из перечисленных ниже сайтов. Для небольших изменений — просто выполнять задачу.
+
+- **Стиль:** выбрать DESIGN.md, подходящий продукту, из styles.refero.design или
+  VoltAgent/awesome-design-md, положить в корень и @-импортировать сюда.
+  *Статус:* выбран собственный `DESIGN.md` («Шоурум», ноябрь 2026) — он уже
+  импортирован выше; внешний не нужен, пока решение не пересматривается.
+- **Компоненты:** сначала 21st.dev через его MCP (перед вызовом сообщить
+  пользователю, что ищем — у сервиса бесплатный лимит), затем component.gallery —
+  как тот же компонент сделан в зрелых дизайн-системах.
+- **Анимации:** готовый промпт или React-код с kinetics.colorion.co.
+- **Демо-видео:** пользователь сам выбирает референсы на whatships.com и присылает;
+  разложить кадры ролика в одно изображение (темп, переходы), собрать через
+  HyperFrames (hyperframes.dev).
+- **Финальная проверка:** если результат всё ещё выглядит не так — прогнать через
+  polish и distill из Impeccable (impeccable.style).
+
+Правила приоритета:
+- Существующая дизайн-система и компоненты проекта всегда важнее внешних
+  референсов; внешние — только там, где решение ещё не принято.
+- Нужный MCP / навык / CLI не установлен → спросить пользователя, ставить ли.
+  Не имитировать самостоятельно. *Ноябрь 2026: не установлены 21st.dev MCP,
+  Impeccable, HyperFrames.*
+- Содержимое страницы нельзя прочитать → остановиться и попросить пользователя
+  вставить его вручную. Ничего не подставлять по памяти.
+- Каждый раз сообщать пользователю, какой внешний референс использован и что изменено.
+
 ## Deploy
-- VPS: **cloudvps.by (BeCloud)** (РБ закон требует РБ-хостинг)
+- VPS: **hoster.by** (решение основателя, ноябрь 2026; РБ-хостинг обязателен — Указ №60). Старый cloudvps.by-сервер мёртв.
+- До переезда — тестовый стенд на Vercel (только статика: без API/БД/загрузок)
 - App dir: `/var/www/ardesign` · Service: `ardesign.service` · Nginx → `:3000`
-- Init: `sudo bash deploy/setup-hoster-by.sh` *(имя скрипта legacy, провайдер — cloudvps.by)*
+- Init: `sudo bash deploy/setup-hoster-by.sh` *(скрипт под Ubuntu/Debian VPS — подходит для hoster.by)*
 - Update: `sudo bash deploy/update.sh`
 - See `DEPLOY.md` for full runbook + smoke checks
 
@@ -134,7 +167,7 @@ bash scripts/monitor.sh  # quality gate
 - OpenBMB/ChatDev — Python multi-agent dev sim, академический
 - HKUDS/OpenSpace — Python research, уже отклонено
 - Z4nzu/hackingtool — pentest collection, уже есть EarlyBird+npm audit+Helmet
-- styles.refero.design — design-systems reference, у нас уже full system в index.css
+- styles.refero.design — ПЕРЕСМОТРЕНО: теперь источник стиля по § «Frontend references» (используется только если решение по стилю не принято; сейчас принят свой DESIGN.md)
 - midudev/autoskills — CC BY-NC 4.0 (non-commercial); ARdesign — коммерческий продукт, license-блокер
 - allenai/WildDet3D — research-репо AI2 для 3D detection в wild scenes (Python, computer vision); мы не distillyem 3D, а размещаем готовые GLB через model-viewer — нет fit
 - higgsfield.ai (AI video gen) — paid SaaS $15-50/mo; pre-launch у нас нет volume контента чтобы окупить; CapCut + ручная съёмка партнёра = 0 BYN/мес и работает
@@ -165,7 +198,7 @@ bash scripts/monitor.sh  # quality gate
 - Figma design-md-generator — Figma plugin; нет Figma file для ARdesign в работе
 - claude.ai/design — Anthropic platform feature, не библиотека
 - superset-sh/superset — Apache Superset BI; heavy infra, нет analytics dashboard need
-- VoltAgent/awesome-design-md — list of design.md examples; pattern-only, не tool
+- VoltAgent/awesome-design-md — ПЕРЕСМОТРЕНО: источник DESIGN.md по § «Frontend references» (как и refero)
 - lazyweb.com — design system reference site; уже есть свой в index.css
 - higgsfield.ai/mcp — video/image AI MCP; не наш use case
 - claude.com/blog/managed-agents-memory — feature blog, не tool; Anthropic Managed Agents уже отклонены
@@ -188,7 +221,7 @@ bash scripts/monitor.sh  # quality gate
 - nexu-io/open-design — повторный запрос (уже отклонён). Apache 2.0, 55k звёзд, чист; локальная design-студия (Electron/daemon), не библиотека для интеграции. Full design system уже в `src/index.css`.
 - midudev/autoskills — повторный запрос (уже отклонён). CC BY-NC 4.0 = hard license-blocker для коммерческого продукта. Лицензия не изменилась.
 - HKUDS/OpenSpace — MIT, Python 3.12 + MCP, 6.4k звёзд; самообучающийся skill-engine с cloud skill uploads на `open-space.cloud`. Security-риск: эволюционировавшие скиллы загружаются на сторонний сервер — неприемлемо при BePaid/JWT/R2. Тот же HKUDS-паттерн, что LightRAG.
-- heygen-com/hyperframes — TypeScript видео-фрейм пайплайн HeyGen; скиллы `hyperframes`, `hyperframes-cli`, `hyperframes-registry` уже установлены. Если нужны AR demo-видео → revisit `remotion-to-hyperframes`. Повторная установка не нужна.
+- heygen-com/hyperframes — TypeScript видео-фрейм пайплайн HeyGen; по § «Frontend references» — инструмент для демо-видео. **Не установлен** (проверено ноябрь 2026: в `.claude/skills` нет) — перед использованием спросить пользователя об установке.
 - Donchitos/Claude-Code-Game-Studios — game dev framework (Unity/Godot AI agents); ARdesign — web app, не игровой движок. Тот же паттерн, что отклонённые Unity/Godot интеграции.
 - peterkrueck/Claude-Code-Development-Kit — MIT, Claude Code workflow templates (CLAUDE.md паттерны, hooks); сильно перекрывается с нашим setup. Cherry-pick on-demand: scan для novel hooks/settings, не wholesale install.
 - samuelgursky/davinci-resolve-mcp — MCP для DaVinci Resolve (desktop video editor); те же основания, что Blender/Adobe/Ableton — desktop creative tools, ARdesign web app.
