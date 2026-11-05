@@ -32,6 +32,11 @@ export function useArSession(
   // (видно по visibilitychange). На дешёвых Android без ARCore Scene Viewer
   // отказывается запускаться при mode=ar_only → возврат в течение секунды.
   const [arFailed, setArFailed] = useState(false);
+  // Счётчик возвратов из нативной AR (Scene Viewer / Quick Look). Растёт, когда
+  // страница снова видима после ухода в AR дольше 1.5 с. Нужен потому, что
+  // Scene Viewer не шлёт ar-status → arWasPlaced на Android не взводится, и
+  // страница раньше никак не реагировала на самый «горячий» момент покупателя.
+  const [arReturnTick, setArReturnTick] = useState(0);
   // Exact reason model-viewer's activateAR() rejected — surfaced in the fallback
   // dialog so we diagnose the real cause instead of guessing attributes.
   const [arFailReason, setArFailReason] = useState("");
@@ -214,6 +219,14 @@ export function useArSession(
     const onVis = () => {
       if (document.hidden && !counted) {
         counted = true;
+        const leftAt = Date.now();
+        const onBack = () => {
+          if (document.hidden) return;
+          document.removeEventListener("visibilitychange", onBack);
+          // < 1.5 с — интент отскочил (нет ARCore / отмена), это не примерка.
+          if (Date.now() - leftAt > 1500) setArReturnTick(t => t + 1);
+        };
+        document.addEventListener("visibilitychange", onBack);
         if (!quota) {
           if (!isReferral) incrementDemo();
         } else {
@@ -236,6 +249,7 @@ export function useArSession(
     showConfetti, setShowConfetti,
     showScanHint,
     arFailed, dismissArFailed, arFailReason,
+    arReturnTick,
     handleArStart,
   };
 }

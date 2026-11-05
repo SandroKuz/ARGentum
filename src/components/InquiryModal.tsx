@@ -3,6 +3,7 @@
  * Accessible modal with form validation, loading state, success feedback.
  */
 import { useState, useCallback } from "react";
+import { Link } from "react-router-dom";
 import { apiFetch } from "../lib/api";
 import { toast } from "../hooks/useToast";
 import { metrica } from "../lib/metrica";
@@ -19,15 +20,19 @@ export function InquiryModal({ productId, productName, onClose }: Props) {
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const [sent, setSent]       = useState(false);
+  // 99-З: имя и контакт — персональные данные, передаются третьему лицу
+  // (продавцу). Нужно явное согласие — галочка НЕ отмечена по умолчанию;
+  // сервер тоже требует consent:true.
+  const [consent, setConsent] = useState(false);
 
   const submit = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !contact.trim()) return;
+    if (!name.trim() || !contact.trim() || !consent) return;
     setLoading(true);
     try {
       await apiFetch("/api/inquiries", {
         method: "POST",
-        body: JSON.stringify({ product_id: productId, name, contact, message }),
+        body: JSON.stringify({ product_id: productId, name, contact, message, consent: true }),
       });
       setSent(true);
       metrica.inquirySent(productId);
@@ -38,7 +43,7 @@ export function InquiryModal({ productId, productName, onClose }: Props) {
     } finally {
       setLoading(false);
     }
-  }, [productId, name, contact, message, onClose]);
+  }, [productId, name, contact, message, consent, onClose]);
 
   return (
     <div className="inquiry-backdrop" onClick={onClose} role="presentation">
@@ -117,10 +122,18 @@ export function InquiryModal({ productId, productName, onClose }: Props) {
               />
             </div>
 
+            <label className="inquiry-consent">
+              <input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} required />
+              <span>
+                Согласен на обработку моих имени и контакта и их передачу продавцу этого
+                товара для ответа на запрос. <Link to="/legal/privacy" target="_blank">Политика конфиденциальности</Link>
+              </span>
+            </label>
+
             <button
               type="submit"
               className="inquiry-submit"
-              disabled={loading || !name.trim() || !contact.trim()}
+              disabled={loading || !name.trim() || !contact.trim() || !consent}
             >
               {loading ? <span className="inquiry-spinner" /> : (
                 <>
@@ -132,9 +145,6 @@ export function InquiryModal({ productId, productName, onClose }: Props) {
               )}
             </button>
 
-            <p className="inquiry-disclaimer">
-              Ваши данные будут переданы только продавцу этого товара
-            </p>
           </form>
         )}
       </div>

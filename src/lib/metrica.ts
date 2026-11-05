@@ -102,6 +102,14 @@ export const metrica = {
   },
 
   /** User hit the paywall */
+  /** Покупатель вернулся из нативной AR и увидел шит «Узнать цену». */
+  arReturnShown(productId: number) {
+    ym("reachGoal", "ar_return_shown", { product_id: productId });
+  },
+  /** Нажал «Узнать цену» в шите после AR — ключевой шаг воронки AR → заявка. */
+  arReturnInquiry(productId: number) {
+    ym("reachGoal", "ar_return_inquiry", { product_id: productId });
+  },
   paywallShown() {
     ym("reachGoal", "paywall_shown");
   },

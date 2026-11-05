@@ -27,7 +27,10 @@ export function inquiryRouter({ db, parseId }: RouteDeps) {
     const contact = typeof req.body.contact === "string" ? req.body.contact.trim().slice(0, 200)  : "";
     const message = typeof req.body.message === "string" ? req.body.message.trim().slice(0, 1000) : "";
 
-    if (!name || !contact) return res.status(400).json({ error: "name and contact required" });
+    if (!name || !contact) return res.status(400).json({ error: "Укажите имя и контакт" });
+    // 99-З: без явного согласия персональные данные не принимаем и не передаём
+    // продавцу. Галочка в InquiryModal не отмечена по умолчанию.
+    if (req.body.consent !== true) return res.status(400).json({ error: "Нужно согласие на обработку и передачу данных продавцу" });
 
     const product = db.prepare(`
       SELECT p.name, p.id, p.category, p.seller_id, u.email as seller_email
