@@ -744,7 +744,12 @@ async function startServer() {
     next();
   });
 
-  app.use("/api/", RL_DISABLED ? noopLimiter : rateLimit({ windowMs: 15 * 60 * 1000, max: 300, standardHeaders: true, legacyHeaders: false, message: { error: "Слишком много запросов — подождите немного" }, skip: (req) => req.path === "/health" }));
+  app.use("/api/", RL_DISABLED ? noopLimiter : rateLimit({
+    // 1500/15мин на IP. Было 300: мобильные операторы РБ держат абонентов за
+    // общими IP (CGNAT), одна сессия просмотра ≈150 запросов — несколько
+    // покупателей на одном IP получали пустые страницы. Вход/регистрация
+    // ограничены отдельным строгим лимитером ниже.
+    windowMs: 15 * 60 * 1000, max: 1500, standardHeaders: true, legacyHeaders: false, message: { error: "Слишком много запросов — подождите немного" }, skip: (req) => req.path === "/health" }));
   // Auth rate-limit: 20 попыток/15мин на BRUTE-FORCE ручки (/login, /register,
    // /change-password). НЕ применяем к /telegram-bot/* (там нет brute-force —
   // start генерит токен, poll читает таблицу) и /passwordless/* (там свой
@@ -1257,6 +1262,11 @@ document.getElementById("f").addEventListener("submit",async e=>{
     // падает непонятно: так /models/env/studio_small.hdr (его не было в репо)
     // ронял ВСЕ 3D-модели на главной и странице товара. Только расширения
     // ассетов — у SPA-маршрутов расширений нет.
+    // Неизвестный /api/* → JSON 404, а не SPA-шелл с кодом 200. Иначе клиент
+    // получал HTML вместо JSON («Unexpected token <») и не понимал ошибку.
+    // Стоит ПОСЛЕ всех API-роутеров (последний — /api/health выше).
+    app.use("/api", (_req, res) => { res.status(404).json({ error: "Не найдено" }); });
+
     const MISSING_ASSET = /\.(glb|gltf|usdz|hdr|bin|ktx2|jpe?g|png|webp|avif|gif|svg|ico|mp4|webm|woff2?|ttf|js|css|map)$/i;
     app.get(MISSING_ASSET, (_req, res) => { res.status(404).type("text/plain").send("Not found"); });
 

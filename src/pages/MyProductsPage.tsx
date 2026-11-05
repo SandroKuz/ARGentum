@@ -152,7 +152,7 @@ export function MyProductsPage() {
   });
 
   return (
-    <div className="page my-products-page my-products-page--luxe">
+    <div className="page my-products-page sr sr-cab">
       <MetaTags title="Мои товары — ARdesign" description="Управление вашими AR-товарами" />
       <header className="page-header">
         <Link to="/dashboard" className="back-btn" aria-label="Назад">
