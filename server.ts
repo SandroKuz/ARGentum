@@ -239,6 +239,8 @@ try { db.exec("ALTER TABLE users ADD COLUMN telegram_username TEXT"); } catch { 
 try { db.exec("ALTER TABLE users ADD COLUMN display_name TEXT"); } catch { /* already exists */ }
 try { db.exec("ALTER TABLE users ADD COLUMN auth_method TEXT DEFAULT 'password'"); } catch { /* already exists */ }
 try { db.exec("ALTER TABLE users ADD COLUMN email_verified INTEGER DEFAULT 0"); } catch { /* already exists */ }
+// Текст сообщения покупателя в заявке — раньше не сохранялся (только email/TG).
+try { db.exec("ALTER TABLE inquiries ADD COLUMN message TEXT"); } catch { /* already exists */ }
 try { db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_telegram_id ON users(telegram_id) WHERE telegram_id IS NOT NULL"); } catch { /* */ }
 
 // auth_tokens — one-time codes for email magic-link (and later SMS-OTP).
@@ -562,8 +564,14 @@ const stmts = {
   creditBonus:          db.prepare("UPDATE users SET ar_credits = MIN(ar_credits + ?, ?) WHERE id = ?"),
 };
 
-// ─── Seed Data (only on fresh DB) ─────────────────────────────────────────
-if (dbCount("SELECT count(*) as c FROM products") === 0) {
+// ─── Seed Data (only on fresh DB, NEVER in production) ────────────────────
+// В продакшене пустая БД (новый сервер hoster.by) раньше получала аккаунты
+// admin@ardesign.by / admin123 и seller@porta.by / seller123 — вход в админку
+// по общеизвестному паролю — плюс 12 «товаров» реальных брендов с выдуманными
+// ценами (МАРТ). Основатель получает роль admin через вход по Telegram
+// (FOUNDER_EMAIL / TELEGRAM_CHAT_ID, routes/telegram.ts). Демо для стенда:
+// SEED_DEMO=1.
+if (dbCount("SELECT count(*) as c FROM products") === 0 && (!isProd || process.env.SEED_DEMO === "1")) {
   const adminHash  = bcrypt.hashSync("admin123", 10);
   const sellerHash = bcrypt.hashSync("seller123", 10);
   db.exec(`
@@ -1400,19 +1408,21 @@ document.getElementById("f").addEventListener("submit",async e=>{
         "@type": "Product",
         name: p.name,
         description: `Примерьте «${p.name}» в дополненной реальности прямо в браузере — без приложения. Реальный размер в вашем интерьере до покупки. ARdesign, Беларусь.`,
-        category: p.category,
+        category: CATEGORY_BY_SLUG[p.category]?.ru ?? p.category,
         image: img,
-        brand: { "@type": "Brand", name: p.manufacturer_name || "ARdesign" },
-        offers: {
+        // Честная разметка (аудит a7): бренд — только реальный производитель
+        // (ARdesign — площадка, не бренд товара); Offer — только при цене > 0
+        // и без «InStock»: наличие знает продавец, не площадка.
+        ...(p.manufacturer_name ? { brand: { "@type": "Brand", name: p.manufacturer_name } } : {}),
+        ...(p.price > 0 ? { offers: {
           "@type": "Offer",
           price: String(p.price),
           priceCurrency: "BYN",
-          availability: "https://schema.org/InStock",
           url: canon,
-        },
+        } } : {}),
         subjectOf: {
           "@type": "3DModel",
-          encodingFormat: ["model/gltf-binary", "model/vnd.usdz+zip"],
+          encodingFormat: ["model/gltf-binary"],
         },
       });
       const breadcrumb = JSON.stringify({

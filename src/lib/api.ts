@@ -234,6 +234,7 @@ export interface SellerInquiry {
   id: number;
   buyer_name: string;
   buyer_contact: string;
+  message?: string | null;
   converted: number;
   created_at: string;
   product_name: string | null;

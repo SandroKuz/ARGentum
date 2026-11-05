@@ -6579,8 +6579,8 @@ h1, h2, h3, h4, h5 {
 }
 .inquiry-cta-btn:hover { background: var(--cta-dark) !important; }
 
-/* ── Cookie + misc buttons ───────────────────────────────────────── */
-.cookie-btn-primary { background: var(--cta) !important; }
+/* Cookie-кнопки: оформление в showroom.css (#6 аудита) — «Принять» и
+   «Отклонить» равного веса (99-З). Прежний оранжевый !important снят. */
 
 /* ── Model sheet refinement ──────────────────────────────────────── */
 .model-sheet {
@@ -7038,7 +7038,8 @@ h1, h2, h3, h4, h5 {
 @keyframes hx-marquee  { from { background-position: 0 0; } to { background-position: -1200px 0; } }
 
 /* ── Shared section scaffolding ────────────────────────────────────────── */
-.home-v3 section { padding: clamp(56px, 12vw, 96px) clamp(20px, 6vw, 40px); position: relative; }
+/* :not(.sr) — в «Шоуруме» отступы задают сами секции (иначе +96px пустоты над шапкой и обрезанный H1). */
+.home-v3:not(.sr) section { padding: clamp(56px, 12vw, 96px) clamp(20px, 6vw, 40px); position: relative; }
 .hx-sec-head { max-width: 720px; margin: 0 auto clamp(28px, 6vw, 44px); }
 .hx-sec-eyebrow {
   font-size: 12px; font-weight: 700; letter-spacing: 2.6px; text-transform: uppercase;

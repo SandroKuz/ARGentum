@@ -127,7 +127,10 @@ export function arRouter({ db, stmts, optionalAuth, authenticate, parseId, count
   });
 
   // POST /api/ar-views (also kept as /ar-view for backwards compatibility)
-  router.post("/ar-views", optionalAuth, (req: AuthRequest, res) => {
+  // Клиент (src/lib/api.ts trackArView) шлёт на /ar-view — алиаса не было,
+  // все просмотры уходили в 404: у продавцов в кабинете всегда 0 и квота
+  // покупателя не считалась. Регистрируем оба пути.
+  router.post(["/ar-views", "/ar-view"], optionalAuth, (req: AuthRequest, res) => {
     const modelId = parseId(req.body.model_id);
     if (!modelId) return res.status(400).json({ error: "model_id must be a positive integer" });
     if (!stmts.checkProductActive.get(modelId)) return res.status(404).json({ error: "Product not found" });

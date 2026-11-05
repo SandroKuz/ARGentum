@@ -88,7 +88,7 @@ function ConversionFunnel({ stats }: { stats: SellerStats | null }) {
   }
 
   const stages = [
-    { label: "Открыли примерку (AR)", value: views, pct: 100, color: "#3b82f6" },
+    { label: "Открыли примерку (AR)", value: views, pct: views > 0 ? 100 : 0, color: "#3b82f6" },
     { label: "Оставили заявку «Купить»", value: inquiries, pct: arToInquiry, color: "#ff8a7e" },
     { label: "Купили (отмечается вручную)", value: sold, pct: inquiries > 0 ? Math.round((sold / inquiries) * 100) : 0, color: "#4ade80" },
   ];

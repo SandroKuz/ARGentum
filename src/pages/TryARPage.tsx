@@ -338,7 +338,6 @@ export function TryARPage() {
               <model-viewer
                 ref={modelRef}
                 src={modelUrl}
-                ios-src={modelUrl?.replace(/\.glb(\?.*)?$/i, ".usdz$1")}
                 ar=""
                 ar-modes="webxr scene-viewer quick-look"
                 camera-controls=""

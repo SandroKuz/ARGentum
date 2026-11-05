@@ -29,7 +29,7 @@ rsync -a --delete \
 chown -R "$APP_USER:$APP_USER" "$APP_DIR"
 
 log "Зависимости (если менялись) + сборка + USDZ + watermark..."
-sudo -u "$APP_USER" bash -lc "cd '$APP_DIR' && npm ci --include=dev && npm run build && npm run convert:usdz"
+sudo -u "$APP_USER" bash -lc "cd '$APP_DIR' && npm ci --include=dev && npm run build"
 
 # HDRI больше не скачиваем: model-viewer использует встроенный environment
 # "neutral" (студийный свет для товаров, 0 байт). Файл существовал только на

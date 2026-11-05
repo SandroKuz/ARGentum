@@ -9,6 +9,7 @@ import { useAiDesigner } from "../hooks/useAiDesigner";
 import type { AiRecommendation } from "../hooks/useAiDesigner";
 import { useModelTint, useModelDoubleSide } from "../hooks/useModelTint";
 import { ArCustomize, DEFAULT_CUSTOMIZE, type CustomizeState } from "../components/ArCustomize";
+import { CATEGORY_LABELS } from "../lib/categories";
 import { MetaTags } from "../components/MetaTags";
 import { ArConfetti } from "../components/ArConfetti";
 import { PaywallModal } from "../components/PaywallModal";
@@ -20,6 +21,7 @@ import { SocialShareMenu } from "../components/SocialShareMenu";
 import { AhaMoment } from "../components/AhaMoment";
 import { ProductReviews } from "../components/ProductReviews";
 import { InquiryModal } from "../components/InquiryModal";
+import { ArReturnSheet } from "../components/ArReturnSheet";
 import { ArOnboarding } from "../components/ArOnboarding";
 import { MaterialFactsSheet } from "../components/MaterialFactsSheet";
 import { ArPushNudge } from "../components/ArPushNudge";
@@ -461,8 +463,19 @@ export function ModelPage() {
     showConfetti, setShowConfetti,
     showScanHint,
     arFailed, dismissArFailed, arFailReason,
-    handleArStart,
+    handleArStart, arReturnTick,
   } = useArSession(product, viewerRef, isReferral, arProxyRef);
+
+  // Возврат из нативной AR → шит «Узнать цену» (каждый раз: каждая примерка —
+  // осознанное действие покупателя, это не навязчивый поп-ап).
+  const [arReturnOpen, setArReturnOpen] = useState(false);
+  useEffect(() => {
+    if (arReturnTick > 0) {
+      setArReturnOpen(true);
+      if (product) metrica.arReturnShown(product.id);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [arReturnTick]);
 
   const { aiState, setAiState, aiRec, handleAiDesigner } = useAiDesigner();
   const { t } = useLocale();
@@ -618,16 +631,18 @@ export function ModelPage() {
           description: product.description,
           image: product.thumbnail_url ?? "https://ardesign.by/og-image.jpg",
           sku: `ARD-${product.id}`,
-          category: product.category === "entrance" ? "Входные двери" : "Межкомнатные двери",
+          // Реальная категория (раньше всё, кроме входных, размечалось как
+          // «Межкомнатные двери» — включая мебель и свет). Offer — только при
+          // цене > 0, без «InStock» и без «продавец ARdesign»: площадка не
+          // продавец и не знает наличия.
+          category: CATEGORY_LABELS[product.category] ?? product.category,
           brand: product.manufacturer_name ? { "@type": "Brand", name: product.manufacturer_name } : undefined,
-          offers: {
+          offers: product.price > 0 ? {
             "@type": "Offer",
             url: `https://ardesign.by/model/${product.id}`,
             priceCurrency: "BYN",
             price: product.price,
-            availability: "https://schema.org/InStock",
-            seller: { "@type": "Organization", name: "ARdesign" },
-          },
+          } : undefined,
           additionalProperty: [
             { "@type": "PropertyValue", name: "Ширина", value: `${product.width_mm} мм` },
             { "@type": "PropertyValue", name: "Высота", value: `${product.height_mm} мм` },
@@ -679,7 +694,10 @@ export function ModelPage() {
           ref={viewerRef}
           id="ar-viewer"
           src={product.model_url?.startsWith("pending:") ? undefined : rev(product.model_url)}
-          ios-src={product.model_url?.startsWith("pending:") || !product.model_url ? undefined : rev(product.model_url.replace(/\.glb(\?.*)?$/i, ".usdz"))}
+          // ios-src НЕ задаём: model-viewer сам собирает USDZ в Safari из GLB
+          // (с текстурами). Серверный конвертер (three.js в Node) терял ВСЕ
+          // текстуры — на iPhone модели были серыми; плюс новые товары не
+          // имели USDZ до следующего деплоя.
           ar=""
           ar-modes="scene-viewer quick-look webxr"
           // ar-scale="fixed" — модель в AR появляется в реальную величину
@@ -973,6 +991,14 @@ export function ModelPage() {
         <MeasurementGuide
           spec={{ width_mm: product.width_mm, height_mm: product.height_mm, depth_mm: product.depth_mm, name: product.name }}
           onClose={() => setSheet(null)}
+        />
+      )}
+      {arReturnOpen && sheet !== "inquiry" && (
+        <ArReturnSheet
+          product={product}
+          onInquiry={() => { metrica.arReturnInquiry(product.id); setArReturnOpen(false); setSheet("inquiry"); }}
+          onRetry={() => { setArReturnOpen(false); handleArStart(); }}
+          onClose={() => setArReturnOpen(false)}
         />
       )}
       {sheet === "inquiry" && (
