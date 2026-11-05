@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { trackFunnelStep } from "../lib/funnel";
 import { useParams, useSearchParams, useNavigate, Link } from "react-router-dom";
 import { getProduct, getSimilarProducts, getProductColors, recolorProduct, isApiError, type ProductColorRow } from "../lib/api";
 import { toast } from "../hooks/useToast";
@@ -473,7 +474,9 @@ export function ModelPage() {
   useEffect(() => {
     if (arReturnTick > 0) {
       setArReturnOpen(true);
-      if (product) metrica.arReturnShown(product.id);
+      // Scene Viewer (Android) не шлёт object-placed — возврат из AR после
+      // ≥1.5 с считаем примеркой. Дубль с object-placed сервер схлопнет.
+      if (product) { metrica.arReturnShown(product.id); trackFunnelStep(product.id, "placed"); }
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [arReturnTick]);
@@ -563,6 +566,7 @@ export function ModelPage() {
   useEffect(() => {
     if (!product) return;
     metrica.productView(product.id, product.category);
+    trackFunnelStep(product.id, "view");
     let alive = true;
     getSimilarProducts(product.id).then(r => { if (alive) setSimilarProducts(r); }).catch(() => {});
     // Load seller-defined colour palette; fall back to RAL-only inside ColorPicker.
@@ -578,6 +582,7 @@ export function ModelPage() {
   const [newBadge, setNewBadge] = useState<Badge | null>(null);
   useEffect(() => {
     if (!arWasPlaced || !product?.category) return;
+    trackFunnelStep(product.id, "placed");
     markCategoryTried(product.category);
     // Defer one tick so popNewlyEarned reads the freshly-written streak.
     const id = window.setTimeout(() => {

@@ -280,6 +280,7 @@ function ProductCard({ product: p, isEditing, saving,
             <p className="my-product-name">{p.name}</p>
             <div className="my-product-meta">
               <span className="my-product-views">{p.ar_views} AR</span>
+              <Link className="my-product-views" to={`/qr/${p.id}`}>QR-табличка</Link>
               <span className={`my-product-cat my-product-cat--${p.category}`}>
                 {CATEGORY_LABELS[p.category] ?? p.category}
               </span>

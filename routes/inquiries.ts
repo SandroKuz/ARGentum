@@ -7,6 +7,7 @@ import { rateLimit } from "express-rate-limit";
 import type { RouteDeps, AuthRequest } from "./_types.js";
 import { sendInquiry } from "../lib/email.js";
 import { notifyInquiry } from "../lib/telegram.js";
+import { trackFunnel, parseSource } from "../lib/funnel.js";
 
 export function inquiryRouter({ db, parseId }: RouteDeps) {
   const router = Router();
@@ -49,6 +50,7 @@ export function inquiryRouter({ db, parseId }: RouteDeps) {
         "INSERT INTO inquiries (product_id, seller_id, buyer_name, buyer_contact, message) VALUES (?, ?, ?, ?, ?)"
       ).run(product.id, product.seller_id, name, contact, message || null);
     } catch { /* воронка не критична для отправки заявки */ }
+    trackFunnel(db, req.sessionId, product.id, "inquiry", parseSource(req.body.src));
 
     const inquiryData = {
       productName: product.name,

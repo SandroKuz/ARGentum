@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 import { MetaTags } from "../components/MetaTags";
-import { getSellerAnalytics } from "../lib/api";
+import { getSellerAnalytics, type FunnelTotals } from "../lib/api";
 import type { AnalyticsData } from "../lib/api";
 
 const PERIODS = [
@@ -115,7 +115,7 @@ export function AnalyticsPage() {
 
         {/* Premium empty-state — admin или новый продавец без AR-просмотров.
             Раньше была чёрная пустая страница (юзер: «пустая страница»). */}
-        {!loading && (!data || data.total === 0) && (
+        {!loading && (!data || (data.total === 0 && !data.funnel?.all.view)) && (
           <div className="an-empty-hero">
             <div className="an-empty-icon" aria-hidden>
               <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
@@ -131,7 +131,7 @@ export function AnalyticsPage() {
           </div>
         )}
 
-        {!loading && data && data.total > 0 && (
+        {!loading && data && (data.total > 0 || !!data.funnel?.all.view) && (
           <>
             {/* Hero KPI grid — 3 stats on desktop */}
             <div className="an-kpi-grid">
@@ -151,6 +151,8 @@ export function AnalyticsPage() {
                 <p className="an-kpi-trend-label">{data.days} дней</p>
               </div>
             </div>
+
+            {data.funnel && <FunnelCard all={data.funnel.all} qr={data.funnel.qr} days={data.days} />}
 
             {/* AR Views bar chart */}
             <div className="an-card">
@@ -190,5 +192,82 @@ export function AnalyticsPage() {
         )}
       </main>
     </div>
+  );
+}
+
+// ── Воронка AR ────────────────────────────────────────────────────────────
+const FUNNEL_ROWS: { key: keyof FunnelTotals; label: string }[] = [
+  { key: "view",     label: "Открыли товар" },
+  { key: "ar_start", label: "Запустили AR" },
+  { key: "placed",   label: "Поставили в комнате" },
+  { key: "inquiry",  label: "Оставили заявку" },
+];
+
+// Совет по самому узкому переходу. Формулировки — гипотезы для проверки,
+// без обещаний цифр (МАРТ).
+const FUNNEL_TIPS: Record<string, string> = {
+  ar_start: "Смотрят, но редко запускают примерку. Поставьте QR-табличку рядом с образцом в шоуруме и проверьте, что на фото товар виден целиком.",
+  placed:   "Запускают AR, но не ставят предмет. Проверьте размеры в карточке и вес модели — тяжёлая модель долго грузится на мобильном интернете.",
+  inquiry:  "Примеряют, но не пишут. Добавьте в карточку цену или срок поставки — покупателю проще решиться на заявку.",
+};
+const MIN_VIEWS_FOR_TIP = 20;
+
+function pct(a: number, b: number): string {
+  return b > 0 ? `${Math.round((a / b) * 100)}%` : "—";
+}
+
+function FunnelCard({ all, qr, days }: { all: FunnelTotals; qr: FunnelTotals; days: number }) {
+  const top = Math.max(all.view, 1);
+  // Самое узкое место — минимальная конверсия шага к предыдущему.
+  let worst: keyof FunnelTotals | null = null;
+  let worstRate = Infinity;
+  for (let i = 1; i < FUNNEL_ROWS.length; i++) {
+    const prev = all[FUNNEL_ROWS[i - 1].key], cur = all[FUNNEL_ROWS[i].key];
+    if (prev > 0 && cur / prev < worstRate) { worstRate = cur / prev; worst = FUNNEL_ROWS[i].key; }
+  }
+  const enough = all.view >= MIN_VIEWS_FOR_TIP;
+  return (
+    <section className="an-card an-funnel" aria-labelledby="an-funnel-title">
+      <div className="an-card-header">
+        <div>
+          <p className="an-card-title" id="an-funnel-title">Воронка AR</p>
+          <p className="an-card-sub">За {days} дней · уникальные посетители в день</p>
+        </div>
+        {qr.view > 0 && <span className="an-funnel-legend"><i aria-hidden /> из них по QR</span>}
+      </div>
+      <ol className="an-funnel-list">
+        {FUNNEL_ROWS.map((r, i) => {
+          const v = all[r.key], q = qr[r.key];
+          const prev = i > 0 ? all[FUNNEL_ROWS[i - 1].key] : 0;
+          return (
+            <li key={r.key} className="an-funnel-row">
+              <div className="an-funnel-head">
+                <span className="an-funnel-label">{r.label}</span>
+                <span className="an-funnel-num">
+                  {v.toLocaleString("ru-RU")}
+                  {i > 0 && <small> · {pct(v, prev)}</small>}
+                </span>
+              </div>
+              <div className="an-funnel-track" role="img"
+                aria-label={`${r.label}: ${v}${q ? `, из них по QR ${q}` : ""}`}>
+                <span className="an-funnel-bar" style={{ width: `${(v / top) * 100}%` }}>
+                  {q > 0 && <span className="an-funnel-bar-qr" style={{ width: `${(q / Math.max(v, 1)) * 100}%` }} />}
+                </span>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      {qr.view >= 5 && all.view - qr.view >= 5 && (
+        <p className="an-funnel-qr">
+          По QR-табличке AR запускают <b>{pct(qr.ar_start, qr.view)}</b>, остальные посетители — <b>{pct(all.ar_start - qr.ar_start, all.view - qr.view)}</b>.
+        </p>
+      )}
+      <p className="an-funnel-tip">
+        {!enough
+          ? `Советы появятся, когда наберётся от ${MIN_VIEWS_FOR_TIP} просмотров. Сейчас: ${all.view}.`
+          : worst ? <><b>Узкое место — «{FUNNEL_ROWS.find(r => r.key === worst)!.label.toLowerCase()}».</b> {FUNNEL_TIPS[worst]}</> : null}
+      </p>
+    </section>
   );
 }

@@ -4,6 +4,11 @@ import { BrowserRouter } from "react-router-dom";
 import App from "./App";
 import "./index.css";
 import "./styles/showroom.css";
+import { captureSource } from "./lib/funnel";
+
+// Источник визита (QR-табличка / виджет на сайте продавца) — до роутера,
+// пока ?src= ещё в адресной строке.
+captureSource();
 
 // Defence-in-depth: refuse to let known third-party WebView / browser-helper
 // injection errors take down the whole React tree. The first cause we saw in

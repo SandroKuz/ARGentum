@@ -58,6 +58,7 @@ import { inquiryRouter }   from "./routes/inquiries.js";
 import { arHistoryRouter }  from "./routes/arHistory.js";
 import { roomsRouter }      from "./routes/rooms.js";
 import { startAgents }      from "./lib/agents.js";
+import { ensureFunnelSchema } from "./lib/funnel.js";
 import type { SafeUserRow, JwtPayload, AuthRequest } from "./routes/_types.js";
 
 // ─── Config ────────────────────────────────────────────────────────────────
@@ -384,6 +385,8 @@ db.exec(`
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
   );
 `);
+
+ensureFunnelSchema(db);
 
 // ─── Performance indexes (idempotent — IF NOT EXISTS) ─────────────────────
 db.exec(`

@@ -1,5 +1,7 @@
 import type { Product, Manufacturer, User, Quota, Discount } from "../types";
 
+import { funnelSource } from "./funnel";
+
 const TOKEN_KEY = "argentum_token";
 
 function getToken(): string | null {
@@ -172,7 +174,7 @@ export async function trackArView(model_id: number): Promise<{ allowed: boolean;
   try {
     return await request("/api/ar-view", {
       method: "POST",
-      body: JSON.stringify({ model_id }),
+      body: JSON.stringify({ model_id, src: funnelSource() }),
     });
   } catch (e: unknown) {
     if (isApiError(e) && e.status === 402) return { allowed: false, ...(e.body as object) };
@@ -328,7 +330,9 @@ export interface AnalyticsData {
   trend: number;
   daily: { day: string; views: number }[];
   by_product: { id: number; name: string; thumbnail_url: string | null; views: number }[];
+  funnel?: { all: FunnelTotals; qr: FunnelTotals };
 }
+export interface FunnelTotals { view: number; ar_start: number; placed: number; inquiry: number }
 
 export async function getSellerAnalytics(period: "7d" | "30d" | "90d"): Promise<AnalyticsData> {
   return request(`/api/seller/analytics?period=${period}`);

@@ -2,6 +2,7 @@
  * InquiryModal — buyer sends a contact request to the seller.
  * Accessible modal with form validation, loading state, success feedback.
  */
+import { funnelSource } from "../lib/funnel";
 import { useState, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { apiFetch } from "../lib/api";
@@ -32,7 +33,7 @@ export function InquiryModal({ productId, productName, onClose }: Props) {
     try {
       await apiFetch("/api/inquiries", {
         method: "POST",
-        body: JSON.stringify({ product_id: productId, name, contact, message, consent: true }),
+        body: JSON.stringify({ product_id: productId, name, contact, message, consent: true, src: funnelSource() }),
       });
       setSent(true);
       metrica.inquirySent(productId);

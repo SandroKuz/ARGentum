@@ -381,7 +381,7 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
   });
 
   // GET /api/seller/analytics?period=7d|30d|90d
-  router.get("/analytics", authenticate, requireSeller, (req: AuthRequest, res) => {
+  router.get("/analytics", authenticate, requireSeller, async (req: AuthRequest, res) => {
     const sellerId = req.user!.id;
     const period = req.query.period as string;
     const days = period === "90d" ? 90 : period === "30d" ? 30 : 7;
@@ -428,7 +428,10 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
       ? Math.round(((total - prevTotal) / prevTotal) * 100)
       : total > 0 ? 100 : 0;
 
-    res.json({ days, total, trend, daily: dailyRows, by_product: productRows });
+    const { sellerFunnel } = await import("../lib/funnel.js");
+    const funnel = sellerFunnel(db, sellerId, days);
+
+    res.json({ days, total, trend, daily: dailyRows, by_product: productRows, funnel });
   });
 
   // GET /api/seller/my-products

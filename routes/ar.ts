@@ -3,6 +3,7 @@ import { rateLimit, ipKeyGenerator } from "express-rate-limit";
 import { createHmac, createHash, randomBytes } from "crypto";
 import type { RouteDeps, AuthRequest, SafeUserRow } from "./_types.js";
 import { feedCache } from "../lib/cache.js";
+import { trackFunnel, parseSource } from "../lib/funnel.js";
 
 const RECENT_FEED_KEY = "ar:recent:v1";
 
@@ -139,6 +140,7 @@ export function arRouter({ db, stmts, optionalAuth, authenticate, parseId, count
     // Безлимит для pro-плана и персонала (admin/seller).
     if (user?.plan === "pro" || user?.role === "admin" || user?.role === "seller") {
       stmts.insertArView.run(req.sessionId, user.id, modelId);
+      trackFunnel(db, req.sessionId, modelId, "ar_start", parseSource(req.body.src));
       return res.json({ allowed: true, plan: "pro" });
     }
 
@@ -151,6 +153,7 @@ export function arRouter({ db, stmts, optionalAuth, authenticate, parseId, count
     }
 
     stmts.insertArView.run(req.sessionId, user?.id ?? null, modelId);
+    trackFunnel(db, req.sessionId, modelId, "ar_start", parseSource(req.body.src));
 
     // Buyer-to-buyer referral reward — first AR view of an invited user
     // grants the inviter +1 AR credit (capped at FREE_AR_LIMIT × 5 = 15
@@ -175,6 +178,20 @@ export function arRouter({ db, stmts, optionalAuth, authenticate, parseId, count
     }
 
     res.json({ allowed: true, plan: "free", used: used + 1, limit: effectiveLimit, remaining: effectiveLimit - used - 1 });
+  });
+
+  // POST /api/funnel — шаги воронки, которые видит только клиент: открыл
+  // карточку товара и поставил модель в комнате. Обезличенно (см. lib/funnel.ts).
+  const funnelLimiter = process.env.DISABLE_RATE_LIMIT === "1"
+    ? ((_req: unknown, _res: unknown, next: () => void) => next())
+    : rateLimit({ windowMs: 10 * 60 * 1000, max: 120, standardHeaders: true, legacyHeaders: false, message: { error: "Too many events" } });
+  router.post("/funnel", funnelLimiter, (req: AuthRequest, res) => {
+    const productId = parseId(req.body?.product_id);
+    const step = req.body?.step;
+    if (!productId || (step !== "view" && step !== "placed")) return res.status(400).json({ error: "bad event" });
+    if (!stmts.checkProductActive.get(productId)) return res.status(404).json({ error: "Product not found" });
+    trackFunnel(db, req.sessionId, productId, step, parseSource(req.body?.src));
+    res.status(204).end();
   });
 
   // POST /api/referral-bonus — atomic transaction prevents race conditions
