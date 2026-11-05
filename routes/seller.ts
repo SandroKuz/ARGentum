@@ -666,12 +666,12 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
   // Нужно для управления лидами + заполнения 3-й стадии воронки («Продано»).
   router.get("/inquiries", authenticate, requireSeller, (req: AuthRequest, res) => {
     const rows = db.prepare(`
-      SELECT i.id, i.buyer_name, i.buyer_contact, i.converted, i.created_at,
+      SELECT i.id, i.buyer_name, i.buyer_contact, i.message, i.converted, i.created_at,
              p.name AS product_name, p.id AS product_id
       FROM inquiries i
       LEFT JOIN products p ON p.id = i.product_id
       WHERE i.seller_id = ?
-      ORDER BY i.created_at DESC
+      ORDER BY i.created_at DESC, i.id DESC
       LIMIT 200
     `).all(req.user!.id);
     res.json(rows);

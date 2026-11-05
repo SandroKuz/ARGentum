@@ -13,8 +13,10 @@ export function inquiryRouter({ db, parseId }: RouteDeps) {
 
   const limiter = rateLimit({
     windowMs: 60 * 60 * 1000,   // 1 hour
-    max: 5,
-    message: { error: "Too many inquiries, please wait before sending more" },
+    // 20/час на IP: при 5 покупатели за общим IP мобильного оператора (CGNAT)
+    // упирались в лимит, не отправив ни одной своей заявки.
+    max: 20,
+    message: { error: "Слишком много заявок подряд — попробуйте через час" },
   });
 
   // POST /api/inquiries
@@ -33,10 +35,10 @@ export function inquiryRouter({ db, parseId }: RouteDeps) {
     if (req.body.consent !== true) return res.status(400).json({ error: "Нужно согласие на обработку и передачу данных продавцу" });
 
     const product = db.prepare(`
-      SELECT p.name, p.id, p.category, p.seller_id, u.email as seller_email
+      SELECT p.name, p.id, p.category, p.seller_id, u.email as seller_email, u.telegram_id as seller_tg
       FROM products p JOIN users u ON u.id = p.seller_id
       WHERE p.id = ? AND p.is_active = 1
-    `).get(productId) as { name: string; id: number; category: string; seller_id: number; seller_email: string } | undefined;
+    `).get(productId) as { name: string; id: number; category: string; seller_id: number; seller_email: string; seller_tg: number | null } | undefined;
 
     if (!product) return res.status(404).json({ error: "Product not found" });
 
@@ -44,8 +46,8 @@ export function inquiryRouter({ db, parseId }: RouteDeps) {
     // (AR-просмотр → заявка → продажа). Не блокирует ответ при сбое.
     try {
       db.prepare(
-        "INSERT INTO inquiries (product_id, seller_id, buyer_name, buyer_contact) VALUES (?, ?, ?, ?)"
-      ).run(product.id, product.seller_id, name, contact);
+        "INSERT INTO inquiries (product_id, seller_id, buyer_name, buyer_contact, message) VALUES (?, ?, ?, ?, ?)"
+      ).run(product.id, product.seller_id, name, contact, message || null);
     } catch { /* воронка не критична для отправки заявки */ }
 
     const inquiryData = {
@@ -58,6 +60,9 @@ export function inquiryRouter({ db, parseId }: RouteDeps) {
 
     // Fire and forget — email + Telegram, neither blocks the response
     sendInquiry(product.seller_email, inquiryData).catch(() => {});
+    // Продавцу — напрямую в Telegram, если он входил через бота (telegram_id);
+    // основателю — копия: в пилоте он следит, чтобы ни одна заявка не потерялась.
+    if (product.seller_tg) notifyInquiry({ ...inquiryData, sellerChatId: String(product.seller_tg) }).catch(() => {});
     notifyInquiry(inquiryData).catch(() => {});
 
     res.json({ ok: true });

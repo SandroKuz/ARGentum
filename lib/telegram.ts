@@ -219,7 +219,7 @@ export async function notifyInquiry(opts: {
   if (!target) return;
 
   const text = [
-    `🚪 <b>Новая заявка на дверь!</b>`,
+    `📥 <b>Новая заявка от покупателя</b>`,
     ``,
     `📦 Товар: <b>${escHtml(opts.productName)}</b>`,
     `🔗 <a href="https://ardesign.by/model/${opts.productId}">Открыть в ARdesign</a>`,

@@ -848,3 +848,13 @@
 .inquiry-success-icon { width: 64px; height: 64px; border-radius: 50%; margin: 0 auto 14px; display: grid; place-items: center; background: rgba(52, 199, 89, .12); }
 .inquiry-success-title { margin: 0; font: 650 22px / 1.2 var(--font-display); letter-spacing: -.02em; }
 .inquiry-success-sub { margin: 6px 0 0; font-size: 15px; color: #6E6E73; }
+.sr-cab .inq-card-message { margin: 6px 0 0; font-size: 14px; line-height: 1.45; color: var(--sr-ink); background: var(--sr-paper-2); padding: 8px 12px; border-radius: 12px; overflow-wrap: anywhere; }
+/* /inquiries: счётчики были белыми на белом (остаток тёмного скина) */
+.sr-cab .inq-summary-bar { background: var(--sr-card); border-radius: 22px; padding: 18px 12px; }
+.sr-cab .inq-kpi-num { color: var(--sr-ink); font-variant-numeric: tabular-nums; letter-spacing: -.03em; }
+.sr-cab .inq-kpi-label { color: var(--sr-ink-2); text-transform: none; letter-spacing: 0; }
+.sr-cab .inq-kpi-sep { background: var(--sr-line); }
+.sr-cab .inq-card { background: var(--sr-card); border: 0; border-radius: 20px; }
+.sr-cab .inq-card-buyer { color: var(--sr-ink); }
+.sr-cab .inq-card-contact { color: var(--sr-accent-ink); font-weight: 500; }
+.sr-cab .inq-card-meta { color: var(--sr-ink-2); }

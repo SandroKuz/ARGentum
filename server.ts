@@ -239,6 +239,8 @@ try { db.exec("ALTER TABLE users ADD COLUMN telegram_username TEXT"); } catch { 
 try { db.exec("ALTER TABLE users ADD COLUMN display_name TEXT"); } catch { /* already exists */ }
 try { db.exec("ALTER TABLE users ADD COLUMN auth_method TEXT DEFAULT 'password'"); } catch { /* already exists */ }
 try { db.exec("ALTER TABLE users ADD COLUMN email_verified INTEGER DEFAULT 0"); } catch { /* already exists */ }
+// Текст сообщения покупателя в заявке — раньше не сохранялся (только email/TG).
+try { db.exec("ALTER TABLE inquiries ADD COLUMN message TEXT"); } catch { /* already exists */ }
 try { db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_telegram_id ON users(telegram_id) WHERE telegram_id IS NOT NULL"); } catch { /* */ }
 
 // auth_tokens — one-time codes for email magic-link (and later SMS-OTP).

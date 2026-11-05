@@ -102,6 +102,7 @@ export function InquiriesPage() {
                 <div className="inq-card-main">
                   <p className="inq-card-buyer">{inq.buyer_name}</p>
                   <a className="inq-card-contact" href={contactHref(inq.buyer_contact)}>{inq.buyer_contact}</a>
+                  {inq.message && <p className="inq-card-message">«{inq.message}»</p>}
                   <p className="inq-card-meta">
                     {inq.product_name ?? "Товар удалён"} · {formatDate(inq.created_at)}
                   </p>
