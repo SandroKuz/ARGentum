@@ -1,7 +1,7 @@
 /**
  * ROI-калькулятор для /business — чистый клиентский расчёт,
  * никакого бэкенда. Показывает стоимость возвратов сейчас и
- * ожидаемую экономию с ARdesign (−30%).
+ * экономию при допущении «возвраты −30%» (сценарий, не обещание — МАРТ).
  */
 import { useState, useId } from "react";
 
@@ -119,7 +119,7 @@ export function RoiCalculator() {
         <div className="roi-divider-line" aria-hidden="true" />
         <div className="roi-result-row roi-result-row--gain">
           <span className="roi-result-label">
-            С ARdesign (−30% возвратов*) экономия
+            Если возвратов станет на 30% меньше*
           </span>
           <span key={saving} className="roi-result-num roi-result-num--gain">
             ≈ {formatByn(saving)} BYN/мес
@@ -128,8 +128,8 @@ export function RoiCalculator() {
       </div>
 
       <p className="roi-disclaimer">
-        * По данным мировых ритейлеров AR снижает возвраты на 25–40%.
-        Расчёт ориентировочный.
+        * Это допущение для расчёта, а не обещание результата.
+        Реальный эффект зависит от товара и магазина.
       </p>
     </div>
   );

@@ -12172,6 +12172,9 @@ img.cx-compare-thumb { background: #eef0f4; }
   transition: background .18s, color .18s;
 }
 .add-mode-tab:hover { color: #fff; }
+.add-mode-tab:disabled { opacity: .4; cursor: not-allowed; }
+.add-mode-note { margin: 10px 0 0; font-size: 13px; line-height: 1.45; color: rgba(255,255,255,.66); text-align: center; }
+.add-page:not(.add-page--luxe) .add-mode-note { color: #66666B; }
 .add-mode-tab--on {
   background: linear-gradient(135deg, #ff6f61, #e8432f); color: #fff;
   box-shadow: 0 8px 20px -8px rgba(255,111,97,.5), inset 0 1px 0 rgba(255,255,255,.2);

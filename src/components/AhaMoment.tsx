@@ -35,7 +35,7 @@ export function AhaMoment({ visible }: Props) {
       </div>
       <div className="aha-moment-text">
         <strong>Вот это и есть AR-примерка</strong>
-        <span>Ты только что увидел дверь в своей комнате — без замерщика и без ошибок при заказе</span>
+        <span>Вы только что поставили предмет у себя в комнате в натуральную величину. Перед заказом сверьте размеры с карточкой товара</span>
       </div>
       <button className="aha-moment-close" onClick={() => setShow(false)} aria-label="Закрыть">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">

@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect, type DragEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 import { MetaTags } from "../components/MetaTags";
-import { generate3d, poll3d, createSellerProduct, uploadOwnGlb, isApiError } from "../lib/api";
+import { generate3d, poll3d, createSellerProduct, uploadOwnGlb, isApiError, getSellerCapabilities } from "../lib/api";
 import { toast } from "../hooks/useToast";
 import { ALL_CATEGORIES, type CategorySlug } from "../lib/categories";
 
@@ -47,6 +47,13 @@ export function AddProductPage() {
   const pollRef = useRef<number | null>(null);
   // mode: "photo" = фото → AI генерирует 3D, "glb" = у меня уже есть .glb
   const [mode, setMode] = useState<"photo" | "glb">("photo");
+  // Без MESHY_API_KEY «Фото → AI» гарантированно упадёт — сразу открываем свой 3D.
+  const [photoAi, setPhotoAi] = useState(true);
+  useEffect(() => {
+    getSellerCapabilities()
+      .then(c => { if (!c.photo_to_3d) { setPhotoAi(false); setMode("glb"); } })
+      .catch(() => {});
+  }, []);
   const [glbFile, setGlbFile] = useState<File | null>(null);
   const [uploadingGlb, setUploadingGlb] = useState(false);
   const [step, setStep] = useState<Step>("upload");
@@ -213,7 +220,7 @@ export function AddProductPage() {
             {/* Mode toggle: фото → AI или сразу готовый GLB.
                 Фабрики с собственными 3D-моделями (мебель/двери) — режим GLB. */}
             <div className="add-mode-tabs" role="tablist">
-              <button role="tab" aria-selected={mode === "photo"} className={`add-mode-tab ${mode === "photo" ? "add-mode-tab--on" : ""}`} onClick={() => setMode("photo")}>
+              <button role="tab" aria-selected={mode === "photo"} className={`add-mode-tab ${mode === "photo" ? "add-mode-tab--on" : ""}`} onClick={() => setMode("photo")} disabled={!photoAi} title={photoAi ? undefined : "Скоро: генерация 3D по фото пока не подключена"}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M4 8h2.5l1.2-2h8.6l1.2 2H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z" /><circle cx="12" cy="13" r="3.2" />
                 </svg>
@@ -226,6 +233,9 @@ export function AddProductPage() {
                 <span>У меня свой 3D</span>
               </button>
             </div>
+            {!photoAi && (
+              <p className="add-mode-note">3D по фото подключим позже. Сейчас загрузите готовую модель .glb — или напишите на admin@ardesign.by, поможем её подготовить.</p>
+            )}
           </div>
         )}
         {step === "upload" && mode === "glb" && (

@@ -57,7 +57,7 @@ function getDimensionNote(w: number, h: number, d: number): string {
   const narrow = w <= 600;
   if (narrow) return `Узкий проём — подходит для ванных, туалетов и кладовых`;
   if (wide) return `Широкий проём — лёгкий занос мебели, панорамный эффект`;
-  if (standard) return `Стандартный проём — подходит для 95% квартир и домов`;
+  if (standard) return `Стандартная высота проёма для жилых домов`;
   return `Нестандартный размер — уточните у продавца проёмные размеры`;
 }
 

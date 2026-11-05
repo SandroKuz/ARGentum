@@ -41,7 +41,7 @@ export const BADGES: Badge[] = [
   {
     id: "champion",  threshold: TOTAL_CATEGORIES,
     emoji: "🏆",    title: "Чемпион ARdesign",
-    blurb: "Все категории пройдены. Ты лучше 84% пользователей.",
+    blurb: "Все категории пройдены — вы видели весь каталог.",
   },
 ];
 

@@ -185,6 +185,11 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
     res.json({ api_key: key });
   });
 
+  // GET /api/seller/capabilities — что включено на сервере (без раскрытия ключей).
+  router.get("/capabilities", authenticate, requireSeller, (_req, res) => {
+    res.json({ photo_to_3d: !!MESHY_API_KEY });
+  });
+
   // POST /api/seller/generate-3d
   router.post("/generate-3d", authenticate, requireSeller, async (req: AuthRequest, res) => {
     if (!MESHY_API_KEY) return res.status(503).json({ error: "3D generation not configured" });

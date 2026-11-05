@@ -240,6 +240,9 @@ export interface SellerInquiry {
   product_name: string | null;
   product_id: number | null;
 }
+export async function getSellerCapabilities(): Promise<{ photo_to_3d: boolean }> {
+  return request("/api/seller/capabilities");
+}
 export async function getSellerInquiries(): Promise<SellerInquiry[]> {
   return request("/api/seller/inquiries");
 }
