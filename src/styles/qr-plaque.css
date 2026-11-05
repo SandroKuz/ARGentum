@@ -37,7 +37,12 @@
 }
 .qrp-photo { flex: 0 0 auto; height: 52cqw; border-radius: 3cqw; overflow: hidden; background: #F2F0EC; }
 .qrp-photo img { width: 100%; height: 100%; object-fit: contain; display: block; }
-.qrp-photo-ph { width: 100%; height: 100%; background: linear-gradient(160deg, #F2F0EC, #E8E5DF); }
+/* Без фото: QR ~50 мм — сканируется с 1–1,5 м, пока покупатель стоит у образца */
+.qrp-sign--nophoto .qrp-inner { justify-content: space-between; }
+.qrp-sign--nophoto .qrp-row { flex-direction: column; align-items: flex-start; flex: 0 0 auto; gap: 5cqw; }
+.qrp-sign--nophoto .qrp-qr { width: 56cqw; height: 56cqw; align-self: center; }
+.qrp-sign--nophoto .qrp-name { font-size: 8cqw; }
+.qrp-sign--nophoto .qrp-headline { font-size: 5.2cqw; }
 .qrp-info { flex: 0 0 auto; }
 .qrp-cat { margin: 0 0 1cqw; font-size: 3cqw; line-height: 1.2; color: #66666B; }
 .qrp-name {
@@ -60,7 +65,7 @@
 @media (max-width: 480px) { .qrp-page { padding: 16px 12px 40px; } .qrp-btn { width: 100%; } }
 
 @media print {
-  @page { size: A6 portrait; margin: 0; }
+  @page { size: 105mm 148mm; margin: 0; } /* явные мм: ключевое «A6» Chromium игнорирует → печать на Letter */
   html, body { width: 105mm; height: 148mm; margin: 0 !important; padding: 0 !important; overflow: hidden; background: #fff !important; }
   .bottom-nav, .cookie-banner, .toast-container, .qrp-toolbar { display: none !important; }
   body * { visibility: hidden; }

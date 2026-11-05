@@ -77,14 +77,14 @@ export function QrPlaquePage() {
       </div>
 
       <div className="qrp-stage">
-        <section className="qrp-sign" aria-label="Табличка для шоурума"><div className="qrp-inner">
-          <div className="qrp-photo">
-            {p.thumbnail_url ? (
+        {/* Без фото не печатаем пустую плашку: табличка стоит рядом с живым
+            образцом — тогда главным становится крупный QR. */}
+        <section className={`qrp-sign${p.thumbnail_url ? "" : " qrp-sign--nophoto"}`} aria-label="Табличка для шоурума"><div className="qrp-inner">
+          {p.thumbnail_url && (
+            <div className="qrp-photo">
               <img src={p.thumbnail_url} alt={p.name} />
-            ) : (
-              <div className="qrp-photo-ph" aria-hidden="true" />
-            )}
-          </div>
+            </div>
+          )}
           <div className="qrp-info">
             <p className="qrp-cat">{p.manufacturer_name ? `${categoryLabel} · ${p.manufacturer_name}` : categoryLabel}</p>
             <h1 className="qrp-name">{p.name}</h1>
@@ -94,8 +94,8 @@ export function QrPlaquePage() {
           </div>
           <div className="qrp-row">
             <div className="qrp-copy">
-              <p className="qrp-headline">Наведите камеру — и {noun} встанет у вас дома в&nbsp;натуральную величину</p>
-              <p className="qrp-sub">Без приложений · iPhone и&nbsp;Android</p>
+              <p className="qrp-headline">Наведите камеру — и&nbsp;{noun} встанет у&nbsp;вас дома в&nbsp;натуральную величину</p>
+              <p className="qrp-sub">Без приложений · iPhone&nbsp;и&nbsp;Android</p>
             </div>
             <div className="qrp-qr">
               {qrSrc && <img src={qrSrc} alt="QR-код: открыть товар в AR" />}
