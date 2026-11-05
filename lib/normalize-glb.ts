@@ -94,7 +94,9 @@ export async function normalizeGlb(input: Uint8Array | Buffer): Promise<Normaliz
   // Дополнительно: большой файл (>8МБ) тоже обрабатываем — сжимаем текстуры,
   // иначе Scene Viewer/model-viewer не вытягивают 29МБ → «ошибка загрузки
   // объекта» (фидбек: кресло 29МБ). Авто-уменьшение размера, как просили.
-  const LARGE_BYTES = 8 * 1024 * 1024;
+  // Порог 3 МБ (было 8): на мобильном 4G в РБ 6–8 МБ — это 10+ с до старта AR,
+  // а покупатель уходит раньше. Всё, что тяжелее, проходит сжатие текстур.
+  const LARGE_BYTES = 3 * 1024 * 1024;
   const isLarge = buf.length > LARGE_BYTES;
   let hasBreaker = false;
   try {
