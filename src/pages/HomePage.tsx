@@ -61,8 +61,8 @@ const IconCheck = ({ s }: IconProps) => (
 // spin=false: дверь читается только почти анфас — при вращении её ловит
 // ребром и линия ширины схлопывается. Она стоит в ¾, крутится пальцем.
 const HERO_MODELS = [
-  { src: "/models/russian_entrance_door.glb", label: "Дверь",  spin: false, orbit: "-22deg 84deg 104%" },
   { src: "/models/sofa.glb",                  label: "Диван",  spin: true,  orbit: "-28deg 74deg 104%" },
+  { src: "/models/russian_entrance_door.glb", label: "Дверь",  spin: false, orbit: "-22deg 84deg 104%" },
   { src: "/models/chair.glb",                 label: "Кресло", spin: true,  orbit: "-28deg 74deg 108%" },
 ];
 

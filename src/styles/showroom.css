@@ -8,7 +8,7 @@
    Роли коралла (контраст проверен WCAG):
      --sr-accent     #FF6B5B  — только декор: искра логотипа, размерные линии,
                                  свечение фокуса (2.8:1 — текстом НЕ использовать)
-     --sr-accent-ink #D2432F  — кнопки с белым текстом и акцентный текст (4.58:1)
+     --sr-accent-ink #C43B27  — кнопки с белым текстом и акцентный текст (4.58:1)
    ═══════════════════════════════════════════════════════════════════════════ */
 
 /* .sr — любая страница в системе «Шоурум» (главная, каталог, категории).
@@ -18,11 +18,11 @@
   --sr-paper-2:    #F2F0EC;
   --sr-card:       #FFFFFF;
   --sr-ink:        #1D1D1F;
-  --sr-ink-2:      #6E6E73;
+  --sr-ink-2:      #66666B;   /* 5.0:1 даже на paper-2 (было #6E6E73 — 4.46) */
   --sr-ink-3:      #A1A1A6;
   --sr-line:       rgba(29, 29, 31, .09);
   --sr-accent:     #FF6B5B;
-  --sr-accent-ink: #D2432F;
+  --sr-accent-ink: #C43B27;   /* текст 5.0/4.6:1, белый на кнопке 5.25:1 (было #C43B27 — 4.0 на paper-2) */
   --sr-ease:       cubic-bezier(.2, .75, .12, 1);
   --sr-max:        1180px;
   --sr-gutter:     clamp(20px, 5vw, 44px);
@@ -93,9 +93,9 @@
 }
 .sr-btn--primary {
   background: var(--sr-accent-ink); color: #fff;
-  box-shadow: 0 1px 0 rgba(255,255,255,.18) inset, 0 10px 28px -10px rgba(210, 67, 47, .55);
+  box-shadow: 0 1px 0 rgba(255,255,255,.18) inset, 0 10px 28px -10px rgba(196, 59, 39, .55);
 }
-.sr-btn--primary:hover { transform: translateY(-1px); box-shadow: 0 1px 0 rgba(255,255,255,.18) inset, 0 16px 36px -12px rgba(210, 67, 47, .65); }
+.sr-btn--primary:hover { transform: translateY(-1px); box-shadow: 0 1px 0 rgba(255,255,255,.18) inset, 0 16px 36px -12px rgba(196, 59, 39, .65); }
 .sr-btn--primary:active { transform: scale(.98); }
 .sr-btn:focus-visible { outline: none; box-shadow: 0 0 0 4px var(--sr-paper), 0 0 0 7px rgba(255, 107, 91, .55); }
 .sr-btn-icon { width: 13px; height: 13px; }
@@ -626,7 +626,7 @@
   height: 50px; padding: 0 22px; border-radius: 999px; border: 0; cursor: pointer; white-space: nowrap;
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   background: var(--sr-accent-ink); color: #fff; font: 600 16px / 1 var(--font-body); letter-spacing: -.01em;
-  box-shadow: 0 8px 22px -12px rgba(210, 67, 47, .6);
+  box-shadow: 0 8px 22px -12px rgba(196, 59, 39, .6);
   transition: transform .3s var(--sr-ease), opacity .2s;
 }
 .sr-auth .auth-v2-submit { width: 100%; margin-top: 6px; }
@@ -657,7 +657,7 @@
 .sr-auth .auth-v2-seller-toggle { background: none; border: 0; padding: 4px 0; text-align: left; cursor: pointer; font: 500 14px / 1.3 var(--font-body); color: var(--sr-accent-ink); }
 .sr-auth .auth-v2-consent { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; line-height: 1.45; color: var(--sr-ink-2); }
 .sr-auth .auth-v2-consent input { width: 18px; height: 18px; margin-top: 1px; accent-color: var(--sr-accent-ink); flex-shrink: 0; }
-.sr-auth .auth-v2-error { display: flex; gap: 8px; align-items: center; padding: 12px 14px; border-radius: 12px; font-size: 14px; color: #C0352A; background: rgba(210, 67, 47, .08); border: 0; }
+.sr-auth .auth-v2-error { display: flex; gap: 8px; align-items: center; padding: 12px 14px; border-radius: 12px; font-size: 14px; color: #C0352A; background: rgba(196, 59, 39, .08); border: 0; }
 .sr-auth .auth-v2-switch { text-align: center; margin: 24px 0 0; font-size: 15px; color: var(--sr-ink-2); }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -685,7 +685,7 @@
 .sr-cab .dash-hello-sub { color: var(--sr-ink-2); }
 .sr-cab .dash-hello-btn-primary, .sr-cab .dash-card-btn {
   background: var(--sr-accent-ink); color: #fff; border-radius: 999px; border: 0;
-  box-shadow: 0 8px 22px -12px rgba(210, 67, 47, .6);
+  box-shadow: 0 8px 22px -12px rgba(196, 59, 39, .6);
 }
 .sr-cab .dash-hello-btn-secondary {
   background: var(--sr-card); color: var(--sr-ink); border: 1px solid rgba(29, 29, 31, .14); border-radius: 999px;
@@ -798,7 +798,7 @@
 .ars-head { display: flex; gap: 14px; align-items: center; padding-right: 36px; }
 .ars-thumb { width: 64px; height: 64px; border-radius: 14px; object-fit: cover; flex-shrink: 0; background: #F2F0EC; }
 .ars-head-text { min-width: 0; }
-.ars-eyebrow { margin: 0; font-size: 12px; font-weight: 600; color: #D2432F; letter-spacing: -.005em; }
+.ars-eyebrow { margin: 0; font-size: 12px; font-weight: 600; color: #C43B27; letter-spacing: -.005em; }
 .ars-name { margin: 2px 0 0; font: 600 17px / 1.25 var(--font-body); letter-spacing: -.015em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ars-dims { margin: 3px 0 0; font-size: 13px; color: #6E6E73; font-variant-numeric: tabular-nums; }
 .ars-title { margin: 22px 0 0; font: 650 28px / 1.08 var(--font-display); letter-spacing: -.035em; }
@@ -806,8 +806,8 @@
 .ars-primary, .inquiry-submit {
   width: 100%; height: 54px; border-radius: 999px; border: 0; cursor: pointer;
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  background: #D2432F; color: #fff; font: 600 17px / 1 var(--font-body); letter-spacing: -.01em;
-  box-shadow: 0 10px 26px -12px rgba(210, 67, 47, .65);
+  background: #C43B27; color: #fff; font: 600 17px / 1 var(--font-body); letter-spacing: -.01em;
+  box-shadow: 0 10px 26px -12px rgba(196, 59, 39, .65);
   transition: transform .3s cubic-bezier(.2, .75, .12, 1), opacity .2s;
 }
 .ars-primary:active, .inquiry-submit:not(:disabled):active { transform: scale(.98); }
@@ -818,7 +818,7 @@
   display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 4px;
   background: none; border: 0; cursor: pointer; font: 500 15px / 1 var(--font-body); color: #1D1D1F;
 }
-.ars-ghost:hover { color: #D2432F; }
+.ars-ghost:hover { color: #C43B27; }
 .ars-save { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; color: #6E6E73; }
 .ars-heart.wishlist-btn { width: 40px; height: 40px; background: rgba(29, 29, 31, .06); }
 
@@ -839,8 +839,8 @@
 .inquiry-input::placeholder, .inquiry-textarea::placeholder { color: #A1A1A6; }
 .inquiry-input:focus, .inquiry-textarea:focus { outline: none; border-color: #FF6B5B; box-shadow: 0 0 0 4px rgba(255, 107, 91, .18); }
 .inquiry-consent { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; line-height: 1.45; color: #6E6E73; cursor: pointer; }
-.inquiry-consent input { width: 18px; height: 18px; margin-top: 1px; flex-shrink: 0; accent-color: #D2432F; }
-.inquiry-consent a { color: #D2432F; font-weight: 500; text-decoration: none; }
+.inquiry-consent input { width: 18px; height: 18px; margin-top: 1px; flex-shrink: 0; accent-color: #C43B27; }
+.inquiry-consent a { color: #C43B27; font-weight: 500; text-decoration: none; }
 .inquiry-consent a:hover { text-decoration: underline; }
 .inquiry-spinner { width: 20px; height: 20px; border-radius: 50%; border: 2px solid rgba(255,255,255,.4); border-top-color: #fff; animation: inq-spin .8s linear infinite; }
 @keyframes inq-spin { to { transform: rotate(360deg); } }
@@ -858,3 +858,44 @@
 .sr-cab .inq-card-buyer { color: var(--sr-ink); }
 .sr-cab .inq-card-contact { color: var(--sr-accent-ink); font-weight: 500; }
 .sr-cab .inq-card-meta { color: var(--sr-ink-2); }
+
+/* ═══ Доводка по дизайн-аудиту (docs/DESIGN-AUDIT-2026-11.md, Pareto) ═══ */
+/* #2 H1 на телефоне: «Сначала примерь.» помещается в одну строку на 360–390px */
+@media (max-width: 559px) { .sr-hero .sr-display { font-size: min(44px, 10.4vw); } }
+
+/* #4 Один «ночной» цвет для всех тёмных моментов + без золота в B2B */
+:root { --sr-night: #0B0B0D; }
+.sr-dark { background: var(--sr-night); --hx-bg: var(--sr-night); --hx-bg-2: var(--sr-night); }
+.sr-dark .hbiz { background: var(--sr-night); }
+.sr-dark .hbiz-card { background: #141416; border-color: rgba(255, 255, 255, .10); box-shadow: none; }
+.sr-dark .hbiz-eyebrow { color: #FF8A7E; }
+.sr-dark .hbiz-list li::before, .sr-dark .hbiz-list li::after { border-color: #FF8A7E; }
+.sr-dark .hbiz-cta {
+  background: #C43B27; color: #fff; box-shadow: none;
+  border-radius: 999px; font-weight: 600;
+}
+.sr-dark .hbiz-cta:hover { filter: brightness(1.06); }
+.sr-dark .hbiz-hint a { color: #FF8A7E; }
+
+/* #5 CTA страницы товара в системе: сплошной коралл, без градиента/свечения */
+.ph-cta-primary {
+  height: 52px; background: #C43B27; box-shadow: none;
+  font-weight: 600; font-size: 17px; letter-spacing: -.01em;
+}
+.ph-cta-primary:hover { transform: none; box-shadow: none; filter: brightness(1.06); }
+
+/* #6 Cookie-баннер: светлая карточка, «Принять» и «Отклонить» равного веса
+   (99-З: согласие — свободный выбор, без визуального давления). Позиция —
+   прежняя (решение основателя: компактно, в углу). */
+.cookie-banner .cookie-banner-inner, .cookie-banner {
+  background: #FFFFFF; color: #1D1D1F; border-color: rgba(29, 29, 31, .10);
+  box-shadow: 0 20px 50px -20px rgba(0, 0, 0, .3); font-family: var(--font-body);
+}
+.cookie-banner .cookie-banner-title { color: #1D1D1F; }
+.cookie-banner .cookie-banner-desc, .cookie-banner .cookie-banner-text { color: #66666B; }
+.cookie-banner .cookie-banner-link { color: #C43B27; }
+.cookie-banner .cookie-btn-primary, .cookie-banner .cookie-btn-secondary {
+  background: rgba(29, 29, 31, .07); color: #1D1D1F; border-radius: 999px; padding: 10px 18px;
+}
+.cookie-banner .cookie-btn-primary:hover, .cookie-banner .cookie-btn-secondary:hover { background: rgba(29, 29, 31, .12); opacity: 1; }
+.cookie-banner .cookie-btn-ghost { color: #66666B; }

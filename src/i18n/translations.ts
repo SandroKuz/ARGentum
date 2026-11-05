@@ -56,7 +56,7 @@ const ru = {
     pain_title: "Покупка «вслепую» — это стресс",
     pain_sub: "ARdesign решает все три главных страха",
     trending_title: "Популярно на этой неделе",
-    trending_sub: "Смотрят прямо сейчас",
+    trending_sub: "Подборка из каталога — примерьте у себя",
   },
   catalog: {
     title: "Выбрать стиль для дома",
@@ -241,7 +241,7 @@ const en: DeepPartial<Translations> = {
     pain_title: "Buying blind is stressful",
     pain_sub: "ARdesign solves all three major fears",
     trending_title: "Popular this week",
-    trending_sub: "Trending right now",
+    trending_sub: "Picks from the catalog — try them at home",
   },
   catalog: {
     title: "Style your home",
