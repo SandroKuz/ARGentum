@@ -166,7 +166,7 @@ export function CatalogPage() {
         description={city
           ? `${title} с доставкой по ${city.region}. Примерьте у себя дома до покупки — без приложений, прямо в браузере.`
           : `${title} — примерьте у себя дома до покупки. WebAR-каталог, без приложений.`}
-        image="https://ardesign.by/og-image.svg"
+        image="https://ardesign.by/og/home.jpg"
         url={city ? `https://ardesign.by/c/${city.slug}/doors/${category}` : `https://ardesign.by/${category}`}
         jsonLd={combinedLd}
       />

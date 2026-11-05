@@ -11,8 +11,8 @@ interface Props {
   labelled?: boolean;
 }
 
-// Cached HTMLImageElement of /logo.svg so the watermark is the real PortalMark
-// (coral arch portal), not a flat text pill. Loaded once per session, then
+// Cached HTMLImageElement of /logo.svg so the watermark is the real brand mark («Диафрагма»)
+// — not a flat text pill. Loaded once per session, then
 // drawn via ctx.drawImage. Falls back to text-only if the load fails — never
 // blocks the screenshot.
 let logoImgPromise: Promise<HTMLImageElement | null> | null = null;
@@ -74,13 +74,13 @@ export function ScreenshotBtn({ productId, productName, productPrice, labelled }
         ctx.fillText(productPrice, pad, canvas.height - canvas.height * 0.065);
       }
 
-      // Brand pill — bottom-right. Real PortalMark logo + "ARdesign" wordmark
+      // Brand pill — bottom-right. Brand mark + "ARdesign" wordmark
       // on a frosted-dark pill. Reads as a watermark, not an ad — partner sees
       // the brand glyph not just text.
       const logo = await loadLogo();
       const pillH = canvas.height * 0.07;
       const pillText = "ARdesign";
-      ctx.font = `700 ${Math.round(pillH * 0.46)}px Outfit,-apple-system,sans-serif`;
+      ctx.font = `700 ${Math.round(pillH * 0.46)}px Onest,-apple-system,sans-serif`;
       const textW = ctx.measureText(pillText).width;
       const logoSize = pillH * 0.7;
       const innerGap = pillH * 0.22;

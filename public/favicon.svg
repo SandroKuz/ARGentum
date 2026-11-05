@@ -1,22 +1,6 @@
-<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="ARdesign">
-  <!-- PortalMark v3 — favicon variant ≤32px.
-       Simplified: gradient frame + arch cutout + sphere (no beam, too small).
-       Sphere stays upper-right proportional to logo.svg (60/100 → 19, 40/100 → 13). -->
-  <defs>
-    <linearGradient id="ff" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%"   stop-color="#ff6f61"/>
-      <stop offset="28%"  stop-color="#3d1f1a"/>
-      <stop offset="100%" stop-color="#1a1a22"/>
-    </linearGradient>
-    <radialGradient id="sf" cx="34%" cy="28%" r="68%">
-      <stop offset="0%"  stop-color="#ff9a84"/>
-      <stop offset="100%" stop-color="#e8432f"/>
-    </radialGradient>
-  </defs>
-  <!-- Gradient frame with arch portal cutout -->
-  <path fill="url(#ff)" fill-rule="evenodd"
-        d="M6,0 H26 Q32,0 32,6 V26 Q32,32 26,32 H6 Q0,32 0,26 V6 Q0,0 6,0 Z
-           M9,28 L9,14 A7,7 0 0 1 23,14 L23,28 Z"/>
-  <!-- Coral AR sphere — upper-right of portal -->
-  <circle cx="19" cy="13" r="4" fill="url(#sf)"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 100 100" aria-label="ARdesign">
+  <style>.b{fill:#1D1D1F}@media (prefers-color-scheme:dark){.b{fill:#FFFFFF}}</style>
+  <defs><mask id="m"><circle cx="50" cy="50" r="42" fill="#fff"/><polygon points="50,33 64.72,41.5 64.72,58.5 50,67 35.28,58.5 35.28,41.5" fill="#000"/><path d="M64.72 41.5L116.68 71.5M64.72 58.5L64.72 118.5M50 67L-1.96 97M35.28 58.5L-16.68 28.5M35.28 41.5L35.28 -18.5M50 33L101.96 3" stroke="#000" stroke-width="3.4" stroke-linecap="round"/></mask></defs>
+  <circle class="b" cx="50" cy="50" r="42" mask="url(#m)"/>
+  <circle cx="50" cy="50" r="9" fill="#FF6B5B"/>
 </svg>

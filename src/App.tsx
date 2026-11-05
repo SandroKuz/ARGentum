@@ -54,7 +54,6 @@ const RoomsPage           = lazy(() => import("./pages/RoomsPage").then(m => ({ 
 const RoomDetailPage      = lazy(() => import("./pages/RoomDetailPage").then(m => ({ default: m.RoomDetailPage })));
 const SharedRoomPage      = lazy(() => import("./pages/SharedRoomPage").then(m => ({ default: m.SharedRoomPage })));
 const ArHistoryPage       = lazy(() => import("./pages/ArHistoryPage").then(m => ({ default: m.ArHistoryPage })));
-const LogoPreviewPage     = lazy(() => import("./pages/LogoPreviewPage").then(m => ({ default: m.LogoPreviewPage })));
 
 function PageLoader() {
   return (
@@ -223,8 +222,6 @@ export default function App() {
           <Route path="/import"                  element={<ImportPage />} />
           <Route path="/admin"                   element={<AdminPage />} />
           {/* Internal — logo variant chooser; remove after default is locked in */}
-          <Route path="/dev/logo"                element={<LogoPreviewPage />} />
-          <Route path="/dev/logo-preview"        element={<LogoPreviewPage />} />
 
           {/* ── Legal (lazy) ── */}
           <Route path="/legal/oferta"            element={<OfertaPage />} />
