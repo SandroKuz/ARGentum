@@ -153,6 +153,20 @@
   просмотры→3D→AR→заявка, печатный QR для салона; затем 3D из 1 фото для
   плоских товаров (двери, зеркала, панели).
 
+### Дополнение — воронка AR→заявка и блокеры (5 ноября 2026, PR #210)
+- План запуска (одна страница): `docs/LAUNCH-PLAN-2026-11.md`. Аудиты:
+  `docs/PRODUCT-AUDIT-2026-11.md`, `docs/DESIGN-AUDIT-2026-11.md`.
+- После AR: шит ArReturnSheet по возврату на вкладку (useArSession.arReturnTick,
+  уход > 1.5 с). Кнопку внутри Scene Viewer НЕ ставить — решение основателя.
+- iPhone: ios-src НЕ задавать — model-viewer генерирует USDZ в Safari. Серверный
+  three.js-конвертер терял все текстуры (удалён).
+- Демо-данные (seed) только вне production или SEED_DEMO=1 — в проде были
+  admin123/seller123.
+- Заявка: требует consent:true (99-З), сохраняет message, TG продавцу (telegram_id).
+- Контраст: --sr-accent-ink #C43B27, --sr-ink-2 #66666B (старые — ниже AA).
+- Тестирование: работать в git worktree + свой порт, если параллельно работают
+  агенты (пересборка dist ломает их сервер). В песочнице нет `ss` — `fuser -k PORT/tcp`.
+
 ## Previous update: AR saga closed — June 3, 2026
 
 ## Current state of the project
