@@ -191,10 +191,16 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
     const { image_url } = req.body;
     if (!image_url || typeof image_url !== "string") return res.status(400).json({ error: "image_url required" });
 
-    // Validate image_url is a public https URL (not localhost, not file://, etc.)
-    let parsedImgUrl: URL;
-    try { parsedImgUrl = new URL(image_url); } catch { return res.status(400).json({ error: "image_url must be a valid URL" }); }
-    if (parsedImgUrl.protocol !== "https:") return res.status(400).json({ error: "image_url must use https://" });
+    // Публичный https URL ИЛИ base64 data URI фото (так шлёт AddProductPage —
+    // FileReader.readAsDataURL). Meshy принимает оба варианта (docs.meshy.ai:
+    // JPG/PNG/WebP ≤ 20 МБ); тело запроса этого роута ограничено 10 МБ.
+    // Раньше разрешался только https → режим «фото → 3D» падал ВСЕГДА.
+    const isDataImage = /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image_url);
+    if (!isDataImage) {
+      let parsedImgUrl: URL;
+      try { parsedImgUrl = new URL(image_url); } catch { return res.status(400).json({ error: "Некорректная ссылка на фото" }); }
+      if (parsedImgUrl.protocol !== "https:") return res.status(400).json({ error: "Фото: нужна https-ссылка или загруженный файл JPG/PNG/WebP" });
+    }
 
     try {
       const r = await fetch(`${MESHY_API}/image-to-3d`, {
@@ -202,10 +208,19 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
         headers: { "Authorization": `Bearer ${MESHY_API_KEY}`, "Content-Type": "application/json" },
         body: JSON.stringify({ image_url, enable_pbr: true, should_remesh: true }),
       });
-      const data = await r.json() as { result: string };
+      const data = await r.json().catch(() => ({})) as { result?: string; message?: string };
+      // Раньше ответ Meshy не проверялся: при ошибке (неверный ключ, кончились
+      // кредиты, плохое фото) клиент получал 200 и пустой task_id и бесконечно
+      // «ждал» модель. Теперь — понятная ошибка.
+      if (!r.ok || !data.result) {
+        console.error(`[generate-3d] Meshy ${r.status}: ${data.message ?? "no task id"}`);
+        return res.status(502).json({ error: r.status === 401 || r.status === 402
+          ? "Сервис 3D временно недоступен — загрузите готовый GLB или попробуйте позже"
+          : "Не удалось создать 3D по этому фото — попробуйте другое фото (JPG/PNG, предмет целиком)" });
+      }
       res.json({ task_id: data.result });
     } catch {
-      res.status(502).json({ error: "Meshy API unavailable" });
+      res.status(502).json({ error: "Сервис 3D недоступен — попробуйте позже" });
     }
   });
 

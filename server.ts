@@ -562,8 +562,14 @@ const stmts = {
   creditBonus:          db.prepare("UPDATE users SET ar_credits = MIN(ar_credits + ?, ?) WHERE id = ?"),
 };
 
-// ─── Seed Data (only on fresh DB) ─────────────────────────────────────────
-if (dbCount("SELECT count(*) as c FROM products") === 0) {
+// ─── Seed Data (only on fresh DB, NEVER in production) ────────────────────
+// В продакшене пустая БД (новый сервер hoster.by) раньше получала аккаунты
+// admin@ardesign.by / admin123 и seller@porta.by / seller123 — вход в админку
+// по общеизвестному паролю — плюс 12 «товаров» реальных брендов с выдуманными
+// ценами (МАРТ). Основатель получает роль admin через вход по Telegram
+// (FOUNDER_EMAIL / TELEGRAM_CHAT_ID, routes/telegram.ts). Демо для стенда:
+// SEED_DEMO=1.
+if (dbCount("SELECT count(*) as c FROM products") === 0 && (!isProd || process.env.SEED_DEMO === "1")) {
   const adminHash  = bcrypt.hashSync("admin123", 10);
   const sellerHash = bcrypt.hashSync("seller123", 10);
   db.exec(`
