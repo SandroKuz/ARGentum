@@ -74,6 +74,15 @@ const createProductLimiter = RL_DISABLED ? noopLimiter : rateLimit({
   message: { error: "Too many products created. Try again in an hour." },
 });
 
+// «Фасад → 3D»: генерация дешёвая (~0.2 с), но это CPU (sharp) — 60/час на продавца.
+const facadeLimiter = RL_DISABLED ? noopLimiter : rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Слишком много попыток. Попробуйте через час." },
+});
+
 const MESHY_API = "https://api.meshy.ai/openapi/v2";
 
 export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, JWT_SECRET }: RouteDeps) {
@@ -188,6 +197,36 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
   // GET /api/seller/capabilities — что включено на сервере (без раскрытия ключей).
   router.get("/capabilities", authenticate, requireSeller, (_req, res) => {
     res.json({ photo_to_3d: !!MESHY_API_KEY });
+  });
+
+  // POST /api/seller/facade-3d — фото фасада + Ш×В×Г → GLB (model/gltf-binary).
+  // Ничего не сохраняет: это превью. Публикация — обычный /upload-glb с этим
+  // GLB, поэтому весь проверенный пайплайн (normalize, масштаб, БД) общий.
+  router.post("/facade-3d", authenticate, requireSeller, facadeLimiter, photoUpload.single("photo"), async (req: AuthRequest, res) => {
+    const photo = req.file;
+    if (!photo) return res.status(400).json({ error: "Добавьте фото фасада" });
+    const num = (v: unknown, min: number, max: number) => {
+      const n = parseInt(String(v ?? ""), 10);
+      return Number.isFinite(n) && n >= min && n <= max ? n : null;
+    };
+    const width_mm = num(req.body?.width_mm, 50, 5000);
+    const height_mm = num(req.body?.height_mm, 50, 5000);
+    const depth_mm = num(req.body?.depth_mm, 5, 500);
+    if (!width_mm || !height_mm || !depth_mm) {
+      return res.status(400).json({ error: "Укажите размеры: ширина и высота 50–5000 мм, глубина 5–500 мм" });
+    }
+    try {
+      const { buildFlatGlb } = await import("../lib/flat-glb.js");
+      const { glb, trimmed, aspect } = await buildFlatGlb(photo.buffer, { width_mm, height_mm, depth_mm });
+      res.setHeader("Content-Type", "model/gltf-binary");
+      res.setHeader("Cache-Control", "no-store");
+      res.setHeader("X-Facade-Trimmed", trimmed ? "1" : "0");
+      res.setHeader("X-Facade-Aspect", aspect.toFixed(4));
+      res.send(Buffer.from(glb));
+    } catch (e) {
+      console.warn(`[facade-3d] failed: ${(e as Error).message}`);
+      res.status(400).json({ error: "Не удалось прочитать фото. Попробуйте другой снимок (jpg/png)." });
+    }
   });
 
   // POST /api/seller/generate-3d
@@ -513,12 +552,20 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
     if (!/\.(jpe?g|png|webp)$/i.test(f.originalname)) {
       return res.status(400).json({ error: "Только jpg/png/webp" });
     }
-    const ext = (f.originalname.match(/\.(jpe?g|png|webp)$/i)?.[1] || "jpg").toLowerCase();
-    const fname = `product-${id}-${randomUUID().split("-")[0]}-thumb.${ext === "jpeg" ? "jpg" : ext}`;
+    // Перекодируем: проверка выше смотрит лишь на имя файла. sharp отбрасывает
+    // всё, что не декодируется как картинка, и срезает EXIF (GPS).
+    let clean: Buffer;
+    try {
+      const { prepareFacadePhoto } = await import("../lib/flat-glb.js");
+      clean = (await prepareFacadePhoto(f.buffer, { trim: false })).photo;
+    } catch {
+      return res.status(400).json({ error: "Файл не похож на фото. Нужен jpg/png/webp." });
+    }
+    const fname = `product-${id}-${randomUUID().split("-")[0]}-thumb.jpg`;
     const modelsDir = path.join(process.cwd(), "public", "models", "uploads");
     if (!existsSync(modelsDir)) await mkdir(modelsDir, { recursive: true });
     const fullPath = path.join(modelsDir, fname);
-    await writeFile(fullPath, f.buffer);
+    await writeFile(fullPath, clean);
     const url = `/models/uploads/${fname}`;
     // Сразу обновляем БД (одно действие — UI не делает второй PATCH).
     db.prepare("UPDATE products SET thumbnail_url = ? WHERE id = ?").run(url, id);
@@ -802,11 +849,14 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
     // Nano Banana как input. Папка uploads — переживает деплой.
     let thumbnailUrl = "";
     if (thumbFile) {
-      const thumbExt = (thumbFile.originalname.match(/\.(jpe?g|png|webp)$/i)?.[1] || "jpg").toLowerCase();
-      const thumbName = `${slug}-${suffix}-thumb.${thumbExt === "jpeg" ? "jpg" : thumbExt}`;
+      // Всегда перекодируем в JPEG: EXIF (GPS мастерской продавца) и «хвосты»
+      // исходного файла в публичный каталог не попадают.
+      const thumbName = `${slug}-${suffix}-thumb.jpg`;
       const thumbPath = path.join(modelsDir, thumbName);
       try {
-        await writeFile(thumbPath, thumbFile.buffer);
+        const { prepareFacadePhoto } = await import("../lib/flat-glb.js");
+        const { photo: cleanThumb } = await prepareFacadePhoto(thumbFile.buffer, { trim: false });
+        await writeFile(thumbPath, cleanThumb);
         thumbnailUrl = `/models/uploads/${thumbName}`;
         console.log(`[upload-glb] thumb saved ${thumbnailUrl} (${thumbFile.size}b)`);
       } catch (e) {

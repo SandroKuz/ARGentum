@@ -240,6 +240,23 @@ export interface SellerInquiry {
   product_name: string | null;
   product_id: number | null;
 }
+/** «Фасад → 3D»: фото + Ш×В×Г → GLB-превью (Blob). Ничего не сохраняет. */
+export async function facade3d(photo: File, dims: { width_mm: number; height_mm: number; depth_mm: number }): Promise<{ blob: Blob; aspect: number }> {
+  const fd = new FormData();
+  fd.append("photo", photo);
+  fd.append("width_mm", String(dims.width_mm));
+  fd.append("height_mm", String(dims.height_mm));
+  fd.append("depth_mm", String(dims.depth_mm));
+  const headers: Record<string, string> = {};
+  const token = getToken();
+  if (token) headers["Authorization"] = `Bearer ${token}`;
+  const res = await fetch("/api/seller/facade-3d", { method: "POST", body: fd, headers });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw Object.assign(new Error(body.error || res.statusText), { status: res.status, body });
+  }
+  return { blob: await res.blob(), aspect: Number(res.headers.get("X-Facade-Aspect")) || 0 };
+}
 export async function getSellerCapabilities(): Promise<{ photo_to_3d: boolean }> {
   return request("/api/seller/capabilities");
 }

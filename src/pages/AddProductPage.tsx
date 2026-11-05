@@ -2,7 +2,10 @@ import React, { useState, useRef, useEffect, type DragEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 import { MetaTags } from "../components/MetaTags";
-import { generate3d, poll3d, createSellerProduct, uploadOwnGlb, isApiError, getSellerCapabilities } from "../lib/api";
+import { generate3d, poll3d, createSellerProduct, uploadOwnGlb, isApiError, getSellerCapabilities, facade3d } from "../lib/api";
+import type { ModelViewerElement } from "@google/model-viewer";
+import "@google/model-viewer";
+import { DimensionOverlay } from "../components/DimensionOverlay";
 import { toast } from "../hooks/useToast";
 import { ALL_CATEGORIES, type CategorySlug } from "../lib/categories";
 
@@ -45,13 +48,14 @@ export function AddProductPage() {
   const inputRef = useRef<HTMLInputElement>(null);
   const glbInputRef = useRef<HTMLInputElement>(null);
   const pollRef = useRef<number | null>(null);
-  // mode: "photo" = фото → AI генерирует 3D, "glb" = у меня уже есть .glb
-  const [mode, setMode] = useState<"photo" | "glb">("photo");
+  // mode: "photo" = фото → AI (Meshy), "facade" = фото фасада → 3D у нас на
+  // сервере (двери, зеркала, панели), "glb" = у продавца уже есть модель.
+  const [mode, setMode] = useState<"photo" | "facade" | "glb">("photo");
   // Без MESHY_API_KEY «Фото → AI» гарантированно упадёт — сразу открываем свой 3D.
   const [photoAi, setPhotoAi] = useState(true);
   useEffect(() => {
     getSellerCapabilities()
-      .then(c => { if (!c.photo_to_3d) { setPhotoAi(false); setMode("glb"); } })
+      .then(c => { if (!c.photo_to_3d) { setPhotoAi(false); setMode("facade"); } })
       .catch(() => {});
   }, []);
   const [glbFile, setGlbFile] = useState<File | null>(null);
@@ -97,6 +101,55 @@ export function AddProductPage() {
       setWidthMm(w); setHeightMm(h); setDepthMm(d);
     }
   };
+  // ── «Фасад → 3D»: превью пересобирается при смене фото или размеров ──
+  const mvRef = useRef<ModelViewerElement | null>(null);
+  const facadeInputRef = useRef<HTMLInputElement>(null);
+  const [facadeBlob, setFacadeBlob] = useState<Blob | null>(null);
+  const [facadeBusy, setFacadeBusy] = useState(false);
+  const [facadeErr, setFacadeErr] = useState<string | null>(null);
+  const [mvReady, setMvReady] = useState(false);
+  const [photoAspect, setPhotoAspect] = useState(0);
+  const facadeUrl = React.useMemo(() => facadeBlob ? URL.createObjectURL(facadeBlob) : null, [facadeBlob]);
+  useEffect(() => () => { if (facadeUrl) URL.revokeObjectURL(facadeUrl); }, [facadeUrl]);
+  const dimsOk = widthMm >= 50 && widthMm <= 5000 && heightMm >= 50 && heightMm <= 5000 && depthMm >= 5 && depthMm <= 500;
+  useEffect(() => {
+    if (mode !== "facade" || !thumbFile || !dimsOk) return;
+    let alive = true;
+    const t = window.setTimeout(() => {
+      setFacadeBusy(true); setFacadeErr(null);
+      facade3d(thumbFile, { width_mm: widthMm, height_mm: heightMm, depth_mm: depthMm })
+        .then(r => { if (alive) { setMvReady(false); setFacadeBlob(r.blob); setPhotoAspect(r.aspect); } })
+        .catch(e => { if (alive) { setFacadeBlob(null); setFacadeErr(isApiError(e) ? (e.body?.error as string) || e.message : "Не удалось собрать 3D"); } })
+        .finally(() => { if (alive) setFacadeBusy(false); });
+    }, 450); // пока продавец печатает размеры — не дёргаем сервер на каждую цифру
+    return () => { alive = false; clearTimeout(t); };
+  }, [mode, thumbFile, widthMm, heightMm, depthMm, dimsOk]);
+  useEffect(() => {
+    const el = mvRef.current;
+    if (!el || !facadeUrl) return;
+    const onLoad = () => setMvReady(true);
+    el.addEventListener("load", onLoad);
+    return () => el.removeEventListener("load", onLoad);
+  }, [facadeUrl]);
+
+  const handlePublishFacade = async () => {
+    if (!facadeBlob || !thumbFile || !productName.trim()) return;
+    setUploadingGlb(true); setError(null);
+    try {
+      const file = new File([facadeBlob], "facade.glb", { type: "model/gltf-binary" });
+      const result = await uploadOwnGlb(file, productName.trim(), category, {
+        manufacturer: mfrName.trim() || undefined,
+        width_mm: widthMm, height_mm: heightMm, depth_mm: depthMm,
+        thumbnail: thumbFile,
+      });
+      toast.success(`Товар «${productName}» опубликован`, "✓");
+      setNewProductId(result.id); setStep("done");
+    } catch (e) {
+      const msg = isApiError(e) ? (e.body?.error as string) || e.message : (e as Error).message;
+      setError(msg); toast.error(msg, "⚠");
+    } finally { setUploadingGlb(false); }
+  };
+
   const editWidth  = (v: number) => { dimsEditedRef.current = true; setWidthMm(v); };
   const editHeight = (v: number) => { dimsEditedRef.current = true; setHeightMm(v); };
   const editDepth  = (v: number) => { dimsEditedRef.current = true; setDepthMm(v); };
@@ -201,72 +254,7 @@ export function AddProductPage() {
     }
   };
 
-  return (
-    <div className="page add-page add-page--luxe">
-      <MetaTags title="Добавить товар — ARdesign" description="Загрузите фото и получите готовую AR-модель за несколько минут" />
-      <header className="page-header">
-        <Link to="/dashboard" className="back-btn" aria-label="Назад">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M15 18l-6-6 6-6" />
-          </svg>
-        </Link>
-        <h1 className="page-title">Новый товар</h1>
-        <div style={{ width: 44 }} />
-      </header>
-
-      <main className="add-body">
-        {step === "upload" && (
-          <div className="add-upload-step">
-            {/* Mode toggle: фото → AI или сразу готовый GLB.
-                Фабрики с собственными 3D-моделями (мебель/двери) — режим GLB. */}
-            <div className="add-mode-tabs" role="tablist">
-              <button role="tab" aria-selected={mode === "photo"} className={`add-mode-tab ${mode === "photo" ? "add-mode-tab--on" : ""}`} onClick={() => setMode("photo")} disabled={!photoAi} title={photoAi ? undefined : "Скоро: генерация 3D по фото пока не подключена"}>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M4 8h2.5l1.2-2h8.6l1.2 2H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z" /><circle cx="12" cy="13" r="3.2" />
-                </svg>
-                <span>Фото → AI</span>
-              </button>
-              <button role="tab" aria-selected={mode === "glb"} className={`add-mode-tab ${mode === "glb" ? "add-mode-tab--on" : ""}`} onClick={() => setMode("glb")}>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M12 2.5 21 7v10l-9 4.5L3 17V7Z" /><path d="M3 7l9 4.5M21 7l-9 4.5M12 11.5V21.5" />
-                </svg>
-                <span>У меня свой 3D</span>
-              </button>
-            </div>
-            {!photoAi && (
-              <p className="add-mode-note">3D по фото подключим позже. Сейчас загрузите готовую модель .glb — или напишите на admin@ardesign.by, поможем её подготовить.</p>
-            )}
-          </div>
-        )}
-        {step === "upload" && mode === "glb" && (
-          <div className="add-upload-step">
-            <div className="add-dropzone" onClick={() => glbInputRef.current?.click()}>
-              {glbFile ? (
-                <>
-                  <div className="add-dropzone-icon">
-                    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M12 2.5 21 7v10l-9 4.5L3 17V7Z" /><path d="M3 7l9 4.5M21 7l-9 4.5M12 11.5V21.5" />
-                    </svg>
-                  </div>
-                  <p className="add-dropzone-label">{glbFile.name}</p>
-                  <p className="add-dropzone-sub">{(glbFile.size / 1024 / 1024).toFixed(2)} МБ · нажмите чтобы заменить</p>
-                </>
-              ) : (
-                <>
-                  <div className="add-dropzone-icon">
-                    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                      <polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" />
-                    </svg>
-                  </div>
-                  <p className="add-dropzone-label">Загрузите .glb или .gltf</p>
-                  <p className="add-dropzone-sub">До 32 МБ. Готовая 3D-модель от вашего дизайнера.</p>
-                </>
-              )}
-              <input ref={glbInputRef} type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json" style={{ display: "none" }}
-                onChange={e => { const f = e.target.files?.[0]; if (f) setGlbFile(f); e.target.value = ""; }} />
-            </div>
-
+  const renderFields = (withPhoto: boolean) => (
             <div className="add-fields">
               <label className="add-field">
                 <span className="add-field-label">Название товара</span>
@@ -292,6 +280,7 @@ export function AddProductPage() {
                   value={mfrName} onChange={e => setMfrName(e.target.value)} maxLength={80} />
               </label>
 
+              {withPhoto && (<>
               {/* Фото товара (опционально) — попадёт в карточку каталога +
                   используется AI-дизайнером (Nano Banana) как input для
                   фотореалистичной перекраски в выбранные цвета. */}
@@ -325,6 +314,7 @@ export function AddProductPage() {
                   }} />
               </label>
 
+              </>)}
               <div className="add-field-row">
                 <label className="add-field">
                   <span className="add-field-label">Ширина, мм</span>
@@ -346,6 +336,134 @@ export function AddProductPage() {
                 Размеры нужны для масштаба в AR — товар появится у клиента в реальную величину.
               </p>
             </div>
+  );
+
+  return (
+    <div className="page add-page add-page--luxe">
+      <MetaTags title="Добавить товар — ARdesign" description="Загрузите фото и получите готовую AR-модель за несколько минут" />
+      <header className="page-header">
+        <Link to="/dashboard" className="back-btn" aria-label="Назад">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M15 18l-6-6 6-6" />
+          </svg>
+        </Link>
+        <h1 className="page-title">Новый товар</h1>
+        <div style={{ width: 44 }} />
+      </header>
+
+      <main className="add-body">
+        {step === "upload" && (
+          <div className="add-upload-step">
+            {/* Mode toggle: фото → AI или сразу готовый GLB.
+                Фабрики с собственными 3D-моделями (мебель/двери) — режим GLB. */}
+            <div className="add-mode-tabs" role="tablist">
+              <button role="tab" aria-selected={mode === "photo"} className={`add-mode-tab ${mode === "photo" ? "add-mode-tab--on" : ""}`} onClick={() => setMode("photo")} disabled={!photoAi} title={photoAi ? undefined : "Скоро: генерация 3D по фото пока не подключена"}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M4 8h2.5l1.2-2h8.6l1.2 2H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z" /><circle cx="12" cy="13" r="3.2" />
+                </svg>
+                <span>AI по фото</span>
+              </button>
+              <button role="tab" aria-selected={mode === "facade"} className={`add-mode-tab ${mode === "facade" ? "add-mode-tab--on" : ""}`} onClick={() => setMode("facade")}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="6" y="2.5" width="12" height="19" rx="1" /><path d="M18 2.5l2 1.5v17l-2 .5" /><circle cx="15" cy="12" r=".9" fill="currentColor" />
+                </svg>
+                <span>Фасад</span>
+              </button>
+              <button role="tab" aria-selected={mode === "glb"} className={`add-mode-tab ${mode === "glb" ? "add-mode-tab--on" : ""}`} onClick={() => setMode("glb")}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 2.5 21 7v10l-9 4.5L3 17V7Z" /><path d="M3 7l9 4.5M21 7l-9 4.5M12 11.5V21.5" />
+                </svg>
+                <span>Свой .glb</span>
+              </button>
+            </div>
+            {!photoAi && (
+              <p className="add-mode-note">AI-генерация мебели по фото подключается. Двери, зеркала, панели — «Фасад» прямо сейчас; мебель — свой .glb или напишите на admin@ardesign.by.</p>
+            )}
+          </div>
+        )}
+        {step === "upload" && mode === "facade" && (
+          <div className="add-upload-step">
+            <div className={`add-facade ${facadeUrl ? "has-model" : ""}`}
+              onClick={facadeUrl ? undefined : () => facadeInputRef.current?.click()}
+              role={facadeUrl ? undefined : "button"} tabIndex={facadeUrl ? undefined : 0}
+              onKeyDown={facadeUrl ? undefined : (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); facadeInputRef.current?.click(); } }}>
+              {facadeUrl ? (
+                <model-viewer
+                  ref={mvRef as React.Ref<ModelViewerElement>}
+                  src={facadeUrl}
+                  aria-label="3D-превью товара"
+                  camera-controls
+                  auto-rotate
+                  auto-rotate-delay="600"
+                  rotation-per-second="12deg"
+                  environment-image="neutral"
+                  shadow-intensity="1"
+                  interaction-prompt="none"
+                  camera-orbit="-18deg 82deg 110%"
+                  min-camera-orbit="auto auto 60%"
+                  className="add-facade-mv"
+                >
+                  <DimensionOverlay mv={mvRef} ready={mvReady} />
+                </model-viewer>
+              ) : (
+                <span className="add-facade-empty">
+                  <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <rect x="6" y="2.5" width="12" height="19" rx="1" /><circle cx="15" cy="12" r=".9" fill="currentColor" />
+                  </svg>
+                  <strong>{facadeBusy ? "Собираем 3D…" : "Сфотографируйте фасад"}</strong>
+                  <small>Ровно, по центру, целиком. Однотонный фон уберём сами — получится 3D в натуральную величину за пару секунд.</small>
+                </span>
+              )}
+              {facadeUrl && <span className="add-facade-badge" data-busy={facadeBusy || undefined}>{facadeBusy ? "Обновляем…" : "3D готово · можно вращать"}</span>}
+              <input ref={facadeInputRef} type="file" accept="image/jpeg,image/png,image/webp" style={{ display: "none" }}
+                onChange={e => { const f = e.target.files?.[0]; if (f) setThumbFile(f); e.target.value = ""; }} />
+            </div>
+            {facadeUrl && <button type="button" className="add-facade-swap" onClick={() => facadeInputRef.current?.click()}>Заменить фото</button>}
+            <p className="add-facade-fit">Подходит для плоских предметов: двери, зеркала, стеновые панели, картины, ворота, заборные секции. Для мебели — «Свой .glb».</p>
+            {facadeErr && <p className="add-error" role="alert">{facadeErr}</p>}
+            {facadeBlob && photoAspect > 0 && Math.abs(photoAspect / (widthMm / heightMm) - 1) > 0.15 && (
+              <p className="add-facade-warn" role="status">
+                Пропорции фото не совпадают с размерами — фасад растянется. Проверьте ширину и высоту
+                (по фото ≈ {Math.round(heightMm * photoAspect)} мм в ширину при высоте {heightMm} мм).
+              </p>
+            )}
+            {renderFields(false)}
+            {error && <p className="add-error">{error}</p>}
+            <button className="add-process-btn" onClick={handlePublishFacade} disabled={!facadeBlob || !productName.trim() || uploadingGlb || facadeBusy}>
+              {uploadingGlb ? "Публикуем…" : !thumbFile ? "Добавьте фото фасада" : !productName.trim() ? "Укажите название" : "Опубликовать в каталоге"}
+            </button>
+          </div>
+        )}
+        {step === "upload" && mode === "glb" && (
+          <div className="add-upload-step">
+            <div className="add-dropzone" onClick={() => glbInputRef.current?.click()}>
+              {glbFile ? (
+                <>
+                  <div className="add-dropzone-icon">
+                    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M12 2.5 21 7v10l-9 4.5L3 17V7Z" /><path d="M3 7l9 4.5M21 7l-9 4.5M12 11.5V21.5" />
+                    </svg>
+                  </div>
+                  <p className="add-dropzone-label">{glbFile.name}</p>
+                  <p className="add-dropzone-sub">{(glbFile.size / 1024 / 1024).toFixed(2)} МБ · нажмите чтобы заменить</p>
+                </>
+              ) : (
+                <>
+                  <div className="add-dropzone-icon">
+                    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                      <polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" />
+                    </svg>
+                  </div>
+                  <p className="add-dropzone-label">Загрузите .glb или .gltf</p>
+                  <p className="add-dropzone-sub">До 32 МБ. Готовая 3D-модель от вашего дизайнера.</p>
+                </>
+              )}
+              <input ref={glbInputRef} type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json" style={{ display: "none" }}
+                onChange={e => { const f = e.target.files?.[0]; if (f) setGlbFile(f); e.target.value = ""; }} />
+            </div>
+
+            {renderFields(true)}
             {error && <p className="add-error">{error}</p>}
             <button className="add-process-btn" onClick={handleUploadGlb} disabled={!glbFile || !productName || uploadingGlb}>
               {uploadingGlb ? "Загружаем…" : "Опубликовать в каталоге"}
