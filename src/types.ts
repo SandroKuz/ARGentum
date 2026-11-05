@@ -1,3 +1,4 @@
+import type { CategorySlug } from "./lib/categories";
 export interface Product {
   id: number;
   name: string;
@@ -5,7 +6,7 @@ export interface Product {
   model_url: string;
   thumbnail_url: string | null;
   price: number;
-  category: "entrance" | "interior";
+  category: CategorySlug;
   manufacturer_id: number;
   manufacturer_name?: string;
   manufacturer_slug?: string;

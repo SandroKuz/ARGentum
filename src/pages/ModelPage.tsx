@@ -446,7 +446,8 @@ export function ModelPage() {
   type Sheet = "measure" | "inquiry" | "material-facts" | null;
   const [sheet, setSheet] = useState<Sheet>(null);
   const [showBeforeAfter, setShowBeforeAfter] = useState(false);
-  const [arPlacement, setArPlacement] = useState<"floor" | "wall">("floor");
+  // Окна вешаются на стену; остальное (двери, мебель, ворота) ставится на пол.
+  const arPlacement: "floor" | "wall" = product?.category === "windows" ? "wall" : "floor";
   // Buyer-selected tint (null = original GLB colour). Persists for the AR
   // session — propagated into the model-viewer scene graph by useModelTint.
   const [selectedHex, setSelectedHex] = useState<string | null>(null);
@@ -704,7 +705,7 @@ export function ModelPage() {
           // (по размерам, зашитым в GLB), пользователь не может растянуть
           // жестом. Решает фидбек «размер в AR не совпадает с реальным».
           ar-scale="fixed"
-          ar-placement="floor"
+          ar-placement={arPlacement}
           camera-controls=""
           touch-action="pan-y"
           loading="eager"

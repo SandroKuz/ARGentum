@@ -459,7 +459,7 @@ export function HomePage() {
           <article className="sr-tile sr-reveal">
             <span className="sr-tile-icon"><IconRuler s={22} /></span>
             <h3 className="sr-tile-q">Влезет по размеру?</h3>
-            <p className="sr-tile-a">Предмет встаёт у вас в комнате в реальном масштабе — до сантиметра.</p>
+            <p className="sr-tile-a">Предмет встаёт у вас в комнате в натуральную величину — по размерам из карточки товара.</p>
           </article>
           <article className="sr-tile sr-reveal">
             <span className="sr-tile-icon"><IconPalette s={22} /></span>

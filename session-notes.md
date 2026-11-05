@@ -486,3 +486,16 @@ defers — building them now is anti-Pareto.
 - `/home/user/ARGentum/DEPLOY.md` (deploy runbook)
 - `/home/user/ARGentum/.claude/skills/` (37 skills)
 - `/home/user/ARGentum/.claude/agents/` (6 subagents)
+
+## 2026-11-05 (вечер) — PR #211: «Фасад → 3D», честные формулировки, сжатие GLB
+- **«Фасад → 3D»** (`lib/flat-glb.ts`, `POST /api/seller/facade-3d`, вкладка «Фасад»):
+  фото + Ш×В×Г → GLB за ~0.3 с, 12 КБ, валидатор glTF чист. Публикация — через
+  `/upload-glb`. Предупреждение, если пропорции фото ≠ размерам. Без Meshy вкладка по умолчанию.
+- Обложки товаров перекодируются (EXIF/GPS не уходит, фейковый .jpg → 400).
+- Сжатие текстур при загрузке с 3 МБ (было 8): 44.5 МБ → 1.64 МБ на тесте.
+- Окна в AR — `ar-placement="wall"`; `Product.category` = `CategorySlug`.
+- МАРТ: убраны «−30%», «84%», «до сантиметра», «без замерщика», «95%».
+- Песочница: `node_modules` иногда пропадает после рестарта → `npm ci`.
+- Следующее по конкурентам: печатный QR-плакат A6 (№6), воронка AR для продавца (№5),
+  хотспоты-выноски (№7). Модели основателя: нужен доступ к папке через Remote Control
+  (Claude desktop → Settings → Claude Code → Remote Control) или загрузка через «Свой .glb».
