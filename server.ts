@@ -1408,19 +1408,21 @@ document.getElementById("f").addEventListener("submit",async e=>{
         "@type": "Product",
         name: p.name,
         description: `Примерьте «${p.name}» в дополненной реальности прямо в браузере — без приложения. Реальный размер в вашем интерьере до покупки. ARdesign, Беларусь.`,
-        category: p.category,
+        category: CATEGORY_BY_SLUG[p.category]?.ru ?? p.category,
         image: img,
-        brand: { "@type": "Brand", name: p.manufacturer_name || "ARdesign" },
-        offers: {
+        // Честная разметка (аудит a7): бренд — только реальный производитель
+        // (ARdesign — площадка, не бренд товара); Offer — только при цене > 0
+        // и без «InStock»: наличие знает продавец, не площадка.
+        ...(p.manufacturer_name ? { brand: { "@type": "Brand", name: p.manufacturer_name } } : {}),
+        ...(p.price > 0 ? { offers: {
           "@type": "Offer",
           price: String(p.price),
           priceCurrency: "BYN",
-          availability: "https://schema.org/InStock",
           url: canon,
-        },
+        } } : {}),
         subjectOf: {
           "@type": "3DModel",
-          encodingFormat: ["model/gltf-binary", "model/vnd.usdz+zip"],
+          encodingFormat: ["model/gltf-binary"],
         },
       });
       const breadcrumb = JSON.stringify({

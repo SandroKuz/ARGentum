@@ -179,9 +179,10 @@ export function useArSession(
       a.remove();
     };
     const launchQuickLookDirect = () => {
-      const rawIos = el.iosSrc
-        || (el.src || product.model_url)?.replace(/\.glb(\?.*)?$/i, ".usdz$1");
-      if (!rawIos) { setArFailReason("no ios-src"); setArFailed(true); return; }
+      // USDZ генерирует model-viewer (ios-src не задаётся) — готового файла
+      // на сервере нет, поэтому ручной путь возможен только при явном iosSrc.
+      const rawIos = el.iosSrc;
+      if (!rawIos) { setArFailReason("quick look unavailable"); setArFailed(true); return; }
       const a = document.createElement("a");
       a.rel = "ar";
       a.href = new URL(rawIos, location.origin).href;

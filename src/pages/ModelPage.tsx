@@ -9,6 +9,7 @@ import { useAiDesigner } from "../hooks/useAiDesigner";
 import type { AiRecommendation } from "../hooks/useAiDesigner";
 import { useModelTint, useModelDoubleSide } from "../hooks/useModelTint";
 import { ArCustomize, DEFAULT_CUSTOMIZE, type CustomizeState } from "../components/ArCustomize";
+import { CATEGORY_LABELS } from "../lib/categories";
 import { MetaTags } from "../components/MetaTags";
 import { ArConfetti } from "../components/ArConfetti";
 import { PaywallModal } from "../components/PaywallModal";
@@ -630,16 +631,18 @@ export function ModelPage() {
           description: product.description,
           image: product.thumbnail_url ?? "https://ardesign.by/og-image.jpg",
           sku: `ARD-${product.id}`,
-          category: product.category === "entrance" ? "Входные двери" : "Межкомнатные двери",
+          // Реальная категория (раньше всё, кроме входных, размечалось как
+          // «Межкомнатные двери» — включая мебель и свет). Offer — только при
+          // цене > 0, без «InStock» и без «продавец ARdesign»: площадка не
+          // продавец и не знает наличия.
+          category: CATEGORY_LABELS[product.category] ?? product.category,
           brand: product.manufacturer_name ? { "@type": "Brand", name: product.manufacturer_name } : undefined,
-          offers: {
+          offers: product.price > 0 ? {
             "@type": "Offer",
             url: `https://ardesign.by/model/${product.id}`,
             priceCurrency: "BYN",
             price: product.price,
-            availability: "https://schema.org/InStock",
-            seller: { "@type": "Organization", name: "ARdesign" },
-          },
+          } : undefined,
           additionalProperty: [
             { "@type": "PropertyValue", name: "Ширина", value: `${product.width_mm} мм` },
             { "@type": "PropertyValue", name: "Высота", value: `${product.height_mm} мм` },
@@ -691,7 +694,10 @@ export function ModelPage() {
           ref={viewerRef}
           id="ar-viewer"
           src={product.model_url?.startsWith("pending:") ? undefined : rev(product.model_url)}
-          ios-src={product.model_url?.startsWith("pending:") || !product.model_url ? undefined : rev(product.model_url.replace(/\.glb(\?.*)?$/i, ".usdz"))}
+          // ios-src НЕ задаём: model-viewer сам собирает USDZ в Safari из GLB
+          // (с текстурами). Серверный конвертер (three.js в Node) терял ВСЕ
+          // текстуры — на iPhone модели были серыми; плюс новые товары не
+          // имели USDZ до следующего деплоя.
           ar=""
           ar-modes="scene-viewer quick-look webxr"
           // ar-scale="fixed" — модель в AR появляется в реальную величину

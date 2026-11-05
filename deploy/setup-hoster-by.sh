@@ -106,7 +106,7 @@ fi
 
 # ── 7. Сборка (от имени app-пользователя) ────────────────────────
 log "npm ci + build + USDZ (это 2-5 минут)..."
-sudo -u "$APP_USER" bash -lc "cd '$APP_DIR' && npm ci --include=dev && npm run build && npm run convert:usdz" \
+sudo -u "$APP_USER" bash -lc "cd '$APP_DIR' && npm ci --include=dev && npm run build" \
   || die "Сборка упала — смотрите вывод выше"
 
 # ── 8. UFW ───────────────────────────────────────────────────────
