@@ -899,3 +899,23 @@
 }
 .cookie-banner .cookie-btn-primary:hover, .cookie-banner .cookie-btn-secondary:hover { background: rgba(29, 29, 31, .12); opacity: 1; }
 .cookie-banner .cookie-btn-ghost { color: #66666B; }
+
+/* ── Воронка AR (/analytics) ─────────────────────────────────────────────
+   Полосы — декор (коралл), цифры и подписи — ink. Доля QR — тёмный сегмент
+   внутри полосы (accent-ink), подписан в легенде. */
+.an-funnel .an-card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.an-funnel-legend { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--sr-ink-2); white-space: nowrap; }
+.an-funnel-legend i { width: 10px; height: 10px; border-radius: 3px; background: var(--sr-accent-ink); }
+.an-funnel-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.an-funnel-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 6px; }
+.an-funnel-label { font-size: 14px; color: var(--sr-ink); }
+.an-funnel-num { font-size: 15px; font-weight: 650; color: var(--sr-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.an-funnel-num small { font-size: 13px; font-weight: 500; color: var(--sr-ink-2); }
+.an-funnel-track { height: 10px; border-radius: 999px; background: var(--sr-paper-2); overflow: hidden; }
+.an-funnel-bar { display: block; height: 100%; min-width: 2px; border-radius: inherit; background: var(--sr-accent); transition: width .6s var(--sr-ease, ease); }
+.an-funnel-bar-qr { display: block; height: 100%; background: var(--sr-accent-ink); border-radius: inherit; }
+.an-funnel-tip { margin: 16px 0 0; padding: 12px 14px; border-radius: 14px; background: var(--sr-paper-2); font-size: 13px; line-height: 1.5; color: var(--sr-ink-2); }
+.an-funnel-tip b { color: var(--sr-ink); font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .an-funnel-bar { transition: none; } }
+.an-funnel-qr { margin: 14px 0 0; font-size: 13px; line-height: 1.5; color: var(--sr-ink-2); }
+.an-funnel-qr b { color: var(--sr-ink); font-weight: 650; font-variant-numeric: tabular-nums; }
