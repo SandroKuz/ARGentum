@@ -566,3 +566,194 @@
    скроллится). Без этого список категорий на телефоне не прокручивался. */
 .page.sr-catsel { display: block; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; }
 .sr-bar { flex-shrink: 0; }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Вход / регистрация (.sr-auth) — Apple ID-подобная форма: одна колонка,
+   основной путь — код, пароль по раскрытию. Классы auth-v2-* / pwl-*
+   переопределены здесь, разметка AuthPage/PasswordlessLogin сохранена.
+   ═══════════════════════════════════════════════════════════════════════════ */
+.sr-auth.auth-v2-page {
+  background: var(--sr-paper); color: var(--sr-ink);
+  height: 100dvh; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  align-items: flex-start; padding: max(64px, env(safe-area-inset-top)) var(--sr-gutter) 48px;
+}
+@media (min-height: 760px) and (min-width: 560px) { .sr-auth.auth-v2-page { align-items: center; padding-top: 48px; } }
+.sr-auth .auth-v2-back {
+  width: 40px; height: 40px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  color: var(--sr-ink); background: rgba(29, 29, 31, .06); box-shadow: none; border: 0;
+}
+.sr-auth .auth-v2-card {
+  width: 100%; max-width: 400px; margin: 0 auto;
+  background: transparent; box-shadow: none; border: 0; padding: 0;
+}
+@media (min-width: 560px) {
+  .sr-auth .auth-v2-card { background: var(--sr-card); border-radius: 28px; padding: 40px 36px 32px; box-shadow: 0 1px 0 rgba(0,0,0,.02), 0 24px 60px -30px rgba(0,0,0,.18); }
+}
+.sr-auth .auth-v2-logo { display: flex; justify-content: center; margin-bottom: 20px; }
+.sr-auth .auth-v2-title { font: 650 30px / 1.1 var(--font-display); letter-spacing: -.035em; text-align: center; margin: 0; color: var(--sr-ink); }
+.sr-auth .auth-v2-sub { text-align: center; margin: 8px 0 26px; font-size: 16px; color: var(--sr-ink-2); }
+
+/* Сегмент-переключатель способа входа */
+.sr-auth .pwl-tabs { display: flex; gap: 2px; padding: 4px; margin-bottom: 18px; background: rgba(29, 29, 31, .06); border-radius: 999px; }
+.sr-auth .pwl-tab {
+  flex: 1; height: 34px; border-radius: 999px; border: 0; background: transparent; cursor: pointer;
+  font: 500 14px / 1 var(--font-body); color: var(--sr-ink-2); letter-spacing: -.01em;
+  transition: background .3s var(--sr-ease), color .2s, box-shadow .3s var(--sr-ease);
+}
+.sr-auth .pwl-tab--on { background: var(--sr-card); color: var(--sr-ink); box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 4px 12px -4px rgba(0,0,0,.10); }
+.sr-auth .pwl-tab:focus-visible { outline: 2px solid var(--sr-accent); outline-offset: 2px; }
+
+/* Поля */
+.sr-auth .pwl-label, .sr-auth .auth-v2-label { display: block; font: 600 13px / 1.2 var(--font-body); color: var(--sr-ink); margin: 0 0 8px; }
+.sr-auth .pwl-input, .sr-auth .auth-v2-input {
+  width: 100%; height: 50px; padding: 0 16px; box-sizing: border-box;
+  border-radius: 14px; border: 1px solid rgba(29, 29, 31, .14); background: var(--sr-card);
+  font: 400 17px / 1 var(--font-body); color: var(--sr-ink); letter-spacing: -.01em;
+  transition: border-color .2s, box-shadow .2s;
+}
+.sr-auth .pwl-input::placeholder, .sr-auth .auth-v2-input::placeholder { color: var(--sr-ink-3); }
+.sr-auth .pwl-input:focus, .sr-auth .auth-v2-input:focus { outline: none; border-color: var(--sr-accent); box-shadow: 0 0 0 4px rgba(255, 107, 91, .18); }
+.sr-auth .pwl-input--code { letter-spacing: .4em; text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; }
+/* Поле + кнопка: на телефоне кнопка под полем (раньше «Прислать код»
+   вылезала за край карточки). */
+.sr-auth .pwl-row { display: flex; flex-direction: column; gap: 10px; }
+/* базовый .pwl-input имеет flex:1 (basis 0) — в колонке это схлопывает высоту */
+.sr-auth .pwl-row .pwl-input { flex: none; }
+@media (min-width: 400px) { .sr-auth .pwl-row { flex-direction: row; } .sr-auth .pwl-row .pwl-input { flex: 1; min-width: 0; } }
+
+/* Кнопки */
+.sr-auth .pwl-cta, .sr-auth .auth-v2-submit {
+  height: 50px; padding: 0 22px; border-radius: 999px; border: 0; cursor: pointer; white-space: nowrap;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  background: var(--sr-accent-ink); color: #fff; font: 600 16px / 1 var(--font-body); letter-spacing: -.01em;
+  box-shadow: 0 8px 22px -12px rgba(210, 67, 47, .6);
+  transition: transform .3s var(--sr-ease), opacity .2s;
+}
+.sr-auth .auth-v2-submit { width: 100%; margin-top: 6px; }
+.sr-auth .pwl-cta:disabled, .sr-auth .auth-v2-submit:disabled { opacity: .4; cursor: not-allowed; box-shadow: none; }
+.sr-auth .pwl-cta:not(:disabled):active, .sr-auth .auth-v2-submit:not(:disabled):active { transform: scale(.98); }
+.sr-auth .pwl-cta:focus-visible, .sr-auth .auth-v2-submit:focus-visible { outline: none; box-shadow: 0 0 0 4px var(--sr-paper), 0 0 0 7px rgba(255,107,91,.55); }
+/* Telegram — фирменный синий Telegram (узнаваемость важнее палитры). */
+.sr-auth .pwl-cta--tg-bot { width: 100%; background: #229ED9; box-shadow: 0 8px 22px -12px rgba(34, 158, 217, .6); }
+
+.sr-auth .pwl-hint, .sr-auth .pwl-info, .sr-auth .auth-v2-forgot { font-size: 13px; line-height: 1.45; color: var(--sr-ink-2); margin: 10px 0 0; }
+.sr-auth .pwl-error, .sr-auth .pwl-tg-error { font-size: 13px; color: #C0352A; margin: 10px 0 0; }
+.sr-auth .pwl-link, .sr-auth .auth-v2-switch a, .sr-auth .auth-v2-invite-hint a, .sr-auth .auth-v2-consent a { color: var(--sr-accent-ink); font-weight: 500; text-decoration: none; }
+.sr-auth .pwl-link:hover, .sr-auth .auth-v2-switch a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+.sr-auth-pw-toggle {
+  display: block; margin: 18px auto 0; background: none; border: 0; cursor: pointer; padding: 8px 12px;
+  font: 500 15px / 1 var(--font-body); color: var(--sr-accent-ink);
+}
+.sr-auth-pw-toggle:hover { text-decoration: underline; text-underline-offset: 3px; }
+.sr-auth-pw-toggle:focus-visible { outline: 2px solid var(--sr-accent); outline-offset: 2px; border-radius: 8px; }
+
+.sr-auth .auth-v2-divider { display: flex; align-items: center; gap: 12px; margin: 24px 0 18px; color: var(--sr-ink-3); font-size: 13px; }
+.sr-auth .auth-v2-divider::before, .sr-auth .auth-v2-divider::after { content: ""; flex: 1; height: 1px; background: var(--sr-line); }
+.sr-auth .auth-v2-divider span { background: none; padding: 0; }
+.sr-auth .auth-v2-form { display: flex; flex-direction: column; gap: 16px; }
+.sr-auth .auth-v2-field { margin: 0; }
+.sr-auth .auth-v2-pass-eye { color: var(--sr-ink-2); background: none; }
+.sr-auth .auth-v2-seller-toggle { background: none; border: 0; padding: 4px 0; text-align: left; cursor: pointer; font: 500 14px / 1.3 var(--font-body); color: var(--sr-accent-ink); }
+.sr-auth .auth-v2-consent { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; line-height: 1.45; color: var(--sr-ink-2); }
+.sr-auth .auth-v2-consent input { width: 18px; height: 18px; margin-top: 1px; accent-color: var(--sr-accent-ink); flex-shrink: 0; }
+.sr-auth .auth-v2-error { display: flex; gap: 8px; align-items: center; padding: 12px 14px; border-radius: 12px; font-size: 14px; color: #C0352A; background: rgba(210, 67, 47, .08); border: 0; }
+.sr-auth .auth-v2-switch { text-align: center; margin: 24px 0 0; font-size: 15px; color: var(--sr-ink-2); }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Кабинет продавца (.sr-cab): /dashboard, /my-products, /settings.
+   Тёмный «--luxe»-скин снят; светлая база приведена к «Шоуруму»:
+   один акцент, читаемый текст, иконки одним цветом вместо радуги.
+   (Админка оставлена в своём тёмном скине — отдельная задача.)
+   ═══════════════════════════════════════════════════════════════════════════ */
+.sr-cab.page { background: var(--sr-paper); color: var(--sr-ink); }
+.sr-cab .dash-body, .sr-cab .page-body { background: transparent; }
+
+/* Верхняя панель */
+.sr-cab .dash-topbar {
+  background: color-mix(in srgb, var(--sr-paper) 82%, transparent);
+  backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 1px solid var(--sr-line); color: var(--sr-ink);
+}
+.sr-cab .dash-topbar-title { color: var(--sr-ink-2); font-weight: 500; white-space: nowrap; }
+@media (max-width: 560px) { .sr-cab .dash-topbar-title, .sr-cab .dash-topbar-divider { display: none; } }
+.sr-cab .dash-topbar-link { color: var(--sr-ink); }
+.sr-cab .dash-topbar-avatar { background: var(--sr-ink); color: var(--sr-paper); }
+
+/* Приветствие и кнопки */
+.sr-cab .dash-hello-title { font: 650 clamp(30px, 4.6vw, 48px) / 1.05 var(--font-display); letter-spacing: -.035em; color: var(--sr-ink); }
+.sr-cab .dash-hello-sub { color: var(--sr-ink-2); }
+.sr-cab .dash-hello-btn-primary, .sr-cab .dash-card-btn {
+  background: var(--sr-accent-ink); color: #fff; border-radius: 999px; border: 0;
+  box-shadow: 0 8px 22px -12px rgba(210, 67, 47, .6);
+}
+.sr-cab .dash-hello-btn-secondary {
+  background: var(--sr-card); color: var(--sr-ink); border: 1px solid rgba(29, 29, 31, .14); border-radius: 999px;
+}
+.sr-cab .dash-hello-btn-secondary:hover { background: rgba(29, 29, 31, .04); }
+
+/* KPI */
+.sr-cab .dash-kpi { background: var(--sr-card); border: 0; border-radius: 22px; box-shadow: 0 1px 0 rgba(0,0,0,.02); }
+.sr-cab .dash-kpi-label { color: var(--sr-ink-2); text-transform: none; letter-spacing: -.005em; font-size: 14px; font-weight: 500; }
+.sr-cab .dash-kpi-value { color: var(--sr-ink); font-variant-numeric: tabular-nums; letter-spacing: -.03em; }
+.sr-cab .dash-kpi-delta-muted { color: var(--sr-ink-2); }
+
+/* Карточки, списки, воронка */
+.sr-cab .dash-card, .sr-cab .dash-funnel { background: var(--sr-card); border: 0; border-radius: 22px; color: var(--sr-ink); box-shadow: 0 1px 0 rgba(0,0,0,.02); }
+.sr-cab .dash-card-title, .sr-cab .dash-card-title-sm, .sr-cab .dash-actionlist-label, .sr-cab .dash-list-name, .sr-cab .dash-funnel-value { color: var(--sr-ink); }
+.sr-cab .dash-card-sub, .sr-cab .dash-card-eyebrow, .sr-cab .dash-actionlist-sub, .sr-cab .dash-list-meta,
+.sr-cab .dash-funnel-sub, .sr-cab .dash-funnel-label, .sr-cab .dash-list-rank, .sr-cab .dash-actionlist-arrow, .sr-cab .dash-list-arrow { color: var(--sr-ink-2); }
+.sr-cab .dash-card-eyebrow { text-transform: none; letter-spacing: 0; }
+.sr-cab .dash-card-link { color: var(--sr-accent-ink); }
+.sr-cab .dash-card-head, .sr-cab .dash-actionlist-row, .sr-cab .dash-list-row { border-color: var(--sr-line); }
+.sr-cab .dash-actionlist-row:hover, .sr-cab .dash-list-row:hover { background: rgba(29, 29, 31, .03); }
+.sr-cab .dash-funnel-bar-track { background: rgba(29, 29, 31, .06); }
+/* Воронка: бренд вместо синего — путь от «открыли» (чернила) к «купили» (коралл). */
+.sr-cab .dash-funnel-row:nth-child(1) .dash-funnel-bar { background: var(--sr-ink) !important; }
+.sr-cab .dash-funnel-row:nth-child(2) .dash-funnel-bar { background: var(--sr-accent) !important; }
+.sr-cab .dash-funnel-row:nth-child(3) .dash-funnel-bar { background: var(--sr-accent-ink) !important; }
+.sr-cab .dash-funnel-diag { background: var(--sr-paper-2); border: 0; border-radius: 16px; }
+.sr-cab .dash-funnel-diag-title { color: var(--sr-ink); }
+.sr-cab .dash-funnel-diag-body { color: var(--sr-ink-2); }
+
+/* Шапка страниц /my-products, /settings */
+.sr-cab .page-header { background: color-mix(in srgb, var(--sr-paper) 82%, transparent); border-bottom: 1px solid var(--sr-line); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
+.sr-cab .page-title { color: var(--sr-ink); }
+.sr-cab .back-btn { background: rgba(29, 29, 31, .06); color: var(--sr-ink); border: 0; box-shadow: none; }
+
+/* Настройки: карточки-группы в ширину контейнера, иконки одним цветом */
+.sr-cab .settings-section, .sr-cab .settings-card { max-width: 100%; box-sizing: border-box; }
+.sr-cab .settings-card { background: var(--sr-card); border: 0; border-radius: 18px; }
+.sr-cab .settings-row { border-color: var(--sr-line); color: var(--sr-ink); }
+.sr-cab .settings-row-icon { background: rgba(255, 107, 91, .10) !important; color: var(--sr-accent-ink) !important; }
+.sr-cab .settings-section-title { color: var(--sr-ink-2); }
+/* .page — flex-колонка: дети с min-width:auto растягивались по самой длинной
+   неразрывной строке (settings-body был 501px на экране 390px → карточки
+   уезжали за край). */
+.sr-cab .page-body, .sr-cab .dash-body { min-width: 0; width: 100%; box-sizing: border-box; }
+.sr-cab .settings-row-info { min-width: 0; }
+.sr-cab .settings-row-info * { overflow-wrap: anywhere; }
+
+/* /my-products: бейджи нейтральные вместо синих */
+.sr-cab .my-product, .sr-cab .my-product-card { background: var(--sr-card); border-color: var(--sr-line); }
+.sr-cab .my-product-ar-badge { background: rgba(29, 29, 31, .78); color: #fff; }
+.sr-cab .my-product-cat { background: rgba(29, 29, 31, .06) !important; color: var(--sr-ink-2) !important; text-transform: none; letter-spacing: 0; }
+.sr-cab .my-product-name { color: var(--sr-ink); }
+.sr-cab .my-product-views { color: var(--sr-ink-2); }
+.sr-cab .my-products-section-title, .sr-cab .my-products-group-title { color: var(--sr-ink-2); }
+/* Палитра цветов товара: карточка — flex-ряд, и раскрытая палитра ужималась
+   в узкую колонку справа — кнопка «Добавить» уезжала за экран (x=487 при
+   ширине 390). Палитра — отдельной строкой на всю ширину. */
+.sr-cab .my-product-card { flex-wrap: wrap; }
+.sr-cab .my-product-colors-details { flex: 1 1 100%; min-width: 0; }
+.sr-cab .seller-colors-row { flex-wrap: wrap; }
+.sr-cab .seller-colors-name-input { flex: 1 1 140px; min-width: 0; width: auto; }
+.sr-cab .seller-colors-add { background: var(--sr-accent-ink); color: #fff; border-radius: 999px; }
+
+/* /inquiries, /analytics — пустые состояния в системе «Шоурум» */
+.sr-cab .inq-empty-cta, .sr-cab .an-empty-cta { color: var(--sr-accent-ink); font-weight: 600; text-decoration: none; }
+.sr-cab .inq-empty-cta:hover, .sr-cab .an-empty-cta:hover { text-decoration: underline; text-underline-offset: 3px; }
+.sr-cab .an-empty-hero { text-align: center; max-width: 420px; margin: 56px auto 0; padding: 0 20px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.sr-cab .an-empty-icon { color: var(--sr-ink-3); }
+.sr-cab .an-empty-h { font: 650 22px / 1.2 var(--font-display); letter-spacing: -.02em; color: var(--sr-ink); margin: 4px 0 0; }
+.sr-cab .an-empty-p { font-size: 15px; line-height: 1.5; color: var(--sr-ink-2); margin: 0; }

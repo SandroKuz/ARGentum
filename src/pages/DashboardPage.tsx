@@ -192,9 +192,15 @@ export function DashboardPage() {
       series: [],
     },
     {
+      // Раньше тут стояло захардкоженное «—», хотя /api/seller/stats уже
+      // отдаёт inquiries_total/converted_total: продавец не видел своих заявок.
       label: "Заявки от клиентов",
-      value: "—",
-      deltaText: "появится после первых заявок",
+      value: sellerStats ? String(sellerStats.inquiries_total ?? 0) : "—",
+      deltaText: sellerStats
+        ? ((sellerStats.inquiries_total ?? 0) > 0
+            ? `${sellerStats.converted_total ?? 0} ${decline(sellerStats.converted_total ?? 0, ["продажа", "продажи", "продаж"])} отмечено`
+            : "появятся, когда покупатели нажмут «Узнать цену»")
+        : "",
       series: [],
     },
   ];
@@ -213,12 +219,12 @@ export function DashboardPage() {
   const initials = name.slice(0, 2).toUpperCase();
 
   return (
-    <div className="page dash-page dash-page--luxe">
+    <div className="page dash-page sr sr-cab">
       <MetaTags title="Кабинет продавца — ARdesign" description="Управление каталогом и аналитика продавца ARdesign" />
 
       <header className="dash-topbar">
         <Link to="/" className="dash-topbar-brand" aria-label="ARdesign — на главную">
-          <Logo size={26} withText dark layout="horizontal" />
+          <Logo size={26} withText layout="horizontal" />
           <span className="dash-topbar-divider" aria-hidden="true" />
           <span className="dash-topbar-title">Кабинет продавца</span>
         </Link>

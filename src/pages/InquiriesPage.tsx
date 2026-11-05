@@ -44,7 +44,7 @@ export function InquiriesPage() {
   const soldCount = items.filter(i => i.converted).length;
 
   return (
-    <div className="page inq-page--luxe">
+    <div className="page inq-page sr sr-cab">
       <MetaTags title="Заявки — ARdesign" description="Входящие заявки покупателей" />
       <header className="page-header">
         <Link to={backTo} className="back-btn" aria-label="Назад">

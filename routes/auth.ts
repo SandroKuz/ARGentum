@@ -90,7 +90,7 @@ export function authRouter({ db, stmts, rotateSession, createAuthToken, authenti
       sendWelcome(email).catch(() => {});
       res.json({ token, user, trial_activated: !!inviteRow, trial_days: inviteRow?.trial_days });
     } catch {
-      res.status(409).json({ error: "Email already registered" });
+      res.status(409).json({ error: "Этот email уже зарегистрирован — войдите" });
     }
   });
 
@@ -224,7 +224,7 @@ export function authRouter({ db, stmts, rotateSession, createAuthToken, authenti
 
     if (recentFails >= 5) {
       audit(db, { action: "ip_blocked", target: ip, ip, requestId: req.requestId });
-      return res.status(429).json({ error: "Too many failed attempts. Try again in 15 minutes." });
+      return res.status(429).json({ error: "Слишком много неудачных попыток. Попробуйте через 15 минут или войдите кодом." });
     }
 
     const user = stmts.getUserByEmail.get(email) as UserRow | undefined;
@@ -233,7 +233,7 @@ export function authRouter({ db, stmts, rotateSession, createAuthToken, authenti
 
     if (!user || !passwordMatch) {
       audit(db, { userId: user?.id, action: "login_fail", target: email, ip, requestId: req.requestId });
-      return res.status(401).json({ error: "Invalid credentials" });
+      return res.status(401).json({ error: "Неверная почта или пароль" });
     }
 
     rotateSession(req, res, user.id);
@@ -361,7 +361,7 @@ export function authRouter({ db, stmts, rotateSession, createAuthToken, authenti
   router.post("/telegram", validate(schemas.telegramLogin), (req: AuthRequest, res) => {
     const ip = clientIp(req as Parameters<typeof clientIp>[0]);
     const botToken = process.env.TELEGRAM_BOT_TOKEN ?? "";
-    if (!botToken) return res.status(503).json({ error: "Telegram login is not configured" });
+    if (!botToken) return res.status(503).json({ error: "Вход через Telegram пока недоступен — войдите по почте" });
 
     const { ref, ...payload } = req.body as TgPayload & { ref?: string };
     const v = verifyTelegramPayload(payload, botToken);
@@ -574,7 +574,7 @@ export function authRouter({ db, stmts, rotateSession, createAuthToken, authenti
   // GET /api/auth/check-invite?code=XXX — validate invite code (public, no auth)
   router.get("/check-invite", (req, res) => {
     const code = String(req.query.code ?? "").toUpperCase().trim();
-    if (!code) return res.status(400).json({ error: "Code required" });
+    if (!code) return res.status(400).json({ error: "Введите код приглашения" });
     const row = db.prepare(`
       SELECT 1 FROM seller_invites
       WHERE code = ? AND (expires_at IS NULL OR expires_at > datetime('now'))
@@ -596,7 +596,7 @@ export function authRouter({ db, stmts, rotateSession, createAuthToken, authenti
     const userId = req.user!.id;
     const ip = clientIp(req as Parameters<typeof clientIp>[0]);
     if (req.user!.role !== "user") {
-      return res.status(400).json({ error: "Already a seller or admin" });
+      return res.status(400).json({ error: "Вы уже продавец или администратор" });
     }
     db.prepare("UPDATE users SET role = 'seller' WHERE id = ?").run(userId);
     audit(db, { userId, action: "role_change", target: "seller", ip, requestId: req.requestId });

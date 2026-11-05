@@ -129,7 +129,7 @@ export function SettingsPage() {
   };
 
   return (
-    <div className="page settings-page settings-page--luxe">
+    <div className="page settings-page sr sr-cab">
       <MetaTags title="Настройки — ARdesign" description="Управляйте профилем, темой и параметрами аккаунта" />
       <header className="page-header">
         <Link to="/dashboard" className="back-btn" aria-label="Назад">

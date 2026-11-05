@@ -11,8 +11,9 @@ import { CATEGORY_SLUGS } from "../src/lib/categories.js";
 
 // ─── Re-usable primitives (Zod v4 API) ───────────────────────────────────
 
-const email    = z.string().trim().email().max(254).toLowerCase();
-const password = z.string().min(8).max(128);
+const email    = z.string().trim().email({ error: "Введите корректный email" }).max(254, { error: "Слишком длинный email" }).toLowerCase();
+// Минимум 8 — синхронно с формой AuthPage (minLength) и подсказкой i18n.
+const password = z.string().min(8, { error: "Пароль — минимум 8 символов" }).max(128, { error: "Пароль слишком длинный" });
 const nonEmpty = (max = 500) => z.string().trim().min(1).max(max);
 const price    = z.coerce.number().positive().max(9_999_999);
 const percent  = z.coerce.number().min(0).max(100).int().default(0);

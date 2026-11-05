@@ -88,7 +88,7 @@ export function AnalyticsPage() {
   const trendPositive = (data?.trend ?? 0) >= 0;
 
   return (
-    <div className="page analytics-page analytics-page--luxe">
+    <div className="page analytics-page sr sr-cab">
       <MetaTags title="Аналитика — ARdesign" description="Статистика AR просмотров ваших товаров" />
       <header className="page-header">
         <Link to={backTo} className="back-btn" aria-label="Назад">
