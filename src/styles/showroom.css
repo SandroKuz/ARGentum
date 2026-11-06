@@ -1195,3 +1195,53 @@
 .adx-top-name { flex: 1; min-width: 0; font-size: 14px; color: #fff; display: flex; flex-direction: column; }
 .adx-top-name a { color: #fff; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .adx-top-name small { font-size: 12px; color: rgba(232, 236, 245, .6); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ═══ Первый экран: ролик примерки + знак (ноябрь 2026, ревизия 3) ═══════════
+   Сдержанный минимализм в духе Apple: слева мысль и одна кнопка, справа —
+   люди, которые примеряют дверь у своего дома (вертикальный ролик), за ним
+   живой знак из точек. */
+.sr-orbit--film { display: block; }
+.sr-orbit--film::before { display: none; }
+.sr-stagehero {
+  position: relative; z-index: 2; max-width: 1240px; margin: 0 auto;
+  min-height: calc(max(640px, 100svh) - 56px);
+  padding: clamp(24px, 4vh, 48px) var(--sr-gutter) clamp(40px, 6vh, 72px);
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: clamp(32px, 6vw, 96px);
+}
+.sr-stagehero-copy { max-width: 560px; }
+.sr-stagehero-copy .sr-orbit-title { text-align: left; font-size: clamp(44px, 5.4vw, 88px); }
+.sr-stagehero-copy .sr-orbit-lede { margin: 22px 0 0; max-width: 40ch; text-align: left; }
+.sr-stagehero-copy .sr-night-ctas { justify-content: flex-start; }
+.sr-stagehero-note { margin: 18px 0 0; font-size: 14px; color: rgba(255,255,255,.55); }
+.sr-stagehero-copy > * { animation: sr-cine-rise 1s var(--sr-ease) both; }
+.sr-stagehero-copy > :nth-child(1) { animation-delay: .15s; } .sr-stagehero-copy > :nth-child(2) { animation-delay: .25s; }
+.sr-stagehero-copy > :nth-child(3) { animation-delay: .35s; } .sr-stagehero-copy > :nth-child(4) { animation-delay: .45s; }
+
+.sr-stagehero-media { position: relative; height: min(78svh, 760px); aspect-ratio: 9 / 16; max-width: 100%; }
+.sr-stagehero-mark { position: absolute; z-index: 0; left: 50%; top: 50%; width: 175%; height: 110%; transform: translate(-50%, -50%); opacity: .4; pointer-events: none; }
+.sr-stagehero-copy { position: relative; z-index: 2; }
+.sr-film { position: relative; z-index: 1; margin: 0; width: 100%; height: 100%; border-radius: 28px; overflow: hidden;
+  background: #111; border: 1px solid rgba(255,255,255,.08);
+  box-shadow: 0 40px 90px -30px rgba(0,0,0,.85), 0 0 60px -24px rgba(255,107,91,.3);
+  animation: sr-film-in 1.1s var(--sr-ease) .2s both; }
+.sr-film-video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sr-film-play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 64px; height: 64px; border-radius: 50%; border: 0;
+  display: grid; place-items: center; color: var(--sr-ink); background: rgba(255,255,255,.92); cursor: pointer; box-shadow: 0 10px 30px -10px rgba(0,0,0,.6); }
+.sr-film-play:focus-visible { outline: 2px solid var(--glow); outline-offset: 4px; }
+@keyframes sr-film-in { from { opacity: 0; transform: translateY(24px) scale(.98); } to { opacity: 1; transform: none; } }
+
+/* Второй экран без ленты: мысль слева, предмет на кольце справа */
+.sr-demo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: center; min-height: max(560px, 90svh);
+  max-width: none; padding: clamp(48px, 8vh, 96px) 0; }
+.sr-demo .sr-night-copy { position: static; width: auto; padding-left: max(var(--sr-gutter), calc((100vw - 1240px) / 2)); }
+.sr-demo .sr-glow { position: relative; width: 100%; height: min(68svh, 640px); right: auto; bottom: auto; }
+
+@media (max-width: 900px) {
+  .sr-stagehero { grid-template-columns: minmax(0, 1fr); min-height: 0; gap: 28px; padding-top: 20px; }
+  .sr-stagehero-copy .sr-orbit-title { font-size: clamp(36px, 10vw, 56px); }
+  .sr-stagehero-media { height: min(72svh, 600px); justify-self: center; }
+  .sr-demo { grid-template-columns: minmax(0, 1fr); padding: 48px 0 24px; min-height: 0; }
+  .sr-demo .sr-night-copy { padding: 0 var(--sr-gutter); }
+  .sr-demo .sr-glow { height: 50svh; min-height: 320px; }
+}
+@media (prefers-reduced-motion: reduce) { .sr-film, .sr-stagehero-copy > * { animation: none; } }

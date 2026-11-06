@@ -63,39 +63,35 @@ const IconCheck = ({ s }: IconProps) => (
    «наши клиенты» — лицензия Pexels + МАРТ). Рядом — крупный 3D-предмет на
    светящемся кольце AR с неоновыми размерами из bbox. Первый экран — живой
    знак: лента Мёбиуса из точек (ParticleInfinity). ── */
-const REACTIONS = [
-  { id: "joy-grand",  alt: "Пожилая пара радостно смотрит в телефон",           caption: "Разобрались за минуту" },
-  { id: "joy-yes",    alt: "Девушка удивлённо смотрит на экран телефона",       caption: "Влезло. Ровно." },
-  { id: "joy-pair",   alt: "Папа и дети вместе смотрят в телефон",          caption: "Выбираем всей семьёй" },
-  { id: "joy-family", alt: "Счастливая семья с детьми дома",                  caption: "Решили — и спокойны" },
-];
-
-function ReactionReel() {
-  const [i, setI] = useState(0);
-  useEffect(() => {
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    const id = window.setInterval(() => setI(n => (n + 1) % REACTIONS.length), 4200);
-    return () => clearInterval(id);
-  }, []);
+/* Ролик-петля: семья примеряет дверь у своего дома (кадры из нашего промо,
+   Pexels + наши 3D-модели). Без звука, автозапуск как у Apple; при
+   prefers-reduced-motion — постер и кнопка «Смотреть». */
+function HeroFilm() {
+  const ref = useRef<HTMLVideoElement | null>(null);
+  const [reduce] = useState(() => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false);
+  const [playing, setPlaying] = useState(!reduce);
   return (
-    <div className="sr-reel">
-      {REACTIONS.map((r, n) => (
-        <picture key={r.id} className={`sr-reel-frame${n === i ? " is-on" : ""}`} aria-hidden={n !== i}>
-          <source media="(max-width: 900px)" type="image/avif" srcSet={`/img/life/${r.id}-800.avif`} />
-          <source media="(max-width: 900px)" srcSet={`/img/life/${r.id}-800.jpg`} />
-          <source type="image/avif" srcSet={`/img/life/${r.id}-1400.avif`} />
-          <img src={`/img/life/${r.id}-1400.jpg`} alt={r.alt} loading={n === 0 ? "eager" : "lazy"} decoding="async" {...(n === 0 ? { fetchPriority: "high" as const } : {})} />
-        </picture>
-      ))}
-      <p className="sr-reel-caption" aria-live="polite">
-        <span key={i}>{REACTIONS[i].caption}</span>
-      </p>
-      <div className="sr-reel-dots" role="tablist" aria-label="Кадры">
-        {REACTIONS.map((r, n) => (
-          <button key={r.id} type="button" role="tab" aria-selected={n === i} aria-label={r.caption} onClick={() => setI(n)} />
-        ))}
-      </div>
-    </div>
+    <figure className="sr-film">
+      <video
+        ref={ref}
+        className="sr-film-video"
+        src="/video/hero-loop.mp4"
+        poster="/video/hero-poster.jpg"
+        muted
+        loop
+        playsInline
+        autoPlay={!reduce}
+        preload="metadata"
+        aria-label="Семья примеряет входную дверь в проёме своего дома через телефон и радуется выбору"
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+      />
+      {!playing && (
+        <button type="button" className="sr-film-play" onClick={() => ref.current?.play()} aria-label="Смотреть ролик">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M8 5v14l11-7z" /></svg>
+        </button>
+      )}
+    </figure>
   );
 }
 
@@ -336,7 +332,7 @@ export function HomePage() {
       {/* ═══════════════ HERO — «Шоурум» ═══════════════
           Apple-принцип: продукт — герой. Одна мысль, одна кнопка, предмет на
           поворотном столе с живыми размерами. Без звёзд/частиц/сеток. */}
-      <section className="sr-hero sr-night sr-orbit">
+      <section className="sr-hero sr-night sr-orbit sr-orbit--film">
         <nav className="sr-nav">
           <Link to="/" className="sr-nav-logo" aria-label="ARdesign — на главную"><Logo size={30} withText layout="horizontal" animate dark /></Link>
 
@@ -368,28 +364,33 @@ export function HomePage() {
           </div>
         </nav>
 
-        <ParticleInfinity className="sr-orbit-canvas" />
-        <div className="sr-orbit-copy">
-          <h1 className="sr-orbit-title">
-            <span className="sr-line">Сначала&nbsp;примерь.</span>
-            <span className="sr-line">Потом&nbsp;купи.</span>
-          </h1>
-          <p className="sr-orbit-lede">
-            Двери, мебель, лестницы и&nbsp;свет встают у&nbsp;вас дома в&nbsp;настоящем размере —
-            через камеру телефона, без приложений.
-          </p>
-          <div className="sr-night-ctas sr-orbit-ctas">
-            <button type="button" className="sr-btn sr-btn--primary" onClick={scrollToCatalog}>
-              Примерить у&nbsp;себя
-            </button>
-            <Link to="/catalog" className="sr-night-link">Весь каталог</Link>
+        <div className="sr-stagehero">
+          <div className="sr-stagehero-copy">
+            <h1 className="sr-orbit-title">
+              <span className="sr-line">Сначала&nbsp;примерь.</span>
+              <span className="sr-line">Потом&nbsp;купи.</span>
+            </h1>
+            <p className="sr-orbit-lede">
+              Наведите телефон на&nbsp;свою комнату — дверь, диван или лестница встанут там
+              в&nbsp;настоящем размере. Выбирайте всей семьёй, ещё до&nbsp;покупки.
+            </p>
+            <div className="sr-night-ctas">
+              <button type="button" className="sr-btn sr-btn--primary" onClick={scrollToCatalog}>
+                Примерить у&nbsp;себя
+              </button>
+              <Link to="/catalog" className="sr-night-link">Весь каталог</Link>
+            </div>
+            <p className="sr-stagehero-note">Бесплатно · без приложений · iPhone и&nbsp;Android</p>
+          </div>
+          <div className="sr-stagehero-media">
+            <ParticleInfinity className="sr-stagehero-mark" label="Знак ARdesign" />
+            <HeroFilm />
           </div>
         </div>
       </section>
 
-      {/* Эмоция + доказательство: лента реакций людей и предмет на кольце AR. */}
+      {/* Доказательство: настоящий 3D-предмет на кольце AR — можно покрутить. */}
       <section className="sr-night sr-demo" aria-labelledby="sr-demo-title">
-        <ReactionReel />
         <div className="sr-night-copy">
           <h2 id="sr-demo-title" className="sr-night-title">
             <span className="sr-line">Навели телефон —</span>
