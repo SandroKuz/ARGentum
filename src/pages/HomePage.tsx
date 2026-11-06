@@ -6,7 +6,8 @@ import { artForCategory } from "../lib/category-art";
 import { useSession } from "../hooks/useSession";
 import { useLocale } from "../hooks/useLocale";
 import { getTrendingProducts } from "../lib/api";
-import { Logo, MARK_LEFT, MARK_RIGHT } from "../components/Logo";
+import { Logo } from "../components/Logo";
+import { ParticleInfinity } from "../components/ParticleInfinity";
 import { MetaTags } from "../components/MetaTags";
 import { VideoTestimonials } from "../components/VideoTestimonials";
 import { SocialProofWall } from "../components/SocialProofWall";
@@ -60,40 +61,14 @@ const IconCheck = ({ s }: IconProps) => (
    Лента реакций: настоящие эмоции людей в момент «вау, это работает»
    (Pexels, коммерческое использование разрешено; сцены, НЕ отзывы и НЕ
    «наши клиенты» — лицензия Pexels + МАРТ). Рядом — крупный 3D-предмет на
-   светящемся кольце AR с неоновыми размерами из bbox. Вход: бесконечность
-   из логотипа рисуется светом (один раз за сессию). ── */
+   светящемся кольце AR с неоновыми размерами из bbox. Первый экран — живой
+   знак: лента Мёбиуса из точек (ParticleInfinity). ── */
 const REACTIONS = [
   { id: "joy-grand",  alt: "Пожилая пара радостно смотрит в телефон",           caption: "Разобрались за минуту" },
-  { id: "joy-yes",    alt: "Девушка в восторге смотрит на экран телефона",       caption: "Влезло. Ровно." },
-  { id: "joy-pair",   alt: "Пара показывает друг другу экран телефона",          caption: "Цвет — наш" },
-  { id: "joy-family", alt: "Семья с малышом вместе смотрит в телефон",           caption: "Выбрали всей семьёй" },
+  { id: "joy-yes",    alt: "Девушка удивлённо смотрит на экран телефона",       caption: "Влезло. Ровно." },
+  { id: "joy-pair",   alt: "Папа и дети вместе смотрят в телефон",          caption: "Выбираем всей семьёй" },
+  { id: "joy-family", alt: "Счастливая семья с детьми дома",                  caption: "Решили — и спокойны" },
 ];
-
-function IntroInfinity() {
-  const [show] = useState(() => {
-    try {
-      if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return false;
-      if (sessionStorage.getItem("ard_intro")) return false;
-      sessionStorage.setItem("ard_intro", "1");
-      return true;
-    } catch { return false; }
-  });
-  const [gone, setGone] = useState(!show);
-  useEffect(() => {
-    if (!show) return;
-    const id = window.setTimeout(() => setGone(true), 1500);
-    return () => clearTimeout(id);
-  }, [show]);
-  if (gone) return null;
-  return (
-    <div className="sr-intro" aria-hidden>
-      <svg viewBox="0 0 100 100">
-        <path d={MARK_LEFT} pathLength={100} className="sr-intro-real" />
-        <path d={MARK_RIGHT} pathLength={100} className="sr-intro-virtual" />
-      </svg>
-    </div>
-  );
-}
 
 function ReactionReel() {
   const [i, setI] = useState(0);
@@ -361,7 +336,7 @@ export function HomePage() {
       {/* ═══════════════ HERO — «Шоурум» ═══════════════
           Apple-принцип: продукт — герой. Одна мысль, одна кнопка, предмет на
           поворотном столе с живыми размерами. Без звёзд/частиц/сеток. */}
-      <section className="sr-hero sr-night">
+      <section className="sr-hero sr-night sr-orbit">
         <nav className="sr-nav">
           <Link to="/" className="sr-nav-logo" aria-label="ARdesign — на главную"><Logo size={30} withText layout="horizontal" animate dark /></Link>
 
@@ -393,23 +368,37 @@ export function HomePage() {
           </div>
         </nav>
 
-        <IntroInfinity />
-        <ReactionReel />
-        <div className="sr-night-copy">
-          <h1 className="sr-night-title">
+        <ParticleInfinity className="sr-orbit-canvas" />
+        <div className="sr-orbit-copy">
+          <h1 className="sr-orbit-title">
             <span className="sr-line">Сначала&nbsp;примерь.</span>
             <span className="sr-line">Потом&nbsp;купи.</span>
           </h1>
-          <p className="sr-night-lede">
-            Наведите телефон на&nbsp;комнату — диван, дверь или лампа встанут
-            в&nbsp;ней в&nbsp;настоящем размере. Без приложений.
+          <p className="sr-orbit-lede">
+            Двери, мебель, лестницы и&nbsp;свет встают у&nbsp;вас дома в&nbsp;настоящем размере —
+            через камеру телефона, без приложений.
           </p>
-          <div className="sr-night-ctas">
+          <div className="sr-night-ctas sr-orbit-ctas">
             <button type="button" className="sr-btn sr-btn--primary" onClick={scrollToCatalog}>
               Примерить у&nbsp;себя
             </button>
             <Link to="/catalog" className="sr-night-link">Весь каталог</Link>
           </div>
+        </div>
+      </section>
+
+      {/* Эмоция + доказательство: лента реакций людей и предмет на кольце AR. */}
+      <section className="sr-night sr-demo" aria-labelledby="sr-demo-title">
+        <ReactionReel />
+        <div className="sr-night-copy">
+          <h2 id="sr-demo-title" className="sr-night-title">
+            <span className="sr-line">Навели телефон —</span>
+            <span className="sr-line">и&nbsp;всё на&nbsp;месте.</span>
+          </h2>
+          <p className="sr-night-lede">
+            Покрутите диван пальцем: размеры подписаны прямо на&nbsp;модели. Так же он встанет
+            у&nbsp;вас в&nbsp;комнате — в&nbsp;натуральную величину.
+          </p>
         </div>
         <GlowStage />
       </section>
@@ -435,7 +424,7 @@ export function HomePage() {
           <figure className="sr-life-card sr-reveal">
             <picture>
               <source type="image/avif" srcSet="/img/life/choose-1100.avif" />
-              <img src="/img/life/choose-1100.jpg" alt="Пара вместе выбирает мебель в телефоне" loading="lazy" decoding="async" />
+              <img src="/img/life/choose-1100.jpg" alt="Семья в светлой гостиной" loading="lazy" decoding="async" />
             </picture>
             <figcaption>
               <span className="sr-life-icon"><IconPalette s={20} /></span>

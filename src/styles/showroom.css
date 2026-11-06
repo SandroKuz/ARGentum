@@ -1057,3 +1057,38 @@
   .sr-reel-caption span, .sr-night-copy > * { animation: none; }
   .sr-glow.is-ready .sr-glow-ring { animation: none; opacity: .9; transform: none; }
 }
+
+/* ═══ Первый экран — живой знак (лента Мёбиуса из точек) ═════════════════════
+   Как keynote: один объект в темноте, крупный заголовок, одна кнопка.
+   Точки собираются из хаоса в бесконечность и медленно вращаются. */
+.sr-orbit { display: grid; grid-template-rows: auto 1fr; }
+.sr-orbit-canvas { position: absolute; left: 0; right: 0; top: 2%; height: 60%; width: 100%; display: block; }
+.sr-orbit::before { content: ""; position: absolute; left: 50%; top: 38%; width: min(70vw, 900px); height: min(40vw, 520px);
+  transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
+  background: radial-gradient(50% 50% at 50% 50%, rgba(255,107,91,.10), rgba(11,11,13,0) 70%); }
+.sr-orbit-copy { position: absolute; z-index: 3; left: 50%; bottom: clamp(48px, 9vh, 110px); transform: translateX(-50%);
+  width: min(920px, calc(100% - 2 * var(--sr-gutter))); text-align: center; }
+.sr-orbit-title { margin: 0; font: 400 clamp(44px, 6.4vw, 104px)/1 "Tenor Sans", var(--font-body); letter-spacing: -.025em; color: #fff; }
+.sr-orbit-title .sr-line { display: block; white-space: nowrap; }
+.sr-orbit-title .sr-line + .sr-line { color: var(--glow); }
+.sr-orbit-lede { margin: 20px auto 0; max-width: 46ch; font-size: clamp(16px, 1.3vw, 19px); line-height: 1.5; color: rgba(255,255,255,.72); }
+.sr-orbit-ctas { justify-content: center; }
+.sr-orbit-copy > * { animation: sr-cine-rise 1s var(--sr-ease) both; }
+.sr-orbit-copy > :nth-child(1) { animation-delay: .9s; } .sr-orbit-copy > :nth-child(2) { animation-delay: 1.02s; } .sr-orbit-copy > :nth-child(3) { animation-delay: 1.14s; }
+
+/* Второй экран — тот же мир, без шапки */
+.sr-demo { border-top: 1px solid rgba(255,255,255,.06); }
+.sr-demo .sr-night-copy { top: clamp(72px, 12vh, 140px); }
+.sr-demo .sr-night-title { font-size: clamp(38px, 3.7vw, 66px); }
+
+@media (max-width: 900px) {
+  .sr-orbit { min-height: max(600px, 92svh); }
+  .sr-orbit-canvas { top: 6%; height: 52%; }
+  .sr-orbit::before { top: 32%; width: 90vw; height: 60vw; }
+  .sr-orbit-copy { bottom: 40px; }
+  .sr-orbit-title { font-size: clamp(34px, 9.6vw, 56px); }
+  .sr-night-title { font-size: clamp(32px, 8.6vw, 48px); }
+  .sr-night-title .sr-line { white-space: normal; }
+  .sr-demo { min-height: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .sr-orbit-copy > * { animation: none; } }
