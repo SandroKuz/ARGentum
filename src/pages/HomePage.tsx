@@ -55,83 +55,56 @@ const IconCheck = ({ s }: IconProps) => (
   <svg {...stroke(s)}><path d="m4 12.5 5 5L20 6.5" /></svg>
 );
 
-// Предметы на «поворотном столе» героя. Только модели с реальным масштабом
-// (проверено по bbox GLB): размерные линии показывают настоящие мм.
-// Модели с неверной ориентацией (дверь боком) сюда не брать — линии врут.
-// spin=false: дверь читается только почти анфас — при вращении её ловит
-// ребром и линия ширины схлопывается. Она стоит в ¾, крутится пальцем.
-const HERO_MODELS = [
-  { src: "/models/sofa.glb",                  label: "Диван",  spin: true,  orbit: "-28deg 74deg 104%" },
-  { src: "/models/russian_entrance_door.glb", label: "Дверь",  spin: false, orbit: "-22deg 84deg 104%" },
-  { src: "/models/chair.glb",                 label: "Кресло", spin: true,  orbit: "-28deg 74deg 108%" },
-];
 
-// Live activity notification — real data from /api/ar/recent
-interface ArRecentItem { product_name: string; category: string; minutes_ago: number; }
+/* ── CinemaHero — «Кино о вашей комнате» ─────────────────────────────────
+   1) Затвор: знак-диафрагма раскрывается и открывает живое фото комнаты
+      (наш логотип = объектив сайта). 2) В комнату «встаёт» настоящий 3D-диван:
+   кольцо AR ищет пол, модель опускается, рисуются размеры из bbox. Это та же
+   примерка, что у покупателя дома, — показанная до первого скролла.
+   Фото: Pexels (коммерческое использование разрешено). Люди — сцена из
+   жизни, НЕ отзыв и НЕ «наши клиенты» (лицензия Pexels + МАРТ). ── */
+const HEX = "50,33 64.72,41.5 64.72,58.5 50,67 35.28,58.5 35.28,41.5";
+const CUTS = "M64.72 41.5L116.68 71.5M64.72 58.5L64.72 118.5M50 67L-1.96 97M35.28 58.5L-16.68 28.5M35.28 41.5L35.28 -18.5M50 33L101.96 3";
 
-function LiveNotification() {
-  const [visible, setVisible] = useState(false);
-  const [item, setItem] = useState<ArRecentItem | null>(null);
-  const feedRef = useRef<ArRecentItem[]>([]);
-  const idxRef  = useRef(0);
-  const { t } = useLocale();
-
+function HeroShutter() {
+  const [gone, setGone] = useState(false);
   useEffect(() => {
-    fetch("/api/ar/recent")
-      .then(r => r.ok ? r.json() : [])
-      .then((data: ArRecentItem[]) => { if (data.length) feedRef.current = data; })
-      .catch(() => {/* silent */});
-
-    const show = () => {
-      const feed = feedRef.current;
-      if (!feed.length) return;
-      const entry = feed[idxRef.current % feed.length];
-      idxRef.current++;
-      setItem(entry);
-      setVisible(true);
-      setTimeout(() => setVisible(false), 4000);
-    };
-
-    const t1 = setTimeout(show, 5000);
-    const interval = setInterval(show, 12000 + Math.random() * 6000);
-    return () => { clearTimeout(t1); clearInterval(interval); };
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const id = window.setTimeout(() => setGone(true), reduce ? 0 : 1500);
+    return () => clearTimeout(id);
   }, []);
-
-  if (!visible || !item) return null;
+  if (gone) return null;
   return (
-    <div className="live-notification">
-      <div className="live-notif-dot" />
-      <div className="live-notif-body">
-        <p className="live-notif-text">{t("home.live_just_viewed")}</p>
-        <p className="live-notif-door">{item.product_name} — {item.minutes_ago} {t("home.live_min_ago")}</p>
-      </div>
-    </div>
+    <svg className="sr-shutter" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden>
+      <defs>
+        <clipPath id="sr-shutter-disc"><circle cx="50" cy="50" r="42" /></clipPath>
+        <mask id="sr-shutter-mask">
+          <rect x="-400" y="-400" width="900" height="900" fill="#fff" />
+          <polygon points={HEX} fill="#000" />
+          <path d={CUTS} stroke="#000" strokeWidth="1.6" strokeLinecap="round" clipPath="url(#sr-shutter-disc)" />
+        </mask>
+      </defs>
+      <g className="sr-shutter-blades">
+        <rect x="-400" y="-400" width="900" height="900" fill="var(--sr-night)" mask="url(#sr-shutter-mask)" />
+      </g>
+    </svg>
   );
 }
 
-/* ── Hero stage — «поворотный стол»: реальный предмет крутится в студийном
-   свете, вокруг него живые размерные линии в мм (из bbox модели). Сегментный
-   переключатель: Дверь · Диван · Кресло. Авто-смена каждые 7 с, пока человек
-   сам не тронул сцену. model-viewer грузится в idle после первого кадра. ── */
-function HeroStage() {
+function PlacedSofa() {
   const [mvLoaded, setMvLoaded] = useState(false);
   const [ready, setReady] = useState(false);
-  const [idx, setIdx] = useState(0);
-  const [touched, setTouched] = useState(false);
   const mvRef = useRef<ModelViewerElement | null>(null);
 
+  // model-viewer — после затвора и первого кадра: не конкурирует с фото за сеть.
   useEffect(() => {
     let alive = true;
-    const start = () => { import("@google/model-viewer").then(() => { if (alive) setMvLoaded(true); }).catch(() => {}); };
-    const useIdle = "requestIdleCallback" in window;
-    const id = useIdle ? window.requestIdleCallback(start) : window.setTimeout(start, 200);
-    return () => {
-      alive = false;
-      if (useIdle) window.cancelIdleCallback(id); else clearTimeout(id);
-    };
+    const id = window.setTimeout(() => {
+      import("@google/model-viewer").then(() => { if (alive) setMvLoaded(true); }).catch(() => {});
+    }, 700);
+    return () => { alive = false; clearTimeout(id); };
   }, []);
 
-  // React onLoad ненадёжен на custom elements — слушаем настоящее событие.
   useEffect(() => {
     if (!mvLoaded) return;
     const el = mvRef.current;
@@ -142,65 +115,31 @@ function HeroStage() {
     return () => el.removeEventListener("load", onLoad);
   }, [mvLoaded]);
 
-  // Авто-смена отсчитывается ТОЛЬКО от момента, когда модель показана.
-  // Раньше фиксированный интервал менял предмет до окончания загрузки — на
-  // медленном мобильном интернете человек не видел ни одной модели.
-  useEffect(() => {
-    if (!ready || touched) return;
-    const id = window.setTimeout(() => select((idx + 1) % HERO_MODELS.length), 6500);
-    return () => clearTimeout(id);
-  }, [ready, touched, idx]);
-
-  function select(i: number) {
-    if (i === idx) return;
-    setReady(false);
-    setIdx(i);
-  }
-
-  const current = HERO_MODELS[idx];
   return (
-    <div className="sr-stage-wrap">
-      <div className={`sr-stage ${ready ? "is-ready" : ""}`} onPointerDown={() => setTouched(true)}>
-        <div className="sr-stage-poster" aria-hidden><IconCube s={72} /></div>
-        {mvLoaded && (
-          <model-viewer
-            ref={mvRef}
-            src={current.src}
-            camera-controls=""
-            auto-rotate={current.spin ? "" : undefined}
-            auto-rotate-delay="1200"
-            rotation-per-second="14deg"
-            interaction-prompt="none"
-            disable-zoom=""
-            disable-tap=""
-            shadow-intensity="1.2"
-            shadow-softness="0.9"
-            environment-image="neutral"
-            exposure="1.05"
-            tone-mapping="aces"
-            loading="eager"
-            camera-orbit={current.orbit}
-            field-of-view="26deg"
-            aria-label={`3D-модель: ${current.label}. Покрутите пальцем.`}
-          >
-            <DimensionOverlay mv={mvRef} ready={ready} />
-          </model-viewer>
-        )}
-      </div>
-      <div className="sr-seg" role="group" aria-label="Какой предмет показать">
-        {HERO_MODELS.map((m, i) => (
-          <button
-            key={m.src}
-            type="button"
-            className="sr-seg-btn"
-            aria-pressed={i === idx}
-            onClick={() => { setTouched(true); select(i); }}
-          >
-            {m.label}
-          </button>
-        ))}
-      </div>
-      <p className="sr-stage-caption">Покрутите пальцем. <b>Размеры — настоящие</b>, прямо из 3D-модели.</p>
+    <div className={`sr-cine-place ${ready ? "is-ready" : ""}`}>
+      <span className="sr-cine-ring" aria-hidden />
+      {mvLoaded && (
+        <model-viewer
+          ref={mvRef}
+          src="/models/sofa.glb"
+          interaction-prompt="none"
+          disable-zoom=""
+          disable-tap=""
+          disable-pan=""
+          shadow-intensity="1.25"
+          shadow-softness="0.85"
+          environment-image="neutral"
+          exposure="1.08"
+          tone-mapping="aces"
+          loading="eager"
+          camera-orbit="32deg 85deg auto"
+          field-of-view="24deg"
+          aria-label="3D-модель дивана в комнате, размеры подписаны"
+        >
+          <DimensionOverlay mv={mvRef} ready={ready} />
+        </model-viewer>
+      )}
+      <span className="sr-cine-chip" aria-hidden>3D-модель в&nbsp;настоящей комнате</span>
     </div>
   );
 }
@@ -330,6 +269,26 @@ export function HomePage() {
 
   const navigate = useNavigate();
 
+  // Скроллим ВНУТРИ .home-v3 (внутренний скролл-контейнер). scrollIntoView в
+  // iOS Safari подвисает на внутренних скроллерах → считаем offset руками;
+  // ретраи через rAF, пока секция не смонтируется.
+  const scrollToCatalog = () => {
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    let tries = 0;
+    const tryScroll = () => {
+      const el = document.getElementById("catalog");
+      const sc = document.querySelector<HTMLElement>(".home-v3");
+      if (el && sc) {
+        const top = el.getBoundingClientRect().top + sc.scrollTop - sc.getBoundingClientRect().top;
+        sc.scrollTo({ top: Math.max(0, top - 8), behavior: "smooth" });
+        return;
+      }
+      if (tries++ < 40) requestAnimationFrame(tryScroll);
+      else navigate("/catalog");
+    };
+    tryScroll();
+  };
+
   return (
     <div className="home-v3 sr">
       <MetaTags
@@ -365,7 +324,7 @@ export function HomePage() {
       {/* ═══════════════ HERO — «Шоурум» ═══════════════
           Apple-принцип: продукт — герой. Одна мысль, одна кнопка, предмет на
           поворотном столе с живыми размерами. Без звёзд/частиц/сеток. */}
-      <section className="sr-hero">
+      <section className="sr-hero sr-cine">
         <nav className="sr-nav">
           <Link to="/" className="sr-nav-logo" aria-label="ARdesign — на главную"><Logo size={30} withText layout="horizontal" animate /></Link>
 
@@ -397,82 +356,86 @@ export function HomePage() {
           </div>
         </nav>
 
-        <LiveNotification />
+        <div className="sr-cine-media">
+          <picture>
+            <source media="(max-width: 700px)" type="image/avif" srcSet="/img/life/hero-room-m-900.avif" />
+            <source media="(max-width: 700px)" srcSet="/img/life/hero-room-m-900.jpg" />
+            <source type="image/avif" srcSet="/img/life/hero-room-1400.avif 1400w, /img/life/hero-room-2400.avif 2400w" sizes="100vw" />
+            <img
+              className="sr-cine-photo"
+              src="/img/life/hero-room-1400.jpg"
+              srcSet="/img/life/hero-room-1400.jpg 1400w, /img/life/hero-room-2400.jpg 2400w"
+              sizes="100vw"
+              alt="Семья сидит на полу новой квартиры среди коробок — мебели ещё нет"
+              fetchPriority="high"
+              decoding="async"
+            />
+          </picture>
+          <PlacedSofa />
+          <HeroShutter />
+        </div>
 
-        <div className="sr-hero-copy">
-          <h1 className="sr-display">
-            {/* Каждая строка nowrap: «Сначала примерь.» всегда одной строкой (фидбек). */}
+        <div className="sr-cine-copy">
+          <p className="sr-cine-eyebrow">Переезд, ремонт, новая мебель</p>
+          <h1 className="sr-cine-title">
             <span className="sr-line">Сначала&nbsp;примерь.</span>
             <span className="sr-line sr-line--accent">Потом&nbsp;купи.</span>
           </h1>
-          <p className="sr-lede">
-            Посмотрите, как двери, мебель и свет встанут именно у&nbsp;вас дома —
-            в&nbsp;настоящем размере, ещё до оплаты.
+          <p className="sr-cine-lede">
+            Наведите телефон на&nbsp;свою комнату — и&nbsp;диван, дверь или лампа встанут
+            в&nbsp;ней в&nbsp;настоящем размере. Ещё до&nbsp;оплаты.
           </p>
           <div className="sr-hero-ctas">
-            {/* ONE primary CTA (master-prompt 2). ▶ — «запуск», не «отправка». */}
-              <button
-                type="button"
-                className="sr-btn sr-btn--primary"
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  (document.activeElement as HTMLElement | null)?.blur?.();
-                  // Скроллим ВНУТРИ .home-v3 (page = internal scroll container).
-                  // scrollIntoView в iOS Safari иногда подвисает на внутренних
-                  // скроллерах → считаем offset руками и пишем в scrollTop.
-                  // Ретраи через rAF — пока секция не смонтируется (Suspense).
-                  let tries = 0;
-                  const tryScroll = () => {
-                    const el = document.getElementById("catalog");
-                    const sc = document.querySelector<HTMLElement>(".home-v3");
-                    if (el && sc) {
-                      const top = el.getBoundingClientRect().top + sc.scrollTop - sc.getBoundingClientRect().top;
-                      sc.scrollTo({ top: Math.max(0, top - 8), behavior: "smooth" });
-                      return;
-                    }
-                    if (tries++ < 40) requestAnimationFrame(tryScroll);
-                    else navigate("/catalog");
-                  };
-                  tryScroll();
-                }}
-              >
-                <svg className="sr-btn-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-                  <path d="M8 5v14l11-7z" />
-                </svg>
-                Попробовать сейчас
-              </button>
+            <button type="button" className="sr-btn sr-btn--primary" onClick={scrollToCatalog}>
+              Примерить у&nbsp;себя
+            </button>
+            <Link to="/catalog" className="sr-cine-link">Весь каталог</Link>
           </div>
-          <p className="sr-hero-hint">Бесплатно. Без приложений.</p>
+          <p className="sr-hero-hint">Бесплатно · без приложений · iPhone и&nbsp;Android</p>
         </div>
-
-        <HeroStage />
       </section>
 
       {/* ═══════════════ ЗАЧЕМ — страховка от ошибки ═══════════════
           Продаём уверенность, а не технологию. Без выдуманных процентов (МАРТ/99-З). */}
-      <section className="sr-proof" aria-labelledby="sr-proof-title">
-        <h2 id="sr-proof-title" className="sr-h2 sr-reveal">
-          Мебель и&nbsp;двери — это надолго. <span className="sr-quiet">Ошибиться с&nbsp;размером или&nbsp;цветом — обидно.</span>
+      <section className="sr-life" aria-labelledby="sr-life-title">
+        <h2 id="sr-life-title" className="sr-h2 sr-reveal">
+          Мебель и&nbsp;двери — это надолго. <span className="sr-quiet">Пусть решение будет спокойным.</span>
         </h2>
-        <div className="sr-tiles">
-          <article className="sr-tile sr-reveal">
-            <span className="sr-tile-icon"><IconRuler s={22} /></span>
-            <h3 className="sr-tile-q">Влезет по размеру?</h3>
-            <p className="sr-tile-a">Предмет встаёт у вас в комнате в натуральную величину — по размерам из карточки товара.</p>
-          </article>
-          <article className="sr-tile sr-reveal">
-            <span className="sr-tile-icon"><IconPalette s={22} /></span>
-            <h3 className="sr-tile-q">Подойдёт цвет?</h3>
-            <p className="sr-tile-a">Смотрите на своём фоне и при своём свете, а не на студийном фото.</p>
-          </article>
-          <article className="sr-tile sr-reveal">
-            <span className="sr-tile-icon"><IconCheck s={22} /></span>
-            <h3 className="sr-tile-q">А вдруг пожалею?</h3>
-            <p className="sr-tile-a">Решение принято до оплаты — без возвратов и лишних поездок.</p>
-          </article>
+        <div className="sr-life-grid">
+          <figure className="sr-life-card sr-life-card--big sr-reveal">
+            <picture>
+              <source type="image/avif" srcSet="/img/life/laugh-1400.avif" />
+              <img src="/img/life/laugh-1400.jpg" alt="Семья смеётся на диване в новой гостиной" loading="lazy" decoding="async" />
+            </picture>
+            <figcaption>
+              <span className="sr-life-icon"><IconRuler s={20} /></span>
+              <b>Влезет по&nbsp;размеру?</b>
+              <span>Предмет встаёт у&nbsp;вас в&nbsp;натуральную величину — по&nbsp;размерам из&nbsp;карточки товара.</span>
+            </figcaption>
+          </figure>
+          <figure className="sr-life-card sr-reveal">
+            <picture>
+              <source type="image/avif" srcSet="/img/life/choose-1100.avif" />
+              <img src="/img/life/choose-1100.jpg" alt="Пара вместе выбирает мебель в телефоне" loading="lazy" decoding="async" />
+            </picture>
+            <figcaption>
+              <span className="sr-life-icon"><IconPalette s={20} /></span>
+              <b>Подойдёт цвет?</b>
+              <span>На&nbsp;своём фоне и&nbsp;при своём свете, а&nbsp;не&nbsp;на&nbsp;студийном фото.</span>
+            </figcaption>
+          </figure>
+          <figure className="sr-life-card sr-reveal">
+            <picture>
+              <source type="image/avif" srcSet="/img/life/boxes-1400.avif" />
+              <img src="/img/life/boxes-1400.jpg" alt="Пара с коробками радуется переезду" loading="lazy" decoding="async" />
+            </picture>
+            <figcaption>
+              <span className="sr-life-icon"><IconCheck s={20} /></span>
+              <b>А&nbsp;вдруг пожалеем?</b>
+              <span>Решение принято до&nbsp;оплаты — без возвратов и&nbsp;лишних поездок.</span>
+            </figcaption>
+          </figure>
         </div>
-        <p className="sr-proof-foot sr-reveal">ARdesign убирает риск ошибки за 30 секунд — бесплатно и без приложений.</p>
       </section>
 
       {/* BENEFITS stat band removed (founder field-test): "бесполезно".
