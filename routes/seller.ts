@@ -428,10 +428,12 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
       ? Math.round(((total - prevTotal) / prevTotal) * 100)
       : total > 0 ? 100 : 0;
 
-    const { sellerFunnel } = await import("../lib/funnel.js");
+    const { sellerFunnel, sellerProductFunnel } = await import("../lib/funnel.js");
     const funnel = sellerFunnel(db, sellerId, days);
+    // Воронка по каждому своему товару (WHERE p.seller_id = ? — чужие не попадают).
+    const funnel_by_product = sellerProductFunnel(db, sellerId, days);
 
-    res.json({ days, total, trend, daily: dailyRows, by_product: productRows, funnel });
+    res.json({ days, total, trend, daily: dailyRows, by_product: productRows, funnel, funnel_by_product });
   });
 
   // GET /api/seller/my-products

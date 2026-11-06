@@ -68,7 +68,8 @@ export function BottomNav({ onSearchOpen }: BottomNavProps = {}) {
     // потребность. Сама страница /rooms жива на случай deep-link, но из нав
     // её не открывают.
     // Покупатель: профиль → личные настройки/аккаунт.
-    { to: user ? "/settings" : "/login", label: user ? "Профиль" : "Войти", active: pathname === "/settings" || pathname === "/login", icon: User },
+    // Залогиненный покупатель попадает в кабинет /me (настройки — ссылка внутри него).
+    { to: user ? "/me" : "/login", label: user ? "Профиль" : "Войти", active: pathname === "/me" || pathname === "/settings" || pathname === "/login", icon: User },
   ];
 
   // Продавец/админ: профиль (User-иконка) ведёт в ЛИЧНЫЙ КАБИНЕТ, а не в

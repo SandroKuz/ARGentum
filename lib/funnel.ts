@@ -27,6 +27,8 @@ export function ensureFunnelSchema(db: Database.Database): void {
     );
     CREATE UNIQUE INDEX IF NOT EXISTS idx_funnel_dedupe ON funnel_events(session_id, product_id, step, day);
     CREATE INDEX IF NOT EXISTS idx_funnel_product ON funnel_events(product_id, created_at);
+    -- Платформенная аналитика админа режет события по дню без привязки к товару.
+    CREATE INDEX IF NOT EXISTS idx_funnel_day ON funnel_events(day, step);
   `);
 }
 
@@ -63,4 +65,35 @@ export function sellerFunnel(db: Database.Database, sellerId: number, days: numb
     if (r.is_qr) qr[r.step] += r.c;
   }
   return { all, qr };
+}
+
+export interface ProductFunnelRow {
+  id: number; name: string; thumbnail_url: string | null;
+  all: FunnelTotals; qr: FunnelTotals;
+}
+
+/** Воронка по каждому активному товару продавца за N дней (все + из них QR). */
+export function sellerProductFunnel(db: Database.Database, sellerId: number, days: number): ProductFunnelRow[] {
+  const rows = db.prepare(`
+    SELECT p.id, p.name, p.thumbnail_url,
+      coalesce(sum(fe.step = 'view'), 0)                           AS view,
+      coalesce(sum(fe.step = 'ar_start'), 0)                       AS ar_start,
+      coalesce(sum(fe.step = 'placed'), 0)                         AS placed,
+      coalesce(sum(fe.step = 'inquiry'), 0)                        AS inquiry,
+      coalesce(sum(fe.step = 'view' AND fe.source = 'qr'), 0)      AS qr_view,
+      coalesce(sum(fe.step = 'ar_start' AND fe.source = 'qr'), 0)  AS qr_ar_start,
+      coalesce(sum(fe.step = 'placed' AND fe.source = 'qr'), 0)    AS qr_placed,
+      coalesce(sum(fe.step = 'inquiry' AND fe.source = 'qr'), 0)   AS qr_inquiry
+    FROM products p
+    LEFT JOIN funnel_events fe ON fe.product_id = p.id
+      AND fe.created_at >= datetime('now', '-' || ? || ' days')
+    WHERE p.seller_id = ? AND p.is_active = 1
+    GROUP BY p.id
+    ORDER BY ar_start DESC, view DESC, p.id ASC
+  `).all(days, sellerId) as (Record<string, number> & { id: number; name: string; thumbnail_url: string | null })[];
+  return rows.map(r => ({
+    id: r.id, name: r.name, thumbnail_url: r.thumbnail_url,
+    all: { view: r.view, ar_start: r.ar_start, placed: r.placed, inquiry: r.inquiry },
+    qr:  { view: r.qr_view, ar_start: r.qr_ar_start, placed: r.qr_placed, inquiry: r.qr_inquiry },
+  }));
 }

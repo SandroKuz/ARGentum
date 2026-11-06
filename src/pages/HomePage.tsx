@@ -353,7 +353,7 @@ export function HomePage() {
               <>
                 {(user.role === "seller" || user.role === "admin")
                   ? <Link to="/dashboard" className="sr-nav-link">{t("nav.dashboard")}</Link>
-                  : <Link to="/settings" className="sr-nav-link">Профиль</Link>}
+                  : <Link to="/me" className="sr-nav-link">Кабинет</Link>}
                 <button className="sr-nav-link" onClick={logout}>{t("nav.logout")}</button>
               </>
             ) : (

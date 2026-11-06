@@ -331,6 +331,7 @@ export interface AnalyticsData {
   daily: { day: string; views: number }[];
   by_product: { id: number; name: string; thumbnail_url: string | null; views: number }[];
   funnel?: { all: FunnelTotals; qr: FunnelTotals };
+  funnel_by_product?: { id: number; name: string; thumbnail_url: string | null; all: FunnelTotals; qr: FunnelTotals }[];
 }
 export interface FunnelTotals { view: number; ar_start: number; placed: number; inquiry: number }
 
@@ -526,6 +527,35 @@ export async function searchProducts(q: string, limit = 20): Promise<SearchResul
   if (!q || q.length < 2) return [];
   const params = new URLSearchParams({ q, limit: String(limit) });
   return request(`/api/products/search?${params}`);
+}
+
+// ─── Кабинет покупателя (/me) ──────────────────────────────────
+export interface MeCabinet {
+  recent_ar: { id: number; name: string; category: string; thumbnail_url: string | null; last_at: string; times: number }[];
+  rooms: { id: string; name: string; updated_at: string; count: number; covers: string[] }[];
+  rooms_total: number;
+}
+export async function getMeCabinet(): Promise<MeCabinet> {
+  return request("/api/me/cabinet");
+}
+
+// ─── Админ: аналитика платформы ────────────────────────────────
+export interface AdminAnalytics {
+  period: "7d" | "30d" | "90d"; days: number;
+  totals: FunnelTotals;
+  by_source: Record<"web" | "qr" | "embed", FunnelTotals>;
+  daily: { day: string; view: number; ar_start: number; inquiry: number }[];
+  top: {
+    products_ar: { id: number; name: string; seller_name: string; n: number }[];
+    products_inquiries: { id: number; name: string; seller_name: string; n: number }[];
+    sellers_ar: { id: number; name: string; products: number; n: number }[];
+    sellers_inquiries: { id: number; name: string; products: number; n: number }[];
+  };
+  inquiries: { total: number; converted: number };
+  active_sellers: number; active_products: number;
+}
+export async function getAdminAnalytics(period: "7d" | "30d" | "90d"): Promise<AdminAnalytics> {
+  return request(`/api/admin/analytics?period=${period}`);
 }
 
 // ─── Wishlist ──────────────────────────────────────────────────

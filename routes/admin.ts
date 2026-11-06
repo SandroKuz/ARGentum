@@ -487,7 +487,88 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
     });
   });
 
-  // GET /api/admin/stats/overview — агрегированная сводка для главного экрана дашборда
+  // GET /api/admin/analytics?period=7d|30d|90d — платформенная аналитика.
+  // Только агрегаты (без покупателей). Окно = N календарных дней включая сегодня,
+  // одинаково для воронки, графика и заявок — суммы по дням сходятся с итогами.
+  // Воронка — funnel_events (уникальные сессии в день); топы «по заявкам» и блок
+  // конверсии — таблица inquiries.
+  router.get("/analytics", requireAdmin, (req, res) => {
+    const PERIODS: Record<string, number> = { "7d": 7, "30d": 30, "90d": 90 };
+    const period = req.query.period === undefined ? "30d" : String(req.query.period);
+    const days = Object.prototype.hasOwnProperty.call(PERIODS, period) ? PERIODS[period] : 0;
+    if (!days) return res.status(400).json({ error: "period must be 7d, 30d or 90d" });
+    const back = days - 1;
+
+    type Step = "view" | "ar_start" | "placed" | "inquiry";
+    const zero = () => ({ view: 0, ar_start: 0, placed: 0, inquiry: 0 });
+    const totals = zero();
+    const bySource: Record<string, ReturnType<typeof zero>> = { web: zero(), qr: zero(), embed: zero() };
+    const srcRows = db.prepare(`
+      SELECT source, step, count(*) AS c FROM funnel_events
+      WHERE day >= date('now', '-' || ? || ' days')
+      GROUP BY source, step
+    `).all(back) as { source: string; step: Step; c: number }[];
+    for (const r of srcRows) { totals[r.step] += r.c; bySource[r.source][r.step] += r.c; }
+
+    // Ряд по дням с нулями для пустых дней (дни в UTC, как date('now') в SQLite).
+    const dayRows = db.prepare(`
+      SELECT day, step, count(*) AS c FROM funnel_events
+      WHERE day >= date('now', '-' || ? || ' days')
+      GROUP BY day, step
+    `).all(back) as { day: string; step: Step; c: number }[];
+    const byDay = new Map<string, ReturnType<typeof zero>>();
+    for (const r of dayRows) {
+      const d = byDay.get(r.day) ?? zero();
+      d[r.step] += r.c; byDay.set(r.day, d);
+    }
+    const daily: { day: string; view: number; ar_start: number; inquiry: number }[] = [];
+    for (let i = back; i >= 0; i--) {
+      const day = new Date(Date.now() - i * 86_400_000).toISOString().slice(0, 10);
+      const d = byDay.get(day) ?? zero();
+      daily.push({ day, view: d.view, ar_start: d.ar_start, inquiry: d.inquiry });
+    }
+
+    const productsAr = db.prepare(`
+      SELECT p.id, p.name, coalesce(u.display_name, 'Продавец #' || u.id) AS seller_name, count(*) AS n
+      FROM funnel_events fe JOIN products p ON p.id = fe.product_id LEFT JOIN users u ON u.id = p.seller_id
+      WHERE fe.step = 'ar_start' AND fe.day >= date('now', '-' || ? || ' days')
+      GROUP BY p.id ORDER BY n DESC, p.id ASC LIMIT 10
+    `).all(back);
+    const sellersAr = db.prepare(`
+      SELECT u.id, coalesce(u.display_name, 'Продавец #' || u.id) AS name, count(DISTINCT p.id) AS products, count(*) AS n
+      FROM funnel_events fe JOIN products p ON p.id = fe.product_id JOIN users u ON u.id = p.seller_id
+      WHERE fe.step = 'ar_start' AND fe.day >= date('now', '-' || ? || ' days')
+      GROUP BY u.id ORDER BY n DESC, u.id ASC LIMIT 10
+    `).all(back);
+    const productsInq = db.prepare(`
+      SELECT p.id, p.name, coalesce(u.display_name, 'Продавец #' || u.id) AS seller_name, count(*) AS n
+      FROM inquiries i JOIN products p ON p.id = i.product_id LEFT JOIN users u ON u.id = p.seller_id
+      WHERE date(i.created_at) >= date('now', '-' || ? || ' days')
+      GROUP BY p.id ORDER BY n DESC, p.id ASC LIMIT 10
+    `).all(back);
+    const sellersInq = db.prepare(`
+      SELECT u.id, coalesce(u.display_name, 'Продавец #' || u.id) AS name, count(DISTINCT p.id) AS products, count(*) AS n
+      FROM inquiries i JOIN products p ON p.id = i.product_id JOIN users u ON u.id = p.seller_id
+      WHERE date(i.created_at) >= date('now', '-' || ? || ' days')
+      GROUP BY u.id ORDER BY n DESC, u.id ASC LIMIT 10
+    `).all(back);
+
+    const inq = db.prepare(`
+      SELECT count(*) AS total, coalesce(sum(converted = 1), 0) AS converted FROM inquiries
+      WHERE date(created_at) >= date('now', '-' || ? || ' days')
+    `).get(back) as { total: number; converted: number };
+    const activeSellers = dbCount("SELECT count(DISTINCT seller_id) AS c FROM products WHERE is_active = 1 AND seller_id IS NOT NULL");
+    const activeProducts = dbCount("SELECT count(*) AS c FROM products WHERE is_active = 1");
+
+    res.json({
+      period, days, totals, by_source: bySource, daily,
+      top: { products_ar: productsAr, products_inquiries: productsInq, sellers_ar: sellersAr, sellers_inquiries: sellersInq },
+      inquiries: inq,
+      active_sellers: activeSellers, active_products: activeProducts,
+    });
+  });
+
+  // GET /api/admin/stats/overview— агрегированная сводка для главного экрана дашборда
   router.get("/stats/overview", requireAdmin, (_req, res) => {
     const totalUsers     = dbCount("SELECT count(*) as c FROM users");
     const sellers        = dbCount("SELECT count(*) as c FROM users WHERE role='seller'");

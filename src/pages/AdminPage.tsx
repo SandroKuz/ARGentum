@@ -8,7 +8,8 @@
  *  - Все прочие вкладки (Товары, Лог, Кэш, Безопасность, AR Scout, Health, Боли) сохранены
  */
 import { useEffect, useState, Fragment } from "react";
-import { Plus, LayoutDashboard, Users, Package, Inbox, TrendingUp, Link2, Ticket, ScrollText, Telescope, ShieldCheck, HeartPulse, Zap, Bandage, Globe, Search, CircleCheck, CircleX, Star, ClipboardList, type LucideIcon } from "lucide-react";
+import { Plus, LayoutDashboard, Users, Package, Inbox, TrendingUp, BarChart3, Link2, Ticket, ScrollText, Telescope, ShieldCheck, HeartPulse, Zap, Bandage, Globe, Search, CircleCheck, CircleX, Star, ClipboardList, type LucideIcon } from "lucide-react";
+import { AdminAnalyticsTab } from "../components/AdminAnalyticsTab";
 import { Link, useNavigate } from "react-router-dom";
 import { useSession } from "../hooks/useSession";
 import { Logo } from "../components/Logo";
@@ -174,6 +175,7 @@ type Tab =
   | "products"
   | "users"
   | "invites"
+  | "analytics"
   | "audit"
   | "cache"
   | "security"
@@ -609,7 +611,9 @@ export function AdminPage() {
     { key: "users",     label: "Продавцы и юзеры", icon: Users },
     { key: "products",  label: `Товары (${products.length})`, icon: Package },
     { key: "inquiries-nav", label: "Заявки",   icon: Inbox, to: "/inquiries?from=admin" },
-    { key: "analytics-nav", label: "Аналитика", icon: TrendingUp, to: "/analytics?from=admin" },
+    { key: "analytics", label: "Аналитика", icon: BarChart3 },
+    // Раньше назывался «Аналитика»; это личный кабинет админа как продавца.
+    { key: "analytics-nav", label: "Как продавец", icon: TrendingUp, to: "/analytics?from=admin" },
     { key: "import-nav",    label: "Импорт",   icon: Link2, to: "/import?from=admin" },
     { key: "invites",   label: "Инвайты",      icon: Ticket },
     { key: "audit",     label: "Журнал",       icon: ScrollText },
@@ -959,6 +963,7 @@ export function AdminPage() {
 
       {tab === "users" && <UsersTab />}
       {tab === "invites" && <InvitesTab />}
+      {tab === "analytics" && <AdminAnalyticsTab />}
 
       {/* ════════════════════════════════════════════════════════
           ЛОГ ДЕЙСТВИЙ

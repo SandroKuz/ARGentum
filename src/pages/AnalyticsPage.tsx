@@ -154,6 +154,10 @@ export function AnalyticsPage() {
 
             {data.funnel && <FunnelCard all={data.funnel.all} qr={data.funnel.qr} days={data.days} />}
 
+            {data.funnel_by_product && data.funnel_by_product.length > 0 && (
+              <ProductFunnelTable rows={data.funnel_by_product} days={data.days} />
+            )}
+
             {/* AR Views bar chart */}
             <div className="an-card">
               <div className="an-card-header">
@@ -214,6 +218,60 @@ const MIN_VIEWS_FOR_TIP = 20;
 
 function pct(a: number, b: number): string {
   return b > 0 ? `${Math.round((a / b) * 100)}%` : "—";
+}
+
+// ── Воронка по товарам ────────────────────────────────────────────────────
+type ProductFunnelRow = NonNullable<AnalyticsData["funnel_by_product"]>[number];
+
+function Step({ v, prev }: { v: number; prev?: number }) {
+  return (
+    <td className="an-pf-num">
+      <b>{v.toLocaleString("ru-RU")}</b>
+      {prev !== undefined && <small>{pct(v, prev)}</small>}
+    </td>
+  );
+}
+
+function ProductFunnelTable({ rows, days }: { rows: ProductFunnelRow[]; days: number }) {
+  return (
+    <section className="an-card an-pf" aria-labelledby="an-pf-title">
+      <p className="an-card-title" id="an-pf-title">Воронка по товарам</p>
+      <p className="an-card-sub">За {days} дней · под числом — доля от предыдущего шага</p>
+      <div className="an-pf-scroll" tabIndex={0} role="region" aria-label="Таблица воронки по товарам">
+        <table className="an-pf-table">
+          <thead>
+            <tr>
+              <th scope="col">Товар</th>
+              <th scope="col">Просмотры</th>
+              <th scope="col">AR</th>
+              <th scope="col">В комнате</th>
+              <th scope="col">Заявки</th>
+              <th scope="col">Из просмотра в заявку</th>
+              <th scope="col">Доля QR</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(r => (
+              <tr key={r.id}>
+                <th scope="row" className="an-pf-name">
+                  <Link to={`/model/${r.id}`}>{r.name}</Link>
+                </th>
+                <td className="an-pf-num"><b>{r.all.view.toLocaleString("ru-RU")}</b></td>
+                <Step v={r.all.ar_start} prev={r.all.view} />
+                <Step v={r.all.placed} prev={r.all.ar_start} />
+                <Step v={r.all.inquiry} prev={r.all.placed} />
+                <td className="an-pf-num"><b>{pct(r.all.inquiry, r.all.view)}</b></td>
+                <td className="an-pf-num">
+                  <b>{pct(r.qr.view, r.all.view)}</b>
+                  {r.qr.view > 0 && <small>{r.qr.view} из {r.all.view}</small>}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
 }
 
 function FunnelCard({ all, qr, days }: { all: FunnelTotals; qr: FunnelTotals; days: number }) {

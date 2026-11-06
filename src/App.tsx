@@ -35,6 +35,7 @@ const MyProductsPage  = lazy(() => import("./pages/MyProductsPage").then(m => ({
 const QrPlaquePage    = lazy(() => import("./pages/QrPlaquePage").then(m => ({ default: m.QrPlaquePage })));
 const AnalyticsPage   = lazy(() => import("./pages/AnalyticsPage").then(m => ({ default: m.AnalyticsPage })));
 const BillingPage    = lazy(() => import("./pages/BillingPage").then(m => ({ default: m.BillingPage })));
+const MePage         = lazy(() => import("./pages/MePage").then(m => ({ default: m.MePage })));
 const SettingsPage   = lazy(() => import("./pages/SettingsPage").then(m => ({ default: m.SettingsPage })));
 const OnboardingPage = lazy(() => import("./pages/OnboardingPage").then(m => ({ default: m.OnboardingPage })));
 const OfertaPage          = lazy(() => import("./pages/legal/OfertaPage").then(m => ({ default: m.OfertaPage })));
@@ -210,6 +211,7 @@ export default function App() {
           <Route path="/qr/:id"                  element={<QrPlaquePage />} />
           <Route path="/analytics"              element={<AnalyticsPage />} />
           <Route path="/billing"                 element={<BillingPage />} />
+          <Route path="/me"                      element={<MePage />} />
           <Route path="/settings"                element={<SettingsPage />} />
           <Route path="/onboarding"              element={<OnboardingPage />} />
 
