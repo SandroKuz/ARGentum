@@ -14357,11 +14357,11 @@ input, textarea, select { font-size: 16px; }
   box-shadow: 0 10px 26px -8px rgba(255,111,97,.55), inset 0 1px 0 rgba(255,255,255,.2);
 }
 
-/* ── Знак «Диафрагма»: одно раскрытие лепестков при появлении ────────────
-   Лепестки поворачиваются из «закрыто» в «открыто», затем в фокусе
-   появляется коралловый предмет. Только с prop animate. */
-.logo-mark--animate .logo-mark-blades { transform-box: view-box; transform-origin: 50% 50%; animation: logo-iris 1.1s cubic-bezier(.65,0,.35,1) both; }
-.logo-mark--animate .logo-mark-dot { transform-box: fill-box; transform-origin: center; animation: logo-pop .45s .9s cubic-bezier(.3,1.6,.5,1) both; }
-@keyframes logo-iris { from { transform: rotate(-120deg); } to { transform: rotate(0); } }
-@keyframes logo-pop { from { transform: scale(0); } to { transform: scale(1); } }
-@media (prefers-reduced-motion: reduce) { .logo-mark--animate .logo-mark-blades, .logo-mark--animate .logo-mark-dot { animation: none; } }
+/* ── Знак «Два мира»: линия рисует бесконечность при появлении ───────────
+   Сначала реальная петля (графит), затем виртуальная (коралл) — как AR,
+   который «достраивает» вашу комнату. Только с prop animate. */
+.logo-mark--animate path { stroke-dasharray: 100; animation: logo-draw .9s cubic-bezier(.65,0,.35,1) both; }
+.logo-mark--animate .logo-mark-virtual { animation-delay: .55s; }
+/* opacity: у скруглённого конца линии нулевой длины виден «точкой» до старта */
+@keyframes logo-draw { from { stroke-dashoffset: 100; opacity: 0; } 8% { opacity: 1; } to { stroke-dashoffset: 0; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .logo-mark--animate path { animation: none; stroke-dasharray: none; } }

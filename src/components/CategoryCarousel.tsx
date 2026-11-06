@@ -96,8 +96,8 @@ export function CategoryCarousel() {
       {/* Название категории + счётчик — спокойная подпись, как в галерее.
           Гигантский фоновый «ПРИМЕРЬ» убран (ноябрь 2026: «дёшево»). */}
       <p className="cc-top-title">
-        <span className="cc-top-eyebrow">Каталог · {active + 1} из {N}</span>
         {cur.label}
+        <span className="cc-top-count">{active + 1} / {N}</span>
       </p>
 
       {/* Quest progress ring — показывается ТОЛЬКО когда уже есть прогресс.

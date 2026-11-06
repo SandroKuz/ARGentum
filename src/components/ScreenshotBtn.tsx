@@ -11,7 +11,7 @@ interface Props {
   labelled?: boolean;
 }
 
-// Cached HTMLImageElement of /logo.svg so the watermark is the real brand mark («Диафрагма»)
+// Cached HTMLImageElement of /logo.svg so the watermark is the real brand mark («Два мира»)
 // — not a flat text pill. Loaded once per session, then
 // drawn via ctx.drawImage. Falls back to text-only if the load fails — never
 // blocks the screenshot.

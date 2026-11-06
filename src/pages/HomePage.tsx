@@ -6,7 +6,7 @@ import { artForCategory } from "../lib/category-art";
 import { useSession } from "../hooks/useSession";
 import { useLocale } from "../hooks/useLocale";
 import { getTrendingProducts } from "../lib/api";
-import { Logo } from "../components/Logo";
+import { Logo, MARK_LEFT, MARK_RIGHT } from "../components/Logo";
 import { MetaTags } from "../components/MetaTags";
 import { VideoTestimonials } from "../components/VideoTestimonials";
 import { SocialProofWall } from "../components/SocialProofWall";
@@ -56,52 +56,84 @@ const IconCheck = ({ s }: IconProps) => (
 );
 
 
-/* ── CinemaHero — «Кино о вашей комнате» ─────────────────────────────────
-   1) Затвор: знак-диафрагма раскрывается и открывает живое фото комнаты
-      (наш логотип = объектив сайта). 2) В комнату «встаёт» настоящий 3D-диван:
-   кольцо AR ищет пол, модель опускается, рисуются размеры из bbox. Это та же
-   примерка, что у покупателя дома, — показанная до первого скролла.
-   Фото: Pexels (коммерческое использование разрешено). Люди — сцена из
-   жизни, НЕ отзыв и НЕ «наши клиенты» (лицензия Pexels + МАРТ). ── */
-const HEX = "50,33 64.72,41.5 64.72,58.5 50,67 35.28,58.5 35.28,41.5";
-const CUTS = "M64.72 41.5L116.68 71.5M64.72 58.5L64.72 118.5M50 67L-1.96 97M35.28 58.5L-16.68 28.5M35.28 41.5L35.28 -18.5M50 33L101.96 3";
+/* ── «Свет в темноте» — первый экран ──────────────────────────────────────
+   Лента реакций: настоящие эмоции людей в момент «вау, это работает»
+   (Pexels, коммерческое использование разрешено; сцены, НЕ отзывы и НЕ
+   «наши клиенты» — лицензия Pexels + МАРТ). Рядом — крупный 3D-предмет на
+   светящемся кольце AR с неоновыми размерами из bbox. Вход: бесконечность
+   из логотипа рисуется светом (один раз за сессию). ── */
+const REACTIONS = [
+  { id: "joy-grand",  alt: "Пожилая пара радостно смотрит в телефон",           caption: "Разобрались за минуту" },
+  { id: "joy-yes",    alt: "Девушка в восторге смотрит на экран телефона",       caption: "Влезло. Ровно." },
+  { id: "joy-pair",   alt: "Пара показывает друг другу экран телефона",          caption: "Цвет — наш" },
+  { id: "joy-family", alt: "Семья с малышом вместе смотрит в телефон",           caption: "Выбрали всей семьёй" },
+];
 
-function HeroShutter() {
-  const [gone, setGone] = useState(false);
+function IntroInfinity() {
+  const [show] = useState(() => {
+    try {
+      if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return false;
+      if (sessionStorage.getItem("ard_intro")) return false;
+      sessionStorage.setItem("ard_intro", "1");
+      return true;
+    } catch { return false; }
+  });
+  const [gone, setGone] = useState(!show);
   useEffect(() => {
-    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    const id = window.setTimeout(() => setGone(true), reduce ? 0 : 1500);
+    if (!show) return;
+    const id = window.setTimeout(() => setGone(true), 1500);
     return () => clearTimeout(id);
-  }, []);
+  }, [show]);
   if (gone) return null;
   return (
-    <svg className="sr-shutter" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden>
-      <defs>
-        <clipPath id="sr-shutter-disc"><circle cx="50" cy="50" r="42" /></clipPath>
-        <mask id="sr-shutter-mask">
-          <rect x="-400" y="-400" width="900" height="900" fill="#fff" />
-          <polygon points={HEX} fill="#000" />
-          <path d={CUTS} stroke="#000" strokeWidth="1.6" strokeLinecap="round" clipPath="url(#sr-shutter-disc)" />
-        </mask>
-      </defs>
-      <g className="sr-shutter-blades">
-        <rect x="-400" y="-400" width="900" height="900" fill="var(--sr-night)" mask="url(#sr-shutter-mask)" />
-      </g>
-    </svg>
+    <div className="sr-intro" aria-hidden>
+      <svg viewBox="0 0 100 100">
+        <path d={MARK_LEFT} pathLength={100} className="sr-intro-real" />
+        <path d={MARK_RIGHT} pathLength={100} className="sr-intro-virtual" />
+      </svg>
+    </div>
   );
 }
 
-function PlacedSofa() {
+function ReactionReel() {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const id = window.setInterval(() => setI(n => (n + 1) % REACTIONS.length), 4200);
+    return () => clearInterval(id);
+  }, []);
+  return (
+    <div className="sr-reel">
+      {REACTIONS.map((r, n) => (
+        <picture key={r.id} className={`sr-reel-frame${n === i ? " is-on" : ""}`} aria-hidden={n !== i}>
+          <source media="(max-width: 900px)" type="image/avif" srcSet={`/img/life/${r.id}-800.avif`} />
+          <source media="(max-width: 900px)" srcSet={`/img/life/${r.id}-800.jpg`} />
+          <source type="image/avif" srcSet={`/img/life/${r.id}-1400.avif`} />
+          <img src={`/img/life/${r.id}-1400.jpg`} alt={r.alt} loading={n === 0 ? "eager" : "lazy"} decoding="async" {...(n === 0 ? { fetchPriority: "high" as const } : {})} />
+        </picture>
+      ))}
+      <p className="sr-reel-caption" aria-live="polite">
+        <span key={i}>{REACTIONS[i].caption}</span>
+      </p>
+      <div className="sr-reel-dots" role="tablist" aria-label="Кадры">
+        {REACTIONS.map((r, n) => (
+          <button key={r.id} type="button" role="tab" aria-selected={n === i} aria-label={r.caption} onClick={() => setI(n)} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function GlowStage() {
   const [mvLoaded, setMvLoaded] = useState(false);
   const [ready, setReady] = useState(false);
   const mvRef = useRef<ModelViewerElement | null>(null);
 
-  // model-viewer — после затвора и первого кадра: не конкурирует с фото за сеть.
   useEffect(() => {
     let alive = true;
     const id = window.setTimeout(() => {
       import("@google/model-viewer").then(() => { if (alive) setMvLoaded(true); }).catch(() => {});
-    }, 700);
+    }, 300);
     return () => { alive = false; clearTimeout(id); };
   }, []);
 
@@ -116,30 +148,35 @@ function PlacedSofa() {
   }, [mvLoaded]);
 
   return (
-    <div className={`sr-cine-place ${ready ? "is-ready" : ""}`}>
-      <span className="sr-cine-ring" aria-hidden />
+    <div className={`sr-glow ${ready ? "is-ready" : ""}`}>
+      <span className="sr-glow-floor" aria-hidden />
+      <span className="sr-glow-ring" aria-hidden />
       {mvLoaded && (
         <model-viewer
           ref={mvRef}
           src="/models/sofa.glb"
+          camera-controls=""
+          auto-rotate=""
+          auto-rotate-delay="2400"
+          rotation-per-second="10deg"
           interaction-prompt="none"
           disable-zoom=""
           disable-tap=""
           disable-pan=""
-          shadow-intensity="1.25"
-          shadow-softness="0.85"
+          touch-action="pan-y"
+          shadow-intensity="1.4"
+          shadow-softness="0.7"
           environment-image="neutral"
-          exposure="1.08"
+          exposure="1.15"
           tone-mapping="aces"
           loading="eager"
-          camera-orbit="32deg 85deg auto"
+          camera-orbit="-26deg 76deg auto"
           field-of-view="24deg"
-          aria-label="3D-модель дивана в комнате, размеры подписаны"
+          aria-label="3D-модель дивана на кольце AR, размеры подписаны. Можно покрутить."
         >
           <DimensionOverlay mv={mvRef} ready={ready} />
         </model-viewer>
       )}
-      <span className="sr-cine-chip" aria-hidden>3D-модель в&nbsp;настоящей комнате</span>
     </div>
   );
 }
@@ -324,9 +361,9 @@ export function HomePage() {
       {/* ═══════════════ HERO — «Шоурум» ═══════════════
           Apple-принцип: продукт — герой. Одна мысль, одна кнопка, предмет на
           поворотном столе с живыми размерами. Без звёзд/частиц/сеток. */}
-      <section className="sr-hero sr-cine">
+      <section className="sr-hero sr-night">
         <nav className="sr-nav">
-          <Link to="/" className="sr-nav-logo" aria-label="ARdesign — на главную"><Logo size={30} withText layout="horizontal" animate /></Link>
+          <Link to="/" className="sr-nav-logo" aria-label="ARdesign — на главную"><Logo size={30} withText layout="horizontal" animate dark /></Link>
 
           {/* Desktop-only меню (≥960px). Mobile — app-like: аватар + bottom-nav.
               JS-скролл вместо #hash: нативный hash-jump прятал секцию под шапкой. */}
@@ -356,43 +393,25 @@ export function HomePage() {
           </div>
         </nav>
 
-        <div className="sr-cine-media">
-          <picture>
-            <source media="(max-width: 700px)" type="image/avif" srcSet="/img/life/hero-room-m-900.avif" />
-            <source media="(max-width: 700px)" srcSet="/img/life/hero-room-m-900.jpg" />
-            <source type="image/avif" srcSet="/img/life/hero-room-1400.avif 1400w, /img/life/hero-room-2400.avif 2400w" sizes="100vw" />
-            <img
-              className="sr-cine-photo"
-              src="/img/life/hero-room-1400.jpg"
-              srcSet="/img/life/hero-room-1400.jpg 1400w, /img/life/hero-room-2400.jpg 2400w"
-              sizes="100vw"
-              alt="Семья сидит на полу новой квартиры среди коробок — мебели ещё нет"
-              fetchPriority="high"
-              decoding="async"
-            />
-          </picture>
-          <PlacedSofa />
-          <HeroShutter />
-        </div>
-
-        <div className="sr-cine-copy">
-          <p className="sr-cine-eyebrow">Переезд, ремонт, новая мебель</p>
-          <h1 className="sr-cine-title">
+        <IntroInfinity />
+        <ReactionReel />
+        <div className="sr-night-copy">
+          <h1 className="sr-night-title">
             <span className="sr-line">Сначала&nbsp;примерь.</span>
-            <span className="sr-line sr-line--accent">Потом&nbsp;купи.</span>
+            <span className="sr-line">Потом&nbsp;купи.</span>
           </h1>
-          <p className="sr-cine-lede">
-            Наведите телефон на&nbsp;свою комнату — и&nbsp;диван, дверь или лампа встанут
-            в&nbsp;ней в&nbsp;настоящем размере. Ещё до&nbsp;оплаты.
+          <p className="sr-night-lede">
+            Наведите телефон на&nbsp;комнату — диван, дверь или лампа встанут
+            в&nbsp;ней в&nbsp;настоящем размере. Без приложений.
           </p>
-          <div className="sr-hero-ctas">
+          <div className="sr-night-ctas">
             <button type="button" className="sr-btn sr-btn--primary" onClick={scrollToCatalog}>
               Примерить у&nbsp;себя
             </button>
-            <Link to="/catalog" className="sr-cine-link">Весь каталог</Link>
+            <Link to="/catalog" className="sr-night-link">Весь каталог</Link>
           </div>
-          <p className="sr-hero-hint">Бесплатно · без приложений · iPhone и&nbsp;Android</p>
         </div>
+        <GlowStage />
       </section>
 
       {/* ═══════════════ ЗАЧЕМ — страховка от ошибки ═══════════════
@@ -426,8 +445,8 @@ export function HomePage() {
           </figure>
           <figure className="sr-life-card sr-reveal">
             <picture>
-              <source type="image/avif" srcSet="/img/life/boxes-1400.avif" />
-              <img src="/img/life/boxes-1400.jpg" alt="Пара с коробками радуется переезду" loading="lazy" decoding="async" />
+              <source type="image/avif" srcSet="/img/life/ar-screen-1100.avif" />
+              <img src="/img/life/ar-screen-1100.jpg" alt="Телефон показывает кресло в комнате через AR" loading="lazy" decoding="async" />
             </picture>
             <figcaption>
               <span className="sr-life-icon"><IconCheck s={20} /></span>

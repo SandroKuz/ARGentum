@@ -920,91 +920,9 @@
 .an-funnel-qr { margin: 14px 0 0; font-size: 13px; line-height: 1.5; color: var(--sr-ink-2); }
 .an-funnel-qr b { color: var(--sr-ink); font-weight: 650; font-variant-numeric: tabular-nums; }
 
-/* ═══ CinemaHero — «Кино о вашей комнате» (ноябрь 2026) ════════════════════
-   Живое фото комнаты на весь экран; затвор-диафрагма открывает его; в комнату
-   встаёт 3D-диван с кольцом AR и размерами. Текст — справа, на «бумажном»
-   градиенте поверх светлых окон (асимметрия, как в журнале). */
-.sr-cine { text-align: left; padding-bottom: 0; }
-.sr-cine-media {
-  position: relative; overflow: hidden; margin-top: -56px; /* фото уходит под стеклянную шапку */
-  height: min(100svh, 980px); min-height: 640px; background: var(--sr-paper-2);
-}
-.sr-cine-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 64%; }
-.sr-cine-media::after {
-  content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;
-  background: linear-gradient(270deg, rgba(251,250,248,.97) 0%, rgba(251,250,248,.9) 27%, rgba(251,250,248,.55) 36%, rgba(251,250,248,0) 47%);
-}
-.sr-cine-copy {
-  position: absolute; z-index: 3; right: var(--sr-gutter); top: 50%; transform: translateY(-46%);
-  width: min(470px, 31vw);
-}
-.sr-cine-eyebrow { margin: 0 0 18px; font: 600 13px/1 var(--font-body); letter-spacing: .14em; text-transform: uppercase; color: var(--sr-accent-ink); }
-.sr-cine-title { margin: 0; font: 650 clamp(40px, 3.6vw, 70px)/.98 var(--font-body); letter-spacing: -.045em; color: var(--sr-ink); }
-.sr-cine-title .sr-line { display: block; white-space: nowrap; }
-.sr-cine-title .sr-line--accent { color: var(--sr-accent-ink); }
-.sr-cine-lede { margin: 22px 0 0; max-width: 34ch; font-size: clamp(17px, 1.35vw, 20px); line-height: 1.45; color: var(--sr-ink-2); }
-.sr-cine .sr-hero-ctas { justify-content: flex-start; align-items: center; gap: 22px; flex-wrap: wrap; }
-.sr-cine-link { font: 500 16px/1 var(--font-body); color: var(--sr-ink); text-decoration: none; border-bottom: 1px solid rgba(29,29,31,.25); padding-bottom: 3px; }
-.sr-cine-link:hover { border-color: var(--sr-ink); }
-.sr-cine-link:focus-visible { outline: 2px solid var(--sr-accent); outline-offset: 4px; border-radius: 2px; }
-
-/* Текст входит после затвора — одна оркестрованная загрузка */
-.sr-cine-copy > * { animation: sr-cine-rise .9s var(--sr-ease) both; }
-.sr-cine-copy > :nth-child(1) { animation-delay: .95s; }
-.sr-cine-copy > :nth-child(2) { animation-delay: 1.03s; }
-.sr-cine-copy > :nth-child(3) { animation-delay: 1.12s; }
-.sr-cine-copy > :nth-child(4) { animation-delay: 1.2s; }
-.sr-cine-copy > :nth-child(5) { animation-delay: 1.28s; }
-@keyframes sr-cine-rise { from { opacity: 0; transform: translateY(18px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
-
-/* Затвор: знак ARdesign увеличивается и проворачивается — шестигранное
-   «окно» объектива раскрывается во весь экран. */
-.sr-shutter { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; animation: sr-shutter-out 1.5s linear both; }
-.sr-shutter-blades { transform-box: view-box; transform-origin: 50% 50%; animation: sr-iris 1.35s cubic-bezier(.7, 0, .2, 1) .1s both; }
-@keyframes sr-iris { from { transform: rotate(-55deg) scale(.3); } to { transform: rotate(0) scale(7); } }
-@keyframes sr-shutter-out { 0%, 82% { opacity: 1; } 100% { opacity: 0; } }
-
-/* 3D-предмет в комнате */
-.sr-cine-place { position: absolute; z-index: 1; left: 1%; bottom: -5%; width: 46%; height: 58%; }
-.sr-cine-place model-viewer {
-  width: 100%; height: 100%; background: transparent; --poster-color: transparent;
-  opacity: 0; transform: translateY(-22px); transition: opacity .8s var(--sr-ease) .45s, transform 1s var(--sr-ease) .45s;
-}
-.sr-cine-place.is-ready model-viewer { opacity: 1; transform: none; }
-.sr-cine-ring {
-  position: absolute; left: 12%; right: 12%; bottom: 21%; height: 15%;
-  border: 3px solid var(--sr-accent); border-radius: 50%; opacity: 0; pointer-events: none;
-}
-.sr-cine-place.is-ready .sr-cine-ring { animation: sr-ring-find 1.6s var(--sr-ease) both; }
-@keyframes sr-ring-find { 0% { opacity: 0; transform: scale(.45); } 35% { opacity: 1; transform: scale(1.1); } 70% { opacity: .9; transform: scale(1); } 100% { opacity: .5; transform: scale(1); } }
-.sr-cine-chip {
-  position: absolute; left: 10%; top: 6%; padding: 8px 13px; border-radius: 999px;
-  font: 600 12.5px/1 var(--font-body); letter-spacing: -.005em; color: var(--sr-ink);
-  background: rgba(255,255,255,.82); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-  box-shadow: 0 6px 22px -10px rgba(0,0,0,.35); opacity: 0; transform: translateY(6px);
-  transition: opacity .6s var(--sr-ease) 1.5s, transform .6s var(--sr-ease) 1.5s;
-}
-.sr-cine-place.is-ready .sr-cine-chip { opacity: 1; transform: none; }
-
-@media (max-width: 1100px) {
-  .sr-cine-media { height: auto; min-height: 0; aspect-ratio: 900 / 934; }
-  .sr-cine-photo { object-position: 50% 50%; }
-  .sr-cine-media::after { background: linear-gradient(180deg, rgba(251,250,248,0) 84%, var(--sr-paper) 100%); }
-  .sr-cine-place { z-index: 3; }
-  .sr-cine-copy { position: relative; right: auto; top: auto; transform: none; width: auto; padding: 0 var(--sr-gutter) clamp(48px, 10vw, 72px); margin-top: -8px; }
-  .sr-cine-place { left: -8%; bottom: -1%; width: 84%; height: 54%; }
-  .sr-cine-chip { display: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .sr-shutter { display: none; }
-  .sr-cine-copy > * { animation: none; }
-  .sr-cine-place model-viewer, .sr-cine-chip { transition: none; }
-  .sr-cine-place.is-ready .sr-cine-ring { animation: none; opacity: .5; }
-}
-
 /* ═══ Жизнь: вопросы покупателя на живых кадрах ═══════════════════════════ */
 .sr-life { max-width: 1240px; margin: 0 auto; padding: clamp(84px, 10vw, 140px) var(--sr-gutter) clamp(40px, 6vw, 80px); }
-.sr-life .sr-h2 { max-width: 20ch; text-align: left; margin: 0; }
+.sr-life .sr-h2 { max-width: 20ch; text-align: left; margin: 0; font-family: "Tenor Sans", var(--font-body); font-weight: 400; letter-spacing: -.015em; }
 .sr-life-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; margin-top: clamp(32px, 4vw, 52px); }
 .sr-life-card { position: relative; margin: 0; border-radius: 28px; overflow: hidden; min-height: 300px; isolation: isolate; background: var(--sr-paper-2); }
 .sr-life-card--big { grid-row: span 2; min-height: 620px; }
@@ -1015,7 +933,7 @@
   display: grid; gap: 8px; justify-items: start; padding: clamp(20px, 2.4vw, 32px);
   color: #fff; background: linear-gradient(0deg, rgba(11,11,13,.82) 0%, rgba(11,11,13,.45) 55%, rgba(11,11,13,0) 100%);
 }
-.sr-life-card figcaption b { font: 650 clamp(22px, 2.2vw, 30px)/1.1 var(--font-body); letter-spacing: -.03em; }
+.sr-life-card figcaption b { font: 400 clamp(24px, 2.3vw, 32px)/1.1 "Tenor Sans", var(--font-body); letter-spacing: -.01em; }
 .sr-life-card figcaption span:last-child { font-size: 15.5px; line-height: 1.45; color: rgba(255,255,255,.88); max-width: 40ch; }
 .sr-life-icon {
   width: 38px; height: 38px; border-radius: 50%; display: inline-grid; place-items: center; color: #fff;
@@ -1034,10 +952,10 @@
    капс-плашка и подчёркивания. Подпись — как в галерее, действие — пилюля. */
 .sr .cc-top-title {
   top: clamp(22px, 3.5vw, 40px); display: grid; gap: 8px; justify-items: center;
-  font: 650 clamp(28px, 4vw, 52px)/1 var(--font-body); letter-spacing: -.04em;
+  font: 400 clamp(30px, 4.2vw, 56px)/1 "Tenor Sans", var(--font-body); letter-spacing: -.01em;
   text-shadow: 0 2px 24px rgba(0,0,0,.35); padding: 0; border: 0;
 }
-.sr .cc-top-eyebrow { font: 600 12px/1 var(--font-body); letter-spacing: .16em; text-transform: uppercase; color: rgba(255,255,255,.72); text-shadow: none; }
+.sr .cc-top-count { font: 500 13px/1 var(--font-body); letter-spacing: .04em; color: rgba(255,255,255,.7); text-shadow: none; font-variant-numeric: tabular-nums; }
 .sr .cc-discover--center {
   gap: 10px; padding: 0 24px; height: 52px; border: 0; border-radius: 999px;
   background: rgba(255,255,255,.94); color: var(--sr-ink);
@@ -1050,3 +968,92 @@
 .sr .cc-discover--center:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 .sr .cc-side-arrow { border: 1px solid rgba(255,255,255,.28); background: rgba(255,255,255,.1); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
 .sr .cc-side-arrow:hover { background: rgba(255,255,255,.2); border-color: rgba(255,255,255,.5); }
+
+/* ═══ «Свет в темноте» — первый экран (ноябрь 2026, референсы основателя:
+   Moooi «midnight showroom» + Apple iPhone Pro «midnight hardware gallery»).
+   Ночь как сцена; свет — это люди (лента реакций) и AR (неоновое кольцо,
+   светящиеся размеры). Заголовки — Tenor Sans. ═══════════════════════════ */
+.sr-night {
+  --glow: #FF8A7C;
+  position: relative; overflow: hidden; text-align: left; padding: 0;
+  min-height: max(640px, 100svh); background: var(--sr-night); color: #fff;
+}
+.sr-night .sr-nav { background: rgba(11,11,13,.55); border-bottom-color: rgba(255,255,255,.08); }
+.sr-night .sr-nav-menu-link, .sr-night .sr-nav-link { color: #fff; }
+.sr-night .sr-nav-avatar { color: #fff; background: rgba(255,255,255,.1); }
+.sr-night .sr-nav-avatar:hover { background: rgba(255,255,255,.18); }
+.sr-night ::selection { background: rgba(255,107,91,.4); color: #fff; }
+
+/* Вход: бесконечность рисуется светом */
+.sr-intro { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; background: var(--sr-night); animation: sr-intro-out .45s ease 1.05s both; pointer-events: none; }
+.sr-intro svg { width: min(34vmin, 260px); height: auto; overflow: visible; }
+.sr-intro path { fill: none; stroke-width: 6; stroke-linecap: round; stroke-dasharray: 100; animation: logo-draw .75s cubic-bezier(.65,0,.35,1) both; }
+.sr-intro-real { stroke: #fff; }
+.sr-intro-virtual { stroke: var(--glow); filter: drop-shadow(0 0 6px rgba(255,107,91,.8)); animation-delay: .4s !important; }
+@keyframes sr-intro-out { to { opacity: 0; visibility: hidden; } }
+
+/* Лента реакций */
+.sr-reel { position: absolute; left: 0; top: 0; bottom: 0; width: 58%;
+  -webkit-mask-image: linear-gradient(90deg, #000 52%, transparent 97%); mask-image: linear-gradient(90deg, #000 52%, transparent 97%); }
+.sr-reel-frame { position: absolute; inset: 0; opacity: 0; transition: opacity 1.4s var(--sr-ease); }
+.sr-reel-frame img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.06); transition: transform 6s linear; }
+.sr-reel-frame.is-on { opacity: 1; }
+.sr-reel-frame.is-on img { transform: scale(1); }
+.sr-reel::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(0deg, rgba(11,11,13,.78) 0%, rgba(11,11,13,0) 38%), linear-gradient(180deg, rgba(11,11,13,.55) 0%, rgba(11,11,13,0) 18%); }
+.sr-reel-caption { position: absolute; z-index: 2; left: var(--sr-gutter); bottom: clamp(56px, 9vh, 96px); margin: 0; font: 400 clamp(26px, 2.6vw, 40px)/1.1 "Tenor Sans", var(--font-body); letter-spacing: -.01em; color: #fff; }
+.sr-reel-caption span { display: inline-block; animation: sr-cap-in .9s var(--sr-ease) both; }
+@keyframes sr-cap-in { from { opacity: 0; transform: translateY(12px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+.sr-reel-dots { position: absolute; z-index: 2; left: var(--sr-gutter); bottom: clamp(28px, 4.5vh, 52px); display: flex; gap: 8px; }
+.sr-reel-dots button { width: 28px; height: 3px; padding: 0; border: 0; border-radius: 2px; background: rgba(255,255,255,.28); cursor: pointer; transition: background .3s, width .3s var(--sr-ease); }
+.sr-reel-dots button[aria-selected="true"] { width: 44px; background: var(--glow); }
+.sr-reel-dots button:focus-visible { outline: 2px solid var(--glow); outline-offset: 4px; }
+/* увеличенная зона нажатия для точек на тач-экранах */
+.sr-reel-dots button { position: relative; }
+.sr-reel-dots button::before { content: ""; position: absolute; inset: -14px -4px; }
+
+/* Текст */
+.sr-night-copy { position: absolute; z-index: 3; right: var(--sr-gutter); top: clamp(96px, 15vh, 160px); width: min(560px, 40vw); }
+.sr-night-title { margin: 0; font: 400 clamp(42px, 4.25vw, 78px)/1.02 "Tenor Sans", var(--font-body); letter-spacing: -.02em; color: #fff; text-wrap: balance; }
+.sr-night-title .sr-line { display: block; white-space: nowrap; }
+.sr-night-title .sr-line + .sr-line { color: var(--glow); }
+.sr-night-lede { margin: 22px 0 0; max-width: 36ch; font-size: clamp(16px, 1.25vw, 19px); line-height: 1.5; color: rgba(255,255,255,.74); }
+.sr-night-ctas { margin-top: 30px; display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+.sr-night .sr-btn--primary:focus-visible { box-shadow: 0 0 0 4px var(--sr-night), 0 0 0 7px rgba(255,138,124,.7); }
+.sr-night-link { font: 500 16px/1 var(--font-body); color: #fff; text-decoration: none; border-bottom: 1px solid rgba(255,255,255,.35); padding-bottom: 3px; transition: border-color .2s; }
+.sr-night-link:hover { border-color: #fff; }
+.sr-night-link:focus-visible { outline: 2px solid var(--glow); outline-offset: 4px; border-radius: 2px; }
+.sr-night-copy > * { animation: sr-cine-rise .9s var(--sr-ease) both; }
+.sr-night-copy > :nth-child(1) { animation-delay: .25s; } .sr-night-copy > :nth-child(2) { animation-delay: .35s; } .sr-night-copy > :nth-child(3) { animation-delay: .45s; }
+@keyframes sr-cine-rise { from { opacity: 0; transform: translateY(18px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+
+/* Сцена: предмет на светящемся кольце AR */
+.sr-glow { position: absolute; z-index: 2; right: 0; bottom: 0; width: 46%; height: 56%; }
+.sr-glow model-viewer { width: 100%; height: 100%; background: transparent; --poster-color: transparent; opacity: 0; transform: translateY(-24px); transition: opacity .9s var(--sr-ease) .5s, transform 1.1s var(--sr-ease) .5s; }
+.sr-glow.is-ready model-viewer { opacity: 1; transform: none; }
+.sr-glow-floor { position: absolute; left: 6%; right: 6%; bottom: 4%; height: 34%; border-radius: 50%; background: radial-gradient(50% 50% at 50% 50%, rgba(255,107,91,.22), rgba(255,107,91,0) 70%); opacity: 0; transition: opacity 1.2s var(--sr-ease); }
+.sr-glow-ring { position: absolute; left: 14%; right: 14%; bottom: 13%; height: 17%; border-radius: 50%; border: 2px solid var(--glow);
+  box-shadow: 0 0 22px 2px rgba(255,107,91,.55), inset 0 0 16px rgba(255,107,91,.45); opacity: 0; transform: scale(.5); }
+.sr-glow.is-ready .sr-glow-floor { opacity: 1; }
+.sr-glow.is-ready .sr-glow-ring { animation: sr-ring-in 1.3s var(--sr-ease) both, sr-ring-breathe 4.2s ease-in-out 1.5s infinite; }
+@keyframes sr-ring-in { 0% { opacity: 0; transform: scale(.45); } 45% { opacity: 1; transform: scale(1.08); } 100% { opacity: .9; transform: scale(1); } }
+@keyframes sr-ring-breathe { 0%, 100% { box-shadow: 0 0 22px 2px rgba(255,107,91,.55), inset 0 0 16px rgba(255,107,91,.45); } 50% { box-shadow: 0 0 34px 6px rgba(255,107,91,.7), inset 0 0 22px rgba(255,107,91,.6); } }
+.sr-glow .dim-lines line { stroke: var(--glow); stroke-width: 1.6; filter: drop-shadow(0 0 4px rgba(255,107,91,.95)); }
+.sr-glow .dim-dot { background: var(--glow); box-shadow: 0 0 12px 2px rgba(255,107,91,.8); }
+.sr-glow .dim-label { color: #fff; background: rgba(11,11,13,.62); border-color: rgba(255,138,124,.45); box-shadow: 0 0 18px -4px rgba(255,107,91,.55); }
+
+@media (max-width: 900px) {
+  .sr-night { min-height: 0; padding-bottom: 8px; }
+  .sr-reel { position: relative; width: 100%; height: 62svh; min-height: 420px; margin-top: -56px;
+    -webkit-mask-image: linear-gradient(180deg, #000 82%, transparent 100%); mask-image: linear-gradient(180deg, #000 82%, transparent 100%); }
+  .sr-reel-caption { bottom: 84px; }
+  .sr-reel-dots { bottom: 62px; }
+  .sr-night-copy { position: relative; right: auto; top: auto; width: auto; padding: 8px var(--sr-gutter) 0; }
+  .sr-night-title { font-size: clamp(40px, 11vw, 60px); }
+  .sr-glow { position: relative; width: 100%; height: 50vh; min-height: 320px; margin-top: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sr-intro { display: none; }
+  .sr-reel-frame, .sr-reel-frame img, .sr-glow model-viewer, .sr-glow-floor { transition: none; }
+  .sr-reel-caption span, .sr-night-copy > * { animation: none; }
+  .sr-glow.is-ready .sr-glow-ring { animation: none; opacity: .9; transform: none; }
+}
