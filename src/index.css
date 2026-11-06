@@ -14357,11 +14357,8 @@ input, textarea, select { font-size: 16px; }
   box-shadow: 0 10px 26px -8px rgba(255,111,97,.55), inset 0 1px 0 rgba(255,255,255,.2);
 }
 
-/* ── Знак «Два мира»: линия рисует бесконечность при появлении ───────────
-   Сначала реальная петля (графит), затем виртуальная (коралл) — как AR,
-   который «достраивает» вашу комнату. Только с prop animate. */
-.logo-mark--animate path { stroke-dasharray: 100; animation: logo-draw .9s cubic-bezier(.65,0,.35,1) both; }
-.logo-mark--animate .logo-mark-virtual { animation-delay: .55s; }
-/* opacity: у скруглённого конца линии нулевой длины виден «точкой» до старта */
+/* ── Знак «Лента»: мягкое появление (поворот ленты из глубины) ─────────── */
+.logo-mark--animate { animation: logo-in .9s cubic-bezier(.2,.75,.12,1) both; transform-origin: 50% 50%; }
+@keyframes logo-in { from { opacity: 0; transform: rotate(-24deg) scale(.7); } to { opacity: 1; transform: none; } }
 @keyframes logo-draw { from { stroke-dashoffset: 100; opacity: 0; } 8% { opacity: 1; } to { stroke-dashoffset: 0; opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .logo-mark--animate path { animation: none; stroke-dasharray: none; } }
+@media (prefers-reduced-motion: reduce) { .logo-mark--animate { animation: none; } }

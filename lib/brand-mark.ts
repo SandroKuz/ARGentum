@@ -1,9 +1,8 @@
 /**
- * Знак ARdesign «Два мира» для серверных SVG (OG-карточки, sharp → JPEG).
- * Та же геометрия, что в src/components/Logo.tsx и public/logo.svg.
+ * Знак ARdesign «Лента» для серверных SVG (OG-карточки, sharp → JPEG).
+ * Та же геометрия, что в src/components/Logo.tsx.
  */
-const LEFT = "M50.0 50.0L48.9 48.5L47.8 47.1L46.7 45.6L45.6 44.2L44.5 42.8L43.3 41.4L42.1 40.0L40.9 38.7L39.6 37.4L38.3 36.1L37.0 34.9L35.5 33.8L34.1 32.7L32.5 31.8L30.9 30.9L29.3 30.2L27.5 29.6L25.7 29.2L23.9 29.0L22.0 29.0L20.1 29.3L18.3 29.8L16.4 30.6L14.5 31.7L12.8 33.1L11.2 34.8L9.7 36.8L8.4 39.1L7.4 41.6L6.6 44.3L6.2 47.1L6.0 50.0L6.2 52.9L6.6 55.7L7.4 58.4L8.4 60.9L9.7 63.2L11.2 65.2L12.8 66.9L14.5 68.3L16.4 69.4L18.3 70.2L20.1 70.7L22.0 71.0L23.9 71.0L25.7 70.8L27.5 70.4L29.3 69.8L30.9 69.1L32.5 68.2L34.1 67.3L35.5 66.2L37.0 65.1L38.3 63.9L39.6 62.6L40.9 61.3L42.1 60.0L43.3 58.6L44.5 57.2L45.6 55.8L46.7 54.4L47.8 52.9L48.9 51.5L50.0 50.0";
-const RIGHT = "M50.0 50.0L51.1 48.5L52.2 47.1L53.3 45.6L54.4 44.2L55.5 42.8L56.7 41.4L57.9 40.0L59.1 38.7L60.4 37.4L61.7 36.1L63.0 34.9L64.5 33.8L65.9 32.7L67.5 31.8L69.1 30.9L70.7 30.2L72.5 29.6L74.3 29.2L76.1 29.0L78.0 29.0L79.9 29.3L81.7 29.8L83.6 30.6L85.5 31.7L87.2 33.1L88.8 34.8L90.3 36.8L91.6 39.1L92.6 41.6L93.4 44.3L93.8 47.1L94.0 50.0L93.8 52.9L93.4 55.7L92.6 58.4L91.6 60.9L90.3 63.2L88.8 65.2L87.2 66.9L85.5 68.3L83.6 69.4L81.7 70.2L79.9 70.7L78.0 71.0L76.1 71.0L74.3 70.8L72.5 70.4L70.7 69.8L69.1 69.1L67.5 68.2L65.9 67.3L64.5 66.2L63.0 65.1L61.7 63.9L60.4 62.6L59.1 61.3L57.9 60.0L56.7 58.6L55.5 57.2L54.4 55.8L53.3 54.4L52.2 52.9L51.1 51.5L50.0 50.0";
+import { MARK_PATHS } from "../src/lib/brand-geom.js";
 
 export const BRAND_INK = "#1D1D1F";
 export const BRAND_ACCENT = "#FF6B5B";
@@ -11,7 +10,8 @@ export const BRAND_ACCENT = "#FF6B5B";
 /** <g> со знаком в квадрате size×size с левым верхним углом (x, y). */
 export function brandMarkSvg(opts: { x: number; y: number; size: number; ink?: string; id?: string }): string {
   const { x, y, size, ink = BRAND_INK } = opts;
+  const back = ink.toUpperCase() === "#FFFFFF" ? "#FF8A7C" : BRAND_ACCENT;
   const k = size / 100;
-  return `<g transform="translate(${x},${y}) scale(${k})" fill="none" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
-    <path d="${LEFT}" stroke="${ink}"/><path d="${RIGHT}" stroke="${BRAND_ACCENT}"/></g>`;
+  const paths = MARK_PATHS.map(([d, f]) => `<path d="${d}" fill="${f ? ink : back}" stroke="${f ? ink : back}" stroke-width="1.4" stroke-linejoin="round"/>`).join("");
+  return `<g transform="translate(${x},${y}) scale(${k})">${paths}</g>`;
 }
