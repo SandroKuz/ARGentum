@@ -1,0 +1,28 @@
+<template>
+  <style>
+    @font-face { font-family: "Tenor Sans"; src: url("assets/fonts/TenorSans-cyrillic.woff2") format("woff2"); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+    @font-face { font-family: "Tenor Sans"; src: url("assets/fonts/TenorSans-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F, U+2212; }
+    #root { position: absolute; inset: 0; overflow: hidden; background: #0b0b0d; }
+    /* Та же семья в пустой комнате: горизонтальный клип, кроп по центру на объятия. */
+    #inside-room { position: absolute; left: -1166px; top: 0; width: 3413px; height: 1920px; object-fit: cover; }
+    .inside-scrim { position: absolute; left: 0; top: 860px; width: 1080px; height: 1060px;
+      background: linear-gradient(0deg, rgba(11,11,13,.70) 0%, rgba(11,11,13,.45) 55%, rgba(11,11,13,0) 100%); }
+    .inside-title { position: absolute; left: 96px; top: 1170px; width: 900px; color: #fff; font-family: "Tenor Sans", serif;
+      font-size: 104px; line-height: 1.02; letter-spacing: -0.02em; }
+    .inside-mask { display: block; overflow: hidden; padding-bottom: 22px; }
+    .inside-line { display: block; }
+  </style>
+  <div id="root" data-composition-id="inside" data-width="1080" data-height="1920">
+    <video id="inside-room" class="clip" src="assets/pexels/v-room.mp4" muted playsinline
+      data-start="0" data-duration="2" data-media-start="3.0" data-track-index="0"></video>
+    <div id="inside-scrim" class="inside-scrim clip" data-start="0" data-duration="2" data-track-index="1"></div>
+    <div id="inside-title" class="inside-title clip" data-start="0" data-duration="2" data-track-index="2">
+      <span class="inside-mask"><span id="inside-l1" class="inside-line">Теперь — комнаты.</span></span>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#inside-l1", { yPercent: 135 }, { yPercent: 0, duration: 0.42, ease: "power3.out" }, 0.1);
+    window.__timelines["inside"] = tl;
+  </script>
+</template>

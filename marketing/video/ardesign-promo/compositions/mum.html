@@ -1,0 +1,31 @@
+<template>
+  <style>
+    @font-face { font-family: "Onest"; font-weight: 100 900; src: url("assets/fonts/Onest-cyrillic.woff2") format("woff2"); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+    @font-face { font-family: "Onest"; font-weight: 100 900; src: url("assets/fonts/Onest-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F, U+2212; }
+    #root { position: absolute; inset: 0; overflow: hidden; background: #0b0b0d; font-family: "Onest", sans-serif; }
+    #mum-cam { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+    /* Мама (кадр 7642204): кроп на маму и младшую дочь, риелтор справа остаётся за кадром. */
+    #mum-photo { position: absolute; left: -640px; top: 0; width: 2880px; height: 1920px; }
+    .mum-say { position: absolute; left: 72px; top: 1010px; width: 936px; padding: 34px 44px 42px; background: #fff; border-radius: 40px;
+      box-shadow: 0 24px 60px rgba(0,0,0,.28); }
+    .mum-who { font-size: 30px; font-weight: 600; color: #c43b27; margin-bottom: 8px; }
+    .mum-line { font-size: 64px; font-weight: 600; line-height: 1.1; letter-spacing: -0.015em; color: #1d1d1f; }
+  </style>
+  <div id="root" data-composition-id="mum" data-width="1080" data-height="1920">
+    <div id="mum-shot" class="clip" data-start="0" data-duration="1.8" data-track-index="0" style="position:absolute;inset:0">
+      <div id="mum-cam"><img id="mum-photo" src="assets/pexels/p-mum.jpg" alt="" /></div>
+    </div>
+    <div id="mum-card" class="clip" data-start="0" data-duration="1.8" data-track-index="1" style="position:absolute;inset:0">
+      <div id="mum-say" class="mum-say">
+        <div class="mum-who">Мама</div>
+        <div id="mum-line" class="mum-line" data-var-text="mumLine">Вот эта нравится!</div>
+      </div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#mum-cam", { scale: 1.0, transformOrigin: "560px 600px" }, { scale: 1.06, duration: 1.8, ease: "none" }, 0);
+    tl.fromTo("#mum-say", { opacity: 0, scale: 0.88, y: 30, transformOrigin: "30% 100%" }, { opacity: 1, scale: 1, y: 0, duration: 0.42, ease: "back.out(1.7)" }, 0.12);
+    window.__timelines["mum"] = tl;
+  </script>
+</template>

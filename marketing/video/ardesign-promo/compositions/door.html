@@ -1,0 +1,173 @@
+<template>
+  <style>
+    @font-face { font-family: "Onest"; font-weight: 100 900; src: url("assets/fonts/Onest-cyrillic.woff2") format("woff2"); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+    @font-face { font-family: "Onest"; font-weight: 100 900; src: url("assets/fonts/Onest-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F, U+2212; }
+    #root { position: absolute; inset: 0; overflow: hidden; background: #0b0b0d; font-family: "Onest", sans-serif; }
+    /* Подложка: тот же недострой, заранее размытый (tools/fetch-pexels.sh). */
+    #door-bg { position: absolute; left: -180px; top: 0; width: 1440px; height: 1920px; }
+    .door-dim-bg { position: absolute; inset: 0; background: rgba(11,11,13,.52); }
+
+    /* Телефон: корпус 672×1362, экран 640×1330. */
+    #door-phone { position: absolute; left: 204px; top: 190px; width: 672px; height: 1362px; border-radius: 96px;
+      background: #1c1c1f; box-shadow: 0 50px 90px rgba(0,0,0,.5), inset 0 0 0 2px #3a3a3e; }
+    .door-screen { position: absolute; left: 16px; top: 16px; width: 640px; height: 1330px; border-radius: 80px; overflow: hidden; background: #000; }
+
+    /* Кадр камеры: исходник 1920×2560 в натуральных px, масштаб и сдвиг — через gsap.set. */
+    #door-plate { position: absolute; left: 0; top: 0; width: 1920px; height: 2560px; }
+    #door-plate-img { position: absolute; left: 0; top: 0; width: 1920px; height: 2560px; }
+    #door-ring { position: absolute; left: 572px; top: 1940px; width: 600px; height: 120px; overflow: visible; }
+    .door-g { position: absolute; top: 985px; height: 1015px; }
+    .door-g img { position: absolute; left: 0; top: 0; height: 1015px; }
+    .door-shadow { position: absolute; left: -10%; width: 120%; top: 990px; height: 50px;
+      background: radial-gradient(closest-side, rgba(0,0,0,.45), rgba(0,0,0,0)); }
+    #door-g1 { left: 635px; width: 474px; }
+    #door-g2 { left: 614px; width: 516px; }
+    #door-g3 { left: 634px; width: 475px; }
+    #door-scan { position: absolute; left: 590px; top: 1990px; width: 565px; height: 10px; border-radius: 5px;
+      background: #ff8a7c; box-shadow: 0 0 26px 8px rgba(255,138,124,.55); }
+
+    /* Размерные линии (натуральные px внутри кадра; шрифт 45 px = 28 px на экране). */
+    .door-dim { position: absolute; left: 0; top: 0; width: 1920px; height: 2560px; }
+    .door-wl { position: absolute; top: 2040px; height: 0; border-top: 5px solid #ff8a7c; box-shadow: 0 0 14px rgba(255,138,124,.7); }
+    .door-wl::before, .door-wl::after { content: ""; position: absolute; top: -20px; width: 5px; height: 36px; background: #ff8a7c; }
+    .door-wl::before { left: -2px; } .door-wl::after { right: -2px; }
+    .door-hl { position: absolute; top: 985px; height: 1015px; width: 0; border-left: 5px solid #ff8a7c; box-shadow: 0 0 14px rgba(255,138,124,.7); }
+    .door-hl::before, .door-hl::after { content: ""; position: absolute; left: -20px; width: 36px; height: 5px; background: #ff8a7c; }
+    .door-hl::before { top: -2px; } .door-hl::after { bottom: -2px; }
+    .door-lab { position: absolute; padding: 12px 26px; border-radius: 999px; background: rgba(11,11,13,.78); color: #fff;
+      font-size: 45px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; line-height: 1.1; }
+    .door-lab-w { top: 2068px; transform: translateX(-50%); }
+    .door-lab-h { top: 1492px; transform: translate(-50%, -50%) rotate(-90deg); }
+
+    /* Интерфейс поверх камеры (экранные px). */
+    .door-ui { position: absolute; inset: 0; }
+    .door-round { position: absolute; top: 48px; width: 72px; height: 72px; border-radius: 50%; background: rgba(11,11,13,.55); }
+    .door-round svg { position: absolute; left: 22px; top: 22px; }
+    .door-title { position: absolute; top: 56px; left: 150px; width: 340px; text-align: center; color: #fff; font-size: 30px; font-weight: 600;
+      line-height: 56px; border-radius: 28px; background: rgba(11,11,13,.62); }
+    .door-toast-wrap { position: absolute; left: 0; top: 152px; width: 640px; display: flex; justify-content: center; }
+    #door-toast { padding: 16px 28px; border-radius: 999px; background: rgba(11,11,13,.72);
+      color: #fff; font-size: 28px; font-weight: 500; white-space: nowrap; }
+    .door-fav { position: absolute; right: 28px; top: 148px; height: 68px; padding: 0 28px 0 22px; border-radius: 999px;
+      display: flex; align-items: center; gap: 12px; font-size: 28px; font-weight: 600; white-space: nowrap; }
+    #door-fav-a { background: rgba(255,255,255,.94); color: #1d1d1f; }
+    #door-fav-b { background: #c43b27; color: #fff; }
+    #door-carousel { position: absolute; left: 0; top: 1082px; width: 640px; height: 210px; }
+    .door-card { position: absolute; top: 12px; width: 168px; height: 180px; border-radius: 24px; background: #f2f0ec; overflow: hidden; }
+    .door-card img { position: absolute; left: 50%; top: 13px; height: 154px; transform: translateX(-50%); }
+    #door-sel { position: absolute; top: 4px; left: 28px; width: 184px; height: 196px; border-radius: 30px; border: 5px solid #ff8a7c;
+      box-shadow: 0 0 18px rgba(255,138,124,.6); }
+    .door-home { position: absolute; left: 220px; top: 1300px; width: 200px; height: 8px; border-radius: 4px; background: rgba(255,255,255,.85); }
+    #door-finger { position: absolute; left: 0; top: 0; width: 96px; height: 96px; margin: -48px 0 0 -48px; border-radius: 50%;
+      background: rgba(255,255,255,.55); box-shadow: 0 0 0 6px rgba(255,255,255,.35); }
+  </style>
+  <div id="root" data-composition-id="door" data-width="1080" data-height="1920">
+    <div id="door-world" class="clip" data-start="0" data-duration="9.6" data-track-index="0" style="position:absolute;inset:0">
+      <img id="door-bg" src="assets/pexels/p-shell-blur.jpg" alt="" />
+      <div class="door-dim-bg"></div>
+
+      <div id="door-phone">
+        <div class="door-screen">
+          <div id="door-plate">
+            <img id="door-plate-img" src="assets/pexels/p-shell.jpg" alt="" />
+            <svg id="door-ring" viewBox="0 0 600 120">
+              <ellipse cx="300" cy="60" rx="286" ry="48" fill="rgba(255,138,124,.12)" stroke="#FF8A7C" stroke-width="8" />
+              <ellipse cx="300" cy="60" rx="230" ry="36" fill="none" stroke="#FF8A7C" stroke-width="3" stroke-opacity=".6" />
+            </svg>
+            <div id="door-g1" class="door-g"><div class="door-shadow"></div><img id="door-d1" src="assets/models/door_with_frame__front.png" alt="" /></div>
+            <div id="door-g2" class="door-g"><div class="door-shadow"></div><img src="assets/models/wooden_door__front.png" alt="" /></div>
+            <div id="door-g3" class="door-g"><div class="door-shadow"></div><img src="assets/models/russian_entrance_door__front.png" alt="" /></div>
+            <div id="door-scan"></div>
+            <!-- Размеры — из bbox моделей (assets/models/dimensions.json), мм. -->
+            <div id="door-dim1" class="door-dim">
+              <div class="door-wl" style="left:635px;width:474px"></div>
+              <div class="door-lab door-lab-w" style="left:872px">965 мм</div>
+              <div class="door-hl" style="left:1145px"></div>
+              <div class="door-lab door-lab-h" style="left:1145px">2050 мм</div>
+            </div>
+            <div id="door-dim2" class="door-dim">
+              <div class="door-wl" style="left:614px;width:516px"></div>
+              <div class="door-lab door-lab-w" style="left:872px">1051 мм</div>
+              <div class="door-hl" style="left:1162px"></div>
+              <div class="door-lab door-lab-h" style="left:1162px">2050 мм</div>
+            </div>
+            <div id="door-dim3" class="door-dim">
+              <div class="door-wl" style="left:634px;width:475px"></div>
+              <div class="door-lab door-lab-w" style="left:871px">964 мм</div>
+              <div class="door-hl" style="left:1145px"></div>
+              <div class="door-lab door-lab-h" style="left:1145px">2050 мм</div>
+            </div>
+          </div>
+
+          <div class="door-ui">
+            <div class="door-round" style="left:28px"><svg width="28" height="28" viewBox="0 0 28 28"><path d="M18 4 8 14l10 10" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div class="door-title">Примерить в AR</div>
+            <div class="door-round" style="right:28px"><svg width="28" height="28" viewBox="0 0 28 28"><path d="M6 6l16 16M22 6 6 22" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/></svg></div>
+            <div class="door-toast-wrap"><div id="door-toast">Наведите камеру на пол или стену</div></div>
+            <div id="door-fav-a" class="door-fav"><svg width="32" height="32" viewBox="0 0 32 32"><path d="M16 27s-11-6.6-11-14.2C5 8.6 8 6 11.2 6c2.1 0 3.8 1.1 4.8 2.8C17 7.1 18.7 6 20.8 6 24 6 27 8.6 27 12.8 27 20.4 16 27 16 27z" fill="none" stroke="#1D1D1F" stroke-width="2.6" stroke-linejoin="round"/></svg><span>В избранное</span></div>
+            <div id="door-fav-b" class="door-fav"><svg id="door-heart" width="32" height="32" viewBox="0 0 32 32"><path d="M16 27s-11-6.6-11-14.2C5 8.6 8 6 11.2 6c2.1 0 3.8 1.1 4.8 2.8C17 7.1 18.7 6 20.8 6 24 6 27 8.6 27 12.8 27 20.4 16 27 16 27z" fill="#fff"/></svg><span>Сохранено</span></div>
+            <div id="door-carousel">
+              <div class="door-card" style="left:36px"><img src="assets/models/door_with_frame__front.png" alt="" /></div>
+              <div class="door-card" style="left:236px"><img src="assets/models/wooden_door__front.png" alt="" /></div>
+              <div class="door-card" style="left:436px"><img src="assets/models/russian_entrance_door__front.png" alt="" /></div>
+              <div id="door-sel"></div>
+            </div>
+            <div class="door-home"></div>
+            <div id="door-finger"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const S = 0.62, X0 = -356 * S, Y0 = -415 * S;
+    gsap.set("#door-plate", { transformOrigin: "0 0", scale: S, x: X0, y: Y0 });
+    gsap.set("#door-ring", { transformOrigin: "50% 50%" });
+    gsap.set(["#door-g2", "#door-g3", "#door-dim1", "#door-dim2", "#door-dim3", "#door-scan", "#door-fav-a", "#door-fav-b", "#door-finger"], { opacity: 0 });
+    gsap.set("#door-g1", { opacity: 1 });
+    gsap.set("#door-d1", { clipPath: "inset(100% 0% 0% 0%)" });
+
+    // Лёгкий «ручной» дрейф камеры.
+    tl.fromTo("#door-plate", { x: X0, y: Y0 }, { x: X0 - 14, y: Y0 - 6, duration: 9.6, ease: "none" }, 0);
+    // Телефон поднимается в кадр.
+    tl.fromTo("#door-phone", { y: 1500 }, { y: 0, duration: 0.7, ease: "power3.out" }, 0);
+    tl.fromTo("#door-toast", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.3, ease: "power2.out" }, 0.55);
+    // Поиск плоскости → захват.
+    tl.fromTo("#door-ring", { opacity: 0, scale: 0.7 }, { opacity: 0.55, scale: 0.92, duration: 0.3, ease: "power2.out" }, 0.6);
+    tl.to("#door-ring", { scale: 1.0, duration: 0.33, ease: "sine.inOut", yoyo: true, repeat: 3 }, 0.9);
+    tl.to("#door-ring", { opacity: 1, scale: 1, duration: 0.25, ease: "back.out(2)" }, 2.23);
+    tl.to("#door-toast", { opacity: 0, y: -10, duration: 0.25, ease: "power2.in" }, 2.35);
+    // Дверь материализуется снизу вверх, за сканирующей линией.
+    tl.fromTo("#door-d1", { clipPath: "inset(100% 0% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.9, ease: "power2.inOut" }, 2.4);
+    tl.fromTo("#door-scan", { opacity: 1, y: 0 }, { opacity: 1, y: -1010, duration: 0.9, ease: "power2.inOut" }, 2.4);
+    tl.to("#door-scan", { opacity: 0, duration: 0.2 }, 3.3);
+    tl.to("#door-ring", { opacity: 0.55, duration: 0.4 }, 3.3);
+    tl.fromTo("#door-dim1", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out" }, 3.35);
+    tl.fromTo("#door-carousel", { y: 280 }, { y: 0, duration: 0.5, ease: "power3.out" }, 3.15);
+    tl.fromTo("#door-fav-a", { opacity: 0, x: 30 }, { opacity: 1, x: 0, duration: 0.35, ease: "power3.out" }, 3.4);
+
+    // Свайп 1: серая → тёмное дерево.
+    function swipe(t, outG, inG, outD, inD, selX, first) {
+      tl.fromTo("#door-finger", { opacity: 0, x: 430, y: 668, scale: 1 }, { opacity: 0.95, duration: 0.12, immediateRender: !!first }, t - 0.12);
+      tl.to("#door-finger", { x: 170, duration: 0.42, ease: "power2.inOut" }, t);
+      tl.to("#door-finger", { opacity: 0, duration: 0.15 }, t + 0.42);
+      tl.to(outD, { opacity: 0, duration: 0.15 }, t);
+      tl.to(outG, { x: -700, opacity: 0, duration: 0.42, ease: "power2.inOut" }, t);
+      tl.fromTo(inG, { x: 700, opacity: 0 }, { x: 0, opacity: 1, duration: 0.42, ease: "power2.inOut" }, t);
+      tl.fromTo(inD, { opacity: 0 }, { opacity: 1, duration: 0.25 }, t + 0.45);
+      tl.to("#door-sel", { x: selX, duration: 0.38, ease: "power3.inOut" }, t + 0.02);
+    }
+    swipe(4.35, "#door-g1", "#door-g2", "#door-dim1", "#door-dim2", 200, true);
+    swipe(5.2, "#door-g2", "#door-g3", "#door-dim2", "#door-dim3", 400);
+
+    // После «Вот эта нравится!» (6.0–7.8 — кадр с мамой поверх): тап «В избранное».
+    tl.fromTo("#door-finger", { opacity: 0, x: 505, y: 182, scale: 1.15 }, { opacity: 0.95, scale: 1, duration: 0.18, ease: "power2.out", immediateRender: false }, 7.95);
+    tl.to("#door-finger", { scale: 0.82, duration: 0.1, ease: "power2.in" }, 8.15);
+    tl.to("#door-fav-a", { opacity: 0, duration: 0.12 }, 8.25);
+    tl.fromTo("#door-fav-b", { opacity: 0 }, { opacity: 1, duration: 0.12 }, 8.25);
+    tl.fromTo("#door-heart", { scale: 1.45, transformOrigin: "50% 50%" }, { scale: 1, duration: 0.45, ease: "back.out(3)" }, 8.25);
+    tl.to("#door-finger", { opacity: 0, scale: 1.2, duration: 0.25 }, 8.35);
+    window.__timelines["door"] = tl;
+  </script>
+</template>

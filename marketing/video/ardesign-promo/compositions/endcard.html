@@ -1,0 +1,54 @@
+<template>
+  <style>
+    @font-face { font-family: "Tenor Sans"; src: url("assets/fonts/TenorSans-cyrillic.woff2") format("woff2"); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+    @font-face { font-family: "Tenor Sans"; src: url("assets/fonts/TenorSans-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F, U+2212; }
+    @font-face { font-family: "Onest"; font-weight: 100 900; src: url("assets/fonts/Onest-cyrillic.woff2") format("woff2"); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+    @font-face { font-family: "Onest"; font-weight: 100 900; src: url("assets/fonts/Onest-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F, U+2212; }
+    #root { position: absolute; inset: 0; overflow: hidden; background: #0b0b0d; }
+    .end-night { position: absolute; inset: 0; background: #0b0b0d; }
+    #end-mark { position: absolute; left: 130px; top: 230px; width: 820px; height: 820px; }
+    .end-block { position: absolute; left: 0; width: 1080px; text-align: center; }
+    .end-mask { display: block; overflow: hidden; padding-bottom: 10px; }
+    .end-in { display: block; }
+    #end-word { top: 830px; color: #fff; font-family: "Tenor Sans", serif; font-size: 132px; line-height: 1.05; letter-spacing: -0.02em; }
+    #end-slogan { top: 1000px; color: #fff; font-family: "Tenor Sans", serif; font-size: 72px; line-height: 1.1; letter-spacing: -0.01em; }
+    #end-note { top: 1196px; color: #a9a9ae; font-family: "Onest", sans-serif; font-size: 30px; font-weight: 500; }
+    #end-url { top: 1248px; color: #ff8a7c; font-family: "Onest", sans-serif; font-size: 52px; font-weight: 600; letter-spacing: -0.01em; }
+  </style>
+  <div id="root" data-composition-id="endcard" data-width="1080" data-height="1920">
+    <div id="end-bg" class="end-night clip" data-start="0" data-duration="5" data-track-index="0"></div>
+    <!-- Знак рисует assets/brand/mark.js (лента-бесконечность из точек, как на сайте). -->
+    <canvas id="end-mark" class="clip" width="1000" height="1000" data-start="0" data-duration="5" data-track-index="1"></canvas>
+    <div id="end-word" class="end-block clip" data-start="0" data-duration="5" data-track-index="2">
+      <span class="end-mask"><span id="end-word-in" class="end-in">ARdesign</span></span>
+    </div>
+    <div id="end-slogan" class="end-block clip" data-start="0" data-duration="5" data-track-index="2">
+      <span class="end-mask"><span id="end-s1" class="end-in" data-var-text="slogan1">Сначала примерь.</span></span>
+      <span class="end-mask"><span id="end-s2" class="end-in" data-var-text="slogan2">Потом купи.</span></span>
+    </div>
+    <div id="end-note" class="end-block clip" data-start="0" data-duration="5" data-track-index="2">
+      <span id="end-note-in" class="end-in">В&nbsp;браузере телефона, без&nbsp;приложения</span>
+    </div>
+    <div id="end-url" class="end-block clip" data-start="0" data-duration="5" data-track-index="2">
+      <span id="end-url-in" class="end-in" data-var-text="url">ardesign.by</span>
+    </div>
+  </div>
+  <script src="assets/brand/mark.js"></script>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const cv = document.getElementById("end-mark");
+    const ctx = cv.getContext("2d");
+    const m = { k: 0, t: 0 };
+    const paint = () => { if (window.ARdesignMark) window.ARdesignMark.draw(ctx, 1000, 1000, m.k, m.t); };
+    paint();
+    // Знак собирается из хаоса точек (1.6 с, как вход на сайте) и медленно поворачивается.
+    tl.fromTo(m, { k: 0 }, { k: 1, duration: 1.6, ease: "none", onUpdate: paint }, 0.05);
+    tl.fromTo(m, { t: 0 }, { t: 4.9, duration: 4.95, ease: "none", onUpdate: paint }, 0.05);
+    tl.fromTo("#end-word-in", { yPercent: 135 }, { yPercent: 0, duration: 0.55, ease: "power3.out" }, 1.25);
+    tl.fromTo("#end-s1", { yPercent: 135 }, { yPercent: 0, duration: 0.5, ease: "power3.out" }, 1.75);
+    tl.fromTo("#end-s2", { yPercent: 135 }, { yPercent: 0, duration: 0.5, ease: "power3.out" }, 1.9);
+    tl.fromTo("#end-note-in", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.out" }, 2.35);
+    tl.fromTo("#end-url-in", { opacity: 0, scale: 1.08, transformOrigin: "50% 50%" }, { opacity: 1, scale: 1, duration: 0.6, ease: "power3.out" }, 2.5);
+    window.__timelines["endcard"] = tl;
+  </script>
+</template>
