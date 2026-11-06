@@ -58,6 +58,9 @@ export function ParticleInfinity({ className = "", label = "Знак ARdesign �
       dpr = Math.min(2, window.devicePixelRatio || 1);
       w = r.width; h = r.height;
       canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+      // Смена размера очищает canvas. При reduced-motion цикла нет — без
+      // перерисовки знак пропадал после поворота экрана/ресайза.
+      if (!raf) raf = requestAnimationFrame(draw);
     };
     resize();
     const ro = new ResizeObserver(resize); ro.observe(canvas);
@@ -72,7 +75,16 @@ export function ParticleInfinity({ className = "", label = "Знак ARdesign �
     const io = new IntersectionObserver(([en]) => { visible = en.isIntersecting; if (visible && !raf) raf = requestAnimationFrame(draw); }, { threshold: 0 });
     io.observe(canvas);
 
-    const proj = new Array(pts.length);
+    // Кадр без аллокаций: проекция в типизированные массивы, порядок отрисовки
+    // (painter's algorithm) — индексный массив, который досортировывается
+    // вставками. Между соседними кадрами глубина меняется чуть-чуть, так что
+    // это ~O(n) вместо sort() по 1350 новым объектам каждый кадр.
+    const n = pts.length;
+    const PX = new Float32Array(n), PY = new Float32Array(n), PZ = new Float32Array(n);
+    const PR = new Float32Array(n), PA = new Float32Array(n);
+    const EDGE = Uint8Array.from(pts, p => (p.edge ? 1 : 0));
+    const order = new Uint16Array(n);
+    let ordered = false;
     function draw(now: number) {
       raf = 0;
       if (!ctx) return;
@@ -95,20 +107,34 @@ export function ParticleInfinity({ className = "", label = "Знак ARdesign �
         const nx3 = nx2 * cz - ny1 * sz, ny3 = nx2 * sz + ny1 * cz;
         const lit = Math.abs(nx3 * L[0] + ny3 * L[1] + nz2 * L[2]) * mix + (1 - mix) * 0.6;
         const kk = cam / (cam - z2);
-        proj[i] = { x: w / 2 + x3 * scale * kk, y: h / 2 + y3 * scale * kk, z: z2, r: 2.3 * kk * (0.55 + 0.6 * lit) * Math.max(1, scale / 220) * 0.9, a: 0.22 + 0.78 * lit * (0.55 + 0.45 * (z2 + 1) / 2), edge: p.edge };
+        PX[i] = w / 2 + x3 * scale * kk; PY[i] = h / 2 + y3 * scale * kk; PZ[i] = z2;
+        PR[i] = 2.3 * kk * (0.55 + 0.6 * lit) * Math.max(1, scale / 220) * 0.9;
+        PA[i] = Math.max(0, Math.min(1, 0.22 + 0.78 * lit * (0.55 + 0.45 * (z2 + 1) / 2)));
       }
-      proj.sort((a, b) => a.z - b.z);
+      if (!ordered) {
+        const init = Array.from({ length: n }, (_, i) => i).sort((a, b) => PZ[a] - PZ[b]);
+        order.set(init); ordered = true;
+      } else {
+        for (let j = 1; j < n; j++) {
+          const id = order[j], z = PZ[id];
+          let m = j - 1;
+          while (m >= 0 && PZ[order[m]] > z) { order[m + 1] = order[m]; m--; }
+          order[m + 1] = id;
+        }
+      }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
-      for (const d of proj) {
-        ctx.globalAlpha = Math.max(0, Math.min(1, d.a));
-        ctx.fillStyle = d.edge ? "#FF8A7C" : "#FFFFFF";
-        ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, TAU); ctx.fill();
+      let lastEdge = -1;
+      for (let j = 0; j < n; j++) {
+        const i = order[j];
+        ctx.globalAlpha = PA[i];
+        if (EDGE[i] !== lastEdge) { lastEdge = EDGE[i]; ctx.fillStyle = lastEdge ? "#FF8A7C" : "#FFFFFF"; }
+        ctx.beginPath(); ctx.arc(PX[i], PY[i], PR[i], 0, TAU); ctx.fill();
       }
       ctx.globalAlpha = 1;
       if (visible && (!reduce || k < 1)) raf = requestAnimationFrame(draw);
     }
-    raf = requestAnimationFrame(draw);
+    if (!raf) raf = requestAnimationFrame(draw);
 
     return () => { cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); window.removeEventListener("pointermove", onMove); };
   }, []);

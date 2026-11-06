@@ -1243,6 +1243,14 @@ document.getElementById("f").addEventListener("submit",async e=>{
       ? SHELL_RAW.replace("</head>", `    ${verifyMetas}\n  </head>`)
       : SHELL_RAW;
     if (verifyMetas) console.log(`[seo] verification meta injected: yandex=${!!process.env.VITE_YANDEX_VERIFY} google=${!!process.env.VITE_GOOGLE_VERIFY}`);
+    // Товар/категория/город переобъявляют эти теги ниже. Статические копии из
+    // index.html шли ПЕРВЫМИ (canonical = главная!) → краулер без JS видел у
+    // товара canonical на главную и описание главной. Убираем их из шелла.
+    const stripStaticSeo = (html: string, keys: string[]) => keys.reduce((h, k) => h.replace(
+      k === "canonical" ? /\s*<link rel="canonical"[^>]*>/ : new RegExp(`\\s*<meta (?:name|property)="${k}"[^>]*>`), ""), html);
+    const SEO_KEYS = ["canonical", "description", "og:type", "og:url", "og:title", "og:description"];
+    const SHELL_LISTING = stripStaticSeo(SHELL, SEO_KEYS);
+    const SHELL_PRODUCT = stripStaticSeo(SHELL, [...SEO_KEYS, "og:image", "twitter:card"]);
     const PRODUCT_PATH    = /^\/(?:m|model)\/(\d+)\/?$/;
     // Чистые URL: /entrance, /furniture, /lighting. Старые /doors/* остались
     // как 301-редиректы (см. DoorsRedirect), здесь SEO-shell — только новые.
@@ -1323,7 +1331,7 @@ document.getElementById("f").addEventListener("submit",async e=>{
           `<script type="application/ld+json">${itemListJsonld}</script>`,
           `<script type="application/ld+json">${breadcrumb}</script>`,
         ].join("\n    ");
-        const html = SHELL
+        const html = SHELL_LISTING
           .replace(/<title>[\s\S]*?<\/title>/, "")
           .replace("</head>", `    ${head}\n  </head>`);
         res.setHeader("Cache-Control", "public, max-age=300, stale-while-revalidate=3600");
@@ -1376,7 +1384,7 @@ document.getElementById("f").addEventListener("submit",async e=>{
           `<script type="application/ld+json">${itemListJsonld}</script>`,
           `<script type="application/ld+json">${breadcrumb}</script>`,
         ].join("\n    ");
-        const html = SHELL
+        const html = SHELL_LISTING
           .replace(/<title>[\s\S]*?<\/title>/, "")
           .replace("</head>", `    ${head}\n  </head>`);
         res.setHeader("Cache-Control", "public, max-age=300, stale-while-revalidate=3600");
@@ -1445,7 +1453,7 @@ document.getElementById("f").addEventListener("submit",async e=>{
       ].join("\n    ");
 
       // Replace the static <title> then inject the rest before </head>.
-      const html = SHELL
+      const html = SHELL_PRODUCT
         .replace(/<title>[\s\S]*?<\/title>/, "")
         .replace("</head>", `    ${head}\n  </head>`);
       res.setHeader("Cache-Control", "public, max-age=300, stale-while-revalidate=3600");

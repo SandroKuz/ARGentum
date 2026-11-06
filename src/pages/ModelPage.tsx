@@ -248,6 +248,8 @@ function PhotoHero({
             key={recolorImg || photo}
             src={recolorImg || photo}
             alt={product.name}
+            // LCP-элемент страницы товара → грузить раньше остальных картинок.
+            fetchPriority="high"
             className={`ph-photo ${recolorImg ? "ph-photo--developed" : ""}`}
             onError={(e) => { e.currentTarget.style.visibility = "hidden"; }}
           />
@@ -622,7 +624,7 @@ export function ModelPage() {
   const inAr = arStatus === "scanning" || arStatus === "placed";
 
   return (
-    <div className="page model-page">
+    <main className="page model-page">
       <MetaTags
         title={product.name}
         description={`${product.name} — примерьте в AR у себя дома, без приложений. ARdesign — WebAR примерка в браузере.`}
@@ -1020,6 +1022,6 @@ export function ModelPage() {
           onClose={() => setSheet(null)}
         />
       )}
-    </div>
+    </main>
   );
 }

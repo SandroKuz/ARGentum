@@ -136,8 +136,10 @@ export function BottomNav({ onSearchOpen }: BottomNavProps = {}) {
           ref={el => { itemRefs.current[i] = el; }}
           className={`bottom-nav-item ${tab.active ? "bottom-nav-item-active" : ""} ${tab.primary ? "bottom-nav-item-primary" : ""}`}
           aria-current={tab.active ? "page" : undefined}
+          // Подписи скрыты CSS (только иконки) → имя ссылки для скринридера.
+          aria-label={(tab.badge ?? 0) > 0 ? `${tab.label}: ${tab.badge}` : tab.label}
         >
-          <span className="bottom-nav-icon">
+          <span className="bottom-nav-icon" aria-hidden="true">
             <NavIcon icon={tab.icon} />
             {(tab.badge ?? 0) > 0 && (
               <span className="bottom-nav-badge">{tab.badge}</span>

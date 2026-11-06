@@ -86,7 +86,12 @@ function HeroFilm() {
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
       />
-      {!playing && (
+      {playing ? (
+        // Петля длиннее 5 с рядом с текстом → нужна пауза (WCAG 2.2.2).
+        <button type="button" className="sr-film-pause" onClick={() => ref.current?.pause()} aria-label="Остановить ролик">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" /></svg>
+        </button>
+      ) : (
         <button type="button" className="sr-film-play" onClick={() => ref.current?.play()} aria-label="Смотреть ролик">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M8 5v14l11-7z" /></svg>
         </button>
@@ -96,17 +101,32 @@ function HeroFilm() {
 }
 
 function GlowStage() {
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  const [inView, setInView] = useState(false);
   const [mvLoaded, setMvLoaded] = useState(false);
   const [ready, setReady] = useState(false);
   const mvRef = useRef<ModelViewerElement | null>(null);
 
+  // Сцена — второй экран. Раньше model-viewer + диван грузились через 300 мс
+  // после старта и занимали главный поток (WebGL, разбор GLB) во время первого
+  // экрана. Теперь — как TyoPreview: монтируем, когда секция подъезжает к экрану.
   useEffect(() => {
-    let alive = true;
-    const id = window.setTimeout(() => {
-      import("@google/model-viewer").then(() => { if (alive) setMvLoaded(true); }).catch(() => {});
-    }, 300);
-    return () => { alive = false; clearTimeout(id); };
+    const el = wrapRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      ([e]) => { if (e.isIntersecting) { setInView(true); io.disconnect(); } },
+      { rootMargin: "400px 0px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
   }, []);
+
+  useEffect(() => {
+    if (!inView) return;
+    let alive = true;
+    import("@google/model-viewer").then(() => { if (alive) setMvLoaded(true); }).catch(() => {});
+    return () => { alive = false; };
+  }, [inView]);
 
   useEffect(() => {
     if (!mvLoaded) return;
@@ -115,11 +135,23 @@ function GlowStage() {
     const onLoad = () => setReady(true);
     if (el.loaded) setReady(true);
     el.addEventListener("load", onLoad);
-    return () => el.removeEventListener("load", onLoad);
+    // Фокус внутри shadow DOM model-viewer не даёт хосту :focus-visible →
+    // кольцо фокуса включаем сами, только когда пришли клавишей Tab.
+    const kbdOn = (e: KeyboardEvent) => { if (e.key === "Tab") el.classList.add("is-kbd-focus"); };
+    const kbdOff = () => el.classList.remove("is-kbd-focus");
+    el.addEventListener("keyup", kbdOn);
+    el.addEventListener("blur", kbdOff);
+    el.addEventListener("pointerdown", kbdOff);
+    return () => {
+      el.removeEventListener("load", onLoad);
+      el.removeEventListener("keyup", kbdOn);
+      el.removeEventListener("blur", kbdOff);
+      el.removeEventListener("pointerdown", kbdOff);
+    };
   }, [mvLoaded]);
 
   return (
-    <div className={`sr-glow ${ready ? "is-ready" : ""}`}>
+    <div className={`sr-glow ${ready ? "is-ready" : ""}`} ref={wrapRef}>
       <span className="sr-glow-floor" aria-hidden />
       <span className="sr-glow-ring" aria-hidden />
       {mvLoaded && (
@@ -193,7 +225,9 @@ function TyoPreview() {
   }, [mvLoaded]);
 
   return (
-    <div className={`sr-tyo-stage ${ready ? "is-ready" : ""}`} ref={wrapRef} aria-hidden>
+    // Декор (aria-hidden): inert убирает model-viewer из Tab-порядка —
+    // иначе фокус попадал в скрытый от скринридера элемент без имени.
+    <div className={`sr-tyo-stage ${ready ? "is-ready" : ""}`} ref={wrapRef} aria-hidden inert>
       {/* Чип «фото → 3D»: читается как «было фото — стала модель». */}
       <span className="sr-tyo-chip"><IconCamera s={16} /> Фото → 3D за ~1 минуту</span>
       {!ready && <div className="sr-stage-poster"><IconCube s={64} /></div>}
@@ -243,7 +277,7 @@ function TrendingRow() {
               {/* Нет своего фото (продавец залил только GLB) → обложка категории. */}
               <img
                 src={p.thumbnail_url || artForCategory(p.category).thumb}
-                alt={p.name}
+                alt="" /* имя товара — текстом ниже в той же ссылке */
                 loading="lazy"
                 decoding="async"
                 onError={(e) => {
@@ -254,7 +288,7 @@ function TrendingRow() {
               <span className="sr-card-badge">AR</span>
             </div>
             <p className="sr-card-name">{p.name}</p>
-            <span className="sr-card-cta">Примерить у себя ›</span>
+            <span className="sr-card-cta">Примерить у&nbsp;себя <span aria-hidden="true">›</span></span>
           </Link>
         ))}
       </div>
@@ -332,6 +366,7 @@ export function HomePage() {
       {/* ═══════════════ HERO — «Шоурум» ═══════════════
           Apple-принцип: продукт — герой. Одна мысль, одна кнопка, предмет на
           поворотном столе с живыми размерами. Без звёзд/частиц/сеток. */}
+      <main id="main">
       <section className="sr-hero sr-night sr-orbit sr-orbit--film">
         <nav className="sr-nav">
           <Link to="/" className="sr-nav-logo" aria-label="ARdesign — на главную"><Logo size={30} withText layout="horizontal" animate dark /></Link>
@@ -356,7 +391,7 @@ export function HomePage() {
               // Покупатель не видит регистрацию (master-prompt: только по инвайту
               // для продавцов). Вход — тихий круглый чип.
               <Link to="/login" className="sr-nav-avatar" aria-label={t("nav.login")}>
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
                 </svg>
               </Link>
@@ -487,6 +522,7 @@ export function HomePage() {
         <SocialProofWall />
         <BusinessLeadForm />
       </div>
+      </main>
 
       {/* ═══════════════ FOOTER ═══════════════ */}
       <footer className="sr-footer">

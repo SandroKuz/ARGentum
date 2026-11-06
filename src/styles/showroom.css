@@ -887,13 +887,17 @@
 /* #6 Cookie-баннер: светлая карточка, «Принять» и «Отклонить» равного веса
    (99-З: согласие — свободный выбор, без визуального давления). Позиция —
    прежняя (решение основателя: компактно, в углу). */
-.cookie-banner .cookie-banner-inner, .cookie-banner {
+/* Только карточка. Внешняя обёртка .cookie-banner — прозрачная фикс-полоса
+   (pointer-events: none); белый фон на ней закрывал низ экрана и bottom-nav. */
+.cookie-banner .cookie-banner-inner {
   background: #FFFFFF; color: #1D1D1F; border-color: rgba(29, 29, 31, .10);
   box-shadow: 0 20px 50px -20px rgba(0, 0, 0, .3); font-family: var(--font-body);
 }
+.cookie-banner { font-family: var(--font-body); }
 .cookie-banner .cookie-banner-title { color: #1D1D1F; }
 .cookie-banner .cookie-banner-desc, .cookie-banner .cookie-banner-text { color: #66666B; }
-.cookie-banner .cookie-banner-link { color: #C43B27; }
+/* Ссылка в тексте отличается не только цветом (WCAG 1.4.1). */
+.cookie-banner .cookie-banner-link { color: #C43B27; text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
 .cookie-banner .cookie-btn-primary, .cookie-banner .cookie-btn-secondary {
   background: rgba(29, 29, 31, .07); color: #1D1D1F; border-radius: 999px; padding: 10px 18px;
 }
@@ -953,9 +957,11 @@
 .sr .cc-top-title {
   top: clamp(22px, 3.5vw, 40px); display: grid; gap: 8px; justify-items: center;
   font: 400 clamp(30px, 4.2vw, 56px)/1 "Tenor Sans", var(--font-body); letter-spacing: -.01em;
-  text-shadow: 0 2px 24px rgba(0,0,0,.35); padding: 0; border: 0;
+  /* Заголовок лежит на светлом верхе фото (потолочная подсветка): узкая тень
+     держит контраст белого текста (замер без тени — 2:1 по 10-му перцентилю). */
+  text-shadow: 0 1px 3px rgba(0,0,0,.5), 0 2px 24px rgba(0,0,0,.45); padding: 0; border: 0;
 }
-.sr .cc-top-count { font: 500 13px/1 var(--font-body); letter-spacing: .04em; color: rgba(255,255,255,.7); text-shadow: none; font-variant-numeric: tabular-nums; }
+.sr .cc-top-count { font: 500 13px/1 var(--font-body); letter-spacing: .04em; color: rgba(255,255,255,.85); text-shadow: 0 1px 3px rgba(0,0,0,.55); font-variant-numeric: tabular-nums; }
 .sr .cc-discover--center {
   gap: 10px; padding: 0 24px; height: 52px; border: 0; border-radius: 999px;
   background: rgba(255,255,255,.94); color: var(--sr-ink);
@@ -1228,6 +1234,12 @@
 .sr-film-play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 64px; height: 64px; border-radius: 50%; border: 0;
   display: grid; place-items: center; color: var(--sr-ink); background: rgba(255,255,255,.92); cursor: pointer; box-shadow: 0 10px 30px -10px rgba(0,0,0,.6); }
 .sr-film-play:focus-visible { outline: 2px solid var(--glow); outline-offset: 4px; }
+/* Тихая пауза в углу (WCAG 2.2.2). Без backdrop-filter: над видео он
+   пересчитывается каждый кадр. */
+.sr-film-pause { position: absolute; right: 14px; bottom: 14px; width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255,255,255,.18);
+  display: grid; place-items: center; color: #fff; background: rgba(11,11,13,.5); cursor: pointer; opacity: .75; transition: opacity .2s, background-color .2s; }
+.sr-film-pause:hover { opacity: 1; background: rgba(11,11,13,.7); }
+.sr-film-pause:focus-visible { opacity: 1; outline: 2px solid var(--glow); outline-offset: 3px; }
 @keyframes sr-film-in { from { opacity: 0; transform: translateY(24px) scale(.98); } to { opacity: 1; transform: none; } }
 
 /* Второй экран без ленты: мысль слева, предмет на кольце справа */
@@ -1245,3 +1257,13 @@
   .sr-demo .sr-glow { height: 50svh; min-height: 320px; }
 }
 @media (prefers-reduced-motion: reduce) { .sr-film, .sr-stagehero-copy > * { animation: none; } }
+
+/* Сцена с диваном крутится с клавиатуры (стрелки model-viewer) — нужен
+   видимый фокус: по умолчанию у model-viewer его нет (класс ставит GlowStage). */
+.sr-glow model-viewer.is-kbd-focus { outline: 2px solid var(--glow); outline-offset: -2px; border-radius: 24px; }
+
+/* Мобайл: фиксированный bottom-nav не должен закрывать элемент в фокусе
+   (WCAG 2.4.11) — скролл-контейнер главной оставляет под ним запас. */
+@media (max-width: 767px) {
+  .home-v3.sr { scroll-padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
+}

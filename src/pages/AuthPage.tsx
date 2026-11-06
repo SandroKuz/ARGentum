@@ -90,13 +90,15 @@ export function AuthPage() {
         description={t("auth.meta_desc")}
       />
       {/* Back */}
-      <Link to="/" className="auth-v2-back">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M15 18l-6-6 6-6" />
-        </svg>
-      </Link>
+      <nav aria-label="Назад">
+        <Link to="/" className="auth-v2-back" aria-label="На главную">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M15 18l-6-6 6-6" />
+          </svg>
+        </Link>
+      </nav>
 
-      <div className="auth-v2-card">
+      <main className="auth-v2-card">
         {/* Logo */}
         <div className="auth-v2-logo"><Logo size={40} withText={true} animate /></div>
 
@@ -272,7 +274,7 @@ export function AuthPage() {
             <>{t("auth.no_account")} <Link to="/register">{t("auth.create_free")}</Link></>
           )}
         </p>
-      </div>
+      </main>
     </div>
   );
 }

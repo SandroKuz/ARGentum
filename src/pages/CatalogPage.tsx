@@ -183,7 +183,7 @@ export function CatalogPage() {
         </Link>
       </header>
 
-      <div className="sr-cat-in">
+      <main className="sr-cat-in">
         <div className="sr-cat-intro">
           {city && category && (
             <nav className="sr-crumbs" aria-label="Хлебные крошки">
@@ -245,7 +245,7 @@ export function CatalogPage() {
 
         {/* Товары: телефон — свайп-рейл с авто-листанием (решение основателя),
             следующая карточка выглядывает; планшет/десктоп — сетка. */}
-        <main className="sr-cat-body">
+        <div className="sr-cat-body">
           {loading ? (
             <div className="sr-pgrid">
               {Array.from({ length: 8 }).map((_, i) => <SkeletonCard key={i} />)}
@@ -287,8 +287,8 @@ export function CatalogPage() {
               )}
             </div>
           )}
-        </main>
-      </div>
+        </div>
+      </main>
     </div>
   );
 }

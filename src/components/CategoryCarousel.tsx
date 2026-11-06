@@ -32,10 +32,20 @@ export function CategoryCarousel() {
   const [isMobile, setIsMobile] = useState(false);
   const [tried, setTried] = useState<Set<string>>(() => readTriedCategories());
   const touchX = useRef<number | null>(null);
+  const rootRef = useRef<HTMLElement | null>(null);
 
-  // Preload all card images so navigation has no flash.
+  // Preload all card images so navigation has no flash — but only once the
+  // carousel approaches the viewport. On the home page it sits far below the
+  // fold; preloading on mount pulled ~1.9 MB of JPEGs during the first screen.
   useEffect(() => {
-    ITEMS.forEach((c) => { const img = new Image(); img.src = c.card; });
+    const el = rootRef.current;
+    const preload = () => ITEMS.forEach((c) => { const img = new Image(); img.src = c.card; });
+    if (!el || typeof IntersectionObserver === "undefined") { preload(); return; }
+    const io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) { preload(); io.disconnect(); }
+    }, { rootMargin: "600px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
   }, []);
 
   useEffect(() => {
@@ -84,6 +94,7 @@ export function CategoryCarousel() {
 
   return (
     <section
+      ref={rootRef}
       className="cc-hero"
       style={{ backgroundColor: cur.bg }}
       onTouchStart={onTouchStart}
@@ -127,7 +138,9 @@ export function CategoryCarousel() {
                 src={c.card}
                 alt={c.label}
                 draggable={false}
-                loading={role === "center" || role === "left" || role === "right" ? "eager" : "lazy"}
+                // Карусель далеко ниже первого экрана → lazy для всех; соседей
+                // заранее подгружает preload выше, когда карусель близко.
+                loading="lazy"
                 onError={(e) => {
                   // .jpg ещё не залит в репо → откатываемся на .svg, потом прячем.
                   const el = e.currentTarget;
