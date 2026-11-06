@@ -98,7 +98,7 @@ export function AuthPage() {
 
       <div className="auth-v2-card">
         {/* Logo */}
-        <div className="auth-v2-logo"><Logo size={40} withText={true} /></div>
+        <div className="auth-v2-logo"><Logo size={40} withText={true} animate /></div>
 
         {/* Title */}
         <h1 className="auth-v2-title">{isRegister ? t("auth.register_title") : t("auth.login_title")}</h1>

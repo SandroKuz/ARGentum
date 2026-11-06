@@ -1,122 +1,81 @@
 # ARdesign — Brand Kit
 
 > Юр.: ООО «АйСоур», УНП 291943813, г. Брест.
-> Бренд: ARdesign · Slogan: «Сначала примерь. Потом купи.»
+> Бренд: ARdesign · Слоган: «Сначала примерь. Потом купи.»
+> Дизайн-система сайта — `DESIGN.md` («Шоурум»). Этот файл — про знак, цвет и голос бренда.
 
 ---
 
-## 1. Логотип — анализ всех вариантов
+## 1. Знак «Диафрагма» (ноябрь 2026, выбор основателя)
 
-### Что было показано (3 user reference)
+Шесть лепестков диафрагмы объектива, в центре фокуса — коралловый «предмет»:
+то, что покупатель ставит у себя в комнате через камеру телефона.
 
-| # | Стиль | Тех-pros | Тех-cons | Brand-fit |
-|---|---|---|---|---|
-| 1 | Тёмный glossy aperture | Mature, photography metaphor | "Корпоративный" для B2C | Tech B2B сильнее B2C |
-| 2 | White + futuristic font | Distinctive, премиум-feel | Custom-font плохо масштабируется на 16px favicon | Premium-tech, но малочитаем |
-| 3 | Rainbow ribbon | Joyful, B2C-friendly | **Generic 2020s SaaS** (Eventbrite/Stripe), gradient не печатается 1-цветом, форма "пятиконечная звезда" — accidental | B2C, но не отсылает к AR/3D |
+- **Смысл:** «смотреть через объектив» понятно без слов в любой стране (РБ → РФ → СНГ);
+  коралловый центр — наш собственный смысл: вещь в фокусе.
+- **Движение:** лепестки раскрываются (поворот −120° → 0), затем «появляется» предмет.
+  Используется на главной и экране входа (`<Logo animate />`), гасится `prefers-reduced-motion`.
+- **Как отбирали:** 4 круга, 15 концептов (портал, проём с размером, кольцо AR с предметом,
+  A-мера, линза-луч, фокус и др.) — проверка на 16 px, иконке, светлом/тёмном фоне, в 1 цвет.
+  Страница сравнения: claude.ai artifact «ARdesign: новый знак».
 
-### 5 правил восприятия для AR/3D-бренда B2C
+### Где лежит
+| Файл | Что |
+|---|---|
+| `src/components/Logo.tsx` | Источник истины: `LogoIcon`, `Logo` (знак + слово), prop `animate` |
+| `lib/brand-mark.ts` | Тот же знак для серверных SVG (OG-карточки → JPEG) |
+| `public/logo.svg`, `public/logo.png` | Знак отдельно (SVG / PNG 512 прозрачный) |
+| `public/favicon.svg` | Вкладка; на тёмной теме браузера лепестки белые |
+| `public/apple-touch-icon.png`, `public/icons/icon-{96,192,512}.png` | Иконки; фон «бумага», знак 58 % (безопасная зона maskable) |
 
-1. **0.5-секундная distinctiveness** — Aperture > Ribbon (последний путается с tech-startup рутиной)
-2. **Scalability 16px → billboard** — gradient проваливается на favicon
-3. **One-color reproduction** — для штампа, факса, embroidery: gradient = no-go
-4. **Cultural fit BY** — консервативно-современный приоритет; rainbow читается «наивно» в B2B контекстах
-5. **Genre fit** — AR/3D ↔ камера/диафрагма/линза; ribbon-knot не имеет смысловой связи
-
-### Все 5 вариантов в коде
-
-| Variant prop | Метафора | Когда подходит | Print-safe | Favicon-safe |
-|---|---|---|:-:|:-:|
-| `aperture` | Diaphragm камеры | B2B / технические pages | ✓ | ✓ |
-| `frame` | AR-bracket с dimension | Эмблема для landing AR-features | ✓ | partial |
-| `cube` | Isometric 3D куб | Универсально, instant "3D" | ✓ | ✓ |
-| **`spark`** ★ | Aperture + 1 coral акцент | **Default везде** | ✓ (2 цвета) | ✓ |
-| `monogram` | A+R с negative-space | Favicon, app icon, profile pic | ✓ | ✓ |
-
-### Моя рекомендация: **`spark` для wordmark + `monogram` для favicon/app-icon**
-
-**Why spark:**
-- Сохраняет brand DNA aperture (узнаваемость + photography metaphor)
-- Один coral акцент = тепло для B2C, но НЕ rainbow-cliché
-- Print-safe в 2-color reproduction; в 1-color = чистый charcoal
-- Coral #FF6B5B — подходит к BY-аудитории (тёплый, не агрессивный red)
-
-**Why monogram для favicon:**
-- На 16px aperture теряет детали — лопасти сливаются
-- Monogram читается чисто в любом размере
-- Nike-swoosh principle: distinctiveness ≠ obvious; читать «AR» только после beat = memorable
-
-### Логотип — usage rules
-
+### Правила
 | ✅ Можно | ❌ Нельзя |
 |---|---|
-| На белом / светлом фоне (charcoal fill) | Вращать, наклонять, искажать |
-| На тёмном фоне (white fill через `dark` prop) | Делать аутлайн (только filled) |
-| Минимальный 24px (favicon-monogram), 40px (full spark) | Менять цвет вне палитры |
-| Spacing вокруг = высота "A" в Ardesign | Накладывать тени / glow |
+| Графит на светлом, белый на тёмном (`dark`) | Менять число лепестков, вращать в статике, искажать |
+| Минимум 16 px (вкладка), 24 px со словом | Градиенты, тени, свечение, обводка |
+| Поле вокруг ≥ ¼ диаметра знака | Менять цвет центра (только коралл `#FF6B5B`) |
+| В 1 цвет (печать, гравировка): центр того же цвета | Пустой центр — так знак теряет отличие |
+
+### Отличие от похожих знаков и защита (не юридическое заключение)
+Диафрагма — распространённый мотив (фото-приложения, камеры). Ближайший известный знак —
+Aperture Science (Valve, игра Portal): круг из 8 сегментов с **пустым** центром.
+У нас: **6 лепестков**, **заполненный коралловый центр**, словесная часть **ARdesign**.
+Сам по себе мотив диафрагмы защитить нельзя — отличительность даёт сочетание.
+
+Перед стартом рекламы:
+1. Поиск по базам **НЦИС РБ** (ncip.by) и **WIPO Global Brand Database** по изображению
+   и слову «ARdesign» в классах МКТУ **9** (ПО), **35** (реклама, онлайн-торговля), **42** (IT-услуги).
+2. Регистрация **комбинированного** знака (рисунок + «ARdesign») в НЦИС; затем — РФ (Роспатент)
+   и, при выходе в СНГ, по Мадридской системе.
+3. Поиск и подачу лучше доверить патентному поверенному РБ: он же оценит риск по конкретным
+   найденным знакам. До регистрации — не использовать ® (только ™ при желании).
 
 ---
 
-## 2. Цветовая палитра
+## 2. Цвет
 
-### Primary
+Цвета знака = токены сайта (`src/styles/showroom.css`), без отдельной «логотипной» палитры.
 
-| Колор | Hex | Использование |
+| Токен | Hex | Роль |
 |---|---|---|
-| **Deep Neutral** (logo fill, text) | `#2b2b2b` | Логотип, основной текст, иконки — сильнее figure-ground, премиальнее, мягче чистого чёрного |
-| **Living Coral** (logo object, CTA) | `#ff6f61` | Portal-объект (soft-box внутри арки), primary CTA — теплота, оптимизм, «по-человечески» (Pantone 16-1546) |
+| Графит `--sr-ink` | `#1D1D1F` | Лепестки, слово ARdesign, основной текст |
+| Коралл `--sr-accent` | `#FF6B5B` | Центр знака, размерные линии, декор (не для текста: 2.8:1) |
+| Коралл-текст `--sr-accent-ink` | `#C43B27` | Кнопки и акцентный текст (белый на кнопке 5.25:1) |
+| Бумага `--sr-paper` | `#FBFAF8` | Фон сайта, иконок, `theme-color` светлой темы |
+| Ночь `--sr-night` | `#0B0B0D` | Тёмные «моменты», `theme-color` тёмной темы |
 
-> **ФИНАЛЬНЫЙ ЗНАК: `portal`** (дефолт в `Logo.tsx`). Дверь/порог (истинная полуокружность) + Living-Coral soft-box «внесён в пространство». Выбран дизайн-панелью (2/3) + Советом (единогласно) + A/B формы объекта (founder pick «B» — нейтрально, не сужает scope, держит 16px). Каноничный плоский знак — `public/logo.svg`; премиум-подача для hero/OG/маркетинга — `public/logo-hero.svg` (НЕ ядро-знак). 3D-рендер логотипом не является ни у одного бренда уровня единорога.
-| **iOS Blue** (existing) | `#0071e3` | Active states, links, picker selected |
+**Почему коралл, а не новый цвет:** проверяли ультрамарин (контраст к тёплому интерьеру,
+дальше от Airbnb). Выбран коралл — тепло и преемственность. Коралл в категории «дом» занят
+плотнее (Airbnb), поэтому узнаваемость держится на **форме** знака, а не на цвете.
 
-### Secondary
-
-| Колор | Hex | Когда |
-|---|---|---|
-| Background light | `#f5f5f7` | Page background |
-| Background dark | `#0a0a12` | OG cards, dark mode |
-| Text muted | `#6e6e73` | Subtitle, helper |
-| Text divider | `#8e8e93` | Метки, лейблы |
-| Border subtle | `rgba(0,0,0,.08)` | Дивайдеры |
-| Surface elevated | `#ffffff` | Cards, modals |
-
-### Status
-
-| Колор | Hex | Когда |
-|---|---|---|
-| Success | `#34c759` | Confirmation, AR placed |
-| Warning | `#ff9500` | Cookie banner |
-| Error | `#ff3b30` | Validation, freeze |
-
-### НЕ использовать
-
-- ❌ Многоцветные gradients (rainbow) — генерик
-- ❌ Чистый чёрный `#000` — режет глаз
-- ❌ Чистый белый текст на coral — fails WCAG AA
+❌ Не использовать: старые `#ff6f61` / `#2b2b2b` (сведены к токенам), градиенты, чистый `#000`.
 
 ---
 
 ## 3. Типографика
 
-### Шрифты (preconnected в `index.html`)
-
-| Роль | Шрифт | Веса |
-|---|---|---|
-| Headings, logo wordmark | **Outfit** | 300 / 600 / 700 |
-| Body text, UI | **Inter** | 400 / 500 / 600 |
-| Numbers / data | Inter + `font-variant-numeric: tabular-nums` | 600 |
-
-### Иерархия
-
-```
-H1   32px  Outfit 700  letter-spacing -0.02em
-H2   24px  Outfit 600  letter-spacing -0.01em
-H3   18px  Outfit 500
-Body large  17px  Inter 400
-Body         15px  Inter 400
-Body small   13px  Inter 400
-Caption      11px  Inter 500  letter-spacing 0.06em UPPERCASE
-```
+Одна гарнитура — **Onest** (variable 300–800, кириллица), в том числе для слова ARdesign
+(650, трекинг −0.035em). Иерархия — `DESIGN.md`. Outfit и Inter больше не используются.
 
 ---
 
@@ -172,13 +131,5 @@ Caption      11px  Inter 500  letter-spacing 0.06em UPPERCASE
 
 ---
 
-## 6. Действия после выбора финального variant
 
-1. Обновить `public/logo.svg` под выбранный (1 раз вручную)
-2. Через Figma экспортнуть PNG 192 + 512 для PWA `public/icons/`
-3. Обновить `public/og-image.svg` со slogan + variant
-4. В `Logo.tsx` строка ~125: `variant = "spark"` (default)
-
----
-
-*Living document. Обновлять при изменении brand identity.*
+*Живой документ. Обновлять при изменении фирменного стиля.*

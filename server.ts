@@ -59,6 +59,7 @@ import { arHistoryRouter }  from "./routes/arHistory.js";
 import { roomsRouter }      from "./routes/rooms.js";
 import { startAgents }      from "./lib/agents.js";
 import { ensureFunnelSchema } from "./lib/funnel.js";
+import { brandMarkSvg } from "./lib/brand-mark.js";
 import type { SafeUserRow, JwtPayload, AuthRequest } from "./routes/_types.js";
 
 // ─── Config ────────────────────────────────────────────────────────────────
@@ -975,18 +976,9 @@ async function startServer() {
     </linearGradient>
   </defs>
   <rect width="1200" height="630" fill="url(#bg)"/>
-  <!-- Brand mark (flat charcoal aperture, scaled-down version of public/logo.svg) -->
-  <g transform="translate(72,72) scale(0.9)" fill="#cbd0cc" opacity="0.85">
-    <g><path d="M3,-7 C9,-19 22,-32 14,-44 C5,-50 -14,-38 -18,-25 C-21,-14 -10,-4 3,-7 Z" transform="translate(50,50)"/></g>
-    <g transform="translate(50,50) rotate(45)"><path d="M3,-7 C9,-19 22,-32 14,-44 C5,-50 -14,-38 -18,-25 C-21,-14 -10,-4 3,-7 Z"/></g>
-    <g transform="translate(50,50) rotate(90)"><path d="M3,-7 C9,-19 22,-32 14,-44 C5,-50 -14,-38 -18,-25 C-21,-14 -10,-4 3,-7 Z"/></g>
-    <g transform="translate(50,50) rotate(135)"><path d="M3,-7 C9,-19 22,-32 14,-44 C5,-50 -14,-38 -18,-25 C-21,-14 -10,-4 3,-7 Z"/></g>
-    <g transform="translate(50,50) rotate(180)"><path d="M3,-7 C9,-19 22,-32 14,-44 C5,-50 -14,-38 -18,-25 C-21,-14 -10,-4 3,-7 Z"/></g>
-    <g transform="translate(50,50) rotate(225)"><path d="M3,-7 C9,-19 22,-32 14,-44 C5,-50 -14,-38 -18,-25 C-21,-14 -10,-4 3,-7 Z"/></g>
-    <g transform="translate(50,50) rotate(270)"><path d="M3,-7 C9,-19 22,-32 14,-44 C5,-50 -14,-38 -18,-25 C-21,-14 -10,-4 3,-7 Z"/></g>
-    <g transform="translate(50,50) rotate(315)"><path d="M3,-7 C9,-19 22,-32 14,-44 C5,-50 -14,-38 -18,-25 C-21,-14 -10,-4 3,-7 Z"/></g>
-  </g>
-  <text x="172" y="120" fill="#cbd0cc" font-family="'Outfit',sans-serif" font-size="26" font-weight="300" letter-spacing="0.04em">Ardesign</text>
+  <!-- Знак «Диафрагма» (lib/brand-mark.ts) + название бренда -->
+  ${brandMarkSvg({ x: 80, y: 76, size: 64, ink: "#FFFFFF", id: "pm" })}
+  <text x="160" y="120" fill="#cbd0cc" font-family="Onest,sans-serif" font-size="30" font-weight="600" letter-spacing="-0.03em">ARdesign</text>
   <!-- Product name (max 2 lines, server-side wrap not done here — UI test on long names is on QA) -->
   <text x="80" y="320" fill="#fff" font-family="'Outfit',sans-serif" font-size="64" font-weight="600" letter-spacing="-0.02em">${name}</text>
   <text x="80" y="380" fill="#8e9ab0" font-family="'Inter',sans-serif" font-size="24" font-weight="400">${esc(mfr)} · ${dims}</text>

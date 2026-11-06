@@ -58,7 +58,9 @@ export function MetaTags({ title, description, image, url, jsonLd }: Props) {
     const base      = "ARdesign";
     const fullTitle = title ? `${title} — ARdesign` : `${base} — Сначала примерь. Потом купи.`;
     const desc      = description ?? "Примерь любую дверь в своей комнате до покупки — WebAR прямо в браузере, без приложений.";
-    const img       = image ?? `${APP_URL}/og-image.jpg`;
+    // /og-image.jpg не существовало → соцсети получали 404. Карточку главной
+    // генерирует сервер (GET /og/home.jpg, lib/og-card.ts).
+    const img       = image ?? `${APP_URL}/og/home.jpg`;
     const href      = url ?? window.location.href;
 
     document.title = fullTitle;

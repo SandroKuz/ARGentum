@@ -23,6 +23,7 @@
 // @ts-ignore — sharp ships .d.ts behind package.json "exports"; resolution
 // differs between local/CI, so suppress without erroring when types ARE found.
 import sharp from "sharp";
+import { brandMarkSvg } from "./brand-mark.js";
 import { promises as fs } from "fs";
 
 // Minimal Sharp shape we use — keeps tsc happy without the full d.ts.
@@ -121,13 +122,9 @@ function buildOverlaySvg(input: CardInput): string {
     <rect width="${W}" height="${H}" fill="url(#veil)"/>
     <rect width="${W}" height="${H}" fill="url(#coralGlow)"/>
 
-    <!-- 2. Brand mark + name (top-left) — coral PortalMark + Outfit wordmark -->
+    <!-- 2. Знак «Диафрагма» + название (верх-лево) -->
     <g transform="translate(56,56)">
-      <!-- Coral aperture portal — упрощённая версия PortalMark v3 -->
-      <rect width="56" height="56" rx="14" fill="#ff6f61"/>
-      <rect x="6" y="6" width="44" height="44" rx="10" fill="#0b0e18"/>
-      <circle cx="28" cy="28" r="13" fill="none" stroke="#ff6f61" stroke-width="3"/>
-      <circle cx="28" cy="28" r="5" fill="#ff6f61"/>
+      ${brandMarkSvg({ x: 0, y: 0, size: 56, ink: "#FFFFFF", id: "ogm1" })}
 
       <text x="74" y="24" fill="#fff" font-family="Outfit,Inter,sans-serif" font-size="22" font-weight="700" letter-spacing="-0.01em">ARdesign</text>
       <text x="74" y="46" fill="rgba(245,247,252,0.65)" font-family="Inter,sans-serif" font-size="14" font-weight="500" letter-spacing="0.02em">Примерь в браузере · без приложений</text>
@@ -244,10 +241,7 @@ function buildLandingOverlaySvg(preset: LandingPreset): string {
 
     <!-- Brand mark + wordmark + tagline -->
     <g transform="translate(56,56)">
-      <rect width="56" height="56" rx="14" fill="#ff6f61"/>
-      <rect x="6" y="6" width="44" height="44" rx="10" fill="#0b0e18"/>
-      <circle cx="28" cy="28" r="13" fill="none" stroke="#ff6f61" stroke-width="3"/>
-      <circle cx="28" cy="28" r="5" fill="#ff6f61"/>
+      ${brandMarkSvg({ x: 0, y: 0, size: 56, ink: "#FFFFFF", id: "ogm2" })}
       <text x="74" y="24" fill="#fff" font-family="Outfit,Inter,sans-serif" font-size="22" font-weight="700" letter-spacing="-0.01em">ARdesign</text>
       <text x="74" y="46" fill="rgba(245,247,252,0.65)" font-family="Inter,sans-serif" font-size="14" font-weight="500" letter-spacing="0.02em">Примерь в браузере · без приложений</text>
     </g>

@@ -14354,3 +14354,12 @@ input, textarea, select { font-size: 16px; }
   background: linear-gradient(135deg, #ff6f61, #e8432f); color: #fff; text-decoration: none;
   box-shadow: 0 10px 26px -8px rgba(255,111,97,.55), inset 0 1px 0 rgba(255,255,255,.2);
 }
+
+/* ── Знак «Диафрагма»: одно раскрытие лепестков при появлении ────────────
+   Лепестки поворачиваются из «закрыто» в «открыто», затем в фокусе
+   появляется коралловый предмет. Только с prop animate. */
+.logo-mark--animate .logo-mark-blades { transform-box: view-box; transform-origin: 50% 50%; animation: logo-iris 1.1s cubic-bezier(.65,0,.35,1) both; }
+.logo-mark--animate .logo-mark-dot { transform-box: fill-box; transform-origin: center; animation: logo-pop .45s .9s cubic-bezier(.3,1.6,.5,1) both; }
+@keyframes logo-iris { from { transform: rotate(-120deg); } to { transform: rotate(0); } }
+@keyframes logo-pop { from { transform: scale(0); } to { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .logo-mark--animate .logo-mark-blades, .logo-mark--animate .logo-mark-dot { animation: none; } }

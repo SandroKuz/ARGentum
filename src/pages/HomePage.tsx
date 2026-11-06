@@ -367,7 +367,7 @@ export function HomePage() {
           поворотном столе с живыми размерами. Без звёзд/частиц/сеток. */}
       <section className="sr-hero">
         <nav className="sr-nav">
-          <Link to="/" className="sr-nav-logo" aria-label="ARdesign — на главную"><Logo size={30} withText layout="horizontal" /></Link>
+          <Link to="/" className="sr-nav-logo" aria-label="ARdesign — на главную"><Logo size={30} withText layout="horizontal" animate /></Link>
 
           {/* Desktop-only меню (≥960px). Mobile — app-like: аватар + bottom-nav.
               JS-скролл вместо #hash: нативный hash-jump прятал секцию под шапкой. */}
