@@ -11778,6 +11778,8 @@ img.cx-compare-thumb { background: #eef0f4; }
 .dash-page--luxe .admin-cache-title { color: #e8ecf5; }
 .dash-page--luxe .admin-cache-row span { color: rgba(232,236,245,.55); }
 .dash-page--luxe .admin-cache-row strong { color: #e8ecf5; }
+/* Строки были белыми при светлом тексте тёмной темы — текст не читался. */
+.dash-page--luxe .admin-health-row { background: rgba(255,255,255,.045); }
 .dash-page--luxe .admin-health-name { color: #e8ecf5; }
 .dash-page--luxe .admin-health-detail { color: rgba(232,236,245,.5); }
 .dash-page--luxe .admin-health-ts   { color: rgba(232,236,245,.3); }
