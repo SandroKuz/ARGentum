@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { Camera } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 import { MetaTags } from "../components/MetaTags";
@@ -266,7 +267,7 @@ function ProductCard({ product: p, isEditing, saving,
             <label className="mp-edit-photo">
               <input type="file" accept="image/jpeg,image/png,image/webp" style={{ display: "none" }}
                 onChange={e => { const f = e.target.files?.[0]; if (f) onReplacePhoto(f); e.target.value = ""; }} />
-              📷 Заменить фото
+              <Camera size={14} strokeWidth={1.8} aria-hidden="true" style={{ verticalAlign: "-2px", marginRight: 6 }} />Заменить фото
             </label>
             <div className="my-product-edit-actions">
               <button className="btn-primary my-product-save-btn" onClick={onSave} disabled={saving}>

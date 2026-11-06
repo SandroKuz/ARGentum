@@ -173,7 +173,7 @@ export function DashboardPage() {
     setCopiedId(productId);
     if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
     copyTimerRef.current = setTimeout(() => setCopiedId(null), 3000);
-    toast.success("Ссылка скопирована — отправьте клиенту!", "📎");
+    toast.success("Ссылка скопирована — отправьте клиенту!");
   };
 
   // KPI definitions — real numbers + delta + sparkline from API data.

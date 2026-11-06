@@ -83,7 +83,7 @@ export function SettingsPage() {
         });
         await existing.unsubscribe();
         setPushEnabled(false);
-        toast.success("Уведомления отключены", "🔕");
+        toast.success("Уведомления отключены");
       } else {
         // Subscribe — request permission first
         const perm = await Notification.requestPermission();
@@ -99,7 +99,7 @@ export function SettingsPage() {
           body: JSON.stringify({ endpoint: json.endpoint, keys: json.keys }),
         });
         setPushEnabled(true);
-        toast.success("Уведомления включены!", "🔔");
+        toast.success("Уведомления включены!");
       }
     } catch (e) {
       // Показываем РЕАЛЬНУЮ причину (раньше глоталось → невозможно
@@ -120,7 +120,7 @@ export function SettingsPage() {
       await deleteAccount();
       logout();
       navigate("/", { replace: true });
-      toast.success("Аккаунт удалён", "✓");
+      toast.success("Аккаунт удалён");
     } catch {
       toast.error("Не удалось удалить аккаунт. Попробуйте позже.");
       setDeleting(false);

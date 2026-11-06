@@ -11,11 +11,6 @@ export const LANG_LABELS: Record<Lang, string> = {
   en: "English",
 };
 
-export const LANG_FLAGS: Record<Lang, string> = {
-  ru: "🇷🇺",
-  en: "🇬🇧",
-};
-
 // ─── Translation map ──────────────────────────────────────────────────────────
 type DeepPartial<T> = { [K in keyof T]?: T[K] extends object ? DeepPartial<T[K]> : T[K] };
 type Translations = typeof ru;
@@ -36,7 +31,7 @@ const ru = {
     hero_sub: "AR-визуализация прямо в вашем интерьере. Без приложения.",
     cta_try: "Примерить бесплатно",
     cta_how: "Как это работает ↓",
-    hint_no_reg: "✓ Без регистрации · 3 примерки бесплатно",
+    hint_no_reg: "Без регистрации · 3 примерки бесплатно",
     how_title: "Три шага до AR примерки",
     how_sub: "От открытия сайта до результата — меньше 15 секунд",
     how_cta: "Попробовать сейчас — бесплатно",
@@ -124,8 +119,8 @@ const ru = {
     password: "Пароль",
     password_hint: "Минимум 8 символов",
     role_label: "Вы",
-    role_buyer: "🏠 Покупатель",
-    role_seller: "🏪 Продавец",
+    role_buyer: "Покупатель",
+    role_seller: "Продавец",
     consent: "Принимаю",
     consent_oferta: "публичную оферту",
     consent_and: "и",
@@ -157,7 +152,7 @@ const ru = {
     show: "Показать",
     hide: "Скрыть",
     copy: "Копировать",
-    copied: "✓ Скопировано",
+    copied: "Скопировано",
     logout: "Выйти из аккаунта",
     delete_account: "Удалить аккаунт",
     delete_warning: "Все данные будут удалены навсегда",
@@ -221,7 +216,7 @@ const en: DeepPartial<Translations> = {
     hero_sub: "AR visualization right in your interior. No app needed.",
     cta_try: "Try for free",
     cta_how: "How it works ↓",
-    hint_no_reg: "✓ No sign-up · 3 free AR views",
+    hint_no_reg: "No sign-up · 3 free AR views",
     how_title: "Three steps to AR try-on",
     how_sub: "From opening the site to result — under 15 seconds",
     how_cta: "Try now — free",
@@ -309,8 +304,8 @@ const en: DeepPartial<Translations> = {
     password: "Password",
     password_hint: "Minimum 8 characters",
     role_label: "You are",
-    role_buyer: "🏠 Buyer",
-    role_seller: "🏪 Seller",
+    role_buyer: "Buyer",
+    role_seller: "Seller",
     consent: "I accept the",
     consent_oferta: "terms of service",
     consent_and: "and",
@@ -342,7 +337,7 @@ const en: DeepPartial<Translations> = {
     show: "Show",
     hide: "Hide",
     copy: "Copy",
-    copied: "✓ Copied",
+    copied: "Copied",
     logout: "Sign out",
     delete_account: "Delete account",
     delete_warning: "All data will be deleted permanently",

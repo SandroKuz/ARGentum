@@ -45,7 +45,7 @@ export function BottomNav({ onSearchOpen }: BottomNavProps = {}) {
   const { count: wishCount } = useWishlist();
   const { pathname } = useLocation();
 
-  // ⚠️ ВСЕ хуки вызываются БЕЗУСЛОВНО до любого return — иначе при переходе на
+  // ВАЖНО: ВСЕ хуки вызываются БЕЗУСЛОВНО до любого return — иначе при переходе на
   // /model (где nav скрыт) число хуков меняется → React error #310 («fewer
   // hooks than expected»). Скрытие через флаг `hidden` + return В КОНЦЕ.
   const hidden =

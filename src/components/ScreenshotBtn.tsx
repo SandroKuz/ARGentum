@@ -144,13 +144,13 @@ export function ScreenshotBtn({ productId, productName, productPrice, labelled }
           text: `Примерил у себя дома: «${productName ?? ""}» — ARdesign.by`,
           files: [shareFile],
         });
-        toast.success("Фото отправлено!", "📸");
+        toast.success("Фото отправлено!");
       } else {
         const url = URL.createObjectURL(shareBlob);
         const a = document.createElement("a");
         a.href = url; a.download = fname; a.click();
         URL.revokeObjectURL(url);
-        toast.success("Фото сохранено", "💾");
+        toast.success("Фото сохранено");
       }
 
       if (productId) metrica.arScreenshot(productId);

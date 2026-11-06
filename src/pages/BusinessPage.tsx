@@ -12,6 +12,7 @@
  * для нового vs. повторного УНП.
  */
 import { useState } from "react";
+import { Scale, Clock, Wallet } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { MetaTags } from "../components/MetaTags";
 import { captureBusinessLead, isApiError } from "../lib/api";
@@ -51,9 +52,9 @@ export function BusinessPage() {
       });
       setDone(r);
       if (r.duplicate) {
-        toast.success("Заявка по этому УНП уже у нас — свяжемся в порядке очереди", "📋");
+        toast.success("Заявка по этому УНП уже у нас — свяжемся в порядке очереди");
       } else {
-        toast.success("Заявка принята. Свяжемся в течение 1 рабочего дня", "✓");
+        toast.success("Заявка принята. Свяжемся в течение 1 рабочего дня");
       }
     } catch (err) {
       setError(isApiError(err) ? err.message : "Не удалось отправить заявку");
@@ -174,15 +175,15 @@ export function BusinessPage() {
 
             <div className="biz-trust">
               <div className="biz-trust-item">
-                <span className="biz-trust-icon" aria-hidden="true">⚖</span>
+                <span className="biz-trust-icon" aria-hidden="true"><Scale size={18} strokeWidth={1.8} /></span>
                 <span>Договор · 99-З · 90-З · 231-З</span>
               </div>
               <div className="biz-trust-item">
-                <span className="biz-trust-icon" aria-hidden="true">⏱</span>
+                <span className="biz-trust-icon" aria-hidden="true"><Clock size={18} strokeWidth={1.8} /></span>
                 <span>Ответ за 1 рабочий день</span>
               </div>
               <div className="biz-trust-item">
-                <span className="biz-trust-icon" aria-hidden="true">₿</span>
+                <span className="biz-trust-icon" aria-hidden="true"><Wallet size={18} strokeWidth={1.8} /></span>
                 <span>Расчёты в BYN · BePaid · ЕРИП</span>
               </div>
             </div>

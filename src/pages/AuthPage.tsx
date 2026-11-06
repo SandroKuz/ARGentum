@@ -224,7 +224,7 @@ export function AuthPage() {
                   </button>
                 )}
               </div>
-              {inviteValid === true && <p className="auth-v2-invite-hint auth-v2-invite-hint--ok">✓ Код действителен — кабинет продавца + пробный период</p>}
+              {inviteValid === true && <p className="auth-v2-invite-hint auth-v2-invite-hint--ok">Код действителен — кабинет продавца + пробный период</p>}
               {inviteValid === false && <p className="auth-v2-invite-hint auth-v2-invite-hint--err">Код недействителен или устарел</p>}
               <p className="auth-v2-invite-hint">Нет кода? Оставьте заявку на <Link to="/business">странице для бизнеса</Link> — пришлём персональный код.</p>
             </div>

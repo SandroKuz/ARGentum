@@ -43,7 +43,7 @@ export async function sendWelcome(to: string): Promise<void> {
     subject: "Добро пожаловать в ARdesign!",
     html: `
       <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:32px">
-        <h1 style="color:#1a1a2e">Добро пожаловать в ARdesign ✨</h1>
+        <h1 style="color:#1a1a2e">Добро пожаловать в ARdesign</h1>
         <p>Теперь вы можете примерять мебель и двери прямо у себя дома — до покупки.</p>
         <p>
           <a href="${APP_URL}/catalog" style="display:inline-block;background:#6c63ff;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600">
@@ -159,7 +159,7 @@ export async function sendPlanUpgrade(to: string, planEndsAt: string): Promise<v
     subject: "ARdesign Pro активирован!",
     html: `
       <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:32px">
-        <h2 style="color:#1a1a2e">🎉 Подписка Pro активирована</h2>
+        <h2 style="color:#1a1a2e">Подписка Pro активирована</h2>
         <p>Поздравляем! Вы получили <strong>безлимитный AR</strong> до <strong>${expires}</strong>.</p>
         <p>
           <a href="${APP_URL}/catalog" style="display:inline-block;background:#6c63ff;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600">

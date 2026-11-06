@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { House } from "lucide-react";
 import { useRooms } from "../hooks/useRooms";
 import { toast } from "../hooks/useToast";
 
@@ -48,7 +49,7 @@ export function SaveToRoomSheet({ open, productId, productName, onClose }: Props
 
   const handleAddToExisting = (roomId: string, roomName: string) => {
     addProductToRoom(roomId, productId);
-    toast.success(`Сохранено в «${roomName}»`, "🏠");
+    toast.success(`Сохранено в «${roomName}»`);
     onClose();
   };
 
@@ -56,7 +57,7 @@ export function SaveToRoomSheet({ open, productId, productName, onClose }: Props
     const defaultName = `Моя комната ${rooms.length + 1}`;
     const room = createRoom(newName || defaultName);
     addProductToRoom(room.id, productId);
-    toast.success(`Сохранено в «${room.name}»`, "🏠");
+    toast.success(`Сохранено в «${room.name}»`);
     onClose();
   };
 
@@ -91,7 +92,7 @@ export function SaveToRoomSheet({ open, productId, productName, onClose }: Props
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#16a34a" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
                       <polyline points="20 6 9 17 4 12" />
                     </svg>
-                  ) : "🏠"}
+                  ) : <House size={18} strokeWidth={1.8} />}
                 </span>
                 <span className="sts-row-text">
                   <span className="sts-row-name">{room.name}</span>

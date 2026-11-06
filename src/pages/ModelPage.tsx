@@ -403,7 +403,7 @@ function PhotoHero({
             <button className="ph-ai-close" onClick={onAiReset} aria-label="Закрыть">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
             </button>
-            <p className="ph-ai-style">{aiRec.emoji} Стиль: <strong>{aiRec.style}</strong></p>
+            <p className="ph-ai-style">Стиль: <strong>{aiRec.style}</strong></p>
             {aiRec.tip && <p className="ph-ai-tip">{aiRec.tip}</p>}
             <p className="ph-ai-label">Подходящие цвета:</p>
             <div className="ph-ai-colors">
@@ -866,7 +866,7 @@ export function ModelPage() {
                 try { await navigator.share(shareData); } catch { /* cancelled */ }
               } else {
                 await navigator.clipboard.writeText(window.location.href).catch(() => {});
-                import("../hooks/useToast").then(({ toast }) => toast.info("Ссылка скопирована!", "🔗"));
+                import("../hooks/useToast").then(({ toast }) => toast.info("Ссылка скопирована!"));
               }
             }}
           >

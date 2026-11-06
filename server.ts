@@ -1197,7 +1197,7 @@ document.getElementById("f").addEventListener("submit",async e=>{
   e.preventDefault();const fd=new FormData(e.target);const email=fd.get("email");
   const msg=document.getElementById("msg");msg.innerHTML="";
   try{const r=await fetch("/api/leads",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,source:"closed-beta-gate"})});
-    if(r.ok){msg.innerHTML='<div class="ok">✓ Добавили в список. Напишем на launch.</div>';e.target.reset()}
+    if(r.ok){msg.innerHTML='<div class="ok">Добавили в список. Напишем на launch.</div>';e.target.reset()}
     else{msg.innerHTML='<div class="err">Не получилось. Попробуйте ещё раз.</div>'}
   }catch(_){msg.innerHTML='<div class="err">Сеть. Попробуйте через минуту.</div>'}
 });

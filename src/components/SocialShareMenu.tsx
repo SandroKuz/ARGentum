@@ -74,7 +74,7 @@ export function SocialShareMenu({ productName, productId, refCode }: Props) {
         break;
       case "copy":
         navigator.clipboard.writeText(`${copy.medium}\n${url}`).then(
-          () => toast.success("Ссылка скопирована", "📎"),
+          () => toast.success("Ссылка скопирована"),
           () => toast.error("Не удалось скопировать"),
         );
         setOpen(false);

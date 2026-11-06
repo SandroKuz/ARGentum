@@ -37,10 +37,10 @@ export function InquiryModal({ productId, productName, onClose }: Props) {
       });
       setSent(true);
       metrica.inquirySent(productId);
-      toast.success("Запрос отправлен продавцу!", "✓");
+      toast.success("Запрос отправлен продавцу!");
       setTimeout(onClose, 2000);
     } catch {
-      toast.error("Не удалось отправить — попробуйте ещё раз", "❌");
+      toast.error("Не удалось отправить — попробуйте ещё раз");
     } finally {
       setLoading(false);
     }

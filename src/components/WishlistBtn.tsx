@@ -22,8 +22,8 @@ export function WishlistBtn({ productId, className = "" }: Props) {
         haptic.tap();
         if (willSave) {
           metrica.wishlistAdd(productId);
-          toast.success("Добавлено в избранное", "♥");
-        } else toast.info("Убрано из избранного", "♡");
+          toast.success("Добавлено в избранное");
+        } else toast.info("Убрано из избранного");
       }}
       aria-label={saved ? "Убрать из избранного" : "В избранное"}
     >

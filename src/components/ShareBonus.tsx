@@ -14,6 +14,7 @@
  *   • Visual incentive card shown in ModelPage after AR placement
  */
 import { useState } from "react";
+import { CircleCheck, Gift } from "lucide-react";
 import { toast } from "../hooks/useToast";
 import { useSession } from "../hooks/useSession";
 import { apiFetch } from "../lib/api";
@@ -41,7 +42,7 @@ export function ShareBonus({ productName, productId }: Props) {
 
   const handleShare = async () => {
     const url  = getShareUrl();
-    const text = `Посмотри эту дверь «${productName}» в AR — без приложения прямо в браузере! 🚪`;
+    const text = `Посмотри эту дверь «${productName}» в AR — без приложения прямо в браузере!`;
 
     if (navigator.share) {
       try {
@@ -50,7 +51,7 @@ export function ShareBonus({ productName, productId }: Props) {
       } catch { /* user cancelled */ }
     } else {
       await navigator.clipboard.writeText(`${text}\n${url}`).catch(() => {});
-      toast.success("Ссылка скопирована! Отправьте другу 📎", "✓");
+      toast.success("Ссылка скопирована! Отправьте другу");
       onShareSuccess();
     }
   };
@@ -69,7 +70,7 @@ export function ShareBonus({ productName, productId }: Props) {
         body: JSON.stringify({ source: "share", product_id: productId }),
       });
       await refreshQuota();
-      toast.success(`+${BONUS_VIEWS} AR просмотров за приглашение!`, "🎁");
+      toast.success(`+${BONUS_VIEWS} AR просмотров за приглашение!`);
     } catch { /* offline or not logged in — show toast anyway */ }
     finally { setClaiming(false); }
   };
@@ -77,7 +78,7 @@ export function ShareBonus({ productName, productId }: Props) {
   if (shared) {
     return (
       <div className="share-bonus share-bonus--done">
-        <span className="share-bonus-icon">✅</span>
+        <span className="share-bonus-icon" aria-hidden="true"><CircleCheck size={22} strokeWidth={1.8} /></span>
         <div>
           <p className="share-bonus-title">+{BONUS_VIEWS} просмотров добавлено!</p>
           <p className="share-bonus-sub">Спасибо за то, что поделились</p>
@@ -89,7 +90,7 @@ export function ShareBonus({ productName, productId }: Props) {
   return (
     <div className="share-bonus">
       <div className="share-bonus-left">
-        <span className="share-bonus-gift">🎁</span>
+        <span className="share-bonus-gift" aria-hidden="true"><Gift size={22} strokeWidth={1.8} /></span>
         <div>
           <p className="share-bonus-title">+{BONUS_VIEWS} AR просмотров бесплатно</p>
           <p className="share-bonus-sub">Поделитесь ссылкой с другом</p>

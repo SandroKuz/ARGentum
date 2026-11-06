@@ -6,6 +6,7 @@
  * полный сегментированный flow с явным CTA. Generous space, coral accents.
  */
 import { useState, useRef, type DragEvent } from "react";
+import { Check, FileText } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 import { MetaTags } from "../components/MetaTags";
@@ -276,7 +277,7 @@ export function ImportPage() {
               {extracted && (
                 <div className="imp-extracted">
                   <div className="imp-extracted-head">
-                    <span className="imp-extracted-mark" aria-hidden>✓</span>
+                    <span className="imp-extracted-mark" aria-hidden><Check size={16} strokeWidth={2.4} aria-hidden="true" /></span>
                     <div>
                       <p className="imp-extracted-title">Данные готовы — проверьте</p>
                       <p className="imp-extracted-sub">Отредактируйте при необходимости и сохраните.</p>
@@ -299,7 +300,7 @@ export function ImportPage() {
                       <div className="imp-select-wrap">
                         <select className="imp-input" value={editCategory} onChange={e => setEditCategory(e.target.value)}>
                           {ALL_CATEGORIES.map(c => (
-                            <option key={c.slug} value={c.slug}>{c.emoji ? `${c.emoji}  ` : ""}{c.ru}</option>
+                            <option key={c.slug} value={c.slug}>{c.ru}</option>
                           ))}
                         </select>
                         <svg className="imp-select-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -376,7 +377,7 @@ export function ImportPage() {
               >
                 {csvFile ? (
                   <>
-                    <div className="imp-dropzone-mark" aria-hidden>📄</div>
+                    <div className="imp-dropzone-mark" aria-hidden><FileText size={32} strokeWidth={1.6} /></div>
                     <p className="imp-dropzone-title">{csvFile.name}</p>
                     <p className="imp-dropzone-sub">{(csvFile.size / 1024).toFixed(1)} КБ · нажмите для замены</p>
                   </>
@@ -401,7 +402,7 @@ export function ImportPage() {
                 <div className="imp-select-wrap">
                   <select className="imp-input" value={csvCategory} onChange={e => setCsvCategory(e.target.value)}>
                     {ALL_CATEGORIES.map(c => (
-                      <option key={c.slug} value={c.slug}>{c.emoji ? `${c.emoji}  ` : ""}{c.ru}</option>
+                      <option key={c.slug} value={c.slug}>{c.ru}</option>
                     ))}
                   </select>
                   <svg className="imp-select-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -417,7 +418,7 @@ export function ImportPage() {
               {csvResult && (
                 <div className="imp-result">
                   <p className="imp-result-summary">
-                    <span className="imp-result-mark" aria-hidden>✓</span>
+                    <span className="imp-result-mark" aria-hidden><Check size={14} strokeWidth={2.4} aria-hidden="true" /></span>
                     Обработано {csvResult.total} строк · <strong>{csvResult.queued}</strong> в очереди генерации 3D
                   </p>
                   <ul className="imp-result-list">

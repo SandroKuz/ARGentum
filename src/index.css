@@ -6546,7 +6546,7 @@ h1, h2, h3, h4, h5 {
   align-items: center;
   gap: 5px;
 }
-.try-own-bullets li::before { content: "✓"; color: #34c759; font-weight: 800; }
+.try-own-bullets li::before { content: ""; flex-shrink: 0; width: 4px; height: 8px; margin: 0 3px 2px 2px; border: solid #34c759; border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .try-own-btn {
   display: inline-flex;
   align-items: center;

@@ -140,7 +140,7 @@ export function pushRouter({ db, authenticate, requireAdmin }: RouteDeps) {
     // Send a welcome notification
     await sendToEndpoint(db,
       { id: 0, endpoint, p256dh: keys.p256dh, auth: keys.auth },
-      { title: "ARdesign уведомления включены ✓", body: "Вы будете получать уведомления о новых товарах и AR просмотрах.", url: "/" }
+      { title: "ARdesign: уведомления включены", body: "Вы будете получать уведомления о новых товарах и AR просмотрах.", url: "/" }
     );
 
     res.json({ ok: true });

@@ -1,10 +1,11 @@
+import { Check, X, Info, TriangleAlert, type LucideIcon } from "lucide-react";
 import { useToastProvider, type Toast } from "../hooks/useToast";
 
-const ICONS: Record<string, string> = {
-  success: "✓",
-  error:   "✕",
-  info:    "ℹ",
-  warning: "⚠",
+const ICONS: Record<string, LucideIcon> = {
+  success: Check,
+  error:   X,
+  info:    Info,
+  warning: TriangleAlert,
 };
 
 const COLORS: Record<string, string> = {
@@ -15,10 +16,11 @@ const COLORS: Record<string, string> = {
 };
 
 function ToastItem({ t, onDismiss }: { t: Toast; onDismiss: () => void; [k: string]: unknown }) {
+  const Icon = ICONS[t.type];
   return (
     <div className="toast-item" role="alert" onClick={onDismiss}>
-      <span className="toast-icon" style={{ background: COLORS[t.type] }}>
-        {t.icon ?? ICONS[t.type]}
+      <span className="toast-icon" style={{ background: COLORS[t.type] }} aria-hidden="true">
+        <Icon size={16} strokeWidth={2.4} />
       </span>
       <span className="toast-msg">{t.message}</span>
     </div>

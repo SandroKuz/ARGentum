@@ -32,7 +32,7 @@ export function isDemoExhausted(): boolean {
 export function getDemoLabel(): string {
   const r = getDemoRemaining();
   if (r === 0) return "Демо-режим исчерпан — нужна регистрация";
-  if (r === 1) return "⚡ Осталась 1 бесплатная примерка из 3";
-  if (r === 2) return "⚡ Осталось 2 бесплатных примерки из 3";
-  return `✓ ${r} бесплатных примерки · без регистрации`;
+  if (r === 1) return "Осталась 1 бесплатная примерка из 3";
+  if (r === 2) return "Осталось 2 бесплатных примерки из 3";
+  return `${r} бесплатных примерки · без регистрации`;
 }

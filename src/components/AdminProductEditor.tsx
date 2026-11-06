@@ -67,13 +67,13 @@ export function AdminProductEditor({ editing, open, onClose, onSaved }: Props) {
           method: "PATCH",
           body: JSON.stringify(form),
         });
-        toast.success("Товар обновлён", "✓");
+        toast.success("Товар обновлён");
       } else {
         await apiFetch(`/api/admin/products`, {
           method: "POST",
           body: JSON.stringify(form),
         });
-        toast.success("Товар создан", "✓");
+        toast.success("Товар создан");
       }
       onSaved();
       onClose();
@@ -88,7 +88,7 @@ export function AdminProductEditor({ editing, open, onClose, onSaved }: Props) {
     setBusy(true);
     try {
       await apiFetch(`/api/admin/products/${editing.id}`, { method: "DELETE" });
-      toast.success("Товар удалён", "✓");
+      toast.success("Товар удалён");
       onSaved();
       onClose();
     } catch (err) {

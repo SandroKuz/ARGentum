@@ -8,6 +8,7 @@
  *  - Все прочие вкладки (Товары, Лог, Кэш, Безопасность, AR Scout, Health, Боли) сохранены
  */
 import { useEffect, useState, Fragment } from "react";
+import { Plus, LayoutDashboard, Users, Package, Inbox, TrendingUp, Link2, Ticket, ScrollText, Telescope, ShieldCheck, HeartPulse, Zap, Bandage, Globe, Search, CircleCheck, CircleX, Star, ClipboardList, type LucideIcon } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useSession } from "../hooks/useSession";
 import { Logo } from "../components/Logo";
@@ -327,7 +328,7 @@ function UsersTab() {
                         {u.plan === "pro" ? "→ free" : "+ Pro 30д"}
                       </button>
                       <button className="adm-mini-btn" onClick={() => openJournal(u)} title="Журнал действий">
-                        {journalFor === u.id ? "▲ журнал" : "📜 журнал"}
+                        {journalFor === u.id ? "Скрыть журнал" : "Журнал"}
                       </button>
                     </td>
                   </tr>
@@ -411,10 +412,10 @@ function InvitesTab() {
                 <td>{i.note || "—"}</td>
                 <td className="adm-dim">{i.created_by_email || "—"}</td>
                 <td>
-                  <button className="adm-mini-btn" onClick={() => {
+                  <button className="adm-mini-btn" title="Скопировать ссылку" aria-label="Скопировать ссылку" onClick={() => {
                     navigator.clipboard.writeText(`${window.location.origin}/register?invite=${i.code}`);
                     toast.success("Ссылка скопирована");
-                  }}>📋</button>
+                  }}><ClipboardList size={14} strokeWidth={1.8} aria-hidden="true" /></button>
                   <button className="adm-mini-btn adm-mini-btn--danger" onClick={() => revoke(i.id)}>×</button>
                 </td>
               </tr>
@@ -505,42 +506,42 @@ export function AdminPage() {
     const qs = auditAction ? `?action=${encodeURIComponent(auditAction)}&limit=200` : "?limit=200";
     apiFetch<AuditEntry[]>(`/api/admin/audit${qs}`)
       .then(rows => setAudit(rows))
-      .catch(() => toast.error("Ошибка загрузки лога", "❌"));
+      .catch(() => toast.error("Ошибка загрузки лога"));
   }, [tab, auditAction]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (tab !== "cache") return;
     apiFetch<CacheStats>("/api/admin/cache-stats")
       .then(data => setCache(data))
-      .catch(() => toast.error("Ошибка загрузки кэша", "❌"));
+      .catch(() => toast.error("Ошибка загрузки кэша"));
   }, [tab]);
 
   useEffect(() => {
     if (tab !== "security") return;
     apiFetch<SecurityData>("/api/admin/security")
       .then(data => setSecurity(data))
-      .catch(() => toast.error("Ошибка безопасности", "❌"));
+      .catch(() => toast.error("Ошибка безопасности"));
   }, [tab]);
 
   useEffect(() => {
     if (tab !== "scout") return;
     apiFetch<ArInsight[]>("/api/admin/ar-scout")
       .then(data => setArInsights(data))
-      .catch(() => toast.error("Ошибка AR Scout", "❌"));
+      .catch(() => toast.error("Ошибка AR Scout"));
   }, [tab]);
 
   useEffect(() => {
     if (tab !== "health") return;
     apiFetch<HealthDeep>("/api/admin/health-deep")
       .then(data => setHealth(data))
-      .catch(() => toast.error("Ошибка health check", "❌"));
+      .catch(() => toast.error("Ошибка health check"));
   }, [tab]);
 
   useEffect(() => {
     if (tab !== "pain") return;
     apiFetch<PainAnalysis>("/api/admin/pain-analysis")
       .then(data => setPain(data))
-      .catch(() => toast.error("Ошибка анализа болей", "❌"));
+      .catch(() => toast.error("Ошибка анализа болей"));
   }, [tab]);
 
   /* ── Действия ── */
@@ -557,9 +558,9 @@ export function AdminPage() {
         body: JSON.stringify({ is_active: current ? 0 : 1 }),
       });
       setProducts(ps => ps.map(p => p.id === id ? { ...p, is_active: current ? 0 : 1 } : p));
-      toast.success(current ? "Товар скрыт" : "Товар опубликован", current ? "🙈" : "✅");
+      toast.success(current ? "Товар скрыт" : "Товар опубликован");
     } catch {
-      toast.error("Ошибка", "❌");
+      toast.error("Ошибка");
     }
   };
 
@@ -577,9 +578,9 @@ export function AdminPage() {
       await apiFetch("/api/admin/ar-scout/run", { method: "POST" });
       const data = await apiFetch<ArInsight[]>("/api/admin/ar-scout");
       setArInsights(data);
-      toast.success("AR Scout обновлён", "🔍");
+      toast.success("AR Scout обновлён");
     } catch {
-      toast.error("Ошибка AR Scout", "❌");
+      toast.error("Ошибка AR Scout");
     } finally {
       setScoutRunning(false);
     }
@@ -601,22 +602,22 @@ export function AdminPage() {
   // Табы с группировкой: сначала бизнес-разделы, потом тех/ops. `to` —
   // навигация на отдельную страницу (Заявки/Аналитика/Импорт — богатые
   // страницы, их back-кнопка возвращает в /admin). Без `to` — внутренний таб.
-  type NavTab = { key: string; label: string; icon: string; to: string };
-  type InnerTab = { key: Tab; label: string; icon: string; to?: undefined };
+  type NavTab = { key: string; label: string; icon: LucideIcon; to: string };
+  type InnerTab = { key: Tab; label: string; icon: LucideIcon; to?: undefined };
   const TABS: (NavTab | InnerTab)[] = [
-    { key: "overview",  label: "Обзор",        icon: "📊" },
-    { key: "users",     label: "Продавцы и юзеры", icon: "👥" },
-    { key: "products",  label: `Товары (${products.length})`, icon: "📦" },
-    { key: "inquiries-nav", label: "Заявки",   icon: "📥", to: "/inquiries?from=admin" },
-    { key: "analytics-nav", label: "Аналитика", icon: "📈", to: "/analytics?from=admin" },
-    { key: "import-nav",    label: "Импорт",   icon: "🔗", to: "/import?from=admin" },
-    { key: "invites",   label: "Инвайты",      icon: "🎟" },
-    { key: "audit",     label: "Журнал",       icon: "📜" },
-    { key: "scout",     label: "AR Scout",     icon: "🔭" },
-    { key: "security",  label: "Безопасность", icon: "🛡" },
-    { key: "health",    label: "Health",       icon: "❤" },
-    { key: "cache",     label: "Кэш",          icon: "⚡" },
-    { key: "pain",      label: "Боли",         icon: "🩹" },
+    { key: "overview",  label: "Обзор",        icon: LayoutDashboard },
+    { key: "users",     label: "Продавцы и юзеры", icon: Users },
+    { key: "products",  label: `Товары (${products.length})`, icon: Package },
+    { key: "inquiries-nav", label: "Заявки",   icon: Inbox, to: "/inquiries?from=admin" },
+    { key: "analytics-nav", label: "Аналитика", icon: TrendingUp, to: "/analytics?from=admin" },
+    { key: "import-nav",    label: "Импорт",   icon: Link2, to: "/import?from=admin" },
+    { key: "invites",   label: "Инвайты",      icon: Ticket },
+    { key: "audit",     label: "Журнал",       icon: ScrollText },
+    { key: "scout",     label: "AR Scout",     icon: Telescope },
+    { key: "security",  label: "Безопасность", icon: ShieldCheck },
+    { key: "health",    label: "Health",       icon: HeartPulse },
+    { key: "cache",     label: "Кэш",          icon: Zap },
+    { key: "pain",      label: "Боли",         icon: Bandage },
   ];
 
   return (
@@ -638,10 +639,10 @@ export function AdminPage() {
               аватар. ВСЯ навигация по разделам — в табах ниже (единый CRM-
               паттерн, работает на всех экранах). */}
           <Link to="/add-product" className="dash-topbar-link dash-topbar-link--cta" title="Добавить товар">
-            <span aria-hidden>＋</span><span className="adm-topbar-text">Товар</span>
+            <Plus size={16} strokeWidth={2} aria-hidden="true" /><span className="adm-topbar-text">Товар</span>
           </Link>
           <Link to="/" className="dash-topbar-link" title="На сайт">
-            <span aria-hidden>🌐</span><span className="adm-topbar-text">На сайт</span>
+            <Globe size={16} strokeWidth={1.8} aria-hidden="true" /><span className="adm-topbar-text">На сайт</span>
           </Link>
           <span className="dash-topbar-avatar adm-admin-avatar" aria-hidden="true">A</span>
         </div>
@@ -656,7 +657,7 @@ export function AdminPage() {
               to={t.to}
               className="adm-tab adm-tab--nav"
             >
-              <span className="adm-tab-icon" aria-hidden>{t.icon}</span>
+              <span className="adm-tab-icon" aria-hidden><t.icon size={16} strokeWidth={1.8} /></span>
               <span className="adm-tab-label">{t.label}</span>
             </Link>
           ) : (
@@ -665,7 +666,7 @@ export function AdminPage() {
               className={`adm-tab ${tab === t.key ? "adm-tab--active" : ""}`}
               onClick={() => setTab(t.key as Tab)}
             >
-              <span className="adm-tab-icon" aria-hidden>{t.icon}</span>
+              <span className="adm-tab-icon" aria-hidden><t.icon size={16} strokeWidth={1.8} /></span>
               <span className="adm-tab-label">{t.label}</span>
             </button>
           )
@@ -919,7 +920,7 @@ export function AdminPage() {
                   </div>
                   <div className="admin-row-actions">
                     <span className={`admin-status ${p.is_active ? "admin-status--on" : "admin-status--off"}`}>
-                      {p.is_active ? "● Активен" : "○ Скрыт"}
+                      {p.is_active ? "Активен" : "Скрыт"}
                     </span>
                     <button
                       className={`admin-toggle-btn ${p.is_active ? "admin-toggle-btn--hide" : "admin-toggle-btn--show"}`}
@@ -948,7 +949,7 @@ export function AdminPage() {
             ))}
             {filtered.length === 0 && (
               <div className="admin-empty">
-                <span style={{ fontSize: 32 }}>🔍</span>
+                <Search size={32} strokeWidth={1.6} aria-hidden="true" />
                 <p>Ничего не найдено</p>
               </div>
             )}
@@ -1077,7 +1078,7 @@ export function AdminPage() {
 
               {security.blocked_ips.length === 0 && security.fail_clusters.length === 0 && (
                 <div className="admin-empty">
-                  <span style={{ fontSize: 32 }}>✅</span>
+                  <CircleCheck size={32} strokeWidth={1.6} aria-hidden="true" />
                   <p>Угроз не обнаружено</p>
                 </div>
               )}
@@ -1104,7 +1105,7 @@ export function AdminPage() {
             <div className="admin-empty"><div className="loading-spinner" /></div>
           ) : arInsights.length === 0 ? (
             <div className="admin-empty">
-              <span style={{ fontSize: 32 }}>🔍</span>
+              <Search size={32} strokeWidth={1.6} aria-hidden="true" />
               <p>Нажмите «Обновить» для запуска анализа</p>
             </div>
           ) : (
@@ -1175,12 +1176,12 @@ export function AdminPage() {
           ) : (
             <>
               <div className={`admin-health-status ${health.status === "healthy" ? "admin-health-status--ok" : "admin-health-status--warn"}`}>
-                {health.status === "healthy" ? "✅ Система здорова" : "⚠️ Требует внимания"}
+                {health.status === "healthy" ? "Система здорова" : "Требует внимания"}
               </div>
               <div className="admin-health-checks">
                 {health.checks.map(c => (
                   <div key={c.name} className={`admin-health-row ${c.ok ? "admin-health-row--ok" : "admin-health-row--fail"}`}>
-                    <span className="admin-health-icon">{c.ok ? "✅" : "❌"}</span>
+                    <span className="admin-health-icon">{c.ok ? <CircleCheck size={18} color="#34c759" aria-label="В порядке" /> : <CircleX size={18} color="#ff3b30" aria-label="Сбой" />}</span>
                     <span className="admin-health-name">{c.name}</span>
                     <span className="admin-health-detail">{c.detail}</span>
                   </div>
@@ -1220,7 +1221,7 @@ export function AdminPage() {
                       <p className="admin-pain-row-meta">{p.category} · {p.ar_views} примерок · {p.review_count} отзывов</p>
                     </div>
                     <span className={`admin-pain-tag ${p.review_count === 0 ? "admin-pain-tag--red" : "admin-pain-tag--orange"}`}>
-                      {p.review_count === 0 ? "0 отзывов" : `★ ${(p.avg_rating ?? 0).toFixed(1)}`}
+                      {p.review_count === 0 ? "0 отзывов" : `${(p.avg_rating ?? 0).toFixed(1)} из 5`}
                     </span>
                   </div>
                 ))}
@@ -1233,7 +1234,7 @@ export function AdminPage() {
                     <div key={p.id} className="admin-pain-row">
                       <p className="admin-pain-row-name">{p.name}</p>
                       <span className="admin-pain-tag admin-pain-tag--red">
-                        ★ {p.avg_rating.toFixed(1)} ({p.review_count})
+                        <Star size={12} fill="currentColor" strokeWidth={0} aria-hidden="true" style={{ verticalAlign: "-1px" }} /> {p.avg_rating.toFixed(1)} ({p.review_count})
                       </span>
                     </div>
                   ))}

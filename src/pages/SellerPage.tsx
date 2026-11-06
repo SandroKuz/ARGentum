@@ -3,6 +3,7 @@
  * Shows all products by that seller with AR CTA and referral links.
  */
 import { useEffect, useState } from "react";
+import { DoorOpen } from "lucide-react";
 import { useParams, Link } from "react-router-dom";
 import { getProducts } from "../lib/api";
 import { formatPrice } from "../lib/utils";
@@ -73,7 +74,7 @@ export function SellerPage() {
 
       {/* AR invitation banner */}
       <div className="seller-ar-invite">
-        <div className="seller-ar-invite-icon">🚪</div>
+        <div className="seller-ar-invite-icon" aria-hidden="true"><DoorOpen size={28} strokeWidth={1.6} /></div>
         <div>
           <p className="seller-ar-invite-title">Примерьте дверь у себя дома</p>
           <p className="seller-ar-invite-sub">Без приложений · Наведите камеру на пол</p>
@@ -85,7 +86,7 @@ export function SellerPage() {
           <div className="loading-spinner" />
         ) : products.length === 0 ? (
           <div className="empty-state">
-            <p style={{ fontSize: 48, marginBottom: 8 }}>🚪</p>
+            <p style={{ marginBottom: 8 }} aria-hidden="true"><DoorOpen size={48} strokeWidth={1.4} /></p>
             <p>У этого продавца пока нет AR моделей</p>
           </div>
         ) : (
