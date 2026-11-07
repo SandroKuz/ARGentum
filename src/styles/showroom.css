@@ -1410,3 +1410,6 @@
 .dash-link-btn { margin-top: 10px; padding: 0; border: 0; background: none; font: inherit; font-size: 14px; color: var(--sr-ink-2, #66666B); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .dash-link-btn:hover { color: var(--sr-accent-ink, #C43B27); }
 .dash-card-btn:disabled { opacity: .6; cursor: progress; }
+
+/* Карточка товара: честная оговорка под «Примерить» (тёмный экран). */
+.ph-ar-note { margin: 10px 2px 0; font-size: 12.5px; line-height: 1.45; color: rgba(255, 255, 255, .62); text-align: center; text-wrap: balance; }
