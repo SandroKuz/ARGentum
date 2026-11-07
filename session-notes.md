@@ -96,7 +96,31 @@
 Создавать НОВЫЙ PR для них. Пользователь мержит — проверять что HEAD main
 содержит нужный коммит (git log origin/main | grep <sha>).
 
-## Last update: launch audit — November 4, 2026
+## Last update: исследование ниши → конверсия в заявку — November 7, 2026
+
+Ветка `claude/catalog-rooms-ar`, PR #214. Исследование: `docs/research/`
+(CONVERSION-COMPETITORS, BUYER-PERSONA, **CONVERSION-PLAN** — читать первым).
+Ключевые цифры сверены с первоисточниками (Baymard 2024, Pfaff & Spann 2025).
+
+**Решения основателя (7 ноября 2026):**
+- AR для покупателя **бесплатен без лимита**, платит продавец. Сервер больше
+  не отвечает 402 на `/api/ar-view`; `/api/quota` → limit/remaining = null.
+  PaywallModal / useDemoQuota / BillingPage для покупателя — мёртвый код, убрать отдельно.
+- Масштаб AR **1:1 везде**: Scene Viewer `resizable=false` (iOS — ar-scale="fixed").
+- Заявки продавцу — **Telegram-бот**: карточка в кабинете, `/start link_TOKEN`
+  (таблица `telegram_link_tokens`). Нужны env `TELEGRAM_BOT_TOKEN` + `VITE_TG_BOT_USERNAME`.
+- Цена **необязательна** (и на карточке по-прежнему не показывается цифрой).
+
+**Сделано:** секция «Выбирайте прямо в комнате» (RoomHotspots, shop-the-look);
+форма заявки (имя необязательно, канал звонок/Telegram/Viber, замер/доставка/
+монтаж); AR-бейдж больше не выдумывает габариты; оговорка «точные размеры — по замеру».
+
+**Next (из CONVERSION-PLAN):** картинка «Размеры» из bbox в галерее (#5);
+«Показать семье» сразу после AR (#8); факты о продавце — УНП/адрес (#9);
+напоминание продавцу через 15 мин, если заявка не взята; доля трафика без
+AR-кнопки для честной собственной метрики.
+
+## Previous update: launch audit — November 4, 2026
 
 **Где мы:** весь код из прошлых сессий в `main` (PR #206). Ветка работы —
 `claude/catalog-rooms-ar` (на origin `claude/continue-session-E1ypC` — чужая
