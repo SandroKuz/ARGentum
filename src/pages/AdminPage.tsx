@@ -727,6 +727,8 @@ export function AdminPage() {
   type InnerTab = { key: Tab; label: string; icon: LucideIcon; to?: undefined; perm?: Permission; ownerOnly?: boolean };
   const ALL_TABS: (NavTab | InnerTab)[] = [
     { key: "overview",  label: "Обзор",        icon: LayoutDashboard, perm: "analytics" },
+    // Команда — сразу после обзора: длинная полоса вкладок прокручивается, в конце её не найти.
+    { key: "team",      label: "Команда",      icon: UserCog, ownerOnly: true },
     { key: "users",     label: "Продавцы и юзеры", icon: Users, perm: "sellers" },
     { key: "products",  label: `Товары (${products.length})`, icon: Package, perm: "products" },
     { key: "inquiries-nav", label: "Заявки",   icon: Inbox, to: "/inquiries?from=admin", perm: "inquiries" },
@@ -741,7 +743,6 @@ export function AdminPage() {
     { key: "health",    label: "Health",       icon: HeartPulse, perm: "security" },
     { key: "cache",     label: "Кэш",          icon: Zap, perm: "security" },
     { key: "pain",      label: "Боли",         icon: Bandage, perm: "analytics" },
-    { key: "team",      label: "Команда",      icon: UserCog, ownerOnly: true },
   ];
   const TABS = ALL_TABS.filter(t => ("ownerOnly" in t && t.ownerOnly) ? !!access?.owner : (!t.perm || can(t.perm)));
 
