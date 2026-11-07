@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import { createHmac } from "crypto";
-import { randomUUID } from "crypto";
+import { randomUUID, randomBytes } from "crypto";
 import { writeFile, mkdir, readFile, rm } from "fs/promises";
 import { existsSync } from "fs";
 import path from "path";
@@ -95,6 +95,39 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
     }
     next();
   }
+
+  // ── Заявки в Telegram ────────────────────────────────────────────────
+  // GET  /api/seller/telegram       → { linked, username, bot }
+  // POST /api/seller/telegram/link  → { url: t.me/<bot>?start=link_TOKEN } (15 мин)
+  // POST /api/seller/telegram/unlink
+  // Сам /start link_TOKEN обрабатывает routes/telegram.ts.
+  const tgLinkLimiter = RL_DISABLED ? noopLimiter : rateLimit({ windowMs: 15 * 60 * 1000, max: 10, standardHeaders: true, legacyHeaders: false });
+  router.get("/telegram", authenticate, requireSeller, (req: AuthRequest, res) => {
+    const row = db.prepare("SELECT telegram_id, telegram_username FROM users WHERE id = ?")
+      .get(req.user!.id) as { telegram_id: number | null; telegram_username: string | null } | undefined;
+    res.json({
+      linked: !!row?.telegram_id,
+      username: row?.telegram_username ?? null,
+      bot: !!process.env.TELEGRAM_BOT_TOKEN && !!process.env.VITE_TG_BOT_USERNAME,
+    });
+  });
+  router.post("/telegram/link", tgLinkLimiter, authenticate, requireSeller, (req: AuthRequest, res) => {
+    const bot = process.env.VITE_TG_BOT_USERNAME;
+    if (!bot || !process.env.TELEGRAM_BOT_TOKEN) return res.status(503).json({ error: "Telegram-бот не настроен" });
+    const token = randomBytes(16).toString("hex");
+    const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
+    db.prepare("DELETE FROM telegram_link_tokens WHERE user_id = ? OR expires_at < ?").run(req.user!.id, new Date().toISOString());
+    db.prepare("INSERT INTO telegram_link_tokens (token, user_id, expires_at) VALUES (?, ?, ?)").run(token, req.user!.id, expiresAt);
+    res.json({ url: `https://t.me/${bot}?start=link_${token}` });
+  });
+  router.post("/telegram/unlink", tgLinkLimiter, authenticate, requireSeller, (req: AuthRequest, res) => {
+    // Аккаунт, созданный через Telegram (tg-…@telegram.local), отвязать нельзя —
+    // это его единственный способ входа.
+    const u = db.prepare("SELECT email FROM users WHERE id = ?").get(req.user!.id) as { email: string } | undefined;
+    if (u?.email?.endsWith("@telegram.local")) return res.status(409).json({ error: "Вход в этот аккаунт — через Telegram, отвязать нельзя" });
+    db.prepare("UPDATE users SET telegram_id = NULL, telegram_username = NULL WHERE id = ?").run(req.user!.id);
+    res.json({ ok: true });
+  });
 
   // GET /api/seller/stats — real analytics for dashboard
   router.get("/stats", authenticate, requireSeller, (req: AuthRequest, res) => {

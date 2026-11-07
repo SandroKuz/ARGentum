@@ -190,6 +190,38 @@ export function telegramRouter(deps: RouteDeps) {
         return res.sendStatus(200);
       }
     }
+    // /start link_<token> — продавец привязывает Telegram из кабинета, чтобы
+    // заявки приходили сюда мгновенно. Токен одноразовый, 15 минут.
+    if (cmd.startsWith("/start link_")) {
+      const token = msg.text.trim().split(/\s+/)[1]?.replace(/^link_/, "") ?? "";
+      const tgId = msg.from?.id;
+      if (!/^[0-9a-f]{32}$/.test(token) || !tgId) {
+        await sendTelegram(senderChatId, "Ссылка не распознана. Откройте кабинет на ardesign.by и нажмите «Подключить Telegram» ещё раз.");
+        return res.sendStatus(200);
+      }
+      try {
+        const row = db.prepare("SELECT user_id, expires_at FROM telegram_link_tokens WHERE token = ?")
+          .get(token) as { user_id: number; expires_at: string } | undefined;
+        if (!row || new Date(row.expires_at).getTime() < Date.now()) {
+          await sendTelegram(senderChatId, "Ссылка устарела. Откройте кабинет на ardesign.by и нажмите «Подключить Telegram» ещё раз.");
+          return res.sendStatus(200);
+        }
+        const other = db.prepare("SELECT id FROM users WHERE telegram_id = ? AND id != ?").get(tgId, row.user_id) as { id: number } | undefined;
+        if (other) {
+          await sendTelegram(senderChatId, "Этот Telegram уже привязан к другому аккаунту ARdesign. Напишите нам: admin@ardesign.by");
+          return res.sendStatus(200);
+        }
+        db.transaction(() => {
+          db.prepare("UPDATE users SET telegram_id = ?, telegram_username = ? WHERE id = ?").run(tgId, msg.from?.username ?? null, row.user_id);
+          db.prepare("DELETE FROM telegram_link_tokens WHERE token = ?").run(token);
+        })();
+        await sendTelegram(senderChatId, "Готово. Новые заявки покупателей будут приходить сюда сразу, как только их отправят. Чем быстрее ответ — тем больше сделок.");
+      } catch (e) {
+        console.error("[telegram] link error:", (e as Error).message);
+        await sendTelegram(senderChatId, "Не получилось привязать. Попробуйте ещё раз из кабинета.");
+      }
+      return res.sendStatus(200);
+    }
     if (cmd.startsWith("/start")) {
       await sendTelegram(senderChatId,
         `👋 Привет, <b>${esc(msg.from?.first_name ?? "друг")}</b>!\n\n` +

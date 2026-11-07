@@ -364,6 +364,14 @@ db.exec(`
     expires_at  DATETIME NOT NULL
   );
   CREATE INDEX IF NOT EXISTS idx_tgtok_expires ON telegram_login_tokens(expires_at);
+  -- Привязка Telegram к существующему аккаунту продавца (email/пароль):
+  -- кабинет выдаёт t.me/<bot>?start=link_TOKEN, бот проставляет telegram_id →
+  -- заявки уходят продавцу в Telegram мгновенно (routes/inquiries.ts).
+  CREATE TABLE IF NOT EXISTS telegram_link_tokens (
+    token      TEXT PRIMARY KEY,
+    user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    expires_at DATETIME NOT NULL
+  );
   CREATE TABLE IF NOT EXISTS push_subscriptions (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,

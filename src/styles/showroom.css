@@ -1390,3 +1390,8 @@
   .sr-room-spot { transition: opacity .2s; }
   .sr-room-dot span::after, .sr-room-corners, .sr-room-card { animation: none; }
 }
+
+/* Кабинет продавца: тихая текстовая кнопка («Отключить» Telegram). */
+.dash-link-btn { margin-top: 10px; padding: 0; border: 0; background: none; font: inherit; font-size: 14px; color: var(--sr-ink-2, #66666B); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.dash-link-btn:hover { color: var(--sr-accent-ink, #C43B27); }
+.dash-card-btn:disabled { opacity: .6; cursor: progress; }

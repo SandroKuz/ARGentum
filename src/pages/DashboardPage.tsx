@@ -1,5 +1,6 @@
 import { Link, useNavigate } from "react-router-dom";
 import { RoiCalculator } from "../components/RoiCalculator";
+import { SellerTelegramCard } from "../components/SellerTelegramCard";
 import { useSession } from "../hooks/useSession";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 import { useState, useEffect, useRef } from "react";
@@ -288,6 +289,8 @@ export function DashboardPage() {
         </section>
 
         <ConversionFunnel stats={sellerStats} />
+
+        <SellerTelegramCard />
 
         <div className="dash-split">
           <section className="dash-card dash-card-primary">
