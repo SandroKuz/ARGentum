@@ -131,7 +131,13 @@ export function arRouter({ db, stmts, optionalAuth, authenticate, parseId, count
   // Клиент (src/lib/api.ts trackArView) шлёт на /ar-view — алиаса не было,
   // все просмотры уходили в 404: у продавцов в кабинете всегда 0 и квота
   // покупателя не считалась. Регистрируем оба пути.
-  router.post(["/ar-views", "/ar-view"], optionalAuth, (req: AuthRequest, res) => {
+  // Лимит на счётчик просмотров: без него скрипт накручивал статистику
+  // продавцов (исследование MONETIZATION-2026-11). 60/мин с IP — с запасом
+  // для живого человека, который листает примерки.
+  const arViewLimiter = process.env.DISABLE_RATE_LIMIT === "1"
+    ? ((_q: unknown, _s: unknown, next: () => void) => next()) as import("express").RequestHandler
+    : rateLimit({ windowMs: 60 * 1000, max: 60, keyGenerator: (req) => ipKeyGenerator(req.ip ?? "unknown"), standardHeaders: true, legacyHeaders: false, message: { error: "Слишком много запросов" } });
+  router.post(["/ar-views", "/ar-view"], arViewLimiter, optionalAuth, (req: AuthRequest, res) => {
     const modelId = parseId(req.body.model_id);
     if (!modelId) return res.status(400).json({ error: "model_id must be a positive integer" });
     if (!stmts.checkProductActive.get(modelId)) return res.status(404).json({ error: "Product not found" });
@@ -234,10 +240,33 @@ export function arRouter({ db, stmts, optionalAuth, authenticate, parseId, count
     message: { error: "Too many poll requests" },
   });
 
+  // Потолок расходов на Meshy: каждая генерация стоит денег (~1,8 BYN), а
+  // эндпоинт публичный. Почасового лимита на IP мало (5/ч × 24 = 120 запусков
+  // в сутки с одного адреса), поэтому ещё суточные потолки: на IP и общий.
+  // Хранится в БД, чтобы рестарт процесса не обнулял счётчик.
+  db.exec(`CREATE TABLE IF NOT EXISTS try_object_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ip_hash TEXT NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  ); CREATE INDEX IF NOT EXISTS idx_try_object_day ON try_object_log(created_at);`);
+  const TRY_DAILY_GLOBAL = Math.max(0, Number(process.env.TRY_OBJECT_DAILY_CAP ?? 30) || 0);
+  const TRY_DAILY_PER_IP = 3;
+  const tryCountAll = db.prepare("SELECT count(*) AS c FROM try_object_log WHERE created_at >= datetime('now','start of day')");
+  const tryCountIp  = db.prepare("SELECT count(*) AS c FROM try_object_log WHERE ip_hash = ? AND created_at >= datetime('now','start of day')");
+  const tryInsert   = db.prepare("INSERT INTO try_object_log (ip_hash) VALUES (?)");
+  const ipHash = (ip: string) => createHash("sha256").update(ip).digest("hex").slice(0, 32);
+
   // POST /api/ar/try-object
   router.post("/ar/try-object", tryLimiter, async (req, res) => {
     if (!MESHY_API_KEY) {
       return res.status(503).json({ error: "3D генерация не настроена. Попробуйте позже." });
+    }
+    const ipH = ipHash(req.ip ?? "unknown");
+    if ((tryCountIp.get(ipH) as { c: number }).c >= TRY_DAILY_PER_IP) {
+      return res.status(429).json({ error: "На сегодня лимит примерок своих предметов исчерпан. Попробуйте завтра." });
+    }
+    if ((tryCountAll.get() as { c: number }).c >= TRY_DAILY_GLOBAL) {
+      return res.status(429).json({ error: "Сегодня очень много желающих. Попробуйте завтра." });
     }
 
     const { image_data } = req.body as { image_data?: string };
@@ -283,6 +312,7 @@ export function arRouter({ db, stmts, optionalAuth, authenticate, parseId, count
         return res.status(502).json({ error: "Meshy API вернул ошибку. Попробуйте позже." });
       }
       const data = await r.json() as { result: string };
+      tryInsert.run(ipH); // считаем только реально запущенные (оплаченные) генерации
       res.json({ task_id: data.result });
     } catch {
       res.status(502).json({ error: "Нет связи с Meshy API. Попробуйте позже." });
