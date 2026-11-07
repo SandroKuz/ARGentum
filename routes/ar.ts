@@ -82,15 +82,15 @@ export function arRouter({ db, stmts, optionalAuth, authenticate, parseId, count
     if (user?.plan === "pro" || user?.role === "admin" || user?.role === "seller") {
       return res.json({ plan: "pro", used: 0, limit: null, remaining: null, plan_ends_at: user?.plan_ends_at ?? null });
     }
+    // AR для покупателя без лимита (ноябрь 2026): limit/remaining = null → UI
+    // показывает «∞». used оставлен для статистики в кабинете.
     const used = countArViews(user ?? null, req.sessionId!);
-    const credits = user?.ar_credits ?? 0;
-    const effectiveLimit = FREE_AR_LIMIT + credits;
     res.json({
       plan: user?.plan || "free",
       used,
-      limit: effectiveLimit,
-      remaining: Math.max(0, effectiveLimit - used),
-      ar_credits: credits,
+      limit: null,
+      remaining: null,
+      ar_credits: user?.ar_credits ?? 0,
     });
   });
 
@@ -144,14 +144,10 @@ export function arRouter({ db, stmts, optionalAuth, authenticate, parseId, count
       return res.json({ allowed: true, plan: "pro" });
     }
 
-    const used = countArViews(user ?? null, req.sessionId!);
-    const credits = user?.ar_credits ?? 0;
-    const effectiveLimit = FREE_AR_LIMIT + credits;
-
-    if (used >= effectiveLimit) {
-      return res.status(402).json({ allowed: false, error: "quota_exceeded", used, limit: effectiveLimit });
-    }
-
+    // Решение основателя (ноябрь 2026): AR для покупателя бесплатен без лимита,
+    // платит продавец. Раньше после FREE_AR_LIMIT шёл 402 — и примерка даже не
+    // попадала в воронку продавца. Исследование: AR сами ищут ~6% покупателей
+    // (Baymard 2024), лимит резал и без того узкую воронку до заявки.
     stmts.insertArView.run(req.sessionId, user?.id ?? null, modelId);
     trackFunnel(db, req.sessionId, modelId, "ar_start", parseSource(req.body.src));
 
@@ -177,7 +173,7 @@ export function arRouter({ db, stmts, optionalAuth, authenticate, parseId, count
       }
     }
 
-    res.json({ allowed: true, plan: "free", used: used + 1, limit: effectiveLimit, remaining: effectiveLimit - used - 1 });
+    res.json({ allowed: true, plan: "free" });
   });
 
   // POST /api/funnel — шаги воронки, которые видит только клиент: открыл

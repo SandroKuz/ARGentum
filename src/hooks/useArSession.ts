@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { trackArView } from "../lib/api";
 import { useSession } from "./useSession";
-import { incrementDemo, isDemoExhausted } from "./useDemoQuota";
+import { incrementDemo } from "./useDemoQuota";
 import { toast } from "./useToast";
 import { haptic } from "../lib/haptic";
 import { firePwaPromptEvent } from "../components/PwaPrompt";
@@ -116,12 +116,9 @@ export function useArSession(
     setArFailed(false);
     setArFailReason("");
 
-    // Synchronous quota/paywall gate — no awaits before activateAR.
-    if (!quota) {
-      if (!isReferral && isDemoExhausted()) { setShowPaywall(true); metrica.paywallShown(); return; }
-    } else if (typeof quota.remaining === "number" && quota.remaining <= 0) {
-      setShowPaywall(true); metrica.paywallShown(); return;
-    }
+    // Paywall для покупателя снят (решение основателя, ноябрь 2026): AR
+    // бесплатен без лимита, платит продавец. PaywallModal/useDemoQuota пока
+    // остаются в коде, но больше не вызываются отсюда.
 
     const el = viewerRef.current;
     if (!el) { setArFailReason("viewer ref is null"); setArFailed(true); return; }
@@ -148,10 +145,11 @@ export function useArSession(
         // Same params model-viewer itself sets (model-viewer.js L87281-87290):
         //   mode=ar_preferred · disable_occlusion=true
         // disable_occlusion=true: object stays opaque on placement (no depth-
-        // blending with the real scene). resizable is intentionally OMITTED →
-        // Scene Viewer defaults to resizable=true so the buyer can pinch to
-        // grow/shrink the object (matches ar-scale="auto" on the viewer). Door
-        // starts at real size; user can adjust if needed.
+        // blending with the real scene). resizable=false — масштаб 1:1
+        // зафиксирован, как ar-scale="fixed" на iOS. Раньше щипок менял размер,
+        // и «встанет ли» превращалось в угадайку: неточный масштаб завышает
+        // ожидания и ведёт к возвратам (EMAC 2025; Baymard 2024 — участник
+        // случайно уменьшил стол до 79%). Решение основателя, ноябрь 2026.
         //
         // NOTE on the bottom info card (founder field-test, screens 3-4):
         // Scene Viewer is GOOGLE's app — we cannot add a watermark, a
@@ -166,6 +164,7 @@ export function useArSession(
         file: absFile,
         mode: "ar_preferred",
         disable_occlusion: "true",
+        resizable: "false",
       });
       const intent =
         `intent://arvr.google.com/scene-viewer/1.2?${params.toString()}` +
