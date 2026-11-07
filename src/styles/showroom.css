@@ -1267,3 +1267,126 @@
 @media (max-width: 767px) {
   .home-v3.sr { scroll-padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
 }
+
+/* ═══════════ «Выбирайте прямо в комнате» — RoomHotspots ═══════════
+   Shop-the-look: точка → сцена гаснет, вокруг предмета AR-уголки,
+   стеклянная карточка. Анимируются только opacity/transform; «луч» —
+   один элемент с тенью-маской внутри contain:paint рамки. */
+.sr-room { max-width: 1240px; margin: 0 auto; padding: clamp(84px, 10vw, 140px) var(--sr-gutter) clamp(24px, 4vw, 48px); }
+.sr-room-head .sr-h2 { max-width: 22ch; text-align: left; margin: 0; font-family: "Tenor Sans", var(--font-body); font-weight: 400; letter-spacing: -.015em; }
+.sr-room-stage { position: relative; margin-top: clamp(28px, 4vw, 48px); }
+.sr-room-frame {
+  position: relative; border-radius: 28px; overflow: hidden; contain: paint; isolation: isolate;
+  background: var(--sr-paper-2); aspect-ratio: 1200 / 795;
+  box-shadow: 0 1px 0 rgba(0,0,0,.04), 0 30px 80px -40px rgba(29,29,31,.35);
+}
+.sr-room-frame picture, .sr-room-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.sr-room-hit { position: absolute; z-index: 1; cursor: pointer; }
+
+/* Луч: всё вокруг предмета гаснет. */
+.sr-room-spot {
+  position: absolute; z-index: 2; pointer-events: none; border-radius: 18px;
+  /* Размытая тень с огромным spread = мягкий край луча, а не «окно». */
+  box-shadow: 0 0 48px 200vmax rgba(11, 11, 13, .58);
+  opacity: 0;
+  transition: left .75s var(--sr-ease), top .75s var(--sr-ease), width .75s var(--sr-ease), height .75s var(--sr-ease), opacity .45s ease;
+}
+.sr-room-stage.is-active .sr-room-spot { opacity: 1; }
+
+/* AR-уголки — как рамка камеры, «нашедшей» предмет. */
+.sr-room-corners {
+  position: absolute; inset: -6px; border-radius: 20px;
+  --c: #FF8A7C; --l: clamp(14px, 2vw, 26px); --t: 3px;
+  background:
+    linear-gradient(var(--c), var(--c)) top left / var(--l) var(--t),
+    linear-gradient(var(--c), var(--c)) top left / var(--t) var(--l),
+    linear-gradient(var(--c), var(--c)) top right / var(--l) var(--t),
+    linear-gradient(var(--c), var(--c)) top right / var(--t) var(--l),
+    linear-gradient(var(--c), var(--c)) bottom left / var(--l) var(--t),
+    linear-gradient(var(--c), var(--c)) bottom left / var(--t) var(--l),
+    linear-gradient(var(--c), var(--c)) bottom right / var(--l) var(--t),
+    linear-gradient(var(--c), var(--c)) bottom right / var(--t) var(--l);
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 0 6px rgba(255, 107, 91, .75));
+  animation: sr-room-lock .9s var(--sr-ease) both;
+}
+@keyframes sr-room-lock {
+  0%   { opacity: 0; scale: 1.14; }
+  55%  { opacity: 1; scale: .985; }
+  100% { opacity: 1; scale: 1; }
+}
+
+/* Точки. 44px зона касания, видимое ядро 14px. */
+.sr-room-dot {
+  position: absolute; z-index: 3; width: 44px; height: 44px; margin: -22px 0 0 -22px;
+  padding: 0; border: 0; background: none; cursor: pointer; border-radius: 50%;
+  display: grid; place-items: center; -webkit-tap-highlight-color: transparent;
+}
+.sr-room-dot span {
+  position: relative; width: 16px; height: 16px; border-radius: 50%;
+  background: #fff; box-shadow: 0 0 0 5px rgba(255,255,255,.32), 0 2px 10px rgba(0,0,0,.35);
+  transition: background-color .3s, box-shadow .3s, scale .35s var(--sr-ease);
+}
+.sr-room-dot span::after {
+  content: ""; position: absolute; inset: -5px; border-radius: 50%;
+  border: 1.5px solid rgba(255,255,255,.9);
+  animation: sr-room-ping 2.4s cubic-bezier(.2,.7,.3,1) infinite;
+}
+.sr-room-dot:nth-of-type(2n) span::after { animation-delay: .6s; }
+.sr-room-dot:nth-of-type(3n) span::after { animation-delay: 1.2s; }
+@keyframes sr-room-ping { 0% { opacity: .9; scale: 1; } 80%, 100% { opacity: 0; scale: 2.3; } }
+.sr-room-dot:hover span, .sr-room-dot.is-on span {
+  background: #FF6B5B; scale: 1.15;
+  box-shadow: 0 0 0 5px rgba(255,107,91,.3), 0 0 22px rgba(255,107,91,.8);
+}
+.sr-room-dot.is-on span::after { border-color: #FF8A7C; }
+.sr-room-dot:focus-visible { outline: none; }
+.sr-room-dot:focus-visible span { outline: 2px solid #fff; outline-offset: 7px; }
+.sr-room-stage.is-active .sr-room-dot:not(.is-on) span { scale: .8; opacity: .75; }
+
+/* Стеклянная карточка у точки. */
+.sr-room-card {
+  --ty: -50%;
+  position: absolute; z-index: 4; left: calc(var(--ax) + 18px); top: var(--y);
+  width: min(340px, 42vw); max-width: calc(100% - var(--ax) - 26px); translate: 0 var(--ty);
+  display: grid; grid-template-columns: 64px 1fr; gap: 14px; padding: 14px 16px 16px 14px;
+  border-radius: 22px; color: var(--sr-ink);
+  background: rgba(255, 255, 255, .78);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6);
+  border: 1px solid rgba(255, 255, 255, .7);
+  box-shadow: 0 24px 60px -18px rgba(11,11,13,.55), inset 0 1px 0 rgba(255,255,255,.8);
+  animation: sr-room-card .5s var(--sr-ease) both;
+}
+.sr-room-card.to-left { left: auto; right: calc(100% - var(--ax) + 18px); max-width: calc(var(--ax) - 26px); }
+.sr-room-card.to-up   { --ty: calc(-100% + 28px); }
+.sr-room-card.to-down { --ty: -28px; }
+@keyframes sr-room-card { from { opacity: 0; scale: .94; filter: blur(6px); } to { opacity: 1; scale: 1; filter: none; } }
+.sr-room-thumb { width: 64px; height: 64px; border-radius: 14px; object-fit: cover; background: var(--sr-paper-2); }
+.sr-room-body { display: flex; flex-direction: column; min-width: 0; }
+.sr-room-body b { font: 400 22px/1.1 "Tenor Sans", var(--font-body); letter-spacing: -.01em; }
+.sr-room-sub { font-size: 13px; color: var(--sr-ink-2); margin-top: 3px; }
+.sr-room-body p { margin: 10px 0 12px; font-size: 14.5px; line-height: 1.45; color: var(--sr-ink); text-wrap: pretty; }
+.sr-room-cta {
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;
+  height: 40px; padding: 0 16px; border-radius: 999px; font-weight: 600; font-size: 14.5px;
+  background: var(--sr-accent-ink); color: #fff; text-decoration: none;
+  transition: background-color .2s, gap .25s var(--sr-ease);
+}
+.sr-room-cta:hover { background: #A93020; gap: 12px; }
+.sr-room-cta:focus-visible { outline: 2px solid var(--sr-accent-ink); outline-offset: 3px; }
+
+@media (max-width: 720px) {
+  .sr-room-frame { border-radius: 22px; }
+  .sr-room-dot span { width: 14px; height: 14px; }
+  .sr-room-card {
+    position: relative; left: auto; right: auto; top: auto; translate: none; width: auto; max-width: none; margin-top: 12px;
+    grid-template-columns: 56px 1fr; background: var(--sr-card, #fff);
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+    border: 1px solid rgba(29,29,31,.08); box-shadow: 0 14px 40px -24px rgba(11,11,13,.35);
+  }
+  .sr-room-thumb { width: 56px; height: 56px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sr-room-spot { transition: opacity .2s; }
+  .sr-room-dot span::after, .sr-room-corners, .sr-room-card { animation: none; }
+}

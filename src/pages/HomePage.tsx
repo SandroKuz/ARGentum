@@ -8,6 +8,7 @@ import { useLocale } from "../hooks/useLocale";
 import { getTrendingProducts } from "../lib/api";
 import { Logo } from "../components/Logo";
 import { ParticleInfinity } from "../components/ParticleInfinity";
+import { RoomHotspots } from "../components/RoomHotspots";
 import { MetaTags } from "../components/MetaTags";
 import { VideoTestimonials } from "../components/VideoTestimonials";
 import { SocialProofWall } from "../components/SocialProofWall";
@@ -423,6 +424,9 @@ export function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* Shop-the-look: предметы прямо в комнате → раздел каталога. */}
+      <RoomHotspots />
 
       {/* Доказательство: настоящий 3D-предмет на кольце AR — можно покрутить. */}
       <section className="sr-night sr-demo" aria-labelledby="sr-demo-title">
