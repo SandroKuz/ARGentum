@@ -61,6 +61,9 @@ import { startAgents }      from "./lib/agents.js";
 import { ensureFunnelSchema } from "./lib/funnel.js";
 import { brandMarkSvg } from "./lib/brand-mark.js";
 import type { SafeUserRow, JwtPayload, AuthRequest } from "./routes/_types.js";
+import { isOwner, hasPermission, syncOwnerFlag } from "./lib/staff.js";
+import { PERMISSION_KEYS, type Permission } from "./src/lib/permissions.js";
+import { staffRouter } from "./routes/staff.js";
 
 // ─── Config ────────────────────────────────────────────────────────────────
 const isProd = process.env.NODE_ENV === "production";
@@ -241,6 +244,37 @@ try { db.exec("ALTER TABLE users ADD COLUMN telegram_username TEXT"); } catch { 
 try { db.exec("ALTER TABLE users ADD COLUMN display_name TEXT"); } catch { /* already exists */ }
 try { db.exec("ALTER TABLE users ADD COLUMN auth_method TEXT DEFAULT 'password'"); } catch { /* already exists */ }
 try { db.exec("ALTER TABLE users ADD COLUMN email_verified INTEGER DEFAULT 0"); } catch { /* already exists */ }
+
+// ── Кабинет владельца: помощники и гранулярные права ────────────────────────
+// is_owner — флаг владельца (синхронизируется с FOUNDER_EMAIL / TELEGRAM_CHAT_ID).
+// prev_role — роль до назначения помощником (для возврата при отзыве).
+try { db.exec("ALTER TABLE users ADD COLUMN is_owner INTEGER DEFAULT 0"); } catch { /* already exists */ }
+try { db.exec("ALTER TABLE users ADD COLUMN prev_role TEXT"); } catch { /* already exists */ }
+{
+  const hadStaffTable = !!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='staff_permissions'").get();
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS staff_permissions (
+      user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      permission TEXT NOT NULL,
+      granted_by INTEGER,
+      granted_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (user_id, permission)
+    );
+  `);
+  // ВАЖНО: уже существующие admin-ы (не владелец) получают ВСЕ права кроме staff,
+  // чтобы никто не потерял доступ молча. Выполняется ОДИН раз — только в момент
+  // создания таблицы (hadStaffTable=false), иначе перезапуск вернул бы права,
+  // которые владелец сознательно отозвал.
+  if (!hadStaffTable) {
+    syncOwnerFlag(db);
+    const legacy = db.prepare("SELECT id FROM users WHERE role = 'admin' AND COALESCE(is_owner, 0) = 0").all() as { id: number }[];
+    const ins = db.prepare("INSERT OR IGNORE INTO staff_permissions (user_id, permission, granted_by) VALUES (?, ?, NULL)");
+    for (const u of legacy) for (const k of PERMISSION_KEYS) ins.run(u.id, k);
+  }
+  if (!syncOwnerFlag(db)) {
+    console.warn("[staff] В БД нет владельца: задайте FOUNDER_EMAIL / TELEGRAM_CHAT_ID (админ-аккаунт) — иначе управлять помощниками некому.");
+  }
+}
 // Текст сообщения покупателя в заявке — раньше не сохранялся (только email/TG).
 try { db.exec("ALTER TABLE inquiries ADD COLUMN message TEXT"); } catch { /* already exists */ }
 try { db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_telegram_id ON users(telegram_id) WHERE telegram_id IS NOT NULL"); } catch { /* */ }
@@ -565,7 +599,7 @@ const stmts = {
   `),
 
   getUserByEmail: db.prepare("SELECT * FROM users WHERE email = ?"),
-  getUserById:    db.prepare("SELECT id, email, role, plan, plan_ends_at, ar_credits, display_name, telegram_username FROM users WHERE id = ?"),
+  getUserById:    db.prepare("SELECT id, email, role, plan, plan_ends_at, ar_credits, display_name, telegram_username, is_owner, telegram_id FROM users WHERE id = ?"),
   createUser:     db.prepare("INSERT INTO users (email, password_hash, role, consent_given_at, consent_ip, consent_version) VALUES (?, ?, ?, ?, ?, ?)"),
 
   checkProductActive:   db.prepare("SELECT id FROM products WHERE id = ? AND is_active = 1"),
@@ -861,10 +895,32 @@ async function startServer() {
     });
   }
 
+  // Право на раздел админки: владелец проходит всё, помощник — только с правом.
+  function requirePermission(perm: Permission) {
+    return (req: AuthRequest, res: express.Response, next: express.NextFunction) => {
+      requireAdmin(req, res, () => {
+        if (!hasPermission(db, req.user as Parameters<typeof hasPermission>[1], perm)) {
+          return res.status(403).json({ error: "Нет права: " + perm });
+        }
+        next();
+      });
+    };
+  }
+
+  // Только владелец (управление помощниками).
+  function requireOwner(req: AuthRequest, res: express.Response, next: express.NextFunction) {
+    requireAdmin(req, res, () => {
+      if (!isOwner(req.user as Parameters<typeof isOwner>[0])) {
+        return res.status(403).json({ error: "Только для владельца" });
+      }
+      next();
+    });
+  }
+
   // ── Shared deps bundle ───────────────────────────────────────────────────
   const deps = {
     db, stmts,
-    authenticate, optionalAuth, requireAdmin,
+    authenticate, optionalAuth, requireAdmin, requirePermission, requireOwner,
     parseId, rotateSession, createAuthToken,
     dbCount, countArViews,
     FREE_AR_LIMIT,
@@ -888,6 +944,7 @@ async function startServer() {
   app.use("/api",         arRouter(deps));
   app.use("/api/seller",   sellerRouter(deps));
   app.use("/api",          socialRouter(deps));
+  app.use("/api/admin/staff", staffRouter(deps));
   app.use("/api/admin",    requireAdmin, adminRouter(deps));
   app.use("/api/ai",       aiRouter(deps));
   app.use("/api/payments", paymentsRouter(deps));

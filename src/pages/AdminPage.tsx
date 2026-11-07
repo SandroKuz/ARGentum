@@ -8,14 +8,14 @@
  *  - Все прочие вкладки (Товары, Лог, Кэш, Безопасность, AR Scout, Health, Боли) сохранены
  */
 import { useEffect, useState, Fragment } from "react";
-import { Plus, LayoutDashboard, Users, Package, Inbox, TrendingUp, BarChart3, Link2, Ticket, ScrollText, Telescope, ShieldCheck, HeartPulse, Zap, Bandage, Globe, Search, CircleCheck, CircleX, Star, ClipboardList, type LucideIcon } from "lucide-react";
+import { UserCog, Plus, LayoutDashboard, Users, Package, Inbox, TrendingUp, BarChart3, Link2, Ticket, ScrollText, Telescope, ShieldCheck, HeartPulse, Zap, Bandage, Globe, Search, CircleCheck, CircleX, Star, ClipboardList, type LucideIcon } from "lucide-react";
 import { AdminAnalyticsTab } from "../components/AdminAnalyticsTab";
 import { Link, useNavigate } from "react-router-dom";
 import { useSession } from "../hooks/useSession";
 import { Logo } from "../components/Logo";
 import { toast } from "../hooks/useToast";
 import { MetaTags } from "../components/MetaTags";
-import { apiFetch, isApiError, adminApi, type AdminUser, type AdminInvite, type AdminAuditRow } from "../lib/api";
+import { apiFetch, isApiError, adminApi, staffApi, getMe, type StaffMember, type AdminUser, type AdminInvite, type AdminAuditRow } from "../lib/api";
 import {
   getAdminOverview,
   getAdminTimeline,
@@ -29,6 +29,7 @@ import type {
   AdminRecent,
 } from "../lib/api";
 import { CATEGORY_LABELS } from "../lib/categories";
+import { PERMISSIONS, type Permission } from "../lib/permissions";
 import { AdminProductEditor, type AdminEditableProduct } from "../components/AdminProductEditor";
 
 /* ─── Типы для внутренних вкладок ─────────────────────────────────────── */
@@ -181,7 +182,8 @@ type Tab =
   | "security"
   | "scout"
   | "health"
-  | "pain";
+  | "pain"
+  | "team";
 
 // ── Телефон из синтетического email телефонного аккаунта ──────────────────
 // Телефонные регистрации хранятся как tel-<digits>@phone.local (см. auth.ts).
@@ -429,6 +431,106 @@ function InvitesTab() {
   );
 }
 
+/* ─── Команда: помощники владельца и их права (только владелец) ─────────── */
+function PermissionChecks({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
+  const toggle = (k: string) => onChange(value.includes(k) ? value.filter(x => x !== k) : [...value, k]);
+  return (
+    <div className="adm-perm-grid">
+      {PERMISSIONS.map(p => (
+        <label key={p.key} className="adm-perm-item" title={p.hint}>
+          <input type="checkbox" checked={value.includes(p.key)} onChange={() => toggle(p.key)} />
+          <span>{p.label}</span>
+        </label>
+      ))}
+    </div>
+  );
+}
+
+function TeamTab() {
+  const [staff, setStaff] = useState<StaffMember[]>([]);
+  const [email, setEmail] = useState("");
+  const [perms, setPerms] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [editId, setEditId] = useState<number | null>(null);
+  const [editPerms, setEditPerms] = useState<string[]>([]);
+  const errMsg = (e: unknown) => isApiError(e) ? (e.body?.error as string) || e.message : "Ошибка";
+  const load = () => void staffApi.list().then(r => setStaff(r.staff)).catch(e => toast.error(errMsg(e)));
+  useEffect(() => { load(); }, []);
+
+  const appoint = async () => {
+    if (!email.trim()) return;
+    setBusy(true);
+    try {
+      await staffApi.appoint(email.trim(), perms);
+      toast.success("Помощник назначен");
+      setEmail(""); setPerms([]); load();
+    } catch (e) { toast.error(errMsg(e)); }
+    finally { setBusy(false); }
+  };
+  const save = async (id: number) => {
+    try { await staffApi.update(id, editPerms); toast.success("Права обновлены"); setEditId(null); load(); }
+    catch (e) { toast.error(errMsg(e)); }
+  };
+  const revoke = async (m: StaffMember) => {
+    if (!confirm(`Отозвать доступ у ${m.email}? Он потеряет все права в админке.`)) return;
+    try { await staffApi.revoke(m.id); toast.success("Доступ отозван"); load(); }
+    catch (e) { toast.error(errMsg(e)); }
+  };
+  const labelOf = (k: string) => PERMISSIONS.find(p => p.key === k)?.label ?? k;
+
+  return (
+    <section className="adm-section">
+      <div className="adm-section-head">
+        <h2 className="adm-section-title">Команда</h2>
+      </div>
+      <p className="adm-dim">Помощник — зарегистрированный пользователь, которому вы даёте доступ к отдельным разделам админки. Управлять командой можете только вы.</p>
+
+      <div className="adm-invite-form" style={{ flexDirection: "column", alignItems: "stretch" }}>
+        <input type="email" placeholder="Email зарегистрированного пользователя" value={email}
+               onChange={e => setEmail(e.target.value)} className="adm-input" aria-label="Email помощника" />
+        <PermissionChecks value={perms} onChange={setPerms} />
+        <button disabled={busy || !email.trim()} className="adm-create-btn" onClick={appoint}>
+          {busy ? "..." : "Назначить помощником"}
+        </button>
+      </div>
+
+      <div className="adm-table-wrap">
+        <table className="adm-table">
+          <thead><tr><th>Помощник</th><th>Права</th><th></th></tr></thead>
+          <tbody>
+            {staff.length === 0 && <tr><td colSpan={3} className="adm-dim">Помощников пока нет</td></tr>}
+            {staff.map(m => (
+              <tr key={m.id}>
+                <td>{m.email}</td>
+                <td>
+                  {editId === m.id ? (
+                    <PermissionChecks value={editPerms} onChange={setEditPerms} />
+                  ) : (
+                    m.permissions.length ? m.permissions.map(labelOf).join(", ") : <span className="adm-dim">нет прав</span>
+                  )}
+                </td>
+                <td>
+                  {editId === m.id ? (
+                    <>
+                      <button className="adm-mini-btn" onClick={() => save(m.id)}>Сохранить</button>
+                      <button className="adm-mini-btn" onClick={() => setEditId(null)}>Отмена</button>
+                    </>
+                  ) : (
+                    <>
+                      <button className="adm-mini-btn" onClick={() => { setEditId(m.id); setEditPerms(m.permissions); }}>Изменить</button>
+                      <button className="adm-mini-btn adm-mini-btn--danger" onClick={() => revoke(m)}>Отозвать</button>
+                    </>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
 export function AdminPage() {
   const { user, loading } = useSession();
   const navigate          = useNavigate();
@@ -463,6 +565,27 @@ export function AdminPage() {
   /* ── Общий лоадинг ── */
   const [fetching, setFetching] = useState(true);
 
+  /* ── Права: владелец видит всё, помощник — только выданные разделы ── */
+  const [access, setAccess] = useState<{ owner: boolean; perms: string[] } | null>(null);
+  useEffect(() => {
+    if (!user || user.role !== "admin") return;
+    if (user.permissions) { setAccess({ owner: !!user.is_owner, perms: user.permissions }); return; }
+    // user из ответа логина без прав — подтягиваем из /api/auth/me
+    void getMe().then(me => setAccess({ owner: !!me?.is_owner, perms: me?.permissions ?? [] }));
+  }, [user]);
+  const can = (p: Permission) => !!access && (access.owner || access.perms.includes(p));
+  // Открытая вкладка недоступна (например, помощник без «Обзора») — первая доступная.
+  useEffect(() => {
+    if (!access) return;
+    const need: Record<Tab, Permission | "owner"> = {
+      overview: "analytics", users: "sellers", products: "products", invites: "invites",
+      analytics: "analytics", audit: "security", cache: "security", security: "security",
+      scout: "analytics", health: "security", pain: "analytics", team: "owner",
+    };
+    const ok = (t: Tab) => need[t] === "owner" ? access.owner : can(need[t] as Permission);
+    if (!ok(tab)) { const first = (Object.keys(need) as Tab[]).find(ok); if (first) setTab(first); }
+  }, [access]); // eslint-disable-line react-hooks/exhaustive-deps
+
   /* ── Гард: только admin ── */
   useEffect(() => {
     if (!loading && (!user || user.role !== "admin")) {
@@ -470,37 +593,33 @@ export function AdminPage() {
     }
   }, [user, loading, navigate]);
 
-  /* ── Первичная загрузка: товары + обзор ── */
+  /* ── Первичная загрузка: товары + обзор (только то, на что есть право) ── */
   useEffect(() => {
-    if (!user || user.role !== "admin") return;
+    if (!user || user.role !== "admin" || !access) return;
     Promise.all([
-      apiFetch<{ products: AdminProduct[] }>("/api/admin/products"),
-      getAdminOverview(),
-    ]).then(([prods, ov]) => {
-      setProducts(prods.products || []);
-      setOverview(ov);
-      setFetching(false);
-    }).catch(() => setFetching(false));
-  }, [user]);
+      can("products") ? apiFetch<{ products: AdminProduct[] }>("/api/admin/products").then(r => setProducts(r.products || [])) : null,
+      can("analytics") ? getAdminOverview().then(setOverview) : null,
+    ]).catch(() => {}).finally(() => setFetching(false));
+  }, [user, access]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ── Timeline: перезагрузка при смене периода ── */
   useEffect(() => {
-    if (!user || user.role !== "admin") return;
+    if (!user || user.role !== "admin" || !can("analytics")) return;
     getAdminTimeline(timelineDays)
       .then(rows => setTimeline(rows))
       .catch(() => {});
-  }, [user, timelineDays]);
+  }, [user, access, timelineDays]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ── Top-sellers + recent: один раз при монтировании ── */
   useEffect(() => {
-    if (!user || user.role !== "admin") return;
+    if (!user || user.role !== "admin" || !can("analytics")) return;
     getAdminTopSellers(10)
       .then(rows => setTopSellers(rows))
       .catch(() => {});
     getAdminRecent(20)
       .then(data => setRecent(data))
       .catch(() => {});
-  }, [user]);
+  }, [user, access]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ── Ленивые вкладки ── */
   useEffect(() => {
@@ -604,25 +723,27 @@ export function AdminPage() {
   // Табы с группировкой: сначала бизнес-разделы, потом тех/ops. `to` —
   // навигация на отдельную страницу (Заявки/Аналитика/Импорт — богатые
   // страницы, их back-кнопка возвращает в /admin). Без `to` — внутренний таб.
-  type NavTab = { key: string; label: string; icon: LucideIcon; to: string };
-  type InnerTab = { key: Tab; label: string; icon: LucideIcon; to?: undefined };
-  const TABS: (NavTab | InnerTab)[] = [
-    { key: "overview",  label: "Обзор",        icon: LayoutDashboard },
-    { key: "users",     label: "Продавцы и юзеры", icon: Users },
-    { key: "products",  label: `Товары (${products.length})`, icon: Package },
-    { key: "inquiries-nav", label: "Заявки",   icon: Inbox, to: "/inquiries?from=admin" },
-    { key: "analytics", label: "Аналитика", icon: BarChart3 },
+  type NavTab = { key: string; label: string; icon: LucideIcon; to: string; perm?: Permission };
+  type InnerTab = { key: Tab; label: string; icon: LucideIcon; to?: undefined; perm?: Permission; ownerOnly?: boolean };
+  const ALL_TABS: (NavTab | InnerTab)[] = [
+    { key: "overview",  label: "Обзор",        icon: LayoutDashboard, perm: "analytics" },
+    { key: "users",     label: "Продавцы и юзеры", icon: Users, perm: "sellers" },
+    { key: "products",  label: `Товары (${products.length})`, icon: Package, perm: "products" },
+    { key: "inquiries-nav", label: "Заявки",   icon: Inbox, to: "/inquiries?from=admin", perm: "inquiries" },
+    { key: "analytics", label: "Аналитика", icon: BarChart3, perm: "analytics" },
     // Раньше назывался «Аналитика»; это личный кабинет админа как продавца.
     { key: "analytics-nav", label: "Как продавец", icon: TrendingUp, to: "/analytics?from=admin" },
-    { key: "import-nav",    label: "Импорт",   icon: Link2, to: "/import?from=admin" },
-    { key: "invites",   label: "Инвайты",      icon: Ticket },
-    { key: "audit",     label: "Журнал",       icon: ScrollText },
-    { key: "scout",     label: "AR Scout",     icon: Telescope },
-    { key: "security",  label: "Безопасность", icon: ShieldCheck },
-    { key: "health",    label: "Health",       icon: HeartPulse },
-    { key: "cache",     label: "Кэш",          icon: Zap },
-    { key: "pain",      label: "Боли",         icon: Bandage },
+    { key: "import-nav",    label: "Импорт",   icon: Link2, to: "/import?from=admin", perm: "content" },
+    { key: "invites",   label: "Инвайты",      icon: Ticket, perm: "invites" },
+    { key: "audit",     label: "Журнал",       icon: ScrollText, perm: "security" },
+    { key: "scout",     label: "AR Scout",     icon: Telescope, perm: "analytics" },
+    { key: "security",  label: "Безопасность", icon: ShieldCheck, perm: "security" },
+    { key: "health",    label: "Health",       icon: HeartPulse, perm: "security" },
+    { key: "cache",     label: "Кэш",          icon: Zap, perm: "security" },
+    { key: "pain",      label: "Боли",         icon: Bandage, perm: "analytics" },
+    { key: "team",      label: "Команда",      icon: UserCog, ownerOnly: true },
   ];
+  const TABS = ALL_TABS.filter(t => ("ownerOnly" in t && t.ownerOnly) ? !!access?.owner : (!t.perm || can(t.perm)));
 
   return (
     <div className="page admin-page dash-page--luxe">
@@ -962,6 +1083,7 @@ export function AdminPage() {
       )}
 
       {tab === "users" && <UsersTab />}
+      {tab === "team" && access?.owner && <TeamTab />}
       {tab === "invites" && <InvitesTab />}
       {tab === "analytics" && <AdminAnalyticsTab />}
 

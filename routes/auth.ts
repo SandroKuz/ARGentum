@@ -4,6 +4,7 @@ import crypto from "crypto";
 import type { RouteDeps, AuthRequest, UserRow } from "./_types.js";
 import { validate, schemas } from "../lib/validate.js";
 import { audit, clientIp } from "../lib/audit.js";
+import { isOwner, getPermissions } from "../lib/staff.js";
 import { sendWelcome, sendMagicCode } from "../lib/email.js";
 import { sendSms, normalisePhone, isAllowedPhone } from "../lib/sms.js";
 import { notifyNewSeller } from "../lib/telegram.js";
@@ -545,7 +546,11 @@ export function authRouter({ db, stmts, rotateSession, createAuthToken, authenti
   });
 
   router.get("/me", authenticate, (req: AuthRequest, res) => {
-    res.json({ user: req.user });
+    // is_owner + permissions — для UI (скрытие вкладок админки). telegram_id наружу не отдаём.
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { telegram_id: _tg, is_owner: _io, ...safe } = req.user as NonNullable<typeof req.user>;
+    const u = req.user as Parameters<typeof getPermissions>[1];
+    res.json({ user: { ...safe, is_owner: isOwner(u), permissions: getPermissions(db, u) } });
   });
 
   // POST /api/auth/change-password { current_password?, new_password }

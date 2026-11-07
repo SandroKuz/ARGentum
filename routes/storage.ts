@@ -95,7 +95,7 @@ const ALLOWED_TYPES: Record<string, string> = {
 };
 
 export function storageRouter(deps: RouteDeps) {
-  const { authenticate, requireAdmin, R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET, R2_PUBLIC_URL } = deps;
+  const { authenticate, requirePermission, R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET, R2_PUBLIC_URL } = deps;
   const router = Router();
 
   const r2Ready = !!(R2_ACCOUNT_ID && R2_ACCESS_KEY_ID && R2_SECRET_ACCESS_KEY && R2_BUCKET);
@@ -163,7 +163,7 @@ export function storageRouter(deps: RouteDeps) {
    * GET /api/storage/status
    * Returns R2 configuration status (admin only, no secrets).
    */
-  router.get("/status", authenticate, requireAdmin, (_req, res) => {
+  router.get("/status", authenticate, requirePermission("security"), (_req, res) => {
     res.json({
       r2_configured: r2Ready,
       bucket: R2_BUCKET ?? null,

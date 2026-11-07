@@ -420,6 +420,17 @@ export const adminApi = {
     request(`/api/admin/invites/${id}`, { method: "DELETE" }) as Promise<{ ok: boolean }>,
 };
 
+export interface StaffMember { id: number; email: string; prev_role: string | null; permissions: string[]; }
+export const staffApi = {
+  list:   (): Promise<{ staff: StaffMember[] }> => request("/api/admin/staff"),
+  appoint: (email: string, permissions: string[]) =>
+    request("/api/admin/staff", { method: "POST", body: JSON.stringify({ email, permissions }) }) as Promise<{ ok: boolean }>,
+  update: (id: number, permissions: string[]) =>
+    request(`/api/admin/staff/${id}`, { method: "PATCH", body: JSON.stringify({ permissions }) }) as Promise<{ ok: boolean }>,
+  revoke: (id: number) =>
+    request(`/api/admin/staff/${id}`, { method: "DELETE" }) as Promise<{ ok: boolean }>,
+};
+
 export async function deleteMyProduct(id: number): Promise<void> {
   await request(`/api/seller/my-products/${id}`, { method: "DELETE" });
 }

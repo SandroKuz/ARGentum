@@ -11507,6 +11507,9 @@ img.cx-compare-thumb { background: #eef0f4; }
 .adm-badge--pro { background: rgba(56,178,89,.18); color: #38b259; }
 .adm-badge--free { background: rgba(160,174,192,.12); color: #a0aec0; }
 .adm-invite-form { display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: rgba(255,255,255,.03); border-radius: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+.adm-perm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px 16px; margin: 6px 0; }
+.adm-perm-item { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
+.adm-perm-item input { width: 18px; height: 18px; accent-color: #ff8a7e; }
 .adm-row--used { opacity: 0.5; }
 .adm-row--used td code { text-decoration: line-through; }
 /* Журнал действий по юзеру (разворачивается под строкой) */

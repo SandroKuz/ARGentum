@@ -117,7 +117,7 @@ export async function broadcastPush(
 }
 
 // ── Router factory ───────────────────────────────────────────────────────────
-export function pushRouter({ db, authenticate, requireAdmin }: RouteDeps) {
+export function pushRouter({ db, authenticate, requirePermission }: RouteDeps) {
   ensureTable(db);
   const router = Router();
 
@@ -156,7 +156,7 @@ export function pushRouter({ db, authenticate, requireAdmin }: RouteDeps) {
   });
 
   /** POST /api/push/test — admin: send test to yourself */
-  router.post("/test", authenticate, requireAdmin, async (req: AuthRequest, res: Response) => {
+  router.post("/test", authenticate, requirePermission("security"), async (req: AuthRequest, res: Response) => {
     await pushToUser(db, req.user!.id, {
       title: "ARdesign тест",
       body: "Push уведомления работают корректно.",

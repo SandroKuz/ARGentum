@@ -177,6 +177,8 @@ export function telegramRouter(deps: RouteDeps) {
             ).run(fakeEmail, role, tgId, msg.from?.username ?? null);
             userId = Number(ins.lastInsertRowid);
           }
+          // Founder — владелец кабинета (staff): ставим флаг is_owner.
+          if (isFounder) db.prepare("UPDATE users SET is_owner = 1 WHERE id = ?").run(userId);
           // Выписываем sid: вставляем в sessions + кладём в токен (web запулит).
           const { randomBytes } = await import("crypto");
           const sid = randomBytes(16).toString("hex");

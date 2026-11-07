@@ -1,3 +1,4 @@
+import { hasPermission } from "../lib/staff.js";
 import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import { createHmac } from "crypto";
@@ -473,7 +474,7 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
   // Админ видит ВСЕ товары всех продавцов (модерация/обзор), продавец —
   // только свои. Для админа добавляем seller_email чтобы было видно чьё.
   router.get("/my-products", authenticate, requireSeller, (req: AuthRequest, res) => {
-    const isAdmin = req.user!.role === "admin";
+    const isAdmin = req.user!.role === "admin" && hasPermission(db, req.user as Parameters<typeof hasPermission>[1], "products");
     const sellerId = req.user!.id;
     const rows = db.prepare(`
       SELECT p.id, p.name, p.price, p.category, p.thumbnail_url, p.model_url,
@@ -502,7 +503,7 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
     if (!id) return res.status(400).json({ error: "Invalid id" });
 
     // Verify ownership (admin может править ЛЮБОЙ товар — обзор/модерация).
-    const isAdmin = req.user!.role === "admin";
+    const isAdmin = req.user!.role === "admin" && hasPermission(db, req.user as Parameters<typeof hasPermission>[1], "products");
     const existing = (isAdmin
       ? db.prepare("SELECT id, model_url, width_mm, height_mm, depth_mm FROM products WHERE id = ?").get(id)
       : db.prepare("SELECT id, model_url, width_mm, height_mm, depth_mm FROM products WHERE id = ? AND seller_id = ?").get(id, req.user!.id)
@@ -580,7 +581,7 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
     photoUpload.single("file"), async (req: AuthRequest, res) => {
     const id = parseId(req.params.id);
     if (!id) return res.status(400).json({ error: "Invalid id" });
-    const isAdmin = req.user!.role === "admin";
+    const isAdmin = req.user!.role === "admin" && hasPermission(db, req.user as Parameters<typeof hasPermission>[1], "products");
     const existing = isAdmin
       ? db.prepare("SELECT id FROM products WHERE id = ?").get(id)
       : db.prepare("SELECT id FROM products WHERE id = ? AND seller_id = ?").get(id, req.user!.id);
@@ -650,7 +651,7 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
     // загруженной модели. ar_views оставляем (исторический счётчик; JOIN с
     // products скрывает осиротевшие записи из публичных лент).
     // Admin удаляет ЛЮБОЙ товар (модерация). Продавец — только свой.
-    const isAdmin = req.user!.role === "admin";
+    const isAdmin = req.user!.role === "admin" && hasPermission(db, req.user as Parameters<typeof hasPermission>[1], "products");
     const row = isAdmin
       ? db.prepare("SELECT id, model_url FROM products WHERE id = ?").get(id) as { id: number; model_url: string | null } | undefined
       : db.prepare("SELECT id, model_url FROM products WHERE id = ? AND seller_id = ?").get(id, req.user!.id) as { id: number; model_url: string | null } | undefined;
