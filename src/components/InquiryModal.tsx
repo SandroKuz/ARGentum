@@ -9,6 +9,19 @@ import { apiFetch } from "../lib/api";
 import { toast } from "../hooks/useToast";
 import { metrica } from "../lib/metrica";
 
+type Channel = "call" | "telegram" | "viber";
+type Service = "measure" | "delivery" | "install";
+const CHANNELS: { id: Channel; label: string; done: string }[] = [
+  { id: "call",     label: "Звонок",   done: "по телефону" },
+  { id: "telegram", label: "Telegram", done: "в Telegram" },
+  { id: "viber",    label: "Viber",    done: "в Viber" },
+];
+const SERVICES: { id: Service; label: string }[] = [
+  { id: "measure",  label: "Замер" },
+  { id: "delivery", label: "Доставка" },
+  { id: "install",  label: "Монтаж" },
+];
+
 interface Props {
   productId: number;
   productName: string;
@@ -19,6 +32,12 @@ export function InquiryModal({ productId, productName, onClose }: Props) {
   const [name, setName]       = useState("");
   const [contact, setContact] = useState("");
   const [message, setMessage] = useState("");
+  // Канал и услуги — как у лидеров РБ (Юркас, Alutech): покупатель сам
+  // выбирает, как с ним связаться, и сразу отмечает, что нужно кроме товара.
+  const [channel, setChannel] = useState<Channel>("call");
+  const [services, setServices] = useState<Service[]>([]);
+  const toggleService = (s: Service) =>
+    setServices(prev => prev.includes(s) ? prev.filter(x => x !== s) : [...prev, s]);
   const [loading, setLoading] = useState(false);
   const [sent, setSent]       = useState(false);
   // 99-З: имя и контакт — персональные данные, передаются третьему лицу
@@ -28,12 +47,12 @@ export function InquiryModal({ productId, productName, onClose }: Props) {
 
   const submit = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !contact.trim() || !consent) return;
+    if (!contact.trim() || !consent) return;
     setLoading(true);
     try {
       await apiFetch("/api/inquiries", {
         method: "POST",
-        body: JSON.stringify({ product_id: productId, name, contact, message, consent: true, src: funnelSource() }),
+        body: JSON.stringify({ product_id: productId, name, contact, message, channel, services, consent: true, src: funnelSource() }),
       });
       setSent(true);
       metrica.inquirySent(productId);
@@ -44,7 +63,7 @@ export function InquiryModal({ productId, productName, onClose }: Props) {
     } finally {
       setLoading(false);
     }
-  }, [productId, name, contact, message, consent, onClose]);
+  }, [productId, name, contact, message, channel, services, consent, onClose]);
 
   return (
     <div className="inquiry-backdrop" onClick={onClose} role="presentation">
@@ -76,12 +95,12 @@ export function InquiryModal({ productId, productName, onClose }: Props) {
               </svg>
             </div>
             <p className="inquiry-success-title">Запрос отправлен!</p>
-            <p className="inquiry-success-sub">Продавец свяжется с вами по указанному контакту</p>
+            <p className="inquiry-success-sub">Продавец свяжется с вами {CHANNELS.find(c => c.id === channel)?.done}</p>
           </div>
         ) : (
           <form className="inquiry-form" onSubmit={submit}>
             <div className="inquiry-field">
-              <label className="inquiry-label" htmlFor="inq-name">Ваше имя *</label>
+              <label className="inquiry-label" htmlFor="inq-name">Как к вам обращаться <span className="inquiry-opt">необязательно</span></label>
               <input
                 id="inq-name"
                 className="inquiry-input"
@@ -89,14 +108,13 @@ export function InquiryModal({ productId, productName, onClose }: Props) {
                 placeholder="Александр"
                 value={name}
                 onChange={e => setName(e.target.value)}
-                required
                 maxLength={100}
                 autoComplete="name"
               />
             </div>
 
             <div className="inquiry-field">
-              <label className="inquiry-label" htmlFor="inq-contact">Телефон или email *</label>
+              <label className="inquiry-label" htmlFor="inq-contact">Телефон или email</label>
               <input
                 id="inq-contact"
                 className="inquiry-input"
@@ -107,8 +125,34 @@ export function InquiryModal({ productId, productName, onClose }: Props) {
                 required
                 maxLength={200}
                 autoComplete="tel"
+                aria-describedby="inq-contact-why"
               />
+              <p id="inq-contact-why" className="inquiry-hint">Только чтобы продавец этого товара ответил вам. Больше никому не передаём.</p>
             </div>
+
+            <fieldset className="inquiry-field inquiry-fieldset">
+              <legend className="inquiry-label">Как удобнее связаться</legend>
+              <div className="inquiry-seg" role="radiogroup">
+                {CHANNELS.map(c => (
+                  <label key={c.id} className={`inquiry-seg-opt${channel === c.id ? " is-on" : ""}`}>
+                    <input type="radio" name="inq-channel" value={c.id} checked={channel === c.id} onChange={() => setChannel(c.id)} />
+                    {c.label}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+
+            <fieldset className="inquiry-field inquiry-fieldset">
+              <legend className="inquiry-label">Что ещё нужно <span className="inquiry-opt">необязательно</span></legend>
+              <div className="inquiry-chips">
+                {SERVICES.map(sv => (
+                  <label key={sv.id} className={`inquiry-chip${services.includes(sv.id) ? " is-on" : ""}`}>
+                    <input type="checkbox" checked={services.includes(sv.id)} onChange={() => toggleService(sv.id)} />
+                    {sv.label}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
 
             <div className="inquiry-field">
               <label className="inquiry-label" htmlFor="inq-msg">Сообщение</label>
@@ -126,7 +170,7 @@ export function InquiryModal({ productId, productName, onClose }: Props) {
             <label className="inquiry-consent">
               <input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} required />
               <span>
-                Согласен на обработку моих имени и контакта и их передачу продавцу этого
+                Согласен на обработку моих имени (если указал) и контакта и их передачу продавцу этого
                 товара для ответа на запрос. <Link to="/legal/privacy" target="_blank">Политика конфиденциальности</Link>
               </span>
             </label>
@@ -134,7 +178,7 @@ export function InquiryModal({ productId, productName, onClose }: Props) {
             <button
               type="submit"
               className="inquiry-submit"
-              disabled={loading || !name.trim() || !contact.trim() || !consent}
+              disabled={loading || !contact.trim() || !consent}
             >
               {loading ? <span className="inquiry-spinner" /> : (
                 <>

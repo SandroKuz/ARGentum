@@ -838,6 +838,21 @@
 .inquiry-textarea { resize: vertical; min-height: 84px; }
 .inquiry-input::placeholder, .inquiry-textarea::placeholder { color: #A1A1A6; }
 .inquiry-input:focus, .inquiry-textarea:focus { outline: none; border-color: #FF6B5B; box-shadow: 0 0 0 4px rgba(255, 107, 91, .18); }
+.inquiry-opt { font-weight: 400; color: #6E6E73; margin-left: 4px; }
+.inquiry-hint { margin: 0; font-size: 12.5px; line-height: 1.4; color: #6E6E73; }
+.inquiry-fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.inquiry-fieldset legend { padding: 0; margin-bottom: 8px; }
+/* Сегмент «как связаться» и чипы услуг: нативные input скрыты визуально,
+   но остаются в дереве доступности и фокусе (клавиатура, скринридер). */
+.inquiry-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 14px; background: rgba(29, 29, 31, .06); }
+.inquiry-seg-opt, .inquiry-chip { position: relative; display: grid; place-items: center; cursor: pointer; font: 500 14.5px/1 var(--font-body); color: #1D1D1F; transition: background-color .2s, color .2s, box-shadow .2s; }
+.inquiry-seg-opt { height: 40px; border-radius: 11px; }
+.inquiry-seg-opt.is-on { background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 4px 12px -6px rgba(0,0,0,.18); }
+.inquiry-seg-opt input, .inquiry-chip input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.inquiry-seg-opt:has(input:focus-visible), .inquiry-chip:has(input:focus-visible) { outline: 2px solid #C43B27; outline-offset: 2px; }
+.inquiry-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.inquiry-chip { height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(29, 29, 31, .16); background: #fff; }
+.inquiry-chip.is-on { background: #1D1D1F; border-color: #1D1D1F; color: #fff; }
 .inquiry-consent { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; line-height: 1.45; color: #6E6E73; cursor: pointer; }
 .inquiry-consent input { width: 18px; height: 18px; margin-top: 1px; flex-shrink: 0; accent-color: #C43B27; }
 .inquiry-consent a { color: #C43B27; font-weight: 500; text-decoration: none; }
