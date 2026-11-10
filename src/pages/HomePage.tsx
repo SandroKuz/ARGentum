@@ -8,7 +8,8 @@ import { useLocale } from "../hooks/useLocale";
 import { getTrendingProducts } from "../lib/api";
 import { Logo } from "../components/Logo";
 import { ParticleInfinity } from "../components/ParticleInfinity";
-import { RoomHotspots } from "../components/RoomHotspots";
+import { FanHome, SampleFan, HowItWorks, SellersBand } from "../components/FanHome";
+import "../styles/fan.css";
 import { MetaTags } from "../components/MetaTags";
 import { VideoTestimonials } from "../components/VideoTestimonials";
 import { SocialProofWall } from "../components/SocialProofWall";
@@ -333,7 +334,7 @@ export function HomePage() {
   };
 
   return (
-    <div className="home-v3 sr">
+    <div className="home-v3 sr fx">
       <MetaTags
         title="ARdesign — примерь интерьер в AR до покупки"
         description="Примерьте мебель, двери, освещение и любой предмет интерьера или экстерьера в своём пространстве через камеру телефона — без приложений, прямо в браузере."
@@ -367,165 +368,38 @@ export function HomePage() {
       {/* ═══════════════ HERO — «Шоурум» ═══════════════
           Apple-принцип: продукт — герой. Одна мысль, одна кнопка, предмет на
           поворотном столе с живыми размерами. Без звёзд/частиц/сеток. */}
-      <main id="main">
-      <section className="sr-hero sr-night sr-orbit sr-orbit--film">
-        <nav className="sr-nav">
-          <Link to="/" className="sr-nav-logo" aria-label="ARdesign — на главную"><Logo size={30} withText layout="horizontal" animate dark /></Link>
-
-          {/* Desktop-only меню (≥960px). Mobile — app-like: аватар + bottom-nav.
-              JS-скролл вместо #hash: нативный hash-jump прятал секцию под шапкой. */}
-          <div className="sr-nav-menu" role="navigation" aria-label="Основная навигация">
-            <button type="button" className="sr-nav-menu-link" onClick={() => scrollToSection("catalog")}>Каталог</button>
-            <button type="button" className="sr-nav-menu-link" onClick={() => scrollToSection("business")}>Для бизнеса</button>
-            <Link to="/legal/contacts" className="sr-nav-menu-link">Контакты</Link>
-          </div>
-
-          <div className="sr-nav-actions">
-            {user ? (
-              <>
-                {(user.role === "seller" || user.role === "admin")
-                  ? <Link to="/dashboard" className="sr-nav-link">{t("nav.dashboard")}</Link>
-                  : <Link to="/me" className="sr-nav-link">Кабинет</Link>}
-                <button className="sr-nav-link" onClick={logout}>{t("nav.logout")}</button>
-              </>
-            ) : (
-              // Покупатель не видит регистрацию (master-prompt: только по инвайту
-              // для продавцов). Вход — тихий круглый чип.
-              <Link to="/login" className="sr-nav-avatar" aria-label={t("nav.login")}>
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
-                </svg>
-              </Link>
-            )}
-          </div>
+      {/* ═══ «Веер образцов» (ноябрь 2026, решение основателя 10.11): светлый мир
+          материалов над настоящей квартирой. Тёмные секции прежней главной
+          (кино-герой, GlowStage, отзывы, карусель) сняты с главной. ═══ */}
+      <header className="fx-nav">
+        <Link to="/" className="fx-mark" aria-label="ARdesign, на главную"><b>AR</b>design</Link>
+        <nav className="fx-menu" aria-label="Основная навигация">
+          <button type="button" onClick={() => scrollToSection("catalog")}>Каталог</button>
+          <button type="button" onClick={() => scrollToSection("business")}>Продавцам</button>
+          <Link to="/legal/contacts">Контакты</Link>
         </nav>
-
-        <div className="sr-stagehero">
-          <div className="sr-stagehero-copy">
-            <h1 className="sr-orbit-title">
-              <span className="sr-line">Сначала&nbsp;примерь.</span>
-              <span className="sr-line">Потом&nbsp;купи.</span>
-            </h1>
-            <p className="sr-orbit-lede">
-              Наведите телефон на&nbsp;свою комнату — дверь, диван или лестница встанут там
-              в&nbsp;настоящем размере. Выбирайте всей семьёй, ещё до&nbsp;покупки.
-            </p>
-            <div className="sr-night-ctas">
-              <button type="button" className="sr-btn sr-btn--primary" onClick={scrollToCatalog}>
-                Примерить у&nbsp;себя
-              </button>
-              <Link to="/catalog" className="sr-night-link">Весь каталог</Link>
-            </div>
-            <p className="sr-stagehero-note">Бесплатно · без приложений · iPhone и&nbsp;Android</p>
-          </div>
-          <div className="sr-stagehero-media">
-            <ParticleInfinity className="sr-stagehero-mark" label="Знак ARdesign" />
-            <HeroFilm />
-          </div>
-        </div>
-      </section>
-
-      {/* Shop-the-look: предметы прямо в комнате → раздел каталога. */}
-      <RoomHotspots />
-
-      {/* Доказательство: настоящий 3D-предмет на кольце AR — можно покрутить. */}
-      <section className="sr-night sr-demo" aria-labelledby="sr-demo-title">
-        <div className="sr-night-copy">
-          <h2 id="sr-demo-title" className="sr-night-title">
-            <span className="sr-line">Навели телефон —</span>
-            <span className="sr-line">и&nbsp;всё на&nbsp;месте.</span>
-          </h2>
-          <p className="sr-night-lede">
-            Покрутите диван пальцем: размеры подписаны прямо на&nbsp;модели. Так же он встанет
-            у&nbsp;вас в&nbsp;комнате — в&nbsp;натуральную величину.
-          </p>
-        </div>
-        <GlowStage />
-      </section>
-
-      {/* ═══════════════ ЗАЧЕМ — страховка от ошибки ═══════════════
-          Продаём уверенность, а не технологию. Без выдуманных процентов (МАРТ/99-З). */}
-      <section className="sr-life" aria-labelledby="sr-life-title">
-        <h2 id="sr-life-title" className="sr-h2 sr-reveal">
-          Мебель и&nbsp;двери — это надолго. <span className="sr-quiet">Пусть решение будет спокойным.</span>
-        </h2>
-        <div className="sr-life-grid">
-          <figure className="sr-life-card sr-life-card--big sr-reveal">
-            <picture>
-              <source type="image/avif" srcSet="/img/life/laugh-1400.avif" />
-              <img src="/img/life/laugh-1400.jpg" alt="Семья смеётся на диване в новой гостиной" loading="lazy" decoding="async" />
-            </picture>
-            <figcaption>
-              <span className="sr-life-icon"><IconRuler s={20} /></span>
-              <b>Влезет по&nbsp;размеру?</b>
-              <span>Предмет встаёт у&nbsp;вас в&nbsp;натуральную величину — по&nbsp;размерам из&nbsp;карточки товара.</span>
-            </figcaption>
-          </figure>
-          <figure className="sr-life-card sr-reveal">
-            <picture>
-              <source type="image/avif" srcSet="/img/life/choose-1100.avif" />
-              <img src="/img/life/choose-1100.jpg" alt="Семья в светлой гостиной" loading="lazy" decoding="async" />
-            </picture>
-            <figcaption>
-              <span className="sr-life-icon"><IconPalette s={20} /></span>
-              <b>Подойдёт цвет?</b>
-              <span>На&nbsp;своём фоне и&nbsp;при своём свете, а&nbsp;не&nbsp;на&nbsp;студийном фото.</span>
-            </figcaption>
-          </figure>
-          <figure className="sr-life-card sr-reveal">
-            <picture>
-              <source type="image/avif" srcSet="/img/life/ar-screen-1100.avif" />
-              <img src="/img/life/ar-screen-1100.jpg" alt="Телефон показывает кресло в комнате через AR" loading="lazy" decoding="async" />
-            </picture>
-            <figcaption>
-              <span className="sr-life-icon"><IconCheck s={20} /></span>
-              <b>А&nbsp;вдруг пожалеем?</b>
-              <span>Решение принято до&nbsp;оплаты — без возвратов и&nbsp;лишних поездок.</span>
-            </figcaption>
-          </figure>
-        </div>
-      </section>
-
-      {/* BENEFITS stat band removed (founder field-test): "бесполезно".
-          VideoTestimonials рендерит пусто, пока нет роликов. */}
-      <VideoTestimonials />
-
-      <TrendingRow />
-
-      {/* BEFORE / AFTER strip removed (founder field-test: "не смотрится"). */}
-
-      {/* ═══════════════ КАТЕГОРИИ — тёмный «момент» ═══════════════
-          Полноэкранная фото-карусель задумана тёмной: даём ей свою полосу. */}
-      <div className="sr-dark">
-        <section className="hx-cats hx-cats--carousel" id="catalog">
-          <CategoryCarousel />
-        </section>
-      </div>
-
-      {/* ═══════════════ СВОЁ ФОТО → 3D → AR ═══════════════ */}
-      <section className="sr-tyo" style={{ paddingTop: "clamp(80px, 11vw, 140px)" }}>
-        <div className="sr-tyo-card sr-reveal">
-          <div className="sr-tyo-body">
-            <p className="sr-tyo-eyebrow">Вашего предмета нет в каталоге?</p>
-            <h2 className="sr-h2">Сфоткайте — и&nbsp;оно оживёт в&nbsp;3D.</h2>
-            <p className="sr-lede">
-              Наведите камеру на любую вещь — дверь, диван, лампу. Через минуту она
-              закружится в 3D, и вы примерите её у себя дома.
-            </p>
-            <Link to="/try" className="sr-btn sr-btn--primary">
-              <IconCamera s={18} />
-              Навести камеру
+        <div className="fx-nav-right">
+          {user ? (
+            <>
+              {(user.role === "seller" || user.role === "admin")
+                ? <Link to="/dashboard">{t("nav.dashboard")}</Link>
+                : <Link to="/me">Кабинет</Link>}
+              <button type="button" onClick={logout}>{t("nav.logout")}</button>
+            </>
+          ) : (
+            <Link to="/login" className="fx-login" aria-label={t("nav.login")}>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+              </svg>
             </Link>
-          </div>
-          <TyoPreview />
+          )}
         </div>
-      </section>
-
-      {/* SOCIAL PROOF (только реальные фото) + B2B-лидген — тёмный «момент». */}
-      <div className="sr-dark">
-        <SocialProofWall />
-        <BusinessLeadForm />
-      </div>
+      </header>
+      <main id="main">
+        <FanHome onTry={scrollToCatalog} />
+        <SampleFan />
+        <HowItWorks />
+        <SellersBand />
       </main>
 
       {/* ═══════════════ FOOTER ═══════════════ */}
