@@ -17,6 +17,7 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
+import { flushSync } from "react-dom";
 
 type Spot = {
   id: string;
@@ -129,7 +130,7 @@ export function FanHome({ onTry }: { onTry: () => void }) {
     const io = new IntersectionObserver(([e]) => {
       if (!e.isIntersecting) return;
       io.disconnect(); setScan("run"); writeSession(SCAN_KEY, "1");
-      window.setTimeout(() => setScan("done"), 2100);
+      window.setTimeout(() => setScan("done"), 1600);
     }, { threshold: 0.35 });
     io.observe(el); return () => io.disconnect();
   }, [scan]);
@@ -141,8 +142,14 @@ export function FanHome({ onTry }: { onTry: () => void }) {
       setVisited(v => new Set(v).add(ROOMS[i].id));
       writeSession(ROOM_KEY, ROOMS[i].id);
     };
-    const d = document as Document & { startViewTransition?: (cb: () => void) => unknown };
-    if (d.startViewTransition && !reducedMotion()) d.startViewTransition(apply); else apply();
+    // «Шаг в соседнюю комнату»: старый кадр уходит в сторону движения, новый
+    // входит с другой стороны. flushSync — чтобы переход снял уже новую комнату.
+    const d = document as Document & { startViewTransition?: (cb: () => void) => { finished: Promise<void> } };
+    if (d.startViewTransition && !reducedMotion()) {
+      document.documentElement.dataset.fxDir = i > roomIdx ? "next" : "prev";
+      const t = d.startViewTransition(() => flushSync(apply));
+      t.finished.finally(() => { delete document.documentElement.dataset.fxDir; });
+    } else apply();
   }, [roomIdx]);
 
   // Клавиатура на сцене: стрелки листают комнаты, Esc закрывает образец.

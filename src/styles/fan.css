@@ -69,18 +69,34 @@
 }
 .fx-photo, .fx-photo img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .fx-photo img { object-fit: cover; object-position: var(--fx-focus, 50%) 50%; }
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: .55s; animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
+.fx-photo:not(.fx-photo--color) { view-transition-name: fx-room; }
+/* Остальная страница во время шага не «мерцает»: анимируется только кадр комнаты;
+   бирка и веер комнат получают свои имена, чтобы остаться поверх кадра. */
+.fx-tag { view-transition-name: fx-tag; }
+.fx-rooms { view-transition-name: fx-rooms; }
+::view-transition-group(fx-tag), ::view-transition-group(fx-rooms) { animation: none; }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+::view-transition-group(fx-room) { animation-duration: .7s; animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
+::view-transition-old(fx-room), ::view-transition-new(fx-room) { animation-duration: .7s; animation-timing-function: cubic-bezier(.16, 1, .3, 1); mix-blend-mode: normal; }
+html[data-fx-dir="next"]::view-transition-old(fx-room) { animation-name: fx-out-l; }
+html[data-fx-dir="next"]::view-transition-new(fx-room) { animation-name: fx-in-r; }
+html[data-fx-dir="prev"]::view-transition-old(fx-room) { animation-name: fx-out-r; }
+html[data-fx-dir="prev"]::view-transition-new(fx-room) { animation-name: fx-in-l; }
+@keyframes fx-out-l { to { transform: translateX(-18%) scale(1.04); opacity: 0; } }
+@keyframes fx-out-r { to { transform: translateX(18%) scale(1.04); opacity: 0; } }
+@keyframes fx-in-r { from { transform: translateX(22%) scale(.98); opacity: 0; } }
+@keyframes fx-in-l { from { transform: translateX(-22%) scale(.98); opacity: 0; } }
 
 /* AR-скан: база серая, цвет возвращается за линией света снизу вверх, как
    телефон находит пол. Только при первом показе за сессию. */
 .fx-scan-run .fx-photo:not(.fx-photo--color) img { filter: grayscale(1) brightness(.86) contrast(.96); }
-.fx-photo--color { clip-path: inset(100% 0 0 0); animation: fx-reveal 1.9s var(--fx-ease) .15s forwards; z-index: 0; }
+.fx-photo--color { clip-path: inset(100% 0 0 0); animation: fx-reveal 1.4s var(--fx-ease) .1s forwards; z-index: 0; }
 @keyframes fx-reveal { to { clip-path: inset(0 0 0 0); } }
 .fx-scanline {
   position: absolute; left: 0; right: 0; top: 100%; height: 2px; z-index: 1; pointer-events: none;
   background: linear-gradient(90deg, transparent, var(--fx-sheen) 12%, var(--fx-sheen) 88%, transparent);
   box-shadow: 0 -10px 30px 6px rgba(255, 255, 255, .45);
-  animation: fx-scan 1.9s var(--fx-ease) .15s forwards;
+  animation: fx-scan 1.4s var(--fx-ease) .1s forwards;
 }
 @keyframes fx-scan { 0% { top: 100%; opacity: 1; } 85% { opacity: 1; } 100% { top: 0%; opacity: 0; } }
 
@@ -103,7 +119,7 @@
 .fx-dot:hover i, .fx-dot.is-open i { transform: scale(1.4); background: var(--fx-lacquer); box-shadow: 0 0 0 2px #fff, 0 3px 10px rgba(10, 12, 14, .4); }
 .fx-dot:focus-visible { outline: none; }
 .fx-dot:focus-visible i { outline: 2px solid #fff; outline-offset: 6px; }
-.fx-scan-run .fx-dot { opacity: 0; animation: fx-pop .5s var(--fx-ease) forwards; animation-delay: calc(.15s + (100 - var(--y, 50)) / 100 * 1.75s); }
+.fx-scan-run .fx-dot { opacity: 0; animation: fx-pop .5s var(--fx-ease) forwards; animation-delay: calc(.1s + (100 - var(--y, 50)) / 100 * 1.25s); }
 @keyframes fx-pop { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: none; } }
 
 /* Полоса-образец: раскрывается из точки, как лопасть веера. Образец материала —
