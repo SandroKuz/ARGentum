@@ -27,3 +27,6 @@ playwright-test-local.db-wal
 
 # Runtime user uploads (GLB + AI recolor images) — persist on server, not in git
 public/models/uploads/
+
+# Impeccable: локальные скриншоты для дизайн-ревью (не версионируем)
+.impeccable/review/
