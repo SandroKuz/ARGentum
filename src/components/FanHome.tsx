@@ -36,8 +36,6 @@ type Room = {
   alt: string;
   /** Точка фокуса кадра для object-position на узких экранах, %. */
   fx: number;
-  /** Где стоит бирка с заголовком, чтобы не закрыть предметы: сверху или снизу слева. */
-  tag?: "top" | "bottom";
   spots: Spot[];
 };
 
@@ -66,10 +64,10 @@ export const ROOMS: Room[] = [
     ],
   },
   {
-    id: "hall", name: "Прихожая", img: "hall", w: 1600, h: 2397, fx: 45, tag: "bottom",
+    id: "hall", name: "Прихожая", img: "hall", w: 1600, h: 2397, fx: 45,
     alt: "Прихожая: встроенный шкаф из дуба во всю стену и белая входная дверь",
     spots: [
-      { id: "wardrobe", x: 21, y: 45, sx: 20, sy: 38, name: "Шкафы", line: "Шкаф во всю стену: высота, глубина и фасады у вас дома.", to: "/bedroom" },
+      { id: "wardrobe", x: 21, y: 62, sx: 20, sy: 60, name: "Шкафы", line: "Шкаф во всю стену: высота, глубина и фасады у вас дома.", to: "/bedroom" },
       { id: "entrance", x: 63, y: 51, sx: 63, sy: 46, name: "Входные двери", line: "Дверь в вашем проёме в натуральную величину. Точный размер по замеру продавца.", to: "/entrance" },
     ],
   },
@@ -167,7 +165,7 @@ export function FanHome({ onTry }: { onTry: () => void }) {
   const openSpot = room.spots.find(s => s.id === open) ?? null;
 
   return (
-    <section className={`fx-hero fx-scan-${scan}`} aria-label="Квартира: выберите предмет, чтобы примерить у себя">
+    <section className={`fx-hero fx-scan-${scan}${open ? " is-open" : ""}`} aria-label="Квартира: выберите предмет, чтобы примерить у себя">
       <div
         ref={stageRef}
         className="fx-stage"
@@ -208,7 +206,7 @@ export function FanHome({ onTry }: { onTry: () => void }) {
               aria-controls="fx-blade"
               onPointerEnter={(e) => { if (e.pointerType === "mouse") setOpen(s.id); }}
               onFocus={() => setOpen(s.id)}
-              onClick={() => setOpen(o => (o === s.id ? null : s.id))}
+              onClick={() => setOpen(s.id)}
             ><i /></button>
           );
         })}
@@ -226,12 +224,14 @@ export function FanHome({ onTry }: { onTry: () => void }) {
               role="group"
               aria-label={`Образец: ${openSpot.name}`}
             >
-              <span className="fx-blade-hole" aria-hidden="true" />
               <span
                 className="fx-swatch"
                 aria-hidden="true"
-                style={{ backgroundImage: `url(${src(room, "lg", "jpg")})`, backgroundPosition: `${openSpot.sx}% ${openSpot.sy}%` }}
+                style={{ backgroundImage: `url(/img/home/sw-${room.id}-${openSpot.id}.jpg)` }}
               />
+              <button type="button" className="fx-blade-close" aria-label="Закрыть образец" onClick={() => setOpen(null)}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+              </button>
               <span className="fx-blade-body">
                 <b>{openSpot.name}</b>
                 <span>{openSpot.line}</span>
@@ -257,17 +257,16 @@ export function FanHome({ onTry }: { onTry: () => void }) {
           ))}
           {SOON.map((n, j) => (
             <span key={n} className="fx-room is-soon" style={{ "--k": ROOMS.length + j } as CSSProperties}>
-              <span>{n}<small>скоро</small></span>
+              <span><em>{String(ROOMS.length + j + 1).padStart(2, "0")}</em>{n}<small>скоро</small></span>
             </span>
           ))}
         </nav>
       </div>
-        <div className={`fx-tag fx-tag--${room.tag ?? "top"}`}>
-        <span className="fx-tag-hole" aria-hidden="true" />
+        <div className="fx-tag">
         <h1 className="fx-title">Сначала примерь.<br />Потом купи.</h1>
         <p className="fx-lede">Наведите телефон на комнату: дверь, диван или шкаф встанут в&nbsp;натуральную величину. Прямо в&nbsp;браузере.</p>
         <div className="fx-actions">
-          <button type="button" className="fx-btn" onClick={onTry}>Примерить у себя</button>
+          <button type="button" className="fx-btn" onClick={onTry}>Выбрать предмет</button>
           <Link to="/catalog" className="fx-link">Весь каталог</Link>
         </div>
       </div>
@@ -276,12 +275,13 @@ export function FanHome({ onTry }: { onTry: () => void }) {
 }
 
 /* ── Веер образцов: категории ─────────────────────────────────────────── */
+// Образцы сняты с материалов той же квартиры, что на фото выше.
 const SAMPLES: { to: string; name: string; note: string; tex: string }[] = [
-  { to: "/entrance",  name: "Входные двери",      note: "Орех",          tex: "walnut" },
-  { to: "/interior",  name: "Межкомнатные двери", note: "Дуб",           tex: "oak" },
-  { to: "/furniture", name: "Диваны и кресла",    note: "Лён",           tex: "linen" },
-  { to: "/kitchen",   name: "Кухни",              note: "RAL 7016",      tex: "lacquer" },
-  { to: "/bedroom",   name: "Шкафы и спальни",    note: "Белёный дуб",   tex: "ash" },
+  { to: "/entrance",  name: "Входные двери",      note: "Графит",      tex: "lacquer" },
+  { to: "/interior",  name: "Межкомнатные двери", note: "Дуб",         tex: "oak" },
+  { to: "/furniture", name: "Диваны и кресла",    note: "Бархат",      tex: "walnut" },
+  { to: "/kitchen",   name: "Кухни",              note: "Мрамор",      tex: "marble" },
+  { to: "/bedroom",   name: "Шкафы и спальни",    note: "Светлый дуб", tex: "ash" },
 ];
 
 export function SampleFan() {
@@ -306,14 +306,13 @@ export function SampleFan() {
             key={s.to}
             to={s.to}
             className={`fx-strip fx-tex-${s.tex}`}
-            style={{ "--a": `${(i - n / 2) * 12.5}deg`, "--i": i } as CSSProperties}
+            style={{ "--a": `${(i - n / 2) * 10}deg`, "--i": i } as CSSProperties}
           >
             <span className="fx-strip-label"><b>{s.name}</b><small>{s.note}</small></span>
             <span className="fx-strip-mat" aria-hidden="true" />
-            <span className="fx-strip-hole" aria-hidden="true" />
           </Link>
         ))}
-        <span className="fx-strip is-soon" style={{ "--a": `${(n - n / 2) * 12.5}deg`, "--i": n } as CSSProperties}>
+        <span className="fx-strip is-soon" style={{ "--a": `${(n - n / 2) * 10}deg`, "--i": n } as CSSProperties}>
           <span className="fx-strip-label"><b>Лестницы, окна, ворота</b><small>скоро</small></span>
         </span>
       </div>

@@ -4161,8 +4161,10 @@ h1, h2, h3, h4, h5 {
   bottom: max(10px, env(safe-area-inset-bottom));
   display: flex; align-items: stretch; justify-content: space-around;
   height: 64px;
-  background: rgba(255,255,255,.62);
-  backdrop-filter: blur(40px) saturate(2.4) brightness(1.04);
+  /* Основатель 10.11: без коралла; плотный светлый камень вместо стекла,
+     чтобы текст страницы не просвечивал. */
+  background: rgba(247,248,250,.97);
+  backdrop-filter: none;
   -webkit-backdrop-filter: blur(40px) saturate(2.4) brightness(1.04);
   border: 1px solid rgba(255,255,255,.55);
   border-radius: 28px;
@@ -4216,10 +4218,8 @@ h1, h2, h3, h4, h5 {
 .bottom-nav-pill {
   position: absolute; top: 8px; left: 0;
   height: 38px; border-radius: 100px;
-  background: radial-gradient(120% 100% at 50% 0%, rgba(255,111,97,.22), rgba(255,111,97,.10) 60%, rgba(255,111,97,0));
-  backdrop-filter: blur(8px) saturate(1.3); -webkit-backdrop-filter: blur(8px) saturate(1.3);
-  border: 1px solid rgba(255,111,97,.18);
-  box-shadow: 0 6px 22px -6px rgba(255,111,97,.35), inset 0 1px 0 rgba(255,255,255,.18);
+  background: rgba(26,28,30,.07);
+  border: 1px solid rgba(26,28,30,.10);
   opacity: 0; pointer-events: none;
   /* spring-кривая Apple для «pop» на смене таба */
   transition: transform .55s cubic-bezier(.34,1.56,.64,1),
@@ -4239,7 +4239,7 @@ h1, h2, h3, h4, h5 {
 /* Active state — coral + «парение в воздухе»: активная иконка мягко
    левитирует (бесконечный float) + при появлении делает pop-rotate.
    iPhone-grade: тонко, не gimmick. */
-.bottom-nav-item-active { color: var(--coral, #ff6f61); }
+.bottom-nav-item-active { color: #1A1C1E; }
 .bottom-nav-item-active .bottom-nav-icon {
   animation: nav-levitate 2.8s ease-in-out infinite;
 }

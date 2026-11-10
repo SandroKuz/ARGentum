@@ -19,12 +19,13 @@
 }
 
 .fx {
-  --fx-ground:   #EDEEEB;   /* светлый камень */
-  --fx-ground-2: #E1E3DF;
-  --fx-paper:    #F8F8F6;   /* бирка образца */
+  --fx-ground:   #ECEEF0;   /* холодный светлый камень */
+  --fx-ground-2: #E0E4E8;
+  --fx-paper:    #F7F8FA;   /* бирка образца */
   --fx-ink:      #1A1C1E;
-  --fx-ink-2:    #545A5F;   /* 6,0:1 на ground */
+  --fx-ink-2:    #51575D;   /* 6,1:1 на ground */
   --fx-line:     rgba(26, 28, 30, .14);
+  --fx-edge:     0 1px 0 rgba(26, 28, 30, .10);  /* глубина: наложение и кромка, без размытых ореолов */
   --fx-lacquer:  #2D3337;   /* графитовый лак, близко к RAL 7016 */
   --fx-lacquer-2:#3B4247;
   --fx-sheen:    #FFFFFF;
@@ -61,7 +62,7 @@
 .fx-hero { position: relative; }
 .fx main { background: var(--fx-ground); }
 .fx-stage {
-  position: relative; overflow: hidden; isolation: isolate;
+  position: relative; overflow: hidden;
   height: clamp(560px, calc(100svh - 68px), 920px);
   background: var(--fx-ground-2);
   touch-action: pan-y;
@@ -110,9 +111,9 @@
 .fx-blade {
   position: absolute; z-index: 4; width: 248px; margin: 14px 0 0 14px;
   background: var(--fx-paper); color: var(--fx-ink); border-radius: var(--fx-r);
-  border: 1px solid rgba(26, 28, 30, .08);
-  box-shadow: 0 22px 44px -22px rgba(14, 16, 18, .55), 0 2px 4px rgba(14, 16, 18, .08);
-  transform-origin: 0 0; overflow: hidden;
+  border: 1px solid rgba(26, 28, 30, .14);
+  box-shadow: var(--fx-edge);
+  transform-origin: 0 0; overflow: hidden; z-index: 6;
   animation: fx-swing .55s var(--fx-ease) both;
 }
 .fx-blade.to-left { margin-left: -14px; translate: -100% 0; transform-origin: 100% 0; }
@@ -121,11 +122,15 @@
 @keyframes fx-swing { from { opacity: 0; transform: rotate(-11deg) scale(.96); } to { opacity: 1; transform: none; } }
 .fx-blade.to-left { animation-name: fx-swing-l; }
 @keyframes fx-swing-l { from { opacity: 0; transform: rotate(11deg) scale(.96); } to { opacity: 1; transform: none; } }
-.fx-swatch { display: block; height: 132px; background-size: 720% auto; background-repeat: no-repeat; border-bottom: 1px solid rgba(26, 28, 30, .08); }
-.fx-blade-hole {
-  position: absolute; top: 12px; right: 12px; width: 12px; height: 12px; border-radius: 50%;
-  background: var(--fx-ground); box-shadow: inset 0 1px 2px rgba(14, 16, 18, .35); z-index: 1;
+.fx-swatch { display: block; height: 150px; background-size: cover; background-position: center; border-bottom: 1px solid rgba(26, 28, 30, .1); }
+.fx-blade-close {
+  position: absolute; top: 8px; right: 8px; z-index: 1; width: 32px; height: 32px; border-radius: 50%;
+  display: grid; place-items: center; border: 0; cursor: pointer;
+  background: rgba(247, 248, 250, .92); color: var(--fx-ink);
 }
+.fx-blade-close:hover { background: #fff; }
+.fx-tag { transition: opacity .35s var(--fx-ease), translate .35s var(--fx-ease); }
+.fx-hero.is-open .fx-tag { opacity: 0; translate: 0 -8px; pointer-events: none; }
 .fx-blade-body { display: grid; gap: 6px; padding: 14px 16px 16px; }
 .fx-blade-body b { font: 700 20px/1.1 var(--fx-font); letter-spacing: -.015em; }
 .fx-blade-body > span { font-size: 14.5px; line-height: 1.42; color: var(--fx-ink-2); }
@@ -140,24 +145,21 @@
 /* Бирка с заголовком: как этикетка образца с пробитым отверстием. */
 .fx-tag {
   position: absolute; z-index: 2; left: max(var(--fx-gutter), env(safe-area-inset-left, 0px)); top: clamp(20px, 4vh, 40px);
-  width: min(468px, calc(100% - 2 * var(--fx-gutter)));
-  background: var(--fx-paper); border-radius: 12px; padding: 30px 30px 26px;
-  box-shadow: 0 26px 50px -30px rgba(14, 16, 18, .6), 0 1px 0 rgba(14, 16, 18, .05);
-  display: grid; gap: 14px;
+  width: min(540px, calc(100% - 2 * var(--fx-gutter)));
+  background: var(--fx-paper); border-radius: var(--fx-r); padding: 32px 34px 28px;
+  border: 1px solid rgba(26, 28, 30, .1); box-shadow: var(--fx-edge);
+  display: grid; gap: 16px;
 }
-.fx-tag--bottom { top: auto; bottom: clamp(16px, 5vh, 48px); }
-.fx-tag-hole { position: absolute; top: 16px; right: 18px; width: 14px; height: 14px; border-radius: 50%; background: var(--fx-ground-2); box-shadow: inset 0 1px 3px rgba(14, 16, 18, .35); }
-.fx-title { margin: 0; font: 700 clamp(34px, 3.4vw, 52px)/1.02 var(--fx-font); letter-spacing: -.03em; text-wrap: balance; }
+.fx-title { margin: 0; font: 750 clamp(40px, 4.3vw, 70px)/.98 var(--fx-font); letter-spacing: -.035em; text-wrap: balance; }
 .fx-lede { margin: 0; font-size: 17px; line-height: 1.45; color: var(--fx-ink-2); max-width: 36ch; }
 .fx-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; margin-top: 4px; }
 .fx-btn {
   height: 52px; padding: 0 24px; border: 0; border-radius: var(--fx-r); cursor: pointer; white-space: nowrap;
   background: var(--fx-lacquer); color: #fff; font: 650 16px/1 var(--fx-font); letter-spacing: .005em;
-  transition: background-color .2s, translate .2s var(--fx-ease), box-shadow .25s;
-  box-shadow: 0 10px 22px -14px rgba(14, 16, 18, .8);
+  transition: background-color .2s, translate .2s var(--fx-ease);
 }
 .fx-btn:hover { background: var(--fx-lacquer-2); }
-.fx-btn:active { translate: 0 1px; box-shadow: 0 6px 14px -12px rgba(14, 16, 18, .8); }
+.fx-btn:active { translate: 0 1px; }
 .fx-link { font: 600 15.5px/1 var(--fx-font); text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; color: var(--fx-ink); }
 
 /* Веер комнат: миниатюры-полосы, сложенные веером; посещённая — с насечкой. */
@@ -169,7 +171,7 @@
   position: relative; z-index: var(--k, 0); width: 74px; height: 112px; margin-left: -10px; padding: 0; border: 3px solid var(--fx-paper);
   border-radius: var(--fx-r); background: var(--fx-ground-2); cursor: pointer; overflow: visible;
   rotate: calc((var(--k, 0) - 2) * 4deg); transform-origin: 50% 120%;
-  box-shadow: 0 14px 26px -16px rgba(14, 16, 18, .7);
+  box-shadow: var(--fx-edge);
   transition: rotate .45s var(--fx-ease), translate .45s var(--fx-ease);
 }
 .fx-room:first-child { margin-left: 0; }
@@ -183,31 +185,32 @@
 .fx-room:hover > span, .fx-room:focus-visible > span, .fx-room.is-active > span { opacity: 1; }
 .fx-room.is-active { rotate: 0deg; translate: 0 -16px; z-index: 3; border-color: #fff; }
 .fx-room.is-visited:not(.is-active)::after {
-  content: ""; position: absolute; top: -3px; right: 10px; width: 8px; height: 8px;
-  background: var(--fx-paper); clip-path: polygon(0 0, 100% 0, 50% 100%);
+  content: ""; position: absolute; top: -3px; right: 9px; width: 12px; height: 9px;
+  background: var(--fx-lacquer); clip-path: polygon(0 0, 100% 0, 50% 100%);
 }
 .fx-room.is-soon {
-  display: grid; place-items: center; cursor: default; background: rgba(248, 248, 246, .78);
-  border-style: dashed; border-color: rgba(248, 248, 246, .95); box-shadow: none;
+  display: grid; place-items: center; cursor: default; background: var(--fx-paper);
+  border-color: var(--fx-paper); box-shadow: var(--fx-edge);
 }
 .fx-room.is-soon > span { position: static; translate: none; opacity: 1; color: var(--fx-ink); text-shadow: none; white-space: normal; text-align: center; font-size: 11.5px; line-height: 1.2; display: grid; gap: 3px; padding: 0 4px; }
 .fx-room.is-soon small { font-weight: 500; color: var(--fx-ink-2); }
+.fx-room.is-soon em { font-style: normal; font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; color: var(--fx-ink-2); }
 
 /* ── Веер образцов: категории ── */
 .fx-samples {
   display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(24px, 4vw, 64px); align-items: center;
   max-width: 1320px; margin: 0 auto;
-  padding: clamp(88px, 11vw, 150px) max(var(--fx-gutter), env(safe-area-inset-right, 0px)) clamp(64px, 8vw, 120px) max(var(--fx-gutter), env(safe-area-inset-left, 0px));
+  padding: clamp(56px, 7vw, 100px) max(var(--fx-gutter), env(safe-area-inset-right, 0px)) clamp(56px, 7vw, 100px) max(var(--fx-gutter), env(safe-area-inset-left, 0px));
 }
 .fx-h2 { margin: 0; font: 700 clamp(32px, 3.6vw, 54px)/1.04 var(--fx-font); letter-spacing: -.03em; text-wrap: balance; }
 .fx-sub { margin: 18px 0 0; font-size: 18px; line-height: 1.5; color: var(--fx-ink-2); max-width: 40ch; }
 .fx-fan { position: relative; height: 500px; }
 .fx-strip {
-  position: absolute; left: calc(50% - 64px); bottom: 0; width: 128px; height: 400px;
+  position: absolute; left: calc(50% - 70px); bottom: 0; width: 140px; height: 400px;
   border-radius: var(--fx-r); overflow: hidden; display: grid; grid-template-rows: auto 1fr;
   background: var(--fx-paper); text-decoration: none; color: var(--fx-ink);
-  border: 1px solid rgba(26, 28, 30, .1);
-  box-shadow: 0 18px 30px -22px rgba(14, 16, 18, .75);
+  border: 1px solid rgba(26, 28, 30, .12);
+  box-shadow: var(--fx-edge);
   transform-origin: 50% 165%; rotate: 0deg; z-index: var(--i);
   transition: rotate 1s var(--fx-ease), translate .4s var(--fx-ease);
   transition-delay: calc(var(--i) * 55ms), 0s;
@@ -217,14 +220,13 @@
 .fx-strip-mat { display: block; background-size: cover; background-position: center; }
 .fx-tex-walnut .fx-strip-mat { background-image: url("/img/home/tex-walnut.jpg"); }
 .fx-tex-oak .fx-strip-mat { background-image: url("/img/home/tex-oak.jpg"); }
-.fx-tex-linen .fx-strip-mat { background-image: url("/img/home/tex-linen.jpg"); }
-.fx-tex-lacquer .fx-strip-mat { background: linear-gradient(160deg, #3A4146 0%, var(--fx-lacquer) 55%, #262B2F 100%); }
-.fx-tex-ash .fx-strip-mat { background-image: linear-gradient(rgba(240, 238, 232, .55), rgba(240, 238, 232, .55)), url("/img/home/tex-oak.jpg"); }
-.fx-strip-label { display: grid; align-content: start; gap: 6px; padding: 14px 12px 16px; min-height: 86px; font-size: 15px; line-height: 1.15; }
+.fx-tex-lacquer .fx-strip-mat { background-image: url("/img/home/tex-lacquer.jpg"); }
+.fx-tex-marble .fx-strip-mat { background-image: url("/img/home/tex-marble.jpg"); }
+.fx-tex-ash .fx-strip-mat { background-image: url("/img/home/tex-ash.jpg"); }
+.fx-strip-label { display: grid; align-content: start; gap: 6px; padding: 14px 12px 16px; min-height: 86px; font-size: 14.5px; line-height: 1.15; }
 .fx-strip-label b { font-weight: 700; letter-spacing: -.01em; }
 .fx-strip-label small { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--fx-ink-2); font-variant-numeric: tabular-nums; }
-.fx-strip-hole { position: absolute; left: 50%; bottom: 16px; translate: -50% 0; width: 13px; height: 13px; border-radius: 50%; background: var(--fx-paper); box-shadow: inset 0 1px 2px rgba(14, 16, 18, .45), 0 0 0 2px rgba(255, 255, 255, .35); z-index: 1; }
-.fx-strip.is-soon { background: transparent; border: 1.5px dashed rgba(26, 28, 30, .3); box-shadow: none; grid-template-rows: auto; align-items: start; }
+.fx-strip.is-soon { background: var(--fx-ground-2); border: 1px solid rgba(26, 28, 30, .12); grid-template-rows: auto; align-items: start; }
 .fx-strip.is-soon .fx-strip-label { color: var(--fx-ink-2); }
 
 /* ── Как это работает ── */
@@ -233,7 +235,7 @@
   max-width: 1200px; margin: 0 auto;
   padding: clamp(40px, 6vw, 90px) max(var(--fx-gutter), env(safe-area-inset-right, 0px)) clamp(88px, 11vw, 150px) max(var(--fx-gutter), env(safe-area-inset-left, 0px));
 }
-.fx-how-film { position: relative; aspect-ratio: 9 / 16; max-height: 640px; justify-self: center; width: min(360px, 100%); border-radius: 14px; overflow: hidden; background: var(--fx-lacquer); box-shadow: 0 30px 60px -36px rgba(14, 16, 18, .8); }
+.fx-how-film { position: relative; aspect-ratio: 9 / 16; max-height: 640px; justify-self: center; width: min(360px, 100%); border-radius: var(--fx-r); overflow: hidden; background: var(--fx-lacquer); border: 1px solid rgba(26, 28, 30, .12); }
 .fx-how-film video { width: 100%; height: 100%; object-fit: cover; display: block; }
 .fx-steps { margin: 28px 0 0; padding: 0; list-style: none; display: grid; gap: 22px; counter-reset: fx; }
 .fx-steps li { display: grid; grid-template-columns: 44px 1fr; gap: 16px; align-items: baseline; font-size: 19px; line-height: 1.4; }
@@ -253,17 +255,18 @@
 
 /* ── Телефон ── */
 @media (max-width: 760px) {
+  .fx-hero.is-open .fx-tag { opacity: 1; translate: none; pointer-events: auto; }
   .fx-stage { height: 64svh; min-height: 420px; }
-  .fx-tag, .fx-tag--bottom { position: relative; left: auto; top: auto; bottom: auto; width: auto; margin: -28px 12px 0; padding: 24px 22px 22px; }
+  .fx-tag { position: relative; left: auto; top: auto; bottom: auto; width: auto; margin: -28px 12px 0; padding: 24px 22px 22px; }
+  .fx { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
   .fx-title { font-size: clamp(32px, 9vw, 40px); }
   .fx-rooms { left: 12px; right: 12px; bottom: 14px; justify-content: center; padding-bottom: 0; }
   .fx-room { width: 52px; height: 74px; margin-left: -12px; border-width: 2px; }
   .fx-room > span { display: none; }
   .fx-room.is-soon { display: none; }
-  .fx-blade { position: absolute; left: 12px !important; right: 12px; top: auto !important; bottom: 100px; width: auto; margin: 0; translate: none !important; display: grid; grid-template-columns: 96px 1fr; }
+  .fx-blade { position: fixed; left: 12px !important; right: 12px; top: auto !important; bottom: calc(86px + env(safe-area-inset-bottom, 0px)); z-index: 120; width: auto; margin: 0; translate: none !important; display: grid; grid-template-columns: 104px 1fr; }
   .fx-swatch { height: auto; border-bottom: 0; border-right: 1px solid rgba(26, 28, 30, .08); }
-  .fx-blade-hole { display: none; }
-  .fx-samples, .fx-how { grid-template-columns: 1fr; }
+    .fx-samples, .fx-how { grid-template-columns: 1fr; }
   .fx-fan { height: auto; display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 8px; }
   .fx-strip, .fx-fan.is-open .fx-strip { position: relative; left: auto; flex: 0 0 132px; height: 300px; rotate: 0deg; scroll-snap-align: start; }
   .fx-how-film { order: 2; }
