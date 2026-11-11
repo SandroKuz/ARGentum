@@ -15,13 +15,14 @@
  * Newly-earned state is itself in localStorage (ard_seen_badges_v1) so the
  * unlock animation fires exactly once per badge, even across reloads.
  */
+import { Ruler, Palette, Trophy, type LucideIcon } from "lucide-react";
 import { readTriedCategories, TOTAL_CATEGORIES } from "./category-art";
 
 export interface Badge {
   id:        "first" | "trio" | "champion";
   /** Min number of distinct categories tried to unlock this badge. */
   threshold: number;
-  emoji:     string;
+  icon:      LucideIcon;
   title:     string;
   /** One-line shareable description used in toast + ribbon. */
   blurb:     string;
@@ -30,17 +31,17 @@ export interface Badge {
 export const BADGES: Badge[] = [
   {
     id: "first",     threshold: 1,
-    emoji: "🪞",    title: "Первая примерка",
+    icon: Ruler,     title: "Первая примерка",
     blurb: "Ты примерил товар у себя дома — добро пожаловать в ARdesign.",
   },
   {
     id: "trio",      threshold: 3,
-    emoji: "🎨",    title: "Дизайнер недели",
+    icon: Palette,   title: "Дизайнер недели",
     blurb: "Три категории за один заход — твой интерьер становится цельным.",
   },
   {
     id: "champion",  threshold: TOTAL_CATEGORIES,
-    emoji: "🏆",    title: "Чемпион ARdesign",
+    icon: Trophy,    title: "Чемпион ARdesign",
     blurb: "Все категории пройдены — вы видели весь каталог.",
   },
 ];

@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, type DragEvent } from "react";
+import { Camera, Sparkles, Box, Zap, Package, Globe, ScanEye, type LucideIcon } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 import { MetaTags } from "../components/MetaTags";
@@ -12,14 +13,14 @@ import { ALL_CATEGORIES, type CategorySlug } from "../lib/categories";
 type Step = "upload" | "processing" | "done";
 type Category = CategorySlug;
 
-const PIPELINE = [
-  { key: "upload",   label: "Фото",       icon: "📸", desc: "Загрузка изображения" },
-  { key: "ai",       label: "AI-обработка", icon: "✦",  desc: "Генерация 3D" },
-  { key: "raw",      label: "Raw модель", icon: "◻",  desc: "Исходная геометрия" },
-  { key: "optimize", label: "Оптимизация",icon: "⚡", desc: "Полигоны / UV" },
-  { key: "compress", label: "Сжатие",     icon: "📦", desc: "DRACO / KTX2" },
-  { key: "cdn",      label: "CDN",        icon: "🌐", desc: "Глобальная доставка" },
-  { key: "ar",       label: "AR View",    icon: "◎",  desc: "Готово к примерке" },
+const PIPELINE: { key: string; label: string; icon: LucideIcon; desc: string }[] = [
+  { key: "upload",   label: "Фото",       icon: Camera, desc: "Загрузка изображения" },
+  { key: "ai",       label: "AI-обработка", icon: Sparkles,  desc: "Генерация 3D" },
+  { key: "raw",      label: "Raw модель", icon: Box,  desc: "Исходная геометрия" },
+  { key: "optimize", label: "Оптимизация",icon: Zap, desc: "Полигоны / UV" },
+  { key: "compress", label: "Сжатие",     icon: Package, desc: "DRACO / KTX2" },
+  { key: "cdn",      label: "CDN",        icon: Globe, desc: "Глобальная доставка" },
+  { key: "ar",       label: "AR View",    icon: ScanEye,  desc: "Готово к примерке" },
 ];
 
 // Meshy status → pipeline step index
@@ -142,11 +143,11 @@ export function AddProductPage() {
         width_mm: widthMm, height_mm: heightMm, depth_mm: depthMm,
         thumbnail: thumbFile,
       });
-      toast.success(`Товар «${productName}» опубликован`, "✓");
+      toast.success(`Товар «${productName}» опубликован`);
       setNewProductId(result.id); setStep("done");
     } catch (e) {
       const msg = isApiError(e) ? (e.body?.error as string) || e.message : (e as Error).message;
-      setError(msg); toast.error(msg, "⚠");
+      setError(msg); toast.error(msg);
     } finally { setUploadingGlb(false); }
   };
 
@@ -180,11 +181,11 @@ export function AddProductPage() {
         width_mm: widthMm, height_mm: heightMm, depth_mm: depthMm,
         thumbnail: thumbFile ?? undefined,
       });
-      toast.success(`Товар «${productName}» загружен`, "✓");
+      toast.success(`Товар «${productName}» загружен`);
       setNewProductId(result.id); setStep("done");
     } catch (e) {
       const msg = isApiError(e) ? (e.body?.error as string) || e.message : (e as Error).message;
-      setError(msg); toast.error(msg, "⚠");
+      setError(msg); toast.error(msg);
     } finally { setUploadingGlb(false); }
   };
 
@@ -248,7 +249,7 @@ export function AddProductPage() {
     } catch (e) {
       const msg = isApiError(e) ? (e.body?.error as string) || e.message : (e as Error).message;
       setError(msg);
-      toast.error(msg, "⚠");
+      toast.error(msg);
       setStep("upload");
       setPipelineStep(-1);
     }
@@ -266,7 +267,7 @@ export function AddProductPage() {
                 <div className="add-select-wrap">
                   <select className="add-field-select" value={category} onChange={e => selectCategory(e.target.value as Category)}>
                     {ALL_CATEGORIES.map(c => (
-                      <option key={c.slug} value={c.slug}>{c.emoji ? `${c.emoji}  ` : ""}{c.ru}</option>
+                      <option key={c.slug} value={c.slug}>{c.ru}</option>
                     ))}
                   </select>
                   <svg className="add-select-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -527,7 +528,7 @@ export function AddProductPage() {
                   >
                     {ALL_CATEGORIES.map(c => (
                       <option key={c.slug} value={c.slug}>
-                        {c.emoji ? `${c.emoji}  ` : ""}{c.ru}
+                        {c.ru}
                       </option>
                     ))}
                   </select>
@@ -602,7 +603,7 @@ export function AddProductPage() {
                       ) : active ? (
                         <div className="add-pipeline-spinner" />
                       ) : (
-                        <span>{s.icon}</span>
+                        <s.icon size={16} strokeWidth={1.8} aria-hidden="true" />
                       )}
                     </div>
                     <div className="add-pipeline-info">
@@ -633,7 +634,7 @@ export function AddProductPage() {
               {preview && <img src={preview} className="add-done-thumb" alt={productName} />}
               <div className="add-done-info">
                 <p className="add-done-name">{productName}</p>
-                <span className="add-done-badge">✦ 3D готов</span>
+                <span className="add-done-badge">3D готов</span>
               </div>
             </div>
 

@@ -31,7 +31,7 @@ export function PaywallModal({ onClose }: { onClose: () => void }) {
     try {
       const data = await buyCredits(packId, user.email);
       if (data.demo) {
-        toast.info(data.message ?? "Оплата скоро будет доступна. Напишите: admin@ardesign.by", "📧");
+        toast.info(data.message ?? "Оплата скоро будет доступна. Напишите: admin@ardesign.by");
         onClose();
       } else {
         metrica.paymentInitiated();
@@ -51,7 +51,7 @@ export function PaywallModal({ onClose }: { onClose: () => void }) {
         { method: "POST", body: JSON.stringify({ email: user.email }) },
       );
       if (data.demo) {
-        toast.info(data.message ?? "Подписка PRO скоро будет доступна. Напишите: admin@ardesign.by", "📧");
+        toast.info(data.message ?? "Подписка PRO скоро будет доступна. Напишите: admin@ardesign.by");
         onClose();
       } else {
         metrica.paymentInitiated();

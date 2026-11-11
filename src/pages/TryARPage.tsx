@@ -378,7 +378,7 @@ export function TryARPage() {
                   try {
                     await captureLead(leadEmail.trim().toLowerCase(), "ar-evaluator");
                     setLeadSent(true);
-                    toast.success("Подписка оформлена — пришлём ранний доступ", "✓");
+                    toast.success("Подписка оформлена — пришлём ранний доступ");
                   } catch {
                     toast.error("Не удалось подписать — попробуйте позже");
                   }
@@ -402,7 +402,7 @@ export function TryARPage() {
                 </p>
               </form>
             ) : (
-              <p className="try-ar-leadmagnet-thanks">✓ Готово! Письмо придёт когда запустимся</p>
+              <p className="try-ar-leadmagnet-thanks">Готово! Письмо придёт когда запустимся</p>
             )}
           </div>
         )}

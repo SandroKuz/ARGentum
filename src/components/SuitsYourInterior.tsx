@@ -53,7 +53,7 @@ export function SuitsYourInterior({ products, categoryHint }: Props) {
               <div className="syi-photo-wrap">
                 <img
                   src={photo}
-                  alt={p.name}
+                  alt="" /* имя товара уже есть текстом в этой ссылке */
                   className="syi-photo"
                   loading="lazy"
                   decoding="async"

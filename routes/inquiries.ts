@@ -30,7 +30,20 @@ export function inquiryRouter({ db, parseId }: RouteDeps) {
     const contact = typeof req.body.contact === "string" ? req.body.contact.trim().slice(0, 200)  : "";
     const message = typeof req.body.message === "string" ? req.body.message.trim().slice(0, 1000) : "";
 
-    if (!name || !contact) return res.status(400).json({ error: "Укажите имя и контакт" });
+    if (!contact) return res.status(400).json({ error: "Укажите телефон или email" });
+    // Канал и услуги — только из белого списка (никакого свободного текста).
+    const CHANNEL_RU: Record<string, string> = { call: "звонок", telegram: "Telegram", viber: "Viber" };
+    const SERVICE_RU: Record<string, string> = { measure: "замер", delivery: "доставка", install: "монтаж" };
+    const channelRu = CHANNEL_RU[String(req.body.channel)] ?? null;
+    const servicesRu = Array.isArray(req.body.services)
+      ? [...new Set((req.body.services as unknown[]).map(x => SERVICE_RU[String(x)]).filter(Boolean))]
+      : [];
+    const extras = [
+      channelRu ? `Связаться: ${channelRu}` : "",
+      servicesRu.length ? `Нужно: ${servicesRu.join(", ")}` : "",
+    ].filter(Boolean).join("\n");
+    const fullMessage = [extras, message].filter(Boolean).join("\n\n");
+    const buyerName = name || "Без имени";
     // 99-З: без явного согласия персональные данные не принимаем и не передаём
     // продавцу. Галочка в InquiryModal не отмечена по умолчанию.
     if (req.body.consent !== true) return res.status(400).json({ error: "Нужно согласие на обработку и передачу данных продавцу" });
@@ -48,16 +61,16 @@ export function inquiryRouter({ db, parseId }: RouteDeps) {
     try {
       db.prepare(
         "INSERT INTO inquiries (product_id, seller_id, buyer_name, buyer_contact, message) VALUES (?, ?, ?, ?, ?)"
-      ).run(product.id, product.seller_id, name, contact, message || null);
+      ).run(product.id, product.seller_id, buyerName, contact, fullMessage || null);
     } catch { /* воронка не критична для отправки заявки */ }
     trackFunnel(db, req.sessionId, product.id, "inquiry", parseSource(req.body.src));
 
     const inquiryData = {
       productName: product.name,
       productId: product.id,
-      buyerName: name,
+      buyerName,
       buyerContact: contact,
-      message: message || "Покупатель не оставил сообщение",
+      message: fullMessage || "Покупатель не оставил сообщение",
     };
 
     // Fire and forget — email + Telegram, neither blocks the response

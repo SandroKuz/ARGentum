@@ -41,6 +41,48 @@ export function socialRouter({ db, stmts, optionalAuth, authenticate, parseId, d
     res.json({ ok: true });
   });
 
+  // GET /api/me/cabinet — данные кабинета покупателя (любая роль).
+  // recent_ar: товары, где ЭТОТ пользователь запускал AR за 30 дней (ar_views.user_id;
+  // анонимные запуски до входа к аккаунту не привязаны). rooms: комнаты, синхронизированные
+  // в saved_rooms, с обложками. Заявки (inquiries) к user не привязаны — не отдаём.
+  router.get("/me/cabinet", authenticate, (req: AuthRequest, res) => {
+    const userId = req.user!.id;
+    const recentAr = db.prepare(`
+      SELECT p.id, p.name, p.category, p.thumbnail_url,
+             max(av.created_at) AS last_at, count(*) AS times
+      FROM ar_views av JOIN products p ON p.id = av.model_id
+      WHERE av.user_id = ? AND av.model_id > 0 AND p.is_active = 1
+        AND av.created_at >= datetime('now', '-30 days')
+      GROUP BY p.id
+      ORDER BY last_at DESC, p.id DESC
+      LIMIT 12
+    `).all(userId);
+
+    const roomRows = db.prepare(
+      "SELECT id, name, product_ids_json, updated_at FROM saved_rooms WHERE user_id = ? ORDER BY updated_at DESC LIMIT 6"
+    ).all(userId) as { id: string; name: string; product_ids_json: string; updated_at: string }[];
+    const parsed = roomRows.map(r => {
+      let ids: number[] = [];
+      try { const a = JSON.parse(r.product_ids_json); if (Array.isArray(a)) ids = a.filter((x): x is number => Number.isInteger(x) && x > 0); } catch { /* битый JSON — пустая комната */ }
+      return { id: r.id, name: r.name, updated_at: r.updated_at, ids };
+    });
+    const coverIds = [...new Set(parsed.flatMap(r => r.ids.slice(0, 4)))];
+    const thumbs = new Map<number, string | null>();
+    if (coverIds.length) {
+      const rows = db.prepare(
+        `SELECT id, thumbnail_url FROM products WHERE id IN (${coverIds.map(() => "?").join(",")})` // только "?" — значения параметрами
+      ).all(...coverIds) as { id: number; thumbnail_url: string | null }[];
+      for (const r of rows) thumbs.set(r.id, r.thumbnail_url);
+    }
+    const rooms = parsed.map(r => ({
+      id: r.id, name: r.name, updated_at: r.updated_at, count: r.ids.length,
+      covers: r.ids.slice(0, 4).map(id => thumbs.get(id)).filter((t): t is string => !!t),
+    }));
+    const roomsTotal = (db.prepare("SELECT count(*) AS c FROM saved_rooms WHERE user_id = ?").get(userId) as { c: number }).c;
+
+    res.json({ recent_ar: recentAr, rooms, rooms_total: roomsTotal });
+  });
+
   // GET /api/products/:id/reviews
   router.get("/products/:id/reviews", (req, res) => {
     const id = parseId(req.params.id);

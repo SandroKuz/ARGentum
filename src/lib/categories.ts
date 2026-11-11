@@ -17,7 +17,6 @@ export interface CategoryInfo {
   ru:      string;       // Full Russian label ("Входные двери")
   short:   string;       // Compact label for chips/badges ("Входная")
   group:   "doors" | "interior" | "exterior";
-  emoji?:  string;       // Optional visual hint
 }
 
 /**

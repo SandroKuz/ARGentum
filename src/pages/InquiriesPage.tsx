@@ -7,7 +7,7 @@ import { getSellerInquiries, convertInquiry, type SellerInquiry } from "../lib/a
 
 /**
  * InquiriesPage — входящие заявки продавца (CRM-lite).
- * Закрывает 3-ю стадию воронки: продавец отмечает «✓ Продано», когда сделка
+ * Закрывает 3-ю стадию воронки: продавец отмечает «Продано», когда сделка
  * закрыта (покупка офлайн — авто-трекинг невозможен). Light-premium shell.
  */
 export function InquiriesPage() {
@@ -32,7 +32,7 @@ export function InquiriesPage() {
     setItems(list => list.map(i => i.id === inq.id ? { ...i, converted: next ? 1 : 0 } : i));
     try {
       await convertInquiry(inq.id, next);
-      toast.success(next ? "Отмечено как проданное" : "Отметка снята", next ? "✓" : "↩");
+      toast.success(next ? "Отмечено как проданное" : "Отметка снята");
     } catch {
       setItems(list => list.map(i => i.id === inq.id ? { ...i, converted: next ? 0 : 1 } : i));
       toast.error("Не удалось сохранить. Попробуйте позже.");

@@ -90,13 +90,15 @@ export function AuthPage() {
         description={t("auth.meta_desc")}
       />
       {/* Back */}
-      <Link to="/" className="auth-v2-back">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M15 18l-6-6 6-6" />
-        </svg>
-      </Link>
+      <nav aria-label="Назад">
+        <Link to="/" className="auth-v2-back" aria-label="На главную">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M15 18l-6-6 6-6" />
+          </svg>
+        </Link>
+      </nav>
 
-      <div className="auth-v2-card">
+      <main className="auth-v2-card">
         {/* Logo */}
         <div className="auth-v2-logo"><Logo size={40} withText={true} animate /></div>
 
@@ -224,7 +226,7 @@ export function AuthPage() {
                   </button>
                 )}
               </div>
-              {inviteValid === true && <p className="auth-v2-invite-hint auth-v2-invite-hint--ok">✓ Код действителен — кабинет продавца + пробный период</p>}
+              {inviteValid === true && <p className="auth-v2-invite-hint auth-v2-invite-hint--ok">Код действителен — кабинет продавца + пробный период</p>}
               {inviteValid === false && <p className="auth-v2-invite-hint auth-v2-invite-hint--err">Код недействителен или устарел</p>}
               <p className="auth-v2-invite-hint">Нет кода? Оставьте заявку на <Link to="/business">странице для бизнеса</Link> — пришлём персональный код.</p>
             </div>
@@ -272,7 +274,7 @@ export function AuthPage() {
             <>{t("auth.no_account")} <Link to="/register">{t("auth.create_free")}</Link></>
           )}
         </p>
-      </div>
+      </main>
     </div>
   );
 }

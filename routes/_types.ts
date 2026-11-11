@@ -14,10 +14,12 @@ export interface UserRow {
   telegram_username?: string | null;
   auth_method?: "password" | "telegram" | "email" | "phone" | null;
   email_verified?: number;
+  is_owner?: number | null;
 }
 export interface SafeUserRow {
   id: number; email: string; role: string; plan: string;
   plan_ends_at: string | null; ar_credits: number;
+  is_owner?: number | null; telegram_id?: number | null;
 }
 export interface ProductRow {
   id: number; name: string; description: string; model_url: string;
@@ -61,6 +63,8 @@ export interface RouteDeps {
   authenticate: Middleware;
   optionalAuth: Middleware;
   requireAdmin: Middleware;
+  requirePermission: (perm: import("../src/lib/permissions.js").Permission) => Middleware;
+  requireOwner: Middleware;
   parseId: (val: unknown) => number | null;
   rotateSession: (req: AuthRequest, res: Response, userId: number) => string;
   createAuthToken: (userId: number) => string;

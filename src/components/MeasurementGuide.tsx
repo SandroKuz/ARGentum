@@ -3,6 +3,8 @@
  * Shows door dimensions, standard sizes reference, and measurement tips.
  * Appears as a bottom sheet toggled from the ModelPage.
  */
+import { Ruler, MoveVertical, MoveHorizontal, BrickWall, RotateCw, Box, type LucideIcon } from "lucide-react";
+
 interface DoorSpec {
   width_mm: number;
   height_mm: number;
@@ -18,12 +20,12 @@ const STANDARD_SIZES = [
   { label: "Широкий проём",     w: 1200, h: 2100, note: "Двустворчатая" },
 ];
 
-const TIPS = [
-  { icon: "📏", tip: "Измерьте проём по ширине в трёх точках — берите минимум" },
-  { icon: "↕", tip: "Высота — от пола до дверной перемычки" },
-  { icon: "🧱", tip: "Учтите толщину наличников: +5–7 см с каждой стороны" },
-  { icon: "↔", tip: "Глубина коробки должна равняться толщине стены" },
-  { icon: "🔄", tip: "Направление открывания: смотрите на петли в AR-примерке" },
+const TIPS: { icon: LucideIcon; tip: string }[] = [
+  { icon: Ruler, tip: "Измерьте проём по ширине в трёх точках — берите минимум" },
+  { icon: MoveVertical, tip: "Высота — от пола до дверной перемычки" },
+  { icon: BrickWall, tip: "Учтите толщину наличников: +5–7 см с каждой стороны" },
+  { icon: MoveHorizontal, tip: "Глубина коробки должна равняться толщине стены" },
+  { icon: RotateCw, tip: "Направление открывания: смотрите на петли в AR-примерке" },
 ];
 
 function ProgressBar({ value, max, color = "#0071e3" }: { value: number; max: number; color?: string }) {
@@ -110,7 +112,7 @@ export function MeasurementGuide({ spec, onClose }: { spec: DoorSpec; onClose: (
               </div>
             </div>
             <div className="measure-pill">
-              <span className="measure-pill-icon">◫</span>
+              <span className="measure-pill-icon"><Box size={18} strokeWidth={1.8} aria-hidden="true" /></span>
               <div>
                 <p className="measure-pill-val">{depth_mm} мм</p>
                 <p className="measure-pill-label">Глубина</p>
@@ -121,8 +123,8 @@ export function MeasurementGuide({ spec, onClose }: { spec: DoorSpec; onClose: (
           {/* Standard match */}
           <div className={`measure-standard-tag ${isStandard ? "measure-standard-match" : "measure-standard-custom"}`}>
             {isStandard
-              ? `✓ Стандартный размер — ${closest.label} (${closest.note})`
-              : `◈ Нестандартный размер — требуется проверка проёма`}
+              ? `Стандартный размер — ${closest.label} (${closest.note})`
+              : `Нестандартный размер — требуется проверка проёма`}
           </div>
 
           {/* Area & proportions */}
@@ -139,7 +141,7 @@ export function MeasurementGuide({ spec, onClose }: { spec: DoorSpec; onClose: (
               </div>
               <div className="measure-prop-row">
                 <span>Человек проходит</span>
-                <strong>{humanPct >= 100 ? "✓ свободно" : "⚠ с трудом"}</strong>
+                <strong>{humanPct >= 100 ? "свободно" : "с трудом"}</strong>
               </div>
             </div>
           </div>
@@ -167,7 +169,7 @@ export function MeasurementGuide({ spec, onClose }: { spec: DoorSpec; onClose: (
             <div className="measure-tips">
               {TIPS.map((t, i) => (
                 <div key={i} className="measure-tip">
-                  <span className="measure-tip-icon">{t.icon}</span>
+                  <span className="measure-tip-icon" aria-hidden="true"><t.icon size={16} strokeWidth={1.8} /></span>
                   <span className="measure-tip-text">{t.tip}</span>
                 </div>
               ))}

@@ -7,6 +7,9 @@ import { useSession } from "../hooks/useSession";
 import { useLocale } from "../hooks/useLocale";
 import { getTrendingProducts } from "../lib/api";
 import { Logo } from "../components/Logo";
+import { ParticleInfinity } from "../components/ParticleInfinity";
+import { FanHome, SampleFan, HowItWorks, SellersBand } from "../components/FanHome";
+import "../styles/fan.css";
 import { MetaTags } from "../components/MetaTags";
 import { VideoTestimonials } from "../components/VideoTestimonials";
 import { SocialProofWall } from "../components/SocialProofWall";
@@ -55,83 +58,78 @@ const IconCheck = ({ s }: IconProps) => (
   <svg {...stroke(s)}><path d="m4 12.5 5 5L20 6.5" /></svg>
 );
 
-// Предметы на «поворотном столе» героя. Только модели с реальным масштабом
-// (проверено по bbox GLB): размерные линии показывают настоящие мм.
-// Модели с неверной ориентацией (дверь боком) сюда не брать — линии врут.
-// spin=false: дверь читается только почти анфас — при вращении её ловит
-// ребром и линия ширины схлопывается. Она стоит в ¾, крутится пальцем.
-const HERO_MODELS = [
-  { src: "/models/sofa.glb",                  label: "Диван",  spin: true,  orbit: "-28deg 74deg 104%" },
-  { src: "/models/russian_entrance_door.glb", label: "Дверь",  spin: false, orbit: "-22deg 84deg 104%" },
-  { src: "/models/chair.glb",                 label: "Кресло", spin: true,  orbit: "-28deg 74deg 108%" },
-];
 
-// Live activity notification — real data from /api/ar/recent
-interface ArRecentItem { product_name: string; category: string; minutes_ago: number; }
-
-function LiveNotification() {
-  const [visible, setVisible] = useState(false);
-  const [item, setItem] = useState<ArRecentItem | null>(null);
-  const feedRef = useRef<ArRecentItem[]>([]);
-  const idxRef  = useRef(0);
-  const { t } = useLocale();
-
-  useEffect(() => {
-    fetch("/api/ar/recent")
-      .then(r => r.ok ? r.json() : [])
-      .then((data: ArRecentItem[]) => { if (data.length) feedRef.current = data; })
-      .catch(() => {/* silent */});
-
-    const show = () => {
-      const feed = feedRef.current;
-      if (!feed.length) return;
-      const entry = feed[idxRef.current % feed.length];
-      idxRef.current++;
-      setItem(entry);
-      setVisible(true);
-      setTimeout(() => setVisible(false), 4000);
-    };
-
-    const t1 = setTimeout(show, 5000);
-    const interval = setInterval(show, 12000 + Math.random() * 6000);
-    return () => { clearTimeout(t1); clearInterval(interval); };
-  }, []);
-
-  if (!visible || !item) return null;
+/* ── «Свет в темноте» — первый экран ──────────────────────────────────────
+   Лента реакций: настоящие эмоции людей в момент «вау, это работает»
+   (Pexels, коммерческое использование разрешено; сцены, НЕ отзывы и НЕ
+   «наши клиенты» — лицензия Pexels + МАРТ). Рядом — крупный 3D-предмет на
+   светящемся кольце AR с неоновыми размерами из bbox. Первый экран — живой
+   знак: лента Мёбиуса из точек (ParticleInfinity). ── */
+/* Ролик-петля: семья примеряет дверь у своего дома (кадры из нашего промо,
+   Pexels + наши 3D-модели). Без звука, автозапуск как у Apple; при
+   prefers-reduced-motion — постер и кнопка «Смотреть». */
+function HeroFilm() {
+  const ref = useRef<HTMLVideoElement | null>(null);
+  const [reduce] = useState(() => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false);
+  const [playing, setPlaying] = useState(!reduce);
   return (
-    <div className="live-notification">
-      <div className="live-notif-dot" />
-      <div className="live-notif-body">
-        <p className="live-notif-text">{t("home.live_just_viewed")}</p>
-        <p className="live-notif-door">{item.product_name} — {item.minutes_ago} {t("home.live_min_ago")}</p>
-      </div>
-    </div>
+    <figure className="sr-film">
+      <video
+        ref={ref}
+        className="sr-film-video"
+        src="/video/hero-loop.mp4"
+        poster="/video/hero-poster.jpg"
+        muted
+        loop
+        playsInline
+        autoPlay={!reduce}
+        preload="metadata"
+        aria-label="Семья примеряет входную дверь в проёме своего дома через телефон и радуется выбору"
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+      />
+      {playing ? (
+        // Петля длиннее 5 с рядом с текстом → нужна пауза (WCAG 2.2.2).
+        <button type="button" className="sr-film-pause" onClick={() => ref.current?.pause()} aria-label="Остановить ролик">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" /></svg>
+        </button>
+      ) : (
+        <button type="button" className="sr-film-play" onClick={() => ref.current?.play()} aria-label="Смотреть ролик">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M8 5v14l11-7z" /></svg>
+        </button>
+      )}
+    </figure>
   );
 }
 
-/* ── Hero stage — «поворотный стол»: реальный предмет крутится в студийном
-   свете, вокруг него живые размерные линии в мм (из bbox модели). Сегментный
-   переключатель: Дверь · Диван · Кресло. Авто-смена каждые 7 с, пока человек
-   сам не тронул сцену. model-viewer грузится в idle после первого кадра. ── */
-function HeroStage() {
+function GlowStage() {
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  const [inView, setInView] = useState(false);
   const [mvLoaded, setMvLoaded] = useState(false);
   const [ready, setReady] = useState(false);
-  const [idx, setIdx] = useState(0);
-  const [touched, setTouched] = useState(false);
   const mvRef = useRef<ModelViewerElement | null>(null);
 
+  // Сцена — второй экран. Раньше model-viewer + диван грузились через 300 мс
+  // после старта и занимали главный поток (WebGL, разбор GLB) во время первого
+  // экрана. Теперь — как TyoPreview: монтируем, когда секция подъезжает к экрану.
   useEffect(() => {
-    let alive = true;
-    const start = () => { import("@google/model-viewer").then(() => { if (alive) setMvLoaded(true); }).catch(() => {}); };
-    const useIdle = "requestIdleCallback" in window;
-    const id = useIdle ? window.requestIdleCallback(start) : window.setTimeout(start, 200);
-    return () => {
-      alive = false;
-      if (useIdle) window.cancelIdleCallback(id); else clearTimeout(id);
-    };
+    const el = wrapRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      ([e]) => { if (e.isIntersecting) { setInView(true); io.disconnect(); } },
+      { rootMargin: "400px 0px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
   }, []);
 
-  // React onLoad ненадёжен на custom elements — слушаем настоящее событие.
+  useEffect(() => {
+    if (!inView) return;
+    let alive = true;
+    import("@google/model-viewer").then(() => { if (alive) setMvLoaded(true); }).catch(() => {});
+    return () => { alive = false; };
+  }, [inView]);
+
   useEffect(() => {
     if (!mvLoaded) return;
     const el = mvRef.current;
@@ -139,68 +137,51 @@ function HeroStage() {
     const onLoad = () => setReady(true);
     if (el.loaded) setReady(true);
     el.addEventListener("load", onLoad);
-    return () => el.removeEventListener("load", onLoad);
+    // Фокус внутри shadow DOM model-viewer не даёт хосту :focus-visible →
+    // кольцо фокуса включаем сами, только когда пришли клавишей Tab.
+    const kbdOn = (e: KeyboardEvent) => { if (e.key === "Tab") el.classList.add("is-kbd-focus"); };
+    const kbdOff = () => el.classList.remove("is-kbd-focus");
+    el.addEventListener("keyup", kbdOn);
+    el.addEventListener("blur", kbdOff);
+    el.addEventListener("pointerdown", kbdOff);
+    return () => {
+      el.removeEventListener("load", onLoad);
+      el.removeEventListener("keyup", kbdOn);
+      el.removeEventListener("blur", kbdOff);
+      el.removeEventListener("pointerdown", kbdOff);
+    };
   }, [mvLoaded]);
 
-  // Авто-смена отсчитывается ТОЛЬКО от момента, когда модель показана.
-  // Раньше фиксированный интервал менял предмет до окончания загрузки — на
-  // медленном мобильном интернете человек не видел ни одной модели.
-  useEffect(() => {
-    if (!ready || touched) return;
-    const id = window.setTimeout(() => select((idx + 1) % HERO_MODELS.length), 6500);
-    return () => clearTimeout(id);
-  }, [ready, touched, idx]);
-
-  function select(i: number) {
-    if (i === idx) return;
-    setReady(false);
-    setIdx(i);
-  }
-
-  const current = HERO_MODELS[idx];
   return (
-    <div className="sr-stage-wrap">
-      <div className={`sr-stage ${ready ? "is-ready" : ""}`} onPointerDown={() => setTouched(true)}>
-        <div className="sr-stage-poster" aria-hidden><IconCube s={72} /></div>
-        {mvLoaded && (
-          <model-viewer
-            ref={mvRef}
-            src={current.src}
-            camera-controls=""
-            auto-rotate={current.spin ? "" : undefined}
-            auto-rotate-delay="1200"
-            rotation-per-second="14deg"
-            interaction-prompt="none"
-            disable-zoom=""
-            disable-tap=""
-            shadow-intensity="1.2"
-            shadow-softness="0.9"
-            environment-image="neutral"
-            exposure="1.05"
-            tone-mapping="aces"
-            loading="eager"
-            camera-orbit={current.orbit}
-            field-of-view="26deg"
-            aria-label={`3D-модель: ${current.label}. Покрутите пальцем.`}
-          >
-            <DimensionOverlay mv={mvRef} ready={ready} />
-          </model-viewer>
-        )}
-      </div>
-      <div className="sr-seg" role="group" aria-label="Какой предмет показать">
-        {HERO_MODELS.map((m, i) => (
-          <button
-            key={m.src}
-            type="button"
-            className="sr-seg-btn"
-            aria-pressed={i === idx}
-            onClick={() => { setTouched(true); select(i); }}
-          >
-            {m.label}
-          </button>
-        ))}
-      </div>
-      <p className="sr-stage-caption">Покрутите пальцем. <b>Размеры — настоящие</b>, прямо из 3D-модели.</p>
+    <div className={`sr-glow ${ready ? "is-ready" : ""}`} ref={wrapRef}>
+      <span className="sr-glow-floor" aria-hidden />
+      <span className="sr-glow-ring" aria-hidden />
+      {mvLoaded && (
+        <model-viewer
+          ref={mvRef}
+          src="/models/sofa.glb"
+          camera-controls=""
+          auto-rotate=""
+          auto-rotate-delay="2400"
+          rotation-per-second="10deg"
+          interaction-prompt="none"
+          disable-zoom=""
+          disable-tap=""
+          disable-pan=""
+          touch-action="pan-y"
+          shadow-intensity="1.4"
+          shadow-softness="0.7"
+          environment-image="neutral"
+          exposure="1.15"
+          tone-mapping="aces"
+          loading="eager"
+          camera-orbit="-26deg 76deg auto"
+          field-of-view="24deg"
+          aria-label="3D-модель дивана на кольце AR, размеры подписаны. Можно покрутить."
+        >
+          <DimensionOverlay mv={mvRef} ready={ready} />
+        </model-viewer>
+      )}
     </div>
   );
 }
@@ -246,7 +227,9 @@ function TyoPreview() {
   }, [mvLoaded]);
 
   return (
-    <div className={`sr-tyo-stage ${ready ? "is-ready" : ""}`} ref={wrapRef} aria-hidden>
+    // Декор (aria-hidden): inert убирает model-viewer из Tab-порядка —
+    // иначе фокус попадал в скрытый от скринридера элемент без имени.
+    <div className={`sr-tyo-stage ${ready ? "is-ready" : ""}`} ref={wrapRef} aria-hidden inert>
       {/* Чип «фото → 3D»: читается как «было фото — стала модель». */}
       <span className="sr-tyo-chip"><IconCamera s={16} /> Фото → 3D за ~1 минуту</span>
       {!ready && <div className="sr-stage-poster"><IconCube s={64} /></div>}
@@ -296,7 +279,7 @@ function TrendingRow() {
               {/* Нет своего фото (продавец залил только GLB) → обложка категории. */}
               <img
                 src={p.thumbnail_url || artForCategory(p.category).thumb}
-                alt={p.name}
+                alt="" /* имя товара — текстом ниже в той же ссылке */
                 loading="lazy"
                 decoding="async"
                 onError={(e) => {
@@ -307,7 +290,7 @@ function TrendingRow() {
               <span className="sr-card-badge">AR</span>
             </div>
             <p className="sr-card-name">{p.name}</p>
-            <span className="sr-card-cta">Примерить у себя ›</span>
+            <span className="sr-card-cta">Примерить у&nbsp;себя <span aria-hidden="true">›</span></span>
           </Link>
         ))}
       </div>
@@ -330,8 +313,28 @@ export function HomePage() {
 
   const navigate = useNavigate();
 
+  // Скроллим ВНУТРИ .home-v3 (внутренний скролл-контейнер). scrollIntoView в
+  // iOS Safari подвисает на внутренних скроллерах → считаем offset руками;
+  // ретраи через rAF, пока секция не смонтируется.
+  const scrollToCatalog = () => {
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    let tries = 0;
+    const tryScroll = () => {
+      const el = document.getElementById("catalog");
+      const sc = document.querySelector<HTMLElement>(".home-v3");
+      if (el && sc) {
+        const top = el.getBoundingClientRect().top + sc.scrollTop - sc.getBoundingClientRect().top;
+        sc.scrollTo({ top: Math.max(0, top - 8), behavior: "smooth" });
+        return;
+      }
+      if (tries++ < 40) requestAnimationFrame(tryScroll);
+      else navigate("/catalog");
+    };
+    tryScroll();
+  };
+
   return (
-    <div className="home-v3 sr">
+    <div className="home-v3 sr fx">
       <MetaTags
         title="ARdesign — примерь интерьер в AR до покупки"
         description="Примерьте мебель, двери, освещение и любой предмет интерьера или экстерьера в своём пространстве через камеру телефона — без приложений, прямо в браузере."
@@ -365,156 +368,39 @@ export function HomePage() {
       {/* ═══════════════ HERO — «Шоурум» ═══════════════
           Apple-принцип: продукт — герой. Одна мысль, одна кнопка, предмет на
           поворотном столе с живыми размерами. Без звёзд/частиц/сеток. */}
-      <section className="sr-hero">
-        <nav className="sr-nav">
-          <Link to="/" className="sr-nav-logo" aria-label="ARdesign — на главную"><Logo size={30} withText layout="horizontal" animate /></Link>
-
-          {/* Desktop-only меню (≥960px). Mobile — app-like: аватар + bottom-nav.
-              JS-скролл вместо #hash: нативный hash-jump прятал секцию под шапкой. */}
-          <div className="sr-nav-menu" role="navigation" aria-label="Основная навигация">
-            <button type="button" className="sr-nav-menu-link" onClick={() => scrollToSection("catalog")}>Каталог</button>
-            <button type="button" className="sr-nav-menu-link" onClick={() => scrollToSection("business")}>Для бизнеса</button>
-            <Link to="/legal/contacts" className="sr-nav-menu-link">Контакты</Link>
-          </div>
-
-          <div className="sr-nav-actions">
-            {user ? (
-              <>
-                {(user.role === "seller" || user.role === "admin")
-                  ? <Link to="/dashboard" className="sr-nav-link">{t("nav.dashboard")}</Link>
-                  : <Link to="/settings" className="sr-nav-link">Профиль</Link>}
-                <button className="sr-nav-link" onClick={logout}>{t("nav.logout")}</button>
-              </>
-            ) : (
-              // Покупатель не видит регистрацию (master-prompt: только по инвайту
-              // для продавцов). Вход — тихий круглый чип.
-              <Link to="/login" className="sr-nav-avatar" aria-label={t("nav.login")}>
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
-                </svg>
-              </Link>
-            )}
-          </div>
+      {/* ═══ «Веер образцов» (ноябрь 2026, решение основателя 10.11): светлый мир
+          материалов над настоящей квартирой. Тёмные секции прежней главной
+          (кино-герой, GlowStage, отзывы, карусель) сняты с главной. ═══ */}
+      <header className="fx-nav">
+        <Link to="/" className="fx-mark" aria-label="ARdesign, на главную"><b>AR</b>design</Link>
+        <nav className="fx-menu" aria-label="Основная навигация">
+          <button type="button" onClick={() => scrollToSection("catalog")}>Каталог</button>
+          <button type="button" onClick={() => scrollToSection("business")}>Продавцам</button>
+          <Link to="/legal/contacts">Контакты</Link>
         </nav>
-
-        <LiveNotification />
-
-        <div className="sr-hero-copy">
-          <h1 className="sr-display">
-            {/* Каждая строка nowrap: «Сначала примерь.» всегда одной строкой (фидбек). */}
-            <span className="sr-line">Сначала&nbsp;примерь.</span>
-            <span className="sr-line sr-line--accent">Потом&nbsp;купи.</span>
-          </h1>
-          <p className="sr-lede">
-            Посмотрите, как двери, мебель и свет встанут именно у&nbsp;вас дома —
-            в&nbsp;настоящем размере, ещё до оплаты.
-          </p>
-          <div className="sr-hero-ctas">
-            {/* ONE primary CTA (master-prompt 2). ▶ — «запуск», не «отправка». */}
-              <button
-                type="button"
-                className="sr-btn sr-btn--primary"
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  (document.activeElement as HTMLElement | null)?.blur?.();
-                  // Скроллим ВНУТРИ .home-v3 (page = internal scroll container).
-                  // scrollIntoView в iOS Safari иногда подвисает на внутренних
-                  // скроллерах → считаем offset руками и пишем в scrollTop.
-                  // Ретраи через rAF — пока секция не смонтируется (Suspense).
-                  let tries = 0;
-                  const tryScroll = () => {
-                    const el = document.getElementById("catalog");
-                    const sc = document.querySelector<HTMLElement>(".home-v3");
-                    if (el && sc) {
-                      const top = el.getBoundingClientRect().top + sc.scrollTop - sc.getBoundingClientRect().top;
-                      sc.scrollTo({ top: Math.max(0, top - 8), behavior: "smooth" });
-                      return;
-                    }
-                    if (tries++ < 40) requestAnimationFrame(tryScroll);
-                    else navigate("/catalog");
-                  };
-                  tryScroll();
-                }}
-              >
-                <svg className="sr-btn-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-                  <path d="M8 5v14l11-7z" />
-                </svg>
-                Попробовать сейчас
-              </button>
-          </div>
-          <p className="sr-hero-hint">Бесплатно. Без приложений.</p>
-        </div>
-
-        <HeroStage />
-      </section>
-
-      {/* ═══════════════ ЗАЧЕМ — страховка от ошибки ═══════════════
-          Продаём уверенность, а не технологию. Без выдуманных процентов (МАРТ/99-З). */}
-      <section className="sr-proof" aria-labelledby="sr-proof-title">
-        <h2 id="sr-proof-title" className="sr-h2 sr-reveal">
-          Мебель и&nbsp;двери — это надолго. <span className="sr-quiet">Ошибиться с&nbsp;размером или&nbsp;цветом — обидно.</span>
-        </h2>
-        <div className="sr-tiles">
-          <article className="sr-tile sr-reveal">
-            <span className="sr-tile-icon"><IconRuler s={22} /></span>
-            <h3 className="sr-tile-q">Влезет по размеру?</h3>
-            <p className="sr-tile-a">Предмет встаёт у вас в комнате в натуральную величину — по размерам из карточки товара.</p>
-          </article>
-          <article className="sr-tile sr-reveal">
-            <span className="sr-tile-icon"><IconPalette s={22} /></span>
-            <h3 className="sr-tile-q">Подойдёт цвет?</h3>
-            <p className="sr-tile-a">Смотрите на своём фоне и при своём свете, а не на студийном фото.</p>
-          </article>
-          <article className="sr-tile sr-reveal">
-            <span className="sr-tile-icon"><IconCheck s={22} /></span>
-            <h3 className="sr-tile-q">А вдруг пожалею?</h3>
-            <p className="sr-tile-a">Решение принято до оплаты — без возвратов и лишних поездок.</p>
-          </article>
-        </div>
-        <p className="sr-proof-foot sr-reveal">ARdesign убирает риск ошибки за 30 секунд — бесплатно и без приложений.</p>
-      </section>
-
-      {/* BENEFITS stat band removed (founder field-test): "бесполезно".
-          VideoTestimonials рендерит пусто, пока нет роликов. */}
-      <VideoTestimonials />
-
-      <TrendingRow />
-
-      {/* BEFORE / AFTER strip removed (founder field-test: "не смотрится"). */}
-
-      {/* ═══════════════ КАТЕГОРИИ — тёмный «момент» ═══════════════
-          Полноэкранная фото-карусель задумана тёмной: даём ей свою полосу. */}
-      <div className="sr-dark">
-        <section className="hx-cats hx-cats--carousel" id="catalog">
-          <CategoryCarousel />
-        </section>
-      </div>
-
-      {/* ═══════════════ СВОЁ ФОТО → 3D → AR ═══════════════ */}
-      <section className="sr-tyo" style={{ paddingTop: "clamp(80px, 11vw, 140px)" }}>
-        <div className="sr-tyo-card sr-reveal">
-          <div className="sr-tyo-body">
-            <p className="sr-tyo-eyebrow">Вашего предмета нет в каталоге?</p>
-            <h2 className="sr-h2">Сфоткайте — и&nbsp;оно оживёт в&nbsp;3D.</h2>
-            <p className="sr-lede">
-              Наведите камеру на любую вещь — дверь, диван, лампу. Через минуту она
-              закружится в 3D, и вы примерите её у себя дома.
-            </p>
-            <Link to="/try" className="sr-btn sr-btn--primary">
-              <IconCamera s={18} />
-              Навести камеру
+        <div className="fx-nav-right">
+          {user ? (
+            <>
+              {(user.role === "seller" || user.role === "admin")
+                ? <Link to="/dashboard">{t("nav.dashboard")}</Link>
+                : <Link to="/me">Кабинет</Link>}
+              <button type="button" onClick={logout}>{t("nav.logout")}</button>
+            </>
+          ) : (
+            <Link to="/login" className="fx-login" aria-label={t("nav.login")}>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+              </svg>
             </Link>
-          </div>
-          <TyoPreview />
+          )}
         </div>
-      </section>
-
-      {/* SOCIAL PROOF (только реальные фото) + B2B-лидген — тёмный «момент». */}
-      <div className="sr-dark">
-        <SocialProofWall />
-        <BusinessLeadForm />
-      </div>
+      </header>
+      <main id="main">
+        <FanHome onTry={scrollToCatalog} />
+        <SampleFan />
+        <HowItWorks />
+        <SellersBand />
+      </main>
 
       {/* ═══════════════ FOOTER ═══════════════ */}
       <footer className="sr-footer">

@@ -14,6 +14,7 @@
  * GET /api/import/jobs
  *   Returns pending/done import jobs for the seller.
  */
+import { hasPermission } from "../lib/staff.js";
 import { Router } from "express";
 import multer from "multer";
 import Papa from "papaparse";
@@ -92,6 +93,10 @@ export function importRouter({ db, authenticate, GEMINI_API_KEY, MESHY_API_KEY }
   function requireSeller(req: AuthRequest, res: Response, next: NextFunction) {
     if (req.user?.role !== "seller" && req.user?.role !== "admin") {
       return res.status(403).json({ error: "Sellers only" });
+    }
+    // Помощник-админ импортирует только с правом «content».
+    if (req.user?.role === "admin" && !hasPermission(db, req.user as Parameters<typeof hasPermission>[1], "content")) {
+      return res.status(403).json({ error: "Нет права: content" });
     }
     next();
   }

@@ -12,6 +12,7 @@ import { peekErrors } from "../lib/error-sink.js";
 import { catalogCache, feedCache } from "../lib/cache.js";
 import { invalidateShareCard } from "../lib/og-card.js";
 import { VALID_CATEGORIES } from "../src/lib/categories.js";
+import { isOwner } from "../lib/staff.js";
 
 const adminGlbUpload = multer({
   storage: multer.memoryStorage(),
@@ -38,10 +39,10 @@ async function fetchGemini(apiKey: string, prompt: string): Promise<string> {
   return data.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
 }
 
-export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY, ANTHROPIC_API_KEY }: RouteDeps) {
+export function adminRouter({ db, requirePermission, parseId, dbCount, GEMINI_API_KEY, ANTHROPIC_API_KEY }: RouteDeps) {
   const router = Router();
 
-  router.get("/products", requireAdmin, (_req, res) => {
+  router.get("/products", requirePermission("products"), (_req, res) => {
     const rows = db.prepare(`
       SELECT p.*, u.email as seller_email
       FROM products p LEFT JOIN users u ON u.id = p.seller_id
@@ -50,7 +51,7 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
     res.json({ products: rows });
   });
 
-  router.post("/products/:id/toggle", requireAdmin, (req: AuthRequest, res) => {
+  router.post("/products/:id/toggle", requirePermission("products"), (req: AuthRequest, res) => {
     const id = parseId(req.params.id);
     if (!id) return res.status(400).json({ error: "Invalid product id" });
     if (!db.prepare("SELECT id FROM products WHERE id = ?").get(id)) {
@@ -64,7 +65,7 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
   // PATCH /api/admin/products/:id — админ редактирует поля товара
   // (name, description, price, category, model_url, thumbnail_url, dims).
   // НЕ трогает seller_id, created_at, is_active — это отдельные операции.
-  router.patch("/products/:id", requireAdmin, (req: AuthRequest, res) => {
+  router.patch("/products/:id", requirePermission("products"), (req: AuthRequest, res) => {
     const id = parseId(req.params.id);
     if (!id) return res.status(400).json({ error: "Invalid product id" });
     if (!db.prepare("SELECT id FROM products WHERE id = ?").get(id)) {
@@ -89,7 +90,7 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
 
   // POST /api/admin/products — создание товара админом (как fallback,
   // если seller-cabinet недоступен или нужно завести демо-товар).
-  router.post("/products", requireAdmin, (req: AuthRequest, res) => {
+  router.post("/products", requirePermission("products"), (req: AuthRequest, res) => {
     const b = req.body as Record<string, unknown>;
     const name = String(b.name ?? "").trim();
     const category = String(b.category ?? "").trim();
@@ -118,7 +119,7 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
   // DELETE /api/admin/products/:id — hard delete. Используй с осторожностью —
   // прерывает реферальные ссылки, удаляет историю просмотров привязанную к товару.
   // Стандартный путь для модерации — POST /toggle (soft hide).
-  router.delete("/products/:id", requireAdmin, (req: AuthRequest, res) => {
+  router.delete("/products/:id", requirePermission("products"), (req: AuthRequest, res) => {
     const id = parseId(req.params.id);
     if (!id) return res.status(400).json({ error: "Invalid product id" });
     if (!db.prepare("SELECT id FROM products WHERE id = ?").get(id)) {
@@ -134,7 +135,7 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
   // nginx + проверка GLB-заголовка + список расширений gltf. Покажет ровно
   // почему Scene Viewer даёт белый экран (octet-stream MIME, DRACO без
   // поддержки, KTX2-текстуры, слишком большой файл, etc.)
-  router.get("/diag/product/:id", requireAdmin, async (req, res) => {
+  router.get("/diag/product/:id", requirePermission("products"), async (req, res) => {
     const id = parseInt(req.params.id, 10);
     if (!Number.isFinite(id) || id <= 0) return res.status(400).json({ error: "bad id" });
 
@@ -213,7 +214,7 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
   // переходят на keepId. У keepId переносится telegram_id если у него
   // ещё нет. mergeId удаляется. ИДЕМПОТЕНТНО: повторный вызов = no-op.
   // Закрывает «у меня два аккаунта: email + telegram, объедини».
-  router.post("/users/merge", requireAdmin, (req, res) => {
+  router.post("/users/merge", requirePermission("sellers"), (req: AuthRequest, res) => {
     const keepId = Number((req.body as { keepId?: number }).keepId);
     const mergeId = Number((req.body as { mergeId?: number }).mergeId);
     if (!keepId || !mergeId || keepId === mergeId) {
@@ -222,6 +223,14 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
     const keep = db.prepare("SELECT id, email, telegram_id, role FROM users WHERE id = ?").get(keepId) as { id?: number; email?: string; telegram_id?: number; role?: string } | undefined;
     const merge = db.prepare("SELECT id, email, telegram_id FROM users WHERE id = ?").get(mergeId) as { id?: number; email?: string; telegram_id?: number } | undefined;
     if (!keep || !merge) return res.status(404).json({ error: "user не найден" });
+    // Права помощников: владельца нельзя слить/удалить; админов трогает только владелец.
+    const mergeFull = db.prepare("SELECT id, email, role, is_owner, telegram_id FROM users WHERE id = ?").get(mergeId) as Parameters<typeof isOwner>[0];
+    const keepFull = db.prepare("SELECT id, email, role, is_owner, telegram_id FROM users WHERE id = ?").get(keepId) as Parameters<typeof isOwner>[0];
+    if (isOwner(mergeFull)) return res.status(403).json({ error: "Владельца нельзя слить" });
+    if (!isOwner(req.user as Parameters<typeof isOwner>[0]) && (keep.role === "admin" || (mergeFull?.role === "admin"))) {
+      return res.status(403).json({ error: "Администраторов объединяет только владелец" });
+    }
+    void keepFull;
 
     const moved: Record<string, number> = {};
     const tx = db.transaction(() => {
@@ -260,7 +269,7 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
   // (payment_orders). «Аналитика по продавцам» из фидбека: телефоны/дата/
   // оплата/last_login. Телефон достаётся на клиенте из синтетического email
   // tel-<digits>@phone.local (телефонные аккаунты).
-  router.get("/users", requireAdmin, (_req, res) => {
+  router.get("/users", requirePermission("sellers"), (_req, res) => {
     const rows = db.prepare(`
       SELECT u.id, u.email, u.role, u.plan, u.plan_ends_at,
              u.telegram_id, u.telegram_username, u.created_at,
@@ -277,7 +286,7 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
 
   // GET /api/admin/diag/errors — содержимое error-sink буфера (что попадёт в
   // следующий Telegram-дайджест от агента error-reporter). Не очищает.
-  router.get("/diag/errors", requireAdmin, (_req, res) => {
+  router.get("/diag/errors", requirePermission("security"), (_req, res) => {
     res.json({ count: peekErrors().length, errors: peekErrors() });
   });
 
@@ -286,7 +295,7 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
   // и через getWebhookInfo показывает текущий webhook url. По этим данным
   // видно: правильно ли указан domain в @BotFather (косвенно — webhook
   // должен быть на ardesign.by), валиден ли токен, доступен ли бот.
-  router.get("/diag/telegram-login", requireAdmin, async (_req, res) => {
+  router.get("/diag/telegram-login", requirePermission("security"), async (_req, res) => {
     const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN ?? "";
     const VITE_BOT = process.env.VITE_TG_BOT_USERNAME ?? "";
     const APP_URL = process.env.APP_URL ?? "";
@@ -311,7 +320,7 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
   // длина HTML raw-fetch vs rendered, найденные JSON-LD типы, OG-теги, сколько
   // ссылок-на-товары видит парсер каталога, и результат parseStructuredData.
   // Это инструмент чтобы строить парсер каталога по фактам, а не гадать.
-  router.get("/diag/import", requireAdmin, async (req, res) => {
+  router.get("/diag/import", requirePermission("content"), async (req, res) => {
     const url = String(req.query.url ?? "");
     if (!/^https?:\/\//i.test(url)) return res.status(400).json({ error: "url query param обязателен (http/https)" });
 
@@ -384,7 +393,7 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
   // Теперь они инжектятся СЕРВЕРНО из process.env (server.ts SEO shell), а не
   // через JS или Vite-сборку. Этот эндпоинт делает self-request на «/» и
   // грепает фактически отданный HTML — ровно то, что увидит краулер.
-  router.get("/diag/seo", requireAdmin, async (_req, res) => {
+  router.get("/diag/seo", requirePermission("content"), async (_req, res) => {
     const appUrl = process.env.APP_URL || "http://127.0.0.1:3000";
     let servedHtml = "";
     let fetchErr = "";
@@ -418,7 +427,7 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
   // Открой эту URL в браузере (когда залогинен как админ) — вернёт raw-ответ
   // от Telegram API. Поможет понять что не так: 401 → токен битый;
   // 'chat not found' → не тот CHAT_ID; 'forbidden' → бот не админ канала.
-  router.get("/telegram-test", requireAdmin, async (_req, res) => {
+  router.get("/telegram-test", requirePermission("security"), async (_req, res) => {
     const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN ?? "";
     const CHAT_ID   = process.env.TELEGRAM_CHAT_ID   ?? "";
     if (!BOT_TOKEN) return res.json({ ok: false, error: "TELEGRAM_BOT_TOKEN не задан в .env.production" });
@@ -476,7 +485,7 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
     }
   });
 
-  router.get("/stats", requireAdmin, (_req, res) => {
+  router.get("/stats", requirePermission("analytics"), (_req, res) => {
     res.json({
       total_products:  dbCount("SELECT count(*) as c FROM products"),
       active_products: dbCount("SELECT count(*) as c FROM products WHERE is_active=1"),
@@ -487,8 +496,89 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
     });
   });
 
-  // GET /api/admin/stats/overview — агрегированная сводка для главного экрана дашборда
-  router.get("/stats/overview", requireAdmin, (_req, res) => {
+  // GET /api/admin/analytics?period=7d|30d|90d — платформенная аналитика.
+  // Только агрегаты (без покупателей). Окно = N календарных дней включая сегодня,
+  // одинаково для воронки, графика и заявок — суммы по дням сходятся с итогами.
+  // Воронка — funnel_events (уникальные сессии в день); топы «по заявкам» и блок
+  // конверсии — таблица inquiries.
+  router.get("/analytics", requirePermission("analytics"), (req, res) => {
+    const PERIODS: Record<string, number> = { "7d": 7, "30d": 30, "90d": 90 };
+    const period = req.query.period === undefined ? "30d" : String(req.query.period);
+    const days = Object.prototype.hasOwnProperty.call(PERIODS, period) ? PERIODS[period] : 0;
+    if (!days) return res.status(400).json({ error: "period must be 7d, 30d or 90d" });
+    const back = days - 1;
+
+    type Step = "view" | "ar_start" | "placed" | "inquiry";
+    const zero = () => ({ view: 0, ar_start: 0, placed: 0, inquiry: 0 });
+    const totals = zero();
+    const bySource: Record<string, ReturnType<typeof zero>> = { web: zero(), qr: zero(), embed: zero() };
+    const srcRows = db.prepare(`
+      SELECT source, step, count(*) AS c FROM funnel_events
+      WHERE day >= date('now', '-' || ? || ' days')
+      GROUP BY source, step
+    `).all(back) as { source: string; step: Step; c: number }[];
+    for (const r of srcRows) { totals[r.step] += r.c; bySource[r.source][r.step] += r.c; }
+
+    // Ряд по дням с нулями для пустых дней (дни в UTC, как date('now') в SQLite).
+    const dayRows = db.prepare(`
+      SELECT day, step, count(*) AS c FROM funnel_events
+      WHERE day >= date('now', '-' || ? || ' days')
+      GROUP BY day, step
+    `).all(back) as { day: string; step: Step; c: number }[];
+    const byDay = new Map<string, ReturnType<typeof zero>>();
+    for (const r of dayRows) {
+      const d = byDay.get(r.day) ?? zero();
+      d[r.step] += r.c; byDay.set(r.day, d);
+    }
+    const daily: { day: string; view: number; ar_start: number; inquiry: number }[] = [];
+    for (let i = back; i >= 0; i--) {
+      const day = new Date(Date.now() - i * 86_400_000).toISOString().slice(0, 10);
+      const d = byDay.get(day) ?? zero();
+      daily.push({ day, view: d.view, ar_start: d.ar_start, inquiry: d.inquiry });
+    }
+
+    const productsAr = db.prepare(`
+      SELECT p.id, p.name, coalesce(u.display_name, 'Продавец #' || u.id) AS seller_name, count(*) AS n
+      FROM funnel_events fe JOIN products p ON p.id = fe.product_id LEFT JOIN users u ON u.id = p.seller_id
+      WHERE fe.step = 'ar_start' AND fe.day >= date('now', '-' || ? || ' days')
+      GROUP BY p.id ORDER BY n DESC, p.id ASC LIMIT 10
+    `).all(back);
+    const sellersAr = db.prepare(`
+      SELECT u.id, coalesce(u.display_name, 'Продавец #' || u.id) AS name, count(DISTINCT p.id) AS products, count(*) AS n
+      FROM funnel_events fe JOIN products p ON p.id = fe.product_id JOIN users u ON u.id = p.seller_id
+      WHERE fe.step = 'ar_start' AND fe.day >= date('now', '-' || ? || ' days')
+      GROUP BY u.id ORDER BY n DESC, u.id ASC LIMIT 10
+    `).all(back);
+    const productsInq = db.prepare(`
+      SELECT p.id, p.name, coalesce(u.display_name, 'Продавец #' || u.id) AS seller_name, count(*) AS n
+      FROM inquiries i JOIN products p ON p.id = i.product_id LEFT JOIN users u ON u.id = p.seller_id
+      WHERE date(i.created_at) >= date('now', '-' || ? || ' days')
+      GROUP BY p.id ORDER BY n DESC, p.id ASC LIMIT 10
+    `).all(back);
+    const sellersInq = db.prepare(`
+      SELECT u.id, coalesce(u.display_name, 'Продавец #' || u.id) AS name, count(DISTINCT p.id) AS products, count(*) AS n
+      FROM inquiries i JOIN products p ON p.id = i.product_id JOIN users u ON u.id = p.seller_id
+      WHERE date(i.created_at) >= date('now', '-' || ? || ' days')
+      GROUP BY u.id ORDER BY n DESC, u.id ASC LIMIT 10
+    `).all(back);
+
+    const inq = db.prepare(`
+      SELECT count(*) AS total, coalesce(sum(converted = 1), 0) AS converted FROM inquiries
+      WHERE date(created_at) >= date('now', '-' || ? || ' days')
+    `).get(back) as { total: number; converted: number };
+    const activeSellers = dbCount("SELECT count(DISTINCT seller_id) AS c FROM products WHERE is_active = 1 AND seller_id IS NOT NULL");
+    const activeProducts = dbCount("SELECT count(*) AS c FROM products WHERE is_active = 1");
+
+    res.json({
+      period, days, totals, by_source: bySource, daily,
+      top: { products_ar: productsAr, products_inquiries: productsInq, sellers_ar: sellersAr, sellers_inquiries: sellersInq },
+      inquiries: inq,
+      active_sellers: activeSellers, active_products: activeProducts,
+    });
+  });
+
+  // GET /api/admin/stats/overview— агрегированная сводка для главного экрана дашборда
+  router.get("/stats/overview", requirePermission("analytics"), (_req, res) => {
     const totalUsers     = dbCount("SELECT count(*) as c FROM users");
     const sellers        = dbCount("SELECT count(*) as c FROM users WHERE role='seller'");
     const totalProducts  = dbCount("SELECT count(*) as c FROM products");
@@ -533,7 +623,7 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
   });
 
   // GET /api/admin/stats/timeline?days=30 — ежедневные серии для графика активности
-  router.get("/stats/timeline", requireAdmin, (req, res) => {
+  router.get("/stats/timeline", requirePermission("analytics"), (req, res) => {
     const days = Math.min(90, Math.max(7, Number(req.query.days) || 30));
 
     // Готовим даты за последние N дней как опорную сетку через CTE
@@ -563,7 +653,7 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
   });
 
   // GET /api/admin/stats/top-sellers?limit=10 — топ продавцов по AR просмотрам
-  router.get("/stats/top-sellers", requireAdmin, (req, res) => {
+  router.get("/stats/top-sellers", requirePermission("analytics"), (req, res) => {
     const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 10));
 
     const rows = db.prepare(`
@@ -604,7 +694,7 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
   });
 
   // GET /api/admin/stats/recent?limit=20 — последние события: регистрации, заявки, платежи
-  router.get("/stats/recent", requireAdmin, (req, res) => {
+  router.get("/stats/recent", requirePermission("analytics"), (req, res) => {
     const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 20));
 
     // Последние пользователи
@@ -654,7 +744,7 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
   // GET /api/admin/audit?action=&user_id=&since=&q=&limit=
   // Журнал действий с фильтрами + email юзера join'ом. Закрывает: «кто
   // удалил/изменил товар, во сколько» (фидбек «чтоб не было споров»).
-  router.get("/audit", requireAdmin, (req, res) => {
+  router.get("/audit", requirePermission("security"), (req, res) => {
     const action  = typeof req.query.action === "string" ? req.query.action : null;
     const userId  = req.query.user_id ? Number(req.query.user_id) : null;
     const since   = typeof req.query.since === "string" ? req.query.since : null;
@@ -680,7 +770,7 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
   });
 
   // GET /api/admin/audit/actions — все уникальные значения action для фильтра.
-  router.get("/audit/actions", requireAdmin, (_req, res) => {
+  router.get("/audit/actions", requirePermission("security"), (_req, res) => {
     const rows = db.prepare("SELECT action, COUNT(*) as count FROM audit_log GROUP BY action ORDER BY count DESC").all();
     res.json(rows);
   });
@@ -688,11 +778,19 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
   // PATCH /api/admin/users/:id  body: { role?, plan?, banned? }
   // Меняет роль (user/seller/admin), план (free/pro), блокирует. Все
   // изменения audit'ятся (видны в /audit).
-  router.patch("/users/:id", requireAdmin, (req: AuthRequest, res) => {
+  router.patch("/users/:id", requirePermission("sellers"), (req: AuthRequest, res) => {
     const id = Number(req.params.id);
     if (!id) return res.status(400).json({ error: "bad id" });
-    const target = db.prepare("SELECT id, email, role FROM users WHERE id = ?").get(id) as { id?: number; email?: string; role?: string } | undefined;
+    const target = db.prepare("SELECT id, email, role, is_owner, telegram_id FROM users WHERE id = ?").get(id) as { id?: number; email?: string; role?: string; is_owner?: number; telegram_id?: number } | undefined;
     if (!target) return res.status(404).json({ error: "не найден" });
+    // Помощник с правом «sellers» не может ни трогать администраторов/владельца,
+    // ни назначать admin (это делает только владелец, в т.ч. через /staff).
+    if (!isOwner(req.user as Parameters<typeof isOwner>[0])) {
+      if (target.role === "admin") return res.status(403).json({ error: "Администраторов меняет только владелец" });
+      if (req.body.role === "admin") return res.status(403).json({ error: "Назначать администраторов может только владелец (раздел «Команда»)" });
+    } else if (id !== req.user!.id && isOwner({ ...target, role: "admin" } as Parameters<typeof isOwner>[0]) && req.body.role) {
+      return res.status(403).json({ error: "Владельца менять нельзя" });
+    }
     if (id === req.user!.id && req.body.role && req.body.role !== "admin") {
       return res.status(400).json({ error: "Нельзя снять с себя admin (другой админ это сделает)" });
     }
@@ -718,8 +816,22 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
     res.json({ ok: true });
   });
 
+  // GET /api/admin/inquiries — заявки покупателей по ВСЕМ продавцам (право inquiries).
+  router.get("/inquiries", requirePermission("inquiries"), (_req, res) => {
+    const rows = db.prepare(`
+      SELECT i.id, i.buyer_name, i.buyer_contact, i.message, i.converted, i.created_at,
+             p.name AS product_name, p.id AS product_id, u.email AS seller_email
+      FROM inquiries i
+      LEFT JOIN products p ON p.id = i.product_id
+      LEFT JOIN users u ON u.id = i.seller_id
+      ORDER BY i.created_at DESC, i.id DESC
+      LIMIT 200
+    `).all();
+    res.json(rows);
+  });
+
   // ── Invite codes (seller_invites) — список + генерация + отзыв ──
-  router.get("/invites", requireAdmin, (_req, res) => {
+  router.get("/invites", requirePermission("invites"), (_req, res) => {
     const rows = db.prepare(`
       SELECT s.id, s.code, s.trial_days, s.max_uses, s.used_count, s.note,
              s.expires_at, s.created_at,
@@ -731,7 +843,7 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
     res.json(rows);
   });
 
-  router.post("/invites", requireAdmin, async (req: AuthRequest, res) => {
+  router.post("/invites", requirePermission("invites"), async (req: AuthRequest, res) => {
     const trial = Math.max(1, Math.min(365, Number(req.body?.trial_days) || 30));
     const maxUses = Math.max(1, Math.min(100, Number(req.body?.max_uses) || 1));
     const note = typeof req.body?.note === "string" ? req.body.note.slice(0, 200) : null;
@@ -746,7 +858,7 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
     res.json({ ok: true, code, url: `${appUrl}/register?invite=${code}` });
   });
 
-  router.delete("/invites/:id", requireAdmin, (req: AuthRequest, res) => {
+  router.delete("/invites/:id", requirePermission("invites"), (req: AuthRequest, res) => {
     const id = Number(req.params.id);
     if (!id) return res.status(400).json({ error: "bad id" });
     db.prepare("DELETE FROM seller_invites WHERE id = ?").run(id);
@@ -758,14 +870,14 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
     res.json({ ok: true });
   });
 
-  router.get("/ar-scout", requireAdmin, (_req, res) => {
+  router.get("/ar-scout", requirePermission("analytics"), (_req, res) => {
     const rows = db.prepare(
       "SELECT * FROM ar_insights ORDER BY priority ASC, created_at DESC LIMIT 50"
     ).all();
     res.json(rows);
   });
 
-  router.post("/ar-scout/run", requireAdmin, async (_req: AuthRequest, res) => {
+  router.post("/ar-scout/run", requirePermission("analytics"), async (_req: AuthRequest, res) => {
     if (!ANTHROPIC_API_KEY && !GEMINI_API_KEY) {
       const seed = [
         { insight_type: "improvement", title: "Instant AR без установки приложения", description: "IKEA Place и Wayfair используют WebXR — нужен более заметный CTA «Открыть в AR» прямо на карточке товара в каталоге.", priority: "high", source_app: "IKEA Place / Wayfair" },
@@ -822,7 +934,7 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
     }
   });
 
-  router.get("/security", requireAdmin, (_req, res) => {
+  router.get("/security", requirePermission("security"), (_req, res) => {
     const blockedIps = db.prepare(`
       SELECT target as ip, COUNT(*) as block_count, MAX(created_at) as last_seen
       FROM audit_log
@@ -858,14 +970,14 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
     res.json({ blocked_ips: blockedIps, fail_clusters: failClusters, total_fails_24h: totalFails24h, total_blocks_24h: totalBlocks24h });
   });
 
-  router.get("/cache-stats", requireAdmin, (_req, res) => {
+  router.get("/cache-stats", requirePermission("security"), (_req, res) => {
     res.json({
       catalog: catalogCache.stats(),
       feed: feedCache.stats(),
     });
   });
 
-  router.get("/health-deep", requireAdmin, (req, res) => {
+  router.get("/health-deep", requirePermission("security"), (req, res) => {
     const checks: { name: string; ok: boolean; detail: string }[] = [];
 
     try {
@@ -920,7 +1032,7 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
     });
   });
 
-  router.post("/seed-synthetic", requireAdmin, (req: AuthRequest, res) => {
+  router.post("/seed-synthetic", requirePermission("content"), (req: AuthRequest, res) => {
     if (process.env.NODE_ENV === "production") {
       return res.status(403).json({ error: "Synthetic seeding disabled in production" });
     }
@@ -973,7 +1085,7 @@ export function adminRouter({ db, requireAdmin, parseId, dbCount, GEMINI_API_KEY
     res.json({ ok: true, created: created.length, product_ids: created.slice(0, 10) });
   });
 
-  router.get("/pain-analysis", requireAdmin, async (_req, res) => {
+  router.get("/pain-analysis", requirePermission("analytics"), async (_req, res) => {
     // Products with high AR views but zero reviews (conversion gap)
     const conversionGap = db.prepare(`
       SELECT p.id, p.name, p.category, p.thumbnail_url,
@@ -1039,7 +1151,7 @@ ${reviewText}
   });
 
   // POST /api/admin/seller-invite — generate seller invite code
-  router.post("/seller-invite", requireAdmin, (req: AuthRequest, res) => {
+  router.post("/seller-invite", requirePermission("invites"), (req: AuthRequest, res) => {
     const trialDays = Math.min(365, Math.max(1, Number(req.body?.trial_days) || 30));
     const maxUses   = Math.min(100, Math.max(1, Number(req.body?.max_uses)   || 1));
     const note      = String(req.body?.note || "").slice(0, 200);
@@ -1056,7 +1168,7 @@ ${reviewText}
   });
 
   // GET /api/admin/seller-invites — list all invite codes
-  router.get("/seller-invites", requireAdmin, (_req, res) => {
+  router.get("/seller-invites", requirePermission("invites"), (_req, res) => {
     const rows = db.prepare(`
       SELECT si.id, si.code, si.trial_days, si.max_uses, si.used_count,
              si.note, si.expires_at, si.created_at,
@@ -1072,7 +1184,7 @@ ${reviewText}
   // POST /api/admin/upload-glb-for/:sellerId — админ загружает GLB ОТ ИМЕНИ
   // продавца. Используется когда фабрика прислала свою модель в чат — админ
   // быстро добавляет в каталог нужного продавца, не давая ему доступ к API.
-  router.post("/upload-glb-for/:sellerId", adminGlbUpload.single("file"), async (req: AuthRequest, res) => {
+  router.post("/upload-glb-for/:sellerId", requirePermission("products"), adminGlbUpload.single("file"), async (req: AuthRequest, res) => {
     const sellerId = parseId(req.params.sellerId);
     if (!sellerId) return res.status(400).json({ error: "Invalid seller id" });
     const seller = db.prepare("SELECT id, email, role FROM users WHERE id = ?").get(sellerId) as { id: number; email: string; role: string } | undefined;

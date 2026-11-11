@@ -9,7 +9,6 @@ export interface AiRecommendation {
   style: string;
   colors: string[];
   tip?: string;
-  emoji: string;
   /** Nano Banana — фотореалистичная картинка товара в первом рекомендованном
    *  цвете. Заполняется автоматически если productId передан. */
   recolor_image_url?: string;

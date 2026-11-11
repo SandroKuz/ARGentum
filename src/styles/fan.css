@@ -1,0 +1,294 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   «Веер образцов» — главная ARdesign (ноябрь 2026)
+   Мир: веер образцов из дверного салона над настоящей квартирой.
+   Цвет дают только материалы (дуб, орех, лён, графитовый лак RAL 7016);
+   интерфейс — светлый камень и графит. Глубина — наложением, без размытых
+   ореолов. Все полосы-образцы: скругление 10 px; кнопки — те же 10 px.
+   ═══════════════════════════════════════════════════════════════════════ */
+@font-face {
+  font-family: "Ysabeau Office";
+  src: url("/fonts/ysabeau/ysabeau-office-cyrillic.woff2") format("woff2");
+  font-weight: 300 800; font-display: swap;
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: "Ysabeau Office";
+  src: url("/fonts/ysabeau/ysabeau-office-latin.woff2") format("woff2");
+  font-weight: 300 800; font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+.fx {
+  --fx-ground:   #ECEEF0;   /* холодный светлый камень */
+  --fx-ground-2: #E0E4E8;
+  --fx-paper:    #F7F8FA;   /* бирка образца */
+  --fx-ink:      #1A1C1E;
+  --fx-ink-2:    #51575D;   /* 6,1:1 на ground */
+  --fx-line:     rgba(26, 28, 30, .14);
+  --fx-edge:     0 1px 0 rgba(26, 28, 30, .10);  /* глубина: наложение и кромка, без размытых ореолов */
+  --fx-lacquer:  #2D3337;   /* графитовый лак, близко к RAL 7016 */
+  --fx-lacquer-2:#3B4247;
+  --fx-sheen:    #FFFFFF;
+  --fx-font: "Ysabeau Office", "Onest", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --fx-ease: cubic-bezier(.16, 1, .3, 1);
+  --fx-r: 10px;
+  --fx-gutter: clamp(16px, 4vw, 56px);
+  background: var(--fx-ground);
+  color: var(--fx-ink);
+  font-family: var(--fx-font);
+  font-feature-settings: "kern", "liga";
+}
+.fx ::selection { background: var(--fx-lacquer); color: #fff; }
+.fx :focus-visible { outline: 2px solid var(--fx-lacquer); outline-offset: 3px; border-radius: 4px; }
+.fx a { color: inherit; }
+
+/* ── Шапка ── */
+.fx-nav {
+  height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 24px;
+  padding-inline: max(var(--fx-gutter), env(safe-area-inset-left, 0px)) max(var(--fx-gutter), env(safe-area-inset-right, 0px));
+  background: var(--fx-ground); position: relative; z-index: 5;
+}
+.fx-mark { font: 500 24px/1 var(--fx-font); letter-spacing: -.02em; text-decoration: none; color: var(--fx-ink); }
+.fx-mark b { font-weight: 800; letter-spacing: .01em; }
+.fx-menu { display: flex; align-items: center; gap: 28px; font-size: 15.5px; font-weight: 500; }
+.fx-menu a, .fx-menu button { color: var(--fx-ink-2); background: none; border: 0; font: inherit; cursor: pointer; text-decoration: none; padding: 6px 0; transition: color .2s; }
+.fx-menu a:hover, .fx-menu button:hover { color: var(--fx-ink); }
+.fx-nav-right { display: flex; align-items: center; gap: 14px; font-size: 15px; font-weight: 600; }
+.fx-nav-right a, .fx-nav-right button { color: var(--fx-ink); background: none; border: 0; font: inherit; cursor: pointer; text-decoration: none; }
+.fx-login { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--fx-line); }
+@media (max-width: 860px) { .fx-menu { display: none; } }
+
+/* ── Сцена ── */
+.fx-hero { position: relative; }
+.fx main { background: var(--fx-ground); }
+.fx-stage {
+  position: relative; overflow: hidden;
+  height: clamp(560px, calc(100svh - 68px), 920px);
+  background: var(--fx-ground-2);
+  touch-action: pan-y;
+}
+.fx-photo, .fx-photo img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.fx-photo img { object-fit: cover; object-position: var(--fx-focus, 50%) 50%; }
+.fx-photo:not(.fx-photo--color) { view-transition-name: fx-room; }
+/* Остальная страница во время шага не «мерцает»: анимируется только кадр комнаты;
+   бирка и веер комнат получают свои имена, чтобы остаться поверх кадра. */
+.fx-tag { view-transition-name: fx-tag; }
+.fx-rooms { view-transition-name: fx-rooms; }
+::view-transition-group(fx-tag), ::view-transition-group(fx-rooms) { animation: none; }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+::view-transition-group(fx-room) { animation-duration: .7s; animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
+::view-transition-old(fx-room), ::view-transition-new(fx-room) { animation-duration: .7s; animation-timing-function: cubic-bezier(.16, 1, .3, 1); mix-blend-mode: normal; }
+html[data-fx-dir="next"]::view-transition-old(fx-room) { animation-name: fx-out-l; }
+html[data-fx-dir="next"]::view-transition-new(fx-room) { animation-name: fx-in-r; }
+html[data-fx-dir="prev"]::view-transition-old(fx-room) { animation-name: fx-out-r; }
+html[data-fx-dir="prev"]::view-transition-new(fx-room) { animation-name: fx-in-l; }
+@keyframes fx-out-l { to { transform: translateX(-18%) scale(1.04); opacity: 0; } }
+@keyframes fx-out-r { to { transform: translateX(18%) scale(1.04); opacity: 0; } }
+@keyframes fx-in-r { from { transform: translateX(22%) scale(.98); opacity: 0; } }
+@keyframes fx-in-l { from { transform: translateX(-22%) scale(.98); opacity: 0; } }
+
+/* AR-скан: база серая, цвет возвращается за линией света снизу вверх, как
+   телефон находит пол. Только при первом показе за сессию. */
+.fx-scan-run .fx-photo:not(.fx-photo--color) img { filter: grayscale(1) brightness(.86) contrast(.96); }
+.fx-photo--color { clip-path: inset(100% 0 0 0); animation: fx-reveal 1.4s var(--fx-ease) .1s forwards; z-index: 0; }
+@keyframes fx-reveal { to { clip-path: inset(0 0 0 0); } }
+.fx-scanline {
+  position: absolute; left: 0; right: 0; top: 100%; height: 2px; z-index: 1; pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--fx-sheen) 12%, var(--fx-sheen) 88%, transparent);
+  box-shadow: 0 -10px 30px 6px rgba(255, 255, 255, .45);
+  animation: fx-scan 1.4s var(--fx-ease) .1s forwards;
+}
+@keyframes fx-scan { 0% { top: 100%; opacity: 1; } 85% { opacity: 1; } 100% { top: 0%; opacity: 0; } }
+
+/* Точки: 10 px, белые, с тонкой кромкой; редкий спокойный отсвет. */
+.fx-dot {
+  position: absolute; z-index: 3; width: 44px; height: 44px; margin: -22px 0 0 -22px;
+  border: 0; padding: 0; background: none; cursor: pointer; display: grid; place-items: center;
+  -webkit-tap-highlight-color: transparent;
+}
+.fx-dot i {
+  position: relative; width: 10px; height: 10px; border-radius: 50%; background: #fff;
+  box-shadow: 0 0 0 1px rgba(26, 28, 30, .28), 0 2px 6px rgba(10, 12, 14, .35);
+  transition: transform .35s var(--fx-ease), background-color .25s, box-shadow .25s;
+}
+.fx-dot i::after {
+  content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .85);
+  opacity: 0; animation: fx-halo 3.6s var(--fx-ease) infinite; animation-delay: calc(var(--i, 0) * .6s + 2.2s);
+}
+@keyframes fx-halo { 0% { opacity: .9; transform: scale(.6); } 60%, 100% { opacity: 0; transform: scale(2.1); } }
+.fx-dot:hover i, .fx-dot.is-open i { transform: scale(1.4); background: var(--fx-lacquer); box-shadow: 0 0 0 2px #fff, 0 3px 10px rgba(10, 12, 14, .4); }
+.fx-dot:focus-visible { outline: none; }
+.fx-dot:focus-visible i { outline: 2px solid #fff; outline-offset: 6px; }
+.fx-scan-run .fx-dot { opacity: 0; animation: fx-pop .5s var(--fx-ease) forwards; animation-delay: calc(.1s + (100 - var(--y, 50)) / 100 * 1.25s); }
+@keyframes fx-pop { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: none; } }
+
+/* Полоса-образец: раскрывается из точки, как лопасть веера. Образец материала —
+   кусок того же предмета, снятый с этого же фото. */
+.fx-blade {
+  position: absolute; z-index: 4; width: 248px; margin: 14px 0 0 14px;
+  background: var(--fx-paper); color: var(--fx-ink); border-radius: var(--fx-r);
+  border: 1px solid rgba(26, 28, 30, .14);
+  box-shadow: var(--fx-edge);
+  transform-origin: 0 0; overflow: hidden; z-index: 6;
+  animation: fx-swing .55s var(--fx-ease) both;
+}
+.fx-blade.to-left { margin-left: -14px; translate: -100% 0; transform-origin: 100% 0; }
+.fx-blade.to-up { margin-top: -14px; translate: 0 -100%; transform-origin: 0 100%; }
+.fx-blade.to-left.to-up { translate: -100% -100%; transform-origin: 100% 100%; }
+@keyframes fx-swing { from { opacity: 0; transform: rotate(-11deg) scale(.96); } to { opacity: 1; transform: none; } }
+.fx-blade.to-left { animation-name: fx-swing-l; }
+@keyframes fx-swing-l { from { opacity: 0; transform: rotate(11deg) scale(.96); } to { opacity: 1; transform: none; } }
+.fx-swatch { display: block; height: 150px; background-size: cover; background-position: center; border-bottom: 1px solid rgba(26, 28, 30, .1); }
+.fx-blade-close {
+  position: absolute; top: 8px; right: 8px; z-index: 1; width: 32px; height: 32px; border-radius: 50%;
+  display: grid; place-items: center; border: 0; cursor: pointer;
+  background: rgba(247, 248, 250, .92); color: var(--fx-ink);
+}
+.fx-blade-close:hover { background: #fff; }
+.fx-tag { transition: opacity .35s var(--fx-ease), translate .35s var(--fx-ease); }
+.fx-hero.is-open .fx-tag { opacity: 0; translate: 0 -8px; pointer-events: none; }
+.fx-blade-body { display: grid; gap: 6px; padding: 14px 16px 16px; }
+.fx-blade-body b { font: 700 20px/1.1 var(--fx-font); letter-spacing: -.015em; }
+.fx-blade-body > span { font-size: 14.5px; line-height: 1.42; color: var(--fx-ink-2); }
+.fx-blade-cta {
+  justify-self: start; margin-top: 6px; height: 40px; padding: 0 16px; display: inline-flex; align-items: center;
+  border-radius: var(--fx-r); background: var(--fx-lacquer); color: #fff !important; text-decoration: none;
+  font: 650 14.5px/1 var(--fx-font); transition: background-color .2s, translate .2s var(--fx-ease);
+}
+.fx-blade-cta:hover { background: var(--fx-lacquer-2); }
+.fx-blade-cta:active { translate: 0 1px; }
+
+/* Бирка с заголовком: как этикетка образца с пробитым отверстием. */
+.fx-tag {
+  position: absolute; z-index: 2; left: max(var(--fx-gutter), env(safe-area-inset-left, 0px)); top: clamp(20px, 4vh, 40px);
+  width: min(540px, calc(100% - 2 * var(--fx-gutter)));
+  background: var(--fx-paper); border-radius: var(--fx-r); padding: 32px 34px 28px;
+  border: 1px solid rgba(26, 28, 30, .1); box-shadow: var(--fx-edge);
+  display: grid; gap: 16px;
+}
+.fx-title { margin: 0; font: 750 clamp(40px, 4.3vw, 70px)/.98 var(--fx-font); letter-spacing: -.035em; text-wrap: balance; }
+.fx-lede { margin: 0; font-size: 17px; line-height: 1.45; color: var(--fx-ink-2); max-width: 36ch; }
+.fx-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; margin-top: 4px; }
+.fx-btn {
+  height: 52px; padding: 0 24px; border: 0; border-radius: var(--fx-r); cursor: pointer; white-space: nowrap;
+  background: var(--fx-lacquer); color: #fff; font: 650 16px/1 var(--fx-font); letter-spacing: .005em;
+  transition: background-color .2s, translate .2s var(--fx-ease);
+}
+.fx-btn:hover { background: var(--fx-lacquer-2); }
+.fx-btn:active { translate: 0 1px; }
+.fx-link { font: 600 15.5px/1 var(--fx-font); text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; color: var(--fx-ink); }
+
+/* Веер комнат: миниатюры-полосы, сложенные веером; посещённая — с насечкой. */
+.fx-rooms {
+  position: absolute; z-index: 2; right: max(var(--fx-gutter), env(safe-area-inset-right, 0px)); bottom: clamp(16px, 5vh, 48px);
+  display: flex; align-items: flex-end; padding-bottom: 26px;
+}
+.fx-room {
+  position: relative; z-index: var(--k, 0); width: 74px; height: 112px; margin-left: -10px; padding: 0; border: 3px solid var(--fx-paper);
+  border-radius: var(--fx-r); background: var(--fx-ground-2); cursor: pointer; overflow: visible;
+  rotate: calc((var(--k, 0) - 2) * 4deg); transform-origin: 50% 120%;
+  box-shadow: var(--fx-edge);
+  transition: rotate .45s var(--fx-ease), translate .45s var(--fx-ease);
+}
+.fx-room:first-child { margin-left: 0; }
+.fx-room img { width: 100%; height: 100%; object-fit: cover; border-radius: 7px; display: block; }
+.fx-room > span {
+  position: absolute; left: 50%; top: calc(100% + 8px); translate: -50% 0; white-space: nowrap;
+  font: 600 12.5px/1 var(--fx-font); color: #fff; text-shadow: 0 1px 6px rgba(0, 0, 0, .7);
+  opacity: 0; transition: opacity .25s;
+}
+.fx-room:hover, .fx-room:focus-visible { translate: 0 -10px; z-index: 2; }
+.fx-room:hover > span, .fx-room:focus-visible > span, .fx-room.is-active > span { opacity: 1; }
+.fx-room.is-active { rotate: 0deg; translate: 0 -16px; z-index: 3; border-color: #fff; }
+.fx-room.is-visited:not(.is-active)::after {
+  content: ""; position: absolute; top: -3px; right: 9px; width: 12px; height: 9px;
+  background: var(--fx-lacquer); clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.fx-room.is-soon {
+  display: grid; place-items: center; cursor: default; background: var(--fx-paper);
+  border-color: var(--fx-paper); box-shadow: var(--fx-edge);
+}
+.fx-room.is-soon > span { position: static; translate: none; opacity: 1; color: var(--fx-ink); text-shadow: none; white-space: normal; text-align: center; font-size: 11.5px; line-height: 1.2; display: grid; gap: 3px; padding: 0 4px; }
+.fx-room.is-soon small { font-weight: 500; color: var(--fx-ink-2); }
+.fx-room.is-soon em { font-style: normal; font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; color: var(--fx-ink-2); }
+
+/* ── Веер образцов: категории ── */
+.fx-samples {
+  display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(24px, 4vw, 64px); align-items: center;
+  max-width: 1320px; margin: 0 auto;
+  padding: clamp(56px, 7vw, 100px) max(var(--fx-gutter), env(safe-area-inset-right, 0px)) clamp(56px, 7vw, 100px) max(var(--fx-gutter), env(safe-area-inset-left, 0px));
+}
+.fx-h2 { margin: 0; font: 700 clamp(32px, 3.6vw, 54px)/1.04 var(--fx-font); letter-spacing: -.03em; text-wrap: balance; }
+.fx-sub { margin: 18px 0 0; font-size: 18px; line-height: 1.5; color: var(--fx-ink-2); max-width: 40ch; }
+.fx-fan { position: relative; height: 500px; }
+.fx-strip {
+  position: absolute; left: calc(50% - 70px); bottom: 0; width: 140px; height: 400px;
+  border-radius: var(--fx-r); overflow: hidden; display: grid; grid-template-rows: auto 1fr;
+  background: var(--fx-paper); text-decoration: none; color: var(--fx-ink);
+  border: 1px solid rgba(26, 28, 30, .12);
+  box-shadow: var(--fx-edge);
+  transform-origin: 50% 165%; rotate: 0deg; z-index: var(--i);
+  transition: rotate 1s var(--fx-ease), translate .4s var(--fx-ease);
+  transition-delay: calc(var(--i) * 55ms), 0s;
+}
+.fx-fan.is-open .fx-strip { rotate: var(--a); }
+.fx-strip:hover, .fx-strip:focus-visible { translate: 0 -18px; }
+.fx-strip-mat { display: block; background-size: cover; background-position: center; }
+.fx-tex-walnut .fx-strip-mat { background-image: url("/img/home/tex-walnut.jpg"); }
+.fx-tex-oak .fx-strip-mat { background-image: url("/img/home/tex-oak.jpg"); }
+.fx-tex-lacquer .fx-strip-mat { background-image: url("/img/home/tex-lacquer.jpg"); }
+.fx-tex-marble .fx-strip-mat { background-image: url("/img/home/tex-marble.jpg"); }
+.fx-tex-ash .fx-strip-mat { background-image: url("/img/home/tex-ash.jpg"); }
+.fx-strip-label { display: grid; align-content: start; gap: 6px; padding: 14px 12px 16px; min-height: 86px; font-size: 14.5px; line-height: 1.15; }
+.fx-strip-label b { font-weight: 700; letter-spacing: -.01em; }
+.fx-strip-label small { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--fx-ink-2); font-variant-numeric: tabular-nums; }
+.fx-strip.is-soon { background: var(--fx-ground-2); border: 1px solid rgba(26, 28, 30, .12); grid-template-rows: auto; align-items: start; }
+.fx-strip.is-soon .fx-strip-label { color: var(--fx-ink-2); }
+
+/* ── Как это работает ── */
+.fx-how {
+  display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); gap: clamp(28px, 5vw, 80px); align-items: center;
+  max-width: 1200px; margin: 0 auto;
+  padding: clamp(40px, 6vw, 90px) max(var(--fx-gutter), env(safe-area-inset-right, 0px)) clamp(88px, 11vw, 150px) max(var(--fx-gutter), env(safe-area-inset-left, 0px));
+}
+.fx-how-film { position: relative; aspect-ratio: 9 / 16; max-height: 640px; justify-self: center; width: min(360px, 100%); border-radius: var(--fx-r); overflow: hidden; background: var(--fx-lacquer); border: 1px solid rgba(26, 28, 30, .12); }
+.fx-how-film video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fx-steps { margin: 28px 0 0; padding: 0; list-style: none; display: grid; gap: 22px; counter-reset: fx; }
+.fx-steps li { display: grid; grid-template-columns: 44px 1fr; gap: 16px; align-items: baseline; font-size: 19px; line-height: 1.4; }
+.fx-steps li::before { counter-increment: fx; content: counter(fx); font: 700 28px/1 var(--fx-font); color: var(--fx-ink-2); font-variant-numeric: tabular-nums; }
+.fx-steps li span { color: var(--fx-ink-2); display: block; font-size: 16px; margin-top: 4px; }
+
+/* ── Продавцам ── */
+.fx-sellers { background: var(--fx-ground-2); }
+.fx-sellers-in {
+  max-width: 1200px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px;
+  padding: clamp(48px, 6vw, 80px) max(var(--fx-gutter), env(safe-area-inset-right, 0px)) clamp(48px, 6vw, 80px) max(var(--fx-gutter), env(safe-area-inset-left, 0px));
+}
+.fx-sellers h2 { margin: 0; font: 700 clamp(26px, 2.6vw, 36px)/1.12 var(--fx-font); letter-spacing: -.02em; max-width: 24ch; text-wrap: balance; }
+.fx-sellers p { margin: 10px 0 0; color: var(--fx-ink-2); font-size: 17px; max-width: 52ch; }
+.fx-btn--ghost { background: transparent; color: var(--fx-ink); border: 1.5px solid var(--fx-ink); box-shadow: none; display: inline-flex; align-items: center; text-decoration: none; }
+.fx-btn--ghost:hover { background: var(--fx-ink); color: #fff; }
+
+/* ── Телефон ── */
+@media (max-width: 760px) {
+  .fx-hero.is-open .fx-tag { opacity: 1; translate: none; pointer-events: auto; }
+  .fx-stage { height: 64svh; min-height: 420px; }
+  .fx-tag { position: relative; left: auto; top: auto; bottom: auto; width: auto; margin: -28px 12px 0; padding: 24px 22px 22px; }
+  .fx { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+  .fx-title { font-size: clamp(32px, 9vw, 40px); }
+  .fx-rooms { left: 12px; right: 12px; bottom: 14px; justify-content: center; padding-bottom: 0; }
+  .fx-room { width: 52px; height: 74px; margin-left: -12px; border-width: 2px; }
+  .fx-room > span { display: none; }
+  .fx-room.is-soon { display: none; }
+  .fx-blade { position: fixed; left: 12px !important; right: 12px; top: auto !important; bottom: calc(86px + env(safe-area-inset-bottom, 0px)); z-index: 120; width: auto; margin: 0; translate: none !important; display: grid; grid-template-columns: 104px 1fr; }
+  .fx-swatch { height: auto; border-bottom: 0; border-right: 1px solid rgba(26, 28, 30, .08); }
+    .fx-samples, .fx-how { grid-template-columns: 1fr; }
+  .fx-fan { height: auto; display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 8px; }
+  .fx-strip, .fx-fan.is-open .fx-strip { position: relative; left: auto; flex: 0 0 132px; height: 300px; rotate: 0deg; scroll-snap-align: start; }
+  .fx-how-film { order: 2; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fx-dot i::after, .fx-photo--color, .fx-scanline, .fx-blade { animation: none !important; }
+  .fx-photo--color { clip-path: none; }
+  .fx-strip, .fx-room, .fx-dot i { transition: none; }
+}

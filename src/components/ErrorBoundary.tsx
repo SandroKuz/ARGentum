@@ -8,6 +8,7 @@
  * We avoid the issue by declaring state & instance fields inline.
  */
 import { Component, type ReactNode } from "react";
+import { TriangleAlert } from "lucide-react";
 
 interface Props {
   children: ReactNode;
@@ -55,7 +56,7 @@ export class ErrorBoundary extends Component<Props, State> {
       return (
         <div className="error-boundary-page">
           <div className="error-boundary-content">
-            <div className="error-boundary-icon">⚠️</div>
+            <div className="error-boundary-icon" aria-hidden="true"><TriangleAlert size={48} strokeWidth={1.6} /></div>
             <h2 className="error-boundary-title">Что-то пошло не так</h2>
             <p className="error-boundary-msg">
               {this.state.error?.message ?? "Неизвестная ошибка"}

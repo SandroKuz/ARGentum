@@ -32,7 +32,7 @@ export function AchievementRibbon() {
             className={`ach-pill ${earned ? "ach-pill--earned" : "ach-pill--locked"}`}
             title={earned ? b.blurb : `Откроется на ${b.threshold} категориях`}
           >
-            <span className="ach-pill-emoji" aria-hidden>{b.emoji}</span>
+            <span className="ach-pill-emoji" aria-hidden><b.icon size={18} strokeWidth={1.8} /></span>
             <span className="ach-pill-text">
               <span className="ach-pill-title">{b.title}</span>
               <span className="ach-pill-sub">

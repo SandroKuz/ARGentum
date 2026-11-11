@@ -1,7 +1,8 @@
+import { hasPermission } from "../lib/staff.js";
 import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import { createHmac } from "crypto";
-import { randomUUID } from "crypto";
+import { randomUUID, randomBytes } from "crypto";
 import { writeFile, mkdir, readFile, rm } from "fs/promises";
 import { existsSync } from "fs";
 import path from "path";
@@ -95,6 +96,39 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
     }
     next();
   }
+
+  // ── Заявки в Telegram ────────────────────────────────────────────────
+  // GET  /api/seller/telegram       → { linked, username, bot }
+  // POST /api/seller/telegram/link  → { url: t.me/<bot>?start=link_TOKEN } (15 мин)
+  // POST /api/seller/telegram/unlink
+  // Сам /start link_TOKEN обрабатывает routes/telegram.ts.
+  const tgLinkLimiter = RL_DISABLED ? noopLimiter : rateLimit({ windowMs: 15 * 60 * 1000, max: 10, standardHeaders: true, legacyHeaders: false });
+  router.get("/telegram", authenticate, requireSeller, (req: AuthRequest, res) => {
+    const row = db.prepare("SELECT telegram_id, telegram_username FROM users WHERE id = ?")
+      .get(req.user!.id) as { telegram_id: number | null; telegram_username: string | null } | undefined;
+    res.json({
+      linked: !!row?.telegram_id,
+      username: row?.telegram_username ?? null,
+      bot: !!process.env.TELEGRAM_BOT_TOKEN && !!process.env.VITE_TG_BOT_USERNAME,
+    });
+  });
+  router.post("/telegram/link", tgLinkLimiter, authenticate, requireSeller, (req: AuthRequest, res) => {
+    const bot = process.env.VITE_TG_BOT_USERNAME;
+    if (!bot || !process.env.TELEGRAM_BOT_TOKEN) return res.status(503).json({ error: "Telegram-бот не настроен" });
+    const token = randomBytes(16).toString("hex");
+    const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
+    db.prepare("DELETE FROM telegram_link_tokens WHERE user_id = ? OR expires_at < ?").run(req.user!.id, new Date().toISOString());
+    db.prepare("INSERT INTO telegram_link_tokens (token, user_id, expires_at) VALUES (?, ?, ?)").run(token, req.user!.id, expiresAt);
+    res.json({ url: `https://t.me/${bot}?start=link_${token}` });
+  });
+  router.post("/telegram/unlink", tgLinkLimiter, authenticate, requireSeller, (req: AuthRequest, res) => {
+    // Аккаунт, созданный через Telegram (tg-…@telegram.local), отвязать нельзя —
+    // это его единственный способ входа.
+    const u = db.prepare("SELECT email FROM users WHERE id = ?").get(req.user!.id) as { email: string } | undefined;
+    if (u?.email?.endsWith("@telegram.local")) return res.status(409).json({ error: "Вход в этот аккаунт — через Telegram, отвязать нельзя" });
+    db.prepare("UPDATE users SET telegram_id = NULL, telegram_username = NULL WHERE id = ?").run(req.user!.id);
+    res.json({ ok: true });
+  });
 
   // GET /api/seller/stats — real analytics for dashboard
   router.get("/stats", authenticate, requireSeller, (req: AuthRequest, res) => {
@@ -428,17 +462,19 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
       ? Math.round(((total - prevTotal) / prevTotal) * 100)
       : total > 0 ? 100 : 0;
 
-    const { sellerFunnel } = await import("../lib/funnel.js");
+    const { sellerFunnel, sellerProductFunnel } = await import("../lib/funnel.js");
     const funnel = sellerFunnel(db, sellerId, days);
+    // Воронка по каждому своему товару (WHERE p.seller_id = ? — чужие не попадают).
+    const funnel_by_product = sellerProductFunnel(db, sellerId, days);
 
-    res.json({ days, total, trend, daily: dailyRows, by_product: productRows, funnel });
+    res.json({ days, total, trend, daily: dailyRows, by_product: productRows, funnel, funnel_by_product });
   });
 
   // GET /api/seller/my-products
   // Админ видит ВСЕ товары всех продавцов (модерация/обзор), продавец —
   // только свои. Для админа добавляем seller_email чтобы было видно чьё.
   router.get("/my-products", authenticate, requireSeller, (req: AuthRequest, res) => {
-    const isAdmin = req.user!.role === "admin";
+    const isAdmin = req.user!.role === "admin" && hasPermission(db, req.user as Parameters<typeof hasPermission>[1], "products");
     const sellerId = req.user!.id;
     const rows = db.prepare(`
       SELECT p.id, p.name, p.price, p.category, p.thumbnail_url, p.model_url,
@@ -467,7 +503,7 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
     if (!id) return res.status(400).json({ error: "Invalid id" });
 
     // Verify ownership (admin может править ЛЮБОЙ товар — обзор/модерация).
-    const isAdmin = req.user!.role === "admin";
+    const isAdmin = req.user!.role === "admin" && hasPermission(db, req.user as Parameters<typeof hasPermission>[1], "products");
     const existing = (isAdmin
       ? db.prepare("SELECT id, model_url, width_mm, height_mm, depth_mm FROM products WHERE id = ?").get(id)
       : db.prepare("SELECT id, model_url, width_mm, height_mm, depth_mm FROM products WHERE id = ? AND seller_id = ?").get(id, req.user!.id)
@@ -545,7 +581,7 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
     photoUpload.single("file"), async (req: AuthRequest, res) => {
     const id = parseId(req.params.id);
     if (!id) return res.status(400).json({ error: "Invalid id" });
-    const isAdmin = req.user!.role === "admin";
+    const isAdmin = req.user!.role === "admin" && hasPermission(db, req.user as Parameters<typeof hasPermission>[1], "products");
     const existing = isAdmin
       ? db.prepare("SELECT id FROM products WHERE id = ?").get(id)
       : db.prepare("SELECT id FROM products WHERE id = ? AND seller_id = ?").get(id, req.user!.id);
@@ -615,7 +651,7 @@ export function sellerRouter({ db, stmts, authenticate, parseId, MESHY_API_KEY, 
     // загруженной модели. ar_views оставляем (исторический счётчик; JOIN с
     // products скрывает осиротевшие записи из публичных лент).
     // Admin удаляет ЛЮБОЙ товар (модерация). Продавец — только свой.
-    const isAdmin = req.user!.role === "admin";
+    const isAdmin = req.user!.role === "admin" && hasPermission(db, req.user as Parameters<typeof hasPermission>[1], "products");
     const row = isAdmin
       ? db.prepare("SELECT id, model_url FROM products WHERE id = ?").get(id) as { id: number; model_url: string | null } | undefined
       : db.prepare("SELECT id, model_url FROM products WHERE id = ? AND seller_id = ?").get(id, req.user!.id) as { id: number; model_url: string | null } | undefined;

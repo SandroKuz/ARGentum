@@ -45,7 +45,7 @@ export function BottomNav({ onSearchOpen }: BottomNavProps = {}) {
   const { count: wishCount } = useWishlist();
   const { pathname } = useLocation();
 
-  // ⚠️ ВСЕ хуки вызываются БЕЗУСЛОВНО до любого return — иначе при переходе на
+  // ВАЖНО: ВСЕ хуки вызываются БЕЗУСЛОВНО до любого return — иначе при переходе на
   // /model (где nav скрыт) число хуков меняется → React error #310 («fewer
   // hooks than expected»). Скрытие через флаг `hidden` + return В КОНЦЕ.
   const hidden =
@@ -68,7 +68,8 @@ export function BottomNav({ onSearchOpen }: BottomNavProps = {}) {
     // потребность. Сама страница /rooms жива на случай deep-link, но из нав
     // её не открывают.
     // Покупатель: профиль → личные настройки/аккаунт.
-    { to: user ? "/settings" : "/login", label: user ? "Профиль" : "Войти", active: pathname === "/settings" || pathname === "/login", icon: User },
+    // Залогиненный покупатель попадает в кабинет /me (настройки — ссылка внутри него).
+    { to: user ? "/me" : "/login", label: user ? "Профиль" : "Войти", active: pathname === "/me" || pathname === "/settings" || pathname === "/login", icon: User },
   ];
 
   // Продавец/админ: профиль (User-иконка) ведёт в ЛИЧНЫЙ КАБИНЕТ, а не в
@@ -135,8 +136,10 @@ export function BottomNav({ onSearchOpen }: BottomNavProps = {}) {
           ref={el => { itemRefs.current[i] = el; }}
           className={`bottom-nav-item ${tab.active ? "bottom-nav-item-active" : ""} ${tab.primary ? "bottom-nav-item-primary" : ""}`}
           aria-current={tab.active ? "page" : undefined}
+          // Подписи скрыты CSS (только иконки) → имя ссылки для скринридера.
+          aria-label={(tab.badge ?? 0) > 0 ? `${tab.label}: ${tab.badge}` : tab.label}
         >
-          <span className="bottom-nav-icon">
+          <span className="bottom-nav-icon" aria-hidden="true">
             <NavIcon icon={tab.icon} />
             {(tab.badge ?? 0) > 0 && (
               <span className="bottom-nav-badge">{tab.badge}</span>

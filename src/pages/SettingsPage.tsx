@@ -83,7 +83,7 @@ export function SettingsPage() {
         });
         await existing.unsubscribe();
         setPushEnabled(false);
-        toast.success("Уведомления отключены", "🔕");
+        toast.success("Уведомления отключены");
       } else {
         // Subscribe — request permission first
         const perm = await Notification.requestPermission();
@@ -99,7 +99,7 @@ export function SettingsPage() {
           body: JSON.stringify({ endpoint: json.endpoint, keys: json.keys }),
         });
         setPushEnabled(true);
-        toast.success("Уведомления включены!", "🔔");
+        toast.success("Уведомления включены!");
       }
     } catch (e) {
       // Показываем РЕАЛЬНУЮ причину (раньше глоталось → невозможно
@@ -120,7 +120,7 @@ export function SettingsPage() {
       await deleteAccount();
       logout();
       navigate("/", { replace: true });
-      toast.success("Аккаунт удалён", "✓");
+      toast.success("Аккаунт удалён");
     } catch {
       toast.error("Не удалось удалить аккаунт. Попробуйте позже.");
       setDeleting(false);
@@ -132,7 +132,7 @@ export function SettingsPage() {
     <div className="page settings-page sr sr-cab">
       <MetaTags title="Настройки — ARdesign" description="Управляйте профилем, темой и параметрами аккаунта" />
       <header className="page-header">
-        <Link to="/dashboard" className="back-btn" aria-label="Назад">
+        <Link to={user?.role === "user" ? "/me" : "/dashboard"} className="back-btn" aria-label="Назад">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
             <path d="M15 18l-6-6 6-6" />
           </svg>

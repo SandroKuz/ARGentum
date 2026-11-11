@@ -44,7 +44,7 @@ export function AchievementToast({ badge, onDismiss }: Props) {
       aria-live="polite"
       onClick={() => setLeaving(true)}
     >
-      <div className="ach-toast-emoji" aria-hidden>{badge.emoji}</div>
+      <div className="ach-toast-emoji" aria-hidden><badge.icon size={26} strokeWidth={1.8} /></div>
       <div className="ach-toast-body">
         <p className="ach-toast-eyebrow">Достижение разблокировано</p>
         <p className="ach-toast-title">{badge.title}</p>

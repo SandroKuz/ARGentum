@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Check } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { MetaTags } from "../components/MetaTags";
 
@@ -61,7 +62,7 @@ export function OnboardingPage() {
                   <p className="onboard-role-title">Я покупатель</p>
                   <p className="onboard-role-desc">Примеряю вещи для своей квартиры или дома</p>
                 </div>
-                {role === "buyer" && <span className="onboard-role-check" aria-hidden>✓</span>}
+                {role === "buyer" && <span className="onboard-role-check" aria-hidden><Check size={16} strokeWidth={2.4} aria-hidden="true" /></span>}
               </button>
               {/* Карточка «Я магазин» убрана: продавцом становятся ТОЛЬКО по
                   инвайт-коду (регистрация /register), а onboarding — для

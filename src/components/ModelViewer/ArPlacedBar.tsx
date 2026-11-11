@@ -76,16 +76,16 @@ export function ArPlacedBar({
     const text = encodeURIComponent(`Примерил дверь «${product.name}» в AR — посмотри!\n${shareUrl}`);
     if (channel === "whatsapp") {
       window.open(`https://wa.me/?text=${text}`, "_blank", "noopener,noreferrer");
-      toast.success("Открываем WhatsApp...", "💬");
+      toast.success("Открываем WhatsApp...");
     } else if (channel === "telegram") {
       window.open(
         `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(`Примерил дверь «${product.name}» в AR — посмотри!`)}`,
         "_blank", "noopener,noreferrer",
       );
-      toast.success("Открываем Telegram...", "✈");
+      toast.success("Открываем Telegram...");
     } else {
       await navigator.clipboard.writeText(shareUrl).catch(() => {});
-      toast.success("Ссылка скопирована", "✓");
+      toast.success("Ссылка скопирована");
     }
     metrica.share(channel);
     setShowShareMenu(false);
@@ -98,7 +98,7 @@ export function ArPlacedBar({
     if (navigator.share) {
       await navigator.share({ title: product.name, text: `Примерил дверь «${product.name}» в AR — посмотри!`, url: shareUrl });
       metrica.share("native");
-      toast.success("Поделились ссылкой!", "↗");
+      toast.success("Поделились ссылкой!");
     } else {
       setShowShareMenu(v => !v);
     }
@@ -228,8 +228,8 @@ export function ArPlacedBar({
               <path d="M18 6 6 18M6 6l12 12" />
             </svg>
           </button>
-          <p className="ar-ai-title">✨ AI-дизайнер</p>
-          <p className="ar-ai-style">{aiRec.emoji} Стиль интерьера: <strong>{aiRec.style}</strong></p>
+          <p className="ar-ai-title">AI-дизайнер</p>
+          <p className="ar-ai-style">Стиль интерьера: <strong>{aiRec.style}</strong></p>
           {aiRec.tip && <p className="ar-ai-tip">{aiRec.tip}</p>}
           <p className="ar-ai-label">Рекомендуемые цвета:</p>
           <div className="ar-ai-colors">

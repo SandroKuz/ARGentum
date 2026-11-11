@@ -62,7 +62,7 @@ export function SellerConnectPage() {
   const copy = async (text: string, what: string) => {
     try {
       await navigator.clipboard.writeText(text);
-      toast.success(`${what} скопирован`, "✓");
+      toast.success(`${what} скопирован`);
     } catch {
       toast.info("Не удалось скопировать — выделите вручную");
     }

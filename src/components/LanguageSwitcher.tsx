@@ -1,5 +1,5 @@
 import { useLocale } from "../hooks/useLocale";
-import { SUPPORTED_LANGS, LANG_LABELS, LANG_FLAGS, type Lang } from "../i18n/translations";
+import { SUPPORTED_LANGS, LANG_LABELS, type Lang } from "../i18n/translations";
 
 // Simple 2-button toggle — no dropdown needed for just RU/EN
 export function LanguageSwitcher() {
@@ -14,7 +14,6 @@ export function LanguageSwitcher() {
           onClick={() => setLang(l)}
           aria-pressed={l === lang}
         >
-          <span>{LANG_FLAGS[l]}</span>
           <span>{LANG_LABELS[l]}</span>
           {l === lang && (
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"

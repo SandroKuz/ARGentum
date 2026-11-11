@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Heart } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useWishlist } from "../hooks/useWishlist";
 import { useSession } from "../hooks/useSession";
@@ -140,9 +141,9 @@ export function WishlistPage() {
           <WishlistSkeleton />
         ) : products.length === 0 ? (
           <EmptyState
-            icon="♡"
+            icon={<Heart size={40} strokeWidth={1.4} aria-hidden="true" />}
             title="Доска пуста"
-            sub="Нажимай ♡ на товарах — собирай свою доску вдохновения"
+            sub="Нажимай на сердечко у товаров — собирай свою доску вдохновения"
             ctaHref="/entrance"
             ctaLabel="Смотреть каталог"
           />

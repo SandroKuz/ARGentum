@@ -11,7 +11,7 @@ interface Props {
   labelled?: boolean;
 }
 
-// Cached HTMLImageElement of /logo.svg so the watermark is the real brand mark («Диафрагма»)
+// Cached HTMLImageElement of /logo.svg so the watermark is the real brand mark («Два мира»)
 // — not a flat text pill. Loaded once per session, then
 // drawn via ctx.drawImage. Falls back to text-only if the load fails — never
 // blocks the screenshot.
@@ -144,13 +144,13 @@ export function ScreenshotBtn({ productId, productName, productPrice, labelled }
           text: `Примерил у себя дома: «${productName ?? ""}» — ARdesign.by`,
           files: [shareFile],
         });
-        toast.success("Фото отправлено!", "📸");
+        toast.success("Фото отправлено!");
       } else {
         const url = URL.createObjectURL(shareBlob);
         const a = document.createElement("a");
         a.href = url; a.download = fname; a.click();
         URL.revokeObjectURL(url);
-        toast.success("Фото сохранено", "💾");
+        toast.success("Фото сохранено");
       }
 
       if (productId) metrica.arScreenshot(productId);

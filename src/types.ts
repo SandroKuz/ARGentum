@@ -32,6 +32,9 @@ export interface User {
   ar_credits: number;
   display_name?: string | null;
   telegram_username?: string | null;
+  /** Только из /api/auth/me: владелец и список прав (для скрытия вкладок админки). */
+  is_owner?: boolean;
+  permissions?: string[];
 }
 
 /** Человекочитаемое имя пользователя для UI.

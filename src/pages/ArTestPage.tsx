@@ -156,9 +156,9 @@ function ProbeCard({ url }: { url: string }) {
           <li><strong>Размер/Range:</strong> <code>{s.len || "(нет)"}</code></li>
           <li><strong>Первые байты:</strong> <code>{s.first}</code> → magic <code style={{ color }}>"{s.magic}"</code></li>
           <li style={{ marginTop: 6, fontSize: 12, color: "rgba(245,247,252,.7)" }}>
-            {ok && "✓ Это валидный GLB. Сервер отдаёт правильно — белый экран НЕ из-за файла."}
-            {html && "✗ Сервер отдаёт HTML вместо GLB. Это и есть причина — nginx падает в SPA-фолбэк. Чиню."}
-            {!ok && !html && "⚠ Странный ответ. Скопируй и пришли мне."}
+            {ok && "Это валидный GLB. Сервер отдаёт правильно — белый экран НЕ из-за файла."}
+            {html && "Сервер отдаёт HTML вместо GLB. Это и есть причина — nginx падает в SPA-фолбэк. Чиню."}
+            {!ok && !html && "Странный ответ. Скопируй и пришли мне."}
           </li>
         </ul>
       )}
@@ -188,12 +188,12 @@ export function ArTestPage() {
         </p>
 
         {/* ── ГЛАВНЫЙ ТЕСТ: родной model-viewer, как modelviewer.dev ── */}
-        <NativeMV src={clean + (clean.includes("?") ? "&" : "?") + "fresh=" + BOOT} label="① Наша дверь — через сам model-viewer (свежий файл, мимо кэша)" />
-        <NativeMV src="https://modelviewer.dev/shared-assets/models/glTF-Sample-Assets/Models/DamagedHelmet/glTF-Binary/DamagedHelmet.glb" label="② Шлем Google — через сам model-viewer (эталон)" />
+        <NativeMV src={clean + (clean.includes("?") ? "&" : "?") + "fresh=" + BOOT} label="1. Наша дверь — через сам model-viewer (свежий файл, мимо кэша)" />
+        <NativeMV src="https://modelviewer.dev/shared-assets/models/glTF-Sample-Assets/Models/DamagedHelmet/glTF-Binary/DamagedHelmet.glb" label="2. Шлем Google — через сам model-viewer (эталон)" />
         <div style={{ marginBottom: 24, padding: 14, background: "rgba(52,211,153,.06)", border: "1px solid rgba(52,211,153,.2)", borderRadius: 12, fontSize: 13, lineHeight: 1.55, color: "rgba(245,247,252,.8)" }}>
-          <strong>Что мне прислать:</strong> для ① и ② — (а) что написано зелёным под моделью (canActivateAR),
-          (б) появилась ли синяя AR-кнопка в углу, (в) что произошло при нажатии. Если ② (шлем) встаёт,
-          а ① (дверь) нет — баг в нашей модели. Если оба не встают — в model-viewer/устройстве. Если оба
+          <strong>Что мне прислать:</strong> для 1 и 2 — (а) что написано зелёным под моделью (canActivateAR),
+          (б) появилась ли синяя AR-кнопка в углу, (в) что произошло при нажатии. Если 2 (шлем) встаёт,
+          а 1 (дверь) нет — баг в нашей модели. Если оба не встают — в model-viewer/устройстве. Если оба
           встают — баг был в нашей старой обвязке, и прод уже починен.
         </div>
 
@@ -227,7 +227,7 @@ export function ArTestPage() {
             <li><strong>C работает, A работает, B белый</strong> → причина = <code>?v=8</code> ломает загрузчик Scene Viewer. Убираю query из URL в проде — фикс на 100%.</li>
             <li><strong>C работает, A и B белые</strong> → причина в самой модели (хоть валидатор чист). Перегенерирую дверь под Scene Viewer.</li>
             <li><strong>Всё показывает модель на белом, но НЕ камеру</strong> → AR-сессия не стартует (камера/ARCore), но 3D работает. Это уже не «сломано». Разрешаем камеру Scene Viewer.</li>
-            <li><strong>Дверь встала в комнате</strong> → 🎉 всё работает, фикс закрыт.</li>
+            <li><strong>Дверь встала в комнате</strong> → всё работает, фикс закрыт.</li>
           </ul>
         </div>
 

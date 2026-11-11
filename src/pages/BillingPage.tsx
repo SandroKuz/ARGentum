@@ -54,7 +54,7 @@ export function BillingPage() {
     setBuying(pack.id);
     try {
       const data = await buyCredits(pack.id, user?.email);
-      if (data.demo) toast.info(data.message ?? "Оплата скоро будет доступна", "📧");
+      if (data.demo) toast.info(data.message ?? "Оплата скоро будет доступна");
       else window.location.href = data.checkout_url;
     } catch { toast.error("Ошибка соединения. Попробуйте позже."); }
     finally { setBuying(null); }
@@ -67,7 +67,7 @@ export function BillingPage() {
         "/api/payments/create",
         { method: "POST", body: JSON.stringify({ email: user?.email }) },
       );
-      if (data.demo) toast.info(data.message ?? "Оплата скоро будет доступна", "📧");
+      if (data.demo) toast.info(data.message ?? "Оплата скоро будет доступна");
       else window.location.href = data.checkout_url;
     } catch { toast.error("Ошибка соединения. Попробуйте позже."); }
     finally { setBuying(null); }
@@ -104,7 +104,7 @@ export function BillingPage() {
               </p>
             </div>
             <button className="bil-extend-btn" onClick={onExtend} disabled={extendBusy}>
-              {extendBusy ? "Отправляю…" : extendSent ? "✓ Запрос отправлен" : "Продлить на 30 дней"}
+              {extendBusy ? "Отправляю…" : extendSent ? "Запрос отправлен" : "Продлить на 30 дней"}
             </button>
           </div>
         )}
@@ -225,7 +225,7 @@ export function BillingPage() {
                 disabled={currentPlan === "pro" || buying !== null}
                 onClick={currentPlan !== "pro" ? handleUpgradePro : undefined}
               >
-                {currentPlan === "pro" ? "✓ Активен" : buying === "pro" ? "Подключение…" : "Подключить Pro"}
+                {currentPlan === "pro" ? "Активен" : buying === "pro" ? "Подключение…" : "Подключить Pro"}
               </button>
             </article>
           </div>

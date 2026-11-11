@@ -82,15 +82,15 @@ export function arRouter({ db, stmts, optionalAuth, authenticate, parseId, count
     if (user?.plan === "pro" || user?.role === "admin" || user?.role === "seller") {
       return res.json({ plan: "pro", used: 0, limit: null, remaining: null, plan_ends_at: user?.plan_ends_at ?? null });
     }
+    // AR для покупателя без лимита (ноябрь 2026): limit/remaining = null → UI
+    // показывает «∞». used оставлен для статистики в кабинете.
     const used = countArViews(user ?? null, req.sessionId!);
-    const credits = user?.ar_credits ?? 0;
-    const effectiveLimit = FREE_AR_LIMIT + credits;
     res.json({
       plan: user?.plan || "free",
       used,
-      limit: effectiveLimit,
-      remaining: Math.max(0, effectiveLimit - used),
-      ar_credits: credits,
+      limit: null,
+      remaining: null,
+      ar_credits: user?.ar_credits ?? 0,
     });
   });
 
@@ -131,7 +131,13 @@ export function arRouter({ db, stmts, optionalAuth, authenticate, parseId, count
   // Клиент (src/lib/api.ts trackArView) шлёт на /ar-view — алиаса не было,
   // все просмотры уходили в 404: у продавцов в кабинете всегда 0 и квота
   // покупателя не считалась. Регистрируем оба пути.
-  router.post(["/ar-views", "/ar-view"], optionalAuth, (req: AuthRequest, res) => {
+  // Лимит на счётчик просмотров: без него скрипт накручивал статистику
+  // продавцов (исследование MONETIZATION-2026-11). 60/мин с IP — с запасом
+  // для живого человека, который листает примерки.
+  const arViewLimiter = process.env.DISABLE_RATE_LIMIT === "1"
+    ? ((_q: unknown, _s: unknown, next: () => void) => next()) as import("express").RequestHandler
+    : rateLimit({ windowMs: 60 * 1000, max: 60, keyGenerator: (req) => ipKeyGenerator(req.ip ?? "unknown"), standardHeaders: true, legacyHeaders: false, message: { error: "Слишком много запросов" } });
+  router.post(["/ar-views", "/ar-view"], arViewLimiter, optionalAuth, (req: AuthRequest, res) => {
     const modelId = parseId(req.body.model_id);
     if (!modelId) return res.status(400).json({ error: "model_id must be a positive integer" });
     if (!stmts.checkProductActive.get(modelId)) return res.status(404).json({ error: "Product not found" });
@@ -144,14 +150,10 @@ export function arRouter({ db, stmts, optionalAuth, authenticate, parseId, count
       return res.json({ allowed: true, plan: "pro" });
     }
 
-    const used = countArViews(user ?? null, req.sessionId!);
-    const credits = user?.ar_credits ?? 0;
-    const effectiveLimit = FREE_AR_LIMIT + credits;
-
-    if (used >= effectiveLimit) {
-      return res.status(402).json({ allowed: false, error: "quota_exceeded", used, limit: effectiveLimit });
-    }
-
+    // Решение основателя (ноябрь 2026): AR для покупателя бесплатен без лимита,
+    // платит продавец. Раньше после FREE_AR_LIMIT шёл 402 — и примерка даже не
+    // попадала в воронку продавца. Исследование: AR сами ищут ~6% покупателей
+    // (Baymard 2024), лимит резал и без того узкую воронку до заявки.
     stmts.insertArView.run(req.sessionId, user?.id ?? null, modelId);
     trackFunnel(db, req.sessionId, modelId, "ar_start", parseSource(req.body.src));
 
@@ -177,7 +179,7 @@ export function arRouter({ db, stmts, optionalAuth, authenticate, parseId, count
       }
     }
 
-    res.json({ allowed: true, plan: "free", used: used + 1, limit: effectiveLimit, remaining: effectiveLimit - used - 1 });
+    res.json({ allowed: true, plan: "free" });
   });
 
   // POST /api/funnel — шаги воронки, которые видит только клиент: открыл
@@ -238,10 +240,33 @@ export function arRouter({ db, stmts, optionalAuth, authenticate, parseId, count
     message: { error: "Too many poll requests" },
   });
 
+  // Потолок расходов на Meshy: каждая генерация стоит денег (~1,8 BYN), а
+  // эндпоинт публичный. Почасового лимита на IP мало (5/ч × 24 = 120 запусков
+  // в сутки с одного адреса), поэтому ещё суточные потолки: на IP и общий.
+  // Хранится в БД, чтобы рестарт процесса не обнулял счётчик.
+  db.exec(`CREATE TABLE IF NOT EXISTS try_object_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ip_hash TEXT NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  ); CREATE INDEX IF NOT EXISTS idx_try_object_day ON try_object_log(created_at);`);
+  const TRY_DAILY_GLOBAL = Math.max(0, Number(process.env.TRY_OBJECT_DAILY_CAP ?? 30) || 0);
+  const TRY_DAILY_PER_IP = 3;
+  const tryCountAll = db.prepare("SELECT count(*) AS c FROM try_object_log WHERE created_at >= datetime('now','start of day')");
+  const tryCountIp  = db.prepare("SELECT count(*) AS c FROM try_object_log WHERE ip_hash = ? AND created_at >= datetime('now','start of day')");
+  const tryInsert   = db.prepare("INSERT INTO try_object_log (ip_hash) VALUES (?)");
+  const ipHash = (ip: string) => createHash("sha256").update(ip).digest("hex").slice(0, 32);
+
   // POST /api/ar/try-object
   router.post("/ar/try-object", tryLimiter, async (req, res) => {
     if (!MESHY_API_KEY) {
       return res.status(503).json({ error: "3D генерация не настроена. Попробуйте позже." });
+    }
+    const ipH = ipHash(req.ip ?? "unknown");
+    if ((tryCountIp.get(ipH) as { c: number }).c >= TRY_DAILY_PER_IP) {
+      return res.status(429).json({ error: "На сегодня лимит примерок своих предметов исчерпан. Попробуйте завтра." });
+    }
+    if ((tryCountAll.get() as { c: number }).c >= TRY_DAILY_GLOBAL) {
+      return res.status(429).json({ error: "Сегодня очень много желающих. Попробуйте завтра." });
     }
 
     const { image_data } = req.body as { image_data?: string };
@@ -287,6 +312,7 @@ export function arRouter({ db, stmts, optionalAuth, authenticate, parseId, count
         return res.status(502).json({ error: "Meshy API вернул ошибку. Попробуйте позже." });
       }
       const data = await r.json() as { result: string };
+      tryInsert.run(ipH); // считаем только реально запущенные (оплаченные) генерации
       res.json({ task_id: data.result });
     } catch {
       res.status(502).json({ error: "Нет связи с Meshy API. Попробуйте позже." });

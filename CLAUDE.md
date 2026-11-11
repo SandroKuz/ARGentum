@@ -151,6 +151,17 @@ bash scripts/monitor.sh  # quality gate
 | Playwright | E2E + API tests |
 | 6 VoltAgent subagents | Stack-specific deep dives |
 | 31 marketing/SEO/PM skills | См. `.claude/skills/` |
+| skill `design-taste-frontend` | Leonxlnx/taste-skill @717446e (однофайловая версия; v2.5-кит 40 MB отклонён), MIT |
+| skill `ui-ux-pro-max` | nextlevelbuilder/ui-ux-pro-max-skill @b7d5353, MIT; Python-поиск по локальным CSV (stdlib, без сети), вызывать по абсолютному пути; тесты/валидатор вырезаны |
+| skill `web-design-guidelines` | vercel-labs/agent-skills @1a2c79d + web-interface-guidelines @434b7f9, MIT; runtime-WebFetch заменён закреплённой копией |
+| skill `fixing-accessibility` | ibelick/ui-skills @00db7d6, MIT |
+| skill `fixing-motion-performance` | ibelick/ui-skills @00db7d6, MIT |
+| skill `wcag-audit-patterns` | wshobson/agents (accessibility-compliance) @4bde316, MIT |
+| skill `core-web-vitals` | addyosmani/web-quality-skills @afa8da9, MIT (+ MEASUREMENT/RUM из `performance`) |
+| skill `perf-lighthouse` | tech-leads-club/agent-skills @8658b66, MIT; убраны `npm -g` и выгрузка отчётов в public storage |
+| skill `scroll-experience` | sickn33/antigravity-awesome-skills @828257c (MIT + CC BY 4.0), upstream vibeship-spawner-skills (Apache-2.0) |
+| skill `css-animations` | thelobbi/claude (react-animation-studio) @f971cbf, MIT |
+| skill `design-spells` | sickn33/antigravity-awesome-skills @828257c, CC BY 4.0 / MIT |
 
 ## External tools — rejected (with reason)
 - Anthropic Managed Agents — $0.08/h + Python runtime (future R&D)
@@ -240,3 +251,5 @@ bash scripts/monitor.sh  # quality gate
 - wshobson/agents — MIT, коллекция Claude agent prompt-файлов (finance/trading/coding). Большинство агентов finance-focused. Cherry-pick on-demand: прочитать `backend` и `typescript` агентов для улучшения промптов в `.claude/agents/`.
 - code.claude.com/docs/en/security-guidance — документация Claude Code (не репо, не скилл). Читать on-demand при security-audit.
 - Full SSR (server-side React rendering) — DEFERRED, не rejected. Vite SPA → SSR = недели переписывания (renderToPipeableStream + hydration + per-route data) при 0 трафика = negative ROI. **80/20 отгружен**: серверная инъекция per-product `<title>`/meta/OG + Product/BreadcrumbList JSON-LD в статический shell (`server.ts` SEO shell) + статический Organization/WebSite/SoftwareApplication graph в `index.html`. Googlebot/Bingbot рендерят JS с 2019; AI-краулеры читают raw JSON-LD. Trigger для настоящего SSR: >1k organic visitors/нед (паттерн scalability-triggers из ARCHITECTURE-AUDIT).
+- Leonxlnx/taste-skill HEAD (tasteskill 2.5, `9b4bf93`) — MIT, но 40 MB / 1617 файлов, Node-скрипты с headless Chrome и загрузкой фото/иконок; не проверяем целиком, это генератор сайтов. Взята однофайловая версия `design-taste-frontend` (@717446e).
+- pluginagentmarketplace/custom-plugin-css (`css-animations`) — проприетарная лицензия «All Rights Reserved» (отзываемая, не MIT/Apache) + авто-хуки; вместо него `css-animations` из thelobbi/claude (MIT).

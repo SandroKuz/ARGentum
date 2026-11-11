@@ -248,6 +248,8 @@ function PhotoHero({
             key={recolorImg || photo}
             src={recolorImg || photo}
             alt={product.name}
+            // LCP-элемент страницы товара → грузить раньше остальных картинок.
+            fetchPriority="high"
             className={`ph-photo ${recolorImg ? "ph-photo--developed" : ""}`}
             onError={(e) => { e.currentTarget.style.visibility = "hidden"; }}
           />
@@ -396,6 +398,12 @@ function PhotoHero({
             <span>AI-дизайнер</span>
           </button>
         </div>
+        {/* Честная оговорка (исследование 2026-11): AR показывает вид и
+            масштаб 1:1, но размер проёма для заказа решает замер продавца —
+            снимает риск «ваш AR показал, что влезет». */}
+        <p className="ph-ar-note">
+          Примерка показывает предмет в&nbsp;натуральную величину. Точные размеры для заказа — по&nbsp;замеру продавца.
+        </p>
 
         {/* AI-дизайнер: результат — текст-совет + Nano Banana фото (когда придёт). */}
         {aiState === "done" && aiRec && (
@@ -403,7 +411,7 @@ function PhotoHero({
             <button className="ph-ai-close" onClick={onAiReset} aria-label="Закрыть">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
             </button>
-            <p className="ph-ai-style">{aiRec.emoji} Стиль: <strong>{aiRec.style}</strong></p>
+            <p className="ph-ai-style">Стиль: <strong>{aiRec.style}</strong></p>
             {aiRec.tip && <p className="ph-ai-tip">{aiRec.tip}</p>}
             <p className="ph-ai-label">Подходящие цвета:</p>
             <div className="ph-ai-colors">
@@ -622,7 +630,7 @@ export function ModelPage() {
   const inAr = arStatus === "scanning" || arStatus === "placed";
 
   return (
-    <div className="page model-page">
+    <main className="page model-page">
       <MetaTags
         title={product.name}
         description={`${product.name} — примерьте в AR у себя дома, без приложений. ARdesign — WebAR примерка в браузере.`}
@@ -866,7 +874,7 @@ export function ModelPage() {
                 try { await navigator.share(shareData); } catch { /* cancelled */ }
               } else {
                 await navigator.clipboard.writeText(window.location.href).catch(() => {});
-                import("../hooks/useToast").then(({ toast }) => toast.info("Ссылка скопирована!", "🔗"));
+                import("../hooks/useToast").then(({ toast }) => toast.info("Ссылка скопирована!"));
               }
             }}
           >
@@ -878,32 +886,18 @@ export function ModelPage() {
           </button>
         )}
 
-        {/* Бейдж «реальный размер» поверх AR — даже если пользователь
-            растянул жестом, истинные габариты видны (фидбек: «изменяют размер
-            жестами больше/меньше»). ar-scale="fixed" уже стоит, бейдж —
-            страховочное напоминание. */}
-        {/* AR-бейдж «реальный размер». Если у товара не заданы габариты
-            (старые загрузки до добавления полей Ш/В/Г) — fallback на
-            разумные дефолты по категории. Лучше показать ориентир, чем
-            ничего. */}
+        {/* AR-бейдж: масштаб 1:1 зафиксирован (ar-scale="fixed", на Android
+            resizable=false). Цифры — ТОЛЬКО заданные продавцом габариты:
+            раньше без них подставлялись «типовые» по категории под заголовком
+            «Реальный размер» — выдуманные цифры (МАРТ, DESIGN.md «Честные
+            данные»). Нет габаритов → без цифр. */}
         {arStatus === "placed" && (() => {
-          const FALLBACK: Record<string, [number, number, number]> = {
-            entrance:  [900, 2050, 80],
-            interior:  [800, 2000, 40],
-            furniture: [2000, 850, 900],
-            bedroom:   [1600, 700, 2000],
-            office:    [1400, 750, 700],
-            outdoor:   [1800, 800, 800],
-            decor:     [400,  600, 300],
-          };
-          const fb = FALLBACK[product.category] ?? [800, 1000, 400];
-          const w = product.width_mm  || fb[0];
-          const h = product.height_mm || fb[1];
-          const d = product.depth_mm  || fb[2];
+          const w = product.width_mm, h = product.height_mm, d = product.depth_mm;
+          const dims = w && h ? `${Math.round(w / 10)}×${Math.round(h / 10)}${d ? `×${Math.round(d / 10)}` : ""} см` : null;
           return (
             <div className="ar-size-badge" aria-live="polite">
               <span className="ar-size-badge-dot" />
-              Реальный размер · {Math.round(w/10)}×{Math.round(h/10)}{d ? `×${Math.round(d/10)}` : ""} см
+              {dims ? <>Реальный размер · {dims}</> : <>Масштаб 1:1</>}
             </div>
           );
         })()}
@@ -1020,6 +1014,6 @@ export function ModelPage() {
           onClose={() => setSheet(null)}
         />
       )}
-    </div>
+    </main>
   );
 }

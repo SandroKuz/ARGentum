@@ -10,7 +10,6 @@ export interface Toast {
   id: number;
   message: string;
   type: ToastType;
-  icon?: string;
 }
 
 type ToastListener = (toast: Omit<Toast, "id">) => void;
@@ -18,13 +17,13 @@ const listeners: ToastListener[] = [];
 let nextId = 1;
 
 // Public API — call from anywhere, no context needed
-export function toast(message: string, type: ToastType = "success", icon?: string) {
-  listeners.forEach(fn => fn({ message, type, icon }));
+export function toast(message: string, type: ToastType = "success") {
+  listeners.forEach(fn => fn({ message, type }));
 }
-toast.success = (msg: string, icon?: string) => toast(msg, "success", icon);
-toast.error   = (msg: string, icon?: string) => toast(msg, "error",   icon);
-toast.info    = (msg: string, icon?: string) => toast(msg, "info",    icon);
-toast.warn    = (msg: string, icon?: string) => toast(msg, "warning", icon);
+toast.success = (msg: string) => toast(msg, "success");
+toast.error   = (msg: string) => toast(msg, "error");
+toast.info    = (msg: string) => toast(msg, "info");
+toast.warn    = (msg: string) => toast(msg, "warning");
 
 export function useToastProvider() {
   const [toasts, setToasts] = useState<Toast[]>([]);

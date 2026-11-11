@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { House } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useRooms } from "../hooks/useRooms";
 import { getProducts, shareRoom } from "../lib/api";
@@ -24,7 +25,7 @@ function ShareRoomButton({ room }: { room: SavedRoom }) {
       };
       try {
         if (navigator.share && navigator.canShare?.(payload)) await navigator.share(payload);
-        else { await navigator.clipboard.writeText(r.url); toast.success("Ссылка скопирована", "✓"); }
+        else { await navigator.clipboard.writeText(r.url); toast.success("Ссылка скопирована"); }
       } catch { /* user cancelled */ }
     } catch {
       toast.error("Не удалось создать ссылку");
@@ -96,7 +97,7 @@ export function RoomDetailPage() {
     setEditingName(false);
     if (nameDraft.trim() && nameDraft.trim() !== room.name) {
       renameRoom(room.id, nameDraft.trim());
-      toast.success("Название обновлено", "✓");
+      toast.success("Название обновлено");
     } else {
       setNameDraft(room.name);
     }
@@ -156,7 +157,7 @@ export function RoomDetailPage() {
       <main className="page-body rooms-body">
         {items.length === 0 ? (
           <EmptyState
-            icon="🏠"
+            icon={<House size={40} strokeWidth={1.4} aria-hidden="true" />}
             title="Комната пуста"
             sub="Примерь товар у себя дома и сохрани его сюда"
             ctaHref="/entrance"
